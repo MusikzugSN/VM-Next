@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, 
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideImageUp, lucideTrash2 } from '@ng-icons/lucide';
-import { apiUrl, LOGO_FILE_FIELD, LOGO_MAX_BYTES, LOGO_MIME_TYPES, updateClubBodySchema, type ConfigResponse } from '@vm-web/shared';
+import { apiUrl, isSquareLogo, LOGO_FILE_FIELD, LOGO_MAX_BYTES, LOGO_MIME_TYPES, updateClubBodySchema, type ConfigResponse } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmInput, VmSwitch, VmTextarea, VmToastService } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { isApiProblem } from '../../../core/api/api-problem';
 import { BrandingStore } from '../../../core/branding/branding.store';
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 interface ClubForm {
@@ -95,11 +96,20 @@ export class ClubSettings {
       this.sonner.error(this.transloco.translate('system.settings.club.logoInvalid'));
       return;
     }
+    if ((await isNotSquare(file)) === true) {
+      this.sonner.error(this.transloco.translate('system.settings.club.logoNotSquare'));
+      return;
+    }
     const form = new FormData();
     form.append(LOGO_FILE_FIELD, file, file.name);
     const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'uploadLogo'), form), {
       busy: this.uploading,
       success: { key: 'system.settings.club.logoUploaded' },
+      onProblem: (problem) => {
+        if (!(isApiProblem(problem) && problem.errors.some((e) => e.code === 'not_square'))) return false;
+        this.sonner.error(this.transloco.translate('system.settings.club.logoNotSquare'));
+        return true;
+      },
     });
     if (done) this.afterChange();
   }
@@ -114,5 +124,21 @@ export class ClubSettings {
   private afterChange(): void {
     this.changed.emit();
     this.branding.reload();
+  }
+}
+
+/**
+ * Early check for raster images; `null` when the browser cannot tell (e.g. SVG without a fixed size),
+ * then the API decides.
+ */
+async function isNotSquare(file: File): Promise<boolean | null> {
+  if (file.type === 'image/svg+xml' || typeof createImageBitmap !== 'function') return null;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const square = isSquareLogo(bitmap.width, bitmap.height);
+    bitmap.close();
+    return !square;
+  } catch {
+    return null;
   }
 }

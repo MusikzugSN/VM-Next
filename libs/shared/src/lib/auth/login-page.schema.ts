@@ -19,3 +19,9 @@ export type LoginPageResponse = z.infer<typeof loginPageResponseSchema>;
 export const LOGO_FILE_FIELD = 'file';
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_MIME_TYPES = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'] as const;
+
+/** The logo must be square (1:1) in any resolution; 1 % tolerance for rounding, e.g. 512 × 509. */
+export function isSquareLogo(width: number, height: number): boolean {
+  if (!(width > 0 && height > 0)) return false;
+  return Math.abs(width - height) <= Math.max(width, height) * 0.01;
+}

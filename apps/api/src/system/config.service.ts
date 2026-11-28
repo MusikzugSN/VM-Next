@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   API_PREFIX,
+  isSquareLogo,
   permissionScope,
   type ConfigDefaultOptionsResponse,
   type ConfigResponse,
@@ -18,6 +19,7 @@ import { httpUrlOrNull } from '../common/url';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { ConfigRepository, type ClubSettingsUpdate } from './config.repository';
+import { imageSize } from './image-size';
 
 const BOM = new RegExp('^' + String.fromCharCode(0xfeff));
 
@@ -105,7 +107,7 @@ export class ConfigService {
     await this.update({ browserPrintPageLimit: body.browserPrintPageLimit, publicBaseUrl: body.publicBaseUrl });
   }
 
-  /** Replaces the logo; PNG, JPEG, WebP or SVG detected from the content, max. 2 MB (multer limit). */
+  /** Replaces the logo; PNG, JPEG, WebP or SVG detected from the content, square (1:1) in any resolution, max. 2 MB (multer limit). */
   async uploadLogo(file: { path: string } | undefined): Promise<void> {
     if (!file) throw ProblemException.validation([{ path: '/file', code: 'required' }]);
     const path = uploadTempPath(file.path);
@@ -113,6 +115,10 @@ export class ConfigService {
       const bytes = await readFile(path);
       const image = detectImage(bytes);
       if (!image) throw new ProblemException(415, 'unsupported-media-type', 'PNG, JPEG, WebP or SVG only', [{ path: '/file', code: 'not_image' }]);
+      const size = imageSize(bytes, image.mime);
+      if (!size || !isSquareLogo(size.width, size.height)) {
+        throw ProblemException.validation([{ path: '/file', code: 'not_square' }], 'The logo must be square (1:1)');
+      }
       const key = `branding/logo-${uuidv7()}.${image.ext}`;
       await this.storage.write(key, bytes);
       const old = (await this.settings.get()).logoFileKey;

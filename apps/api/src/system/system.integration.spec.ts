@@ -19,7 +19,16 @@ import { logoMulterOptions, SYSTEM_PROVIDERS } from './system.module';
 import { PrintRulesService } from '../print-rules/print-rules.service';
 import { PrintRulesRepository } from '../print-rules/print-rules.repository';
 
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+/** PNG signature and IHDR header; enough for the type and size checks. */
+const png = (width: number, height: number) => {
+  const ihdr = Buffer.alloc(17);
+  ihdr.writeUInt32BE(13, 0);
+  ihdr.write('IHDR', 4, 'latin1');
+  ihdr.writeUInt32BE(width, 8);
+  ihdr.writeUInt32BE(height, 12);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ihdr]);
+};
+const PNG = png(512, 512);
 
 /**
  * System administration (slice 7) against a real MySQL (TEST_DATABASE_URL).
@@ -459,17 +468,19 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect(config.print).toEqual({ browserPrintPageLimit: 12, publicBaseUrl: 'https://noten.example.org/' });
     });
 
-    it('uploads, replaces and removes the logo; only images, max. 2 MB', async () => {
+    it('uploads, replaces and removes the logo; only square images, max. 2 MB', async () => {
       expect((await uploadLogo('sara', PNG)).status).toBe(204);
       const first = (await testDb.db.query.clubSettings.findFirst())?.logoFileKey as string;
       expect(await storage.stat(first)).not.toBeNull();
       expect((await api('sara', 'config')).body.club.logoUrl).toBe('/internal/v1/auth/branding/logo');
 
-      expect((await uploadLogo('sara', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'logo.svg')).status).toBe(204);
+      expect((await uploadLogo('sara', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"/>'), 'logo.svg')).status).toBe(204);
       const second = await testDb.db.query.clubSettings.findFirst();
       expect(second?.logoMime).toBe('image/svg+xml');
       expect(await storage.stat(first)).toBeNull();
 
+      expect((await uploadLogo('sara', png(800, 200))).body).toMatchObject({ status: 400, errors: [{ path: '/file', code: 'not_square' }] });
+      expect((await testDb.db.query.clubSettings.findFirst())?.logoFileKey).toBe(second?.logoFileKey);
       expect((await uploadLogo('sara', Buffer.from('%PDF-1.7'), 'logo.pdf')).body).toMatchObject({ status: 415, errors: [{ path: '/file', code: 'not_image' }] });
       expect((await uploadLogo('sara', Buffer.concat([PNG, Buffer.alloc(LOGO_MAX_BYTES)]))).status).toBe(413);
       expect((await uploadLogo('mia', PNG)).status).toBe(403);

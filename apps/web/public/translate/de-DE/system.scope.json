@@ -194,11 +194,12 @@
       "autoRedirect": "Direkt zum Vereins-Login weiterleiten",
       "autoRedirectHint": "Die Anmeldeseite wird übersprungen. Nach dem Abmelden erscheint sie trotzdem.",
       "logo": "Vereinslogo",
-      "logoHint": "PNG, JPEG, SVG oder WebP, höchstens 2 MB. Erscheint in der Navigation und auf der Anmeldeseite.",
+      "logoHint": "Quadratisch (1:1) in beliebiger Größe, z. B. 512 × 512 Pixel. PNG, JPEG, SVG oder WebP, höchstens 2 MB. Erscheint in der Navigation, auf der Anmeldeseite und als Symbol im Browser-Tab.",
       "logoPreview": "Aktuelles Vereinslogo",
       "uploadLogo": "Logo hochladen",
       "removeLogo": "Logo entfernen",
       "logoInvalid": "Bitte eine PNG-, JPEG-, SVG- oder WebP-Datei bis 2 MB wählen.",
+      "logoNotSquare": "Das Logo muss quadratisch sein (Seitenverhältnis 1:1). Bitte das Bild zuschneiden und erneut hochladen.",
       "logoUploaded": "Logo hochgeladen.",
       "logoRemoved": "Logo entfernt."
     },

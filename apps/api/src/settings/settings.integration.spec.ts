@@ -18,7 +18,15 @@ import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { ClubSettingsRepository } from './club-settings.repository';
 
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+/** PNG signature and a square IHDR header (64 × 64); the upload checks type and 1:1 from it. */
+const PNG = (() => {
+  const ihdr = Buffer.alloc(17);
+  ihdr.writeUInt32BE(13, 0);
+  ihdr.write('IHDR', 4, 'latin1');
+  ihdr.writeUInt32BE(64, 8);
+  ihdr.writeUInt32BE(64, 12);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ihdr]);
+})();
 const legalLinks = {
   imprint: { kind: 'internal', href: '/impressum' },
   privacy: { kind: 'internal', href: '/datenschutz' },
