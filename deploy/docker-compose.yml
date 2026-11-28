@@ -4,34 +4,66 @@
 #   docker compose up -d
 name: vm-next
 
+# Logs go to stdout/stderr of each container. journald keeps them on the host, so they survive
+# container recreation (upgrades); retention is set in journald.conf. Hosts without systemd: LOG_DRIVER=local.
+x-logging: &logging
+  driver: ${LOG_DRIVER:-journald}
+
 services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    logging: *logging
+    # give InnoDB time to flush before Docker kills the server
+    stop_grace_period: 1m
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: vmnext
       MYSQL_USER: vmnext
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+    # server settings as flags, so this file is all a release needs
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # connections come from the api container only; no reverse DNS lookups
+      - --skip-name-resolve
+      - --innodb-buffer-pool-size=${MYSQL_BUFFER_POOL_SIZE:-256M}
     volumes:
-      - mysql-data:/var/lib/mysql
+      - ${DATA_DIR:-./data}/mysql:/var/lib/mysql
     healthcheck:
-      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -u vmnext -p$$MYSQL_PASSWORD --silent']
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysqladmin ping -h 127.0.0.1 -u vmnext --silent']
       interval: 5s
       timeout: 3s
       retries: 20
+      start_period: 2m
+
+  # One-shot: a fresh bind-mount directory belongs to root, the API runs as `node`
+  storage-init:
+    image: ${VM_NEXT_API_IMAGE:-ghcr.io/musikzugsn/vm-next-api}:${VM_NEXT_VERSION:-latest}
+    user: '0'
+    entrypoint: ['chown', '-R', 'node:node', '/data']
+    restart: 'no'
+    logging: *logging
+    healthcheck:
+      disable: true
+    volumes:
+      - ${DATA_DIR:-./data}/storage:/data
 
   api:
     image: ${VM_NEXT_API_IMAGE:-ghcr.io/musikzugsn/vm-next-api}:${VM_NEXT_VERSION:-latest}
     restart: unless-stopped
+    logging: *logging
     depends_on:
       mysql:
         condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: 3000
       TRUST_PROXY: 'true'
       LOG_LEVEL: ${LOG_LEVEL:-log}
+      LOG_FORMAT: ${LOG_FORMAT:-text}
       APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Berlin}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in .env}
       DATABASE_URL: mysql://vmnext:${MYSQL_PASSWORD}@mysql:3306/vmnext
@@ -45,11 +77,13 @@ services:
       SESSION_IDLE_TTL_DAYS: ${SESSION_IDLE_TTL_DAYS:-14}
       SESSION_ABSOLUTE_TTL_DAYS: ${SESSION_ABSOLUTE_TTL_DAYS:-90}
     volumes:
-      - storage:/data
+      # PDFs and logo – back this up together with the database
+      - ${DATA_DIR:-./data}/storage:/data
 
   web:
     image: ${VM_NEXT_WEB_IMAGE:-ghcr.io/musikzugsn/vm-next-web}:${VM_NEXT_VERSION:-latest}
     restart: unless-stopped
+    logging: *logging
     depends_on:
       api:
         condition: service_healthy
@@ -59,8 +93,3 @@ services:
       CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE:-60m}
     ports:
       - '${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:8080'
-
-volumes:
-  mysql-data:
-  # PDFs and logo – back this up together with the database
-  storage:

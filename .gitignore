@@ -53,3 +53,6 @@ __screenshots__/
 # local environment
 .env
 !.env.example
+
+# production data of a local deploy/ test run
+/deploy/data/

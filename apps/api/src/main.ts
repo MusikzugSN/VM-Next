@@ -1,4 +1,4 @@
-import { Logger, type LogLevel } from '@nestjs/common';
+import { ConsoleLogger, Logger, type LogLevel } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@vm-web/shared';
@@ -13,7 +13,8 @@ async function bootstrap() {
   useBodyParsers(app);
   const config = app.get(AppConfig);
 
-  app.useLogger(LOG_LEVELS.slice(0, LOG_LEVELS.indexOf(config.get('LOG_LEVEL')) + 1));
+  const logLevels = LOG_LEVELS.slice(0, LOG_LEVELS.indexOf(config.get('LOG_LEVEL')) + 1);
+  app.useLogger(config.get('LOG_FORMAT') === 'json' ? new ConsoleLogger({ json: true, logLevels }) : logLevels);
   app.setGlobalPrefix(API_PREFIX.replace(/^\//, ''), { exclude: ['health'] });
   app.disable('x-powered-by');
   if (config.get('TRUST_PROXY')) app.set('trust proxy', 1);
