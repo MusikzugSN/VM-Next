@@ -65,5 +65,6 @@ export type UpdatePrintBody = z.infer<typeof updatePrintBodySchema>;
 
 /**
  * POST system/config/upload-logo – `multipart/form-data` with field `file`
- * (PNG, JPEG, SVG, WebP; max 2 MB, see `LOGO_*`) → 204. POST system/config/remove-logo → 204.
+ * (PNG, JPEG, SVG, WebP; square 1:1 in any resolution, see `isSquareLogo`; max 2 MB, see `LOGO_*`) → 204;
+ * not square → 400 `validation-failed` with `{ path: '/file', code: 'not_square' }`. POST system/config/remove-logo → 204.
  */

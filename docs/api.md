@@ -212,6 +212,7 @@ In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler
 | `not_pdf`, `encrypted`, `damaged`, `empty` | Upload: Datei ist kein PDF, verschlüsselt, nicht lesbar oder ohne Seiten (415, Pfad `/files/<i>`) |
 | `count_mismatch`, `invalid_json` | Upload: `meta` passt nicht zur Zahl der Dateien bzw. ist kein JSON |
 | `not_image` | Logo ist kein PNG, JPEG, WebP oder SVG (415, Pfad `/file`) |
+| `not_square` | Logo ist nicht quadratisch (1:1) oder seine Größe ist nicht lesbar (400, Pfad `/file`) |
 | `po_box` | Anschrift des Vereinssitzes ist ein Postfach (S-7) |
 | `not_eea` | Serverstandort außerhalb von EU/EWR (S-7) |
 
@@ -1619,8 +1620,8 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 
 - **Zweck:** Vereinslogo hochladen (ersetzt vorhandenes). · S-4, A-2
 - **Recht:** `config.edit` · Verein
-- **Content-Type:** `multipart/form-data`, Feld `file` (PNG, JPEG, SVG, WebP – am Inhalt erkannt, nicht an der Endung; max. 2 MB). SVG wird nicht umgeschrieben, sondern `auth/branding/logo` liefert jedes Logo mit `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` und `X-Content-Type-Options: nosniff` aus, damit Skripte in einem SVG nie laufen.
-- **Response:** `204` · **Fehler:** `413 payload-too-large`, `415 unsupported-media-type`
+- **Content-Type:** `multipart/form-data`, Feld `file` (PNG, JPEG, SVG, WebP – am Inhalt erkannt, nicht an der Endung; quadratisch 1:1 in beliebiger Auflösung, 1 % Toleranz, Größe aus dem Bild-Header bzw. bei SVG aus `width`/`height` oder `viewBox`; max. 2 MB). SVG wird nicht umgeschrieben, sondern `auth/branding/logo` liefert jedes Logo mit `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` und `X-Content-Type-Options: nosniff` aus, damit Skripte in einem SVG nie laufen.
+- **Response:** `204` · **Fehler:** `400 validation-failed` (`not_square`), `413 payload-too-large`, `415 unsupported-media-type`
 
 #### `POST /internal/v1/system/config/remove-logo`
 
