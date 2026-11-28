@@ -69,22 +69,6 @@ tar czf storage.tgz -C "$DATA_DIR/storage" .
 
 Den Ordner `$DATA_DIR/database` nicht im laufenden Betrieb kopieren, sondern den Dump sichern (oder vorher `docker compose stop mysql`).
 
-## Umstieg von Docker-Volumes (Installationen vor diesem Stand)
-
-Ältere Installationen speichern Datenbank und Dateien in den Docker-Volumes `vm-next_mysql-data` und `vm-next_storage` unter `/var/lib/docker`. Die neue `docker-compose.yml` nutzt dieselben Namen, bindet sie aber an Ordner unter `DATA_DIR`. Docker übernimmt ein vorhandenes Volume nicht mit neuen Einstellungen, deshalb einmalig umziehen. Vorher eine Sicherung anlegen (siehe oben).
-
-```bash
-docker compose down                       # Volumes bleiben erhalten
-sudo mkdir -p /opt/vm-next/database /opt/vm-next/storage
-docker run --rm -v vm-next_mysql-data:/from:ro -v /opt/vm-next/database:/to alpine cp -a /from/. /to/
-docker run --rm -v vm-next_storage:/from:ro -v /opt/vm-next/storage:/to alpine cp -a /from/. /to/
-docker volume rm vm-next_mysql-data vm-next_storage   # Daten liegen jetzt in /opt/vm-next
-```
-
-In `.env` `DATA_DIR=/opt/vm-next` ergänzen, die neue `docker-compose.yml` übernehmen und `docker compose up -d --wait`.
-
-Installationen, die ihre Volumes schon selbst per `driver_opts` an Host-Ordner binden: `DATA_DIR` auf den gemeinsamen Elternordner setzen und die Unterordner `database/` und `storage/` nennen (ggf. umbenennen). Stimmen die Pfade exakt, übernimmt Docker die Volumes ohne Umzug.
-
 ## Images lokal bauen
 
 Aus dem Wurzelverzeichnis des Repos (unter Windows über WSL):
