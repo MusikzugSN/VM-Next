@@ -38,6 +38,8 @@ describe('validateEnv', () => {
     expect(env.OIDC_CLIENT_SECRET).toBeUndefined();
     expect(env.PORT).toBe(3000);
     expect(env.LOG_LEVEL).toBe('log');
+    expect(env.LOG_FORMAT).toBe('text');
+    expect(() => validateEnv({ ...minimal, LOG_FORMAT: 'xml' })).toThrow(/- LOG_FORMAT:/);
     expect(() => validateEnv({ ...minimal, OIDC_CLIENT_ID: '' })).toThrow(/- OIDC_CLIENT_ID:/);
   });
 

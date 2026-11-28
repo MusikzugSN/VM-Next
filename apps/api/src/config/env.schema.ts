@@ -16,6 +16,8 @@ const envSchema = z.object({
   /** Behind the club's reverse proxy: trust `X-Forwarded-*` (secure cookies, client IP). */
   TRUST_PROXY: booleanString.default(false),
   LOG_LEVEL: z.enum(['error', 'warn', 'log', 'debug', 'verbose']).default('log'),
+  /** `json`: one JSON object per line on stdout, for journald, Loki or Kubernetes log collectors. */
+  LOG_FORMAT: z.enum(['text', 'json']).default('text'),
   /** Time zone of the club: decides when an event counts as past (M-5). */
   APP_TIMEZONE: z
     .string()
