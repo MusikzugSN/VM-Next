@@ -10,12 +10,14 @@ Ein Verein pro Installation: `web` (Angular auf nginx), `api` (NestJS) und MySQL
 ## Einrichten
 
 ```bash
-cp .env.example .env     # ausfüllen: PUBLIC_BASE_URL, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, OIDC_*, Images
+cp .env.example .env     # ausfüllen: PUBLIC_BASE_URL, MYSQL_PASSWORD, DATA_DIR, OIDC_*, Images
+set -a; . ./.env; set +a
+sudo mkdir -p "$DATA_DIR/database" "$DATA_DIR/storage"
 docker compose up -d
 docker compose logs -f api
 ```
 
-Alle Daten liegen danach im Ordner `DATA_DIR` (Standard `./data` neben dieser Datei): `mysql/` für die Datenbank, `storage/` für PDFs und Logo. Der Ordner sollte auf einer Platte mit genug Platz liegen; Docker legt ihn beim ersten Start an. Wie viel RAM MySQL für Daten zwischenspeichert, regelt `MYSQL_BUFFER_POOL_SIZE` (Standard 256M).
+Alle Daten liegen im Ordner `DATA_DIR` (absoluter Pfad, z. B. `/opt/vm-next`): `database/` für MySQL, `storage/` für PDFs und Logo. Beide Ordner müssen vor dem ersten Start existieren, sonst startet der Container nicht. Den Besitzer setzt Docker beim ersten Start selbst. Wie viel RAM MySQL für Daten zwischenspeichert, regelt `MYSQL_BUFFER_POOL_SIZE` (Standard 256M).
 
 Beim Identity-Server (z. B. Pocket ID) als Redirect-URI `<PUBLIC_BASE_URL>/internal/v1/auth/callback` eintragen.
 
@@ -62,23 +64,26 @@ Datenbank und Dateien gehören zusammen:
 
 ```bash
 docker compose exec -T mysql sh -c 'exec mysqldump --single-transaction -u vmnext -p"$MYSQL_PASSWORD" vmnext' > vmnext.sql
-tar czf storage.tgz -C data/storage .
+tar czf storage.tgz -C "$DATA_DIR/storage" .
 ```
 
-Den Ordner `data/mysql` nicht im laufenden Betrieb kopieren, sondern den Dump sichern (oder vorher `docker compose stop mysql`).
+Den Ordner `$DATA_DIR/database` nicht im laufenden Betrieb kopieren, sondern den Dump sichern (oder vorher `docker compose stop mysql`).
 
 ## Umstieg von Docker-Volumes (Installationen vor diesem Stand)
 
-Ältere Installationen speichern Datenbank und Dateien in den Volumes `vm-next_mysql-data` und `vm-next_storage`. Einmalig in den Ordner `data/` kopieren, **bevor** die neue `docker-compose.yml` gestartet wird:
+Ältere Installationen speichern Datenbank und Dateien in den Docker-Volumes `vm-next_mysql-data` und `vm-next_storage` unter `/var/lib/docker`. Die neue `docker-compose.yml` nutzt dieselben Namen, bindet sie aber an Ordner unter `DATA_DIR`. Docker übernimmt ein vorhandenes Volume nicht mit neuen Einstellungen, deshalb einmalig umziehen. Vorher eine Sicherung anlegen (siehe oben).
 
 ```bash
 docker compose down                       # Volumes bleiben erhalten
-mkdir -p data/mysql data/storage
-docker run --rm -v vm-next_mysql-data:/from:ro -v "$PWD/data/mysql":/to alpine cp -a /from/. /to/
-docker run --rm -v vm-next_storage:/from:ro -v "$PWD/data/storage":/to alpine cp -a /from/. /to/
+sudo mkdir -p /opt/vm-next/database /opt/vm-next/storage
+docker run --rm -v vm-next_mysql-data:/from:ro -v /opt/vm-next/database:/to alpine cp -a /from/. /to/
+docker run --rm -v vm-next_storage:/from:ro -v /opt/vm-next/storage:/to alpine cp -a /from/. /to/
+docker volume rm vm-next_mysql-data vm-next_storage   # Daten liegen jetzt in /opt/vm-next
 ```
 
-In `.env` ergänzen: `MYSQL_ROOT_PASSWORD` mit dem **bisherigen** Wert von `MYSQL_PASSWORD` (damit wurde der Root-Zugang angelegt), dazu `DATA_DIR=./data` und `LOG_DRIVER=journald`. Dann die neue `docker-compose.yml` übernehmen und `docker compose up -d --wait`. Erst wenn Anmeldung, Noten und PDFs stimmen, die alten Volumes löschen: `docker volume rm vm-next_mysql-data vm-next_storage`.
+In `.env` `DATA_DIR=/opt/vm-next` ergänzen, die neue `docker-compose.yml` übernehmen und `docker compose up -d --wait`.
+
+Installationen, die ihre Volumes schon selbst per `driver_opts` an Host-Ordner binden: `DATA_DIR` auf den gemeinsamen Elternordner setzen und die Unterordner `database/` und `storage/` nennen (ggf. umbenennen). Stimmen die Pfade exakt, übernimmt Docker die Volumes ohne Umzug.
 
 ## Images lokal bauen
 

@@ -17,7 +17,8 @@ services:
     # give InnoDB time to flush before Docker kills the server
     stop_grace_period: 1m
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      # one database per installation: root shares the password of the vmnext user
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
       MYSQL_DATABASE: vmnext
       MYSQL_USER: vmnext
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
@@ -29,25 +30,13 @@ services:
       - --skip-name-resolve
       - --innodb-buffer-pool-size=${MYSQL_BUFFER_POOL_SIZE:-256M}
     volumes:
-      - ${DATA_DIR:-./data}/mysql:/var/lib/mysql
+      - mysql-data:/var/lib/mysql
     healthcheck:
       test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysqladmin ping -h 127.0.0.1 -u vmnext --silent']
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 2m
-
-  # One-shot: a fresh bind-mount directory belongs to root, the API runs as `node`
-  storage-init:
-    image: ${VM_NEXT_API_IMAGE:-ghcr.io/musikzugsn/vm-next-api}:${VM_NEXT_VERSION:-latest}
-    user: '0'
-    entrypoint: ['chown', '-R', 'node:node', '/data']
-    restart: 'no'
-    logging: *logging
-    healthcheck:
-      disable: true
-    volumes:
-      - ${DATA_DIR:-./data}/storage:/data
 
   api:
     image: ${VM_NEXT_API_IMAGE:-ghcr.io/musikzugsn/vm-next-api}:${VM_NEXT_VERSION:-latest}
@@ -56,8 +45,6 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      storage-init:
-        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -77,8 +64,7 @@ services:
       SESSION_IDLE_TTL_DAYS: ${SESSION_IDLE_TTL_DAYS:-14}
       SESSION_ABSOLUTE_TTL_DAYS: ${SESSION_ABSOLUTE_TTL_DAYS:-90}
     volumes:
-      # PDFs and logo – back this up together with the database
-      - ${DATA_DIR:-./data}/storage:/data
+      - storage:/data
 
   web:
     image: ${VM_NEXT_WEB_IMAGE:-ghcr.io/musikzugsn/vm-next-web}:${VM_NEXT_VERSION:-latest}
@@ -93,3 +79,20 @@ services:
       CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE:-60m}
     ports:
       - '${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:8080'
+
+# Named volumes bound to host folders under DATA_DIR: easy to back up and move, and Docker still
+# copies the image's owner (node) into an empty storage folder. Create both folders before the first start.
+volumes:
+  mysql-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR:?set DATA_DIR in .env}/database
+  # PDFs and logo – back this up together with the database
+  storage:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR:?set DATA_DIR in .env}/storage
