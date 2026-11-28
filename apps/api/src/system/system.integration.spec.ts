@@ -261,7 +261,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
         api('adam', `users/${ids.sara}/set-admin`, { isAdmin: false }),
         api('sara', `users/${ids.adam}/set-admin`, { isAdmin: false }),
       ]);
-      expect(results.map((r) => r.status).sort()).toEqual([204, 409]);
+      const [won, lost] = results.map((r) => r.status).sort();
+      expect(won).toBe(204);
+      // 409: both passed the admin check before either committed; 403: the loser's check already saw the demotion
+      expect([403, 409]).toContain(lost);
       const admins = await testDb.db.select({ id: users.id }).from(users).where(eq(users.isAdmin, true));
       expect(admins).toHaveLength(1);
       const remaining: Who = admins[0].id === ids.adam ? 'adam' : 'sara';
