@@ -1,0 +1,21 @@
+<a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+  <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'members.detail.all' | transloco }}
+</a>
+
+@if (header.error()) {
+  <vm-page-problem [error]="header.error()" />
+} @else if (member(); as m) {
+  <vm-member-head [member]="m" (exit)="exiting.set(true)" (remove)="deleting.set(true)" />
+  <h2 class="sr-only">{{ 'members.detail.masterData' | transloco }}</h2>
+  <vm-member-master-data [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />
+  <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+    <vm-member-ensembles [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />
+    <vm-status-history [memberId]="m.id" [canWrite]="m.canWrite" [version]="statusVersion()" (changed)="refreshHeader()" />
+  </div>
+  @if (m.canWrite) {
+    <vm-exit-dialog [(open)]="exiting" [memberId]="m.id" [name]="m.name" (exited)="exited()" />
+  }
+  @if (m.canDelete) {
+    <vm-delete-member-dialog [(open)]="deleting" [memberId]="m.id" [name]="m.name" (deleted)="deleted()" />
+  }
+}

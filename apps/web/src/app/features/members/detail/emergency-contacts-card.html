@@ -1,0 +1,47 @@
+<section vm-card aria-labelledby="h-emergency" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="h-emergency" class="text-title-large">{{ 'members.emergency.title' | transloco }}</h2>
+    @if (canWrite()) {
+      <button vm-button variant="outlined" type="button" (click)="edit()">{{ 'common.edit' | transloco }}</button>
+    }
+  </div>
+  <p class="text-body-medium text-muted-foreground">{{ 'members.emergency.hint' | transloco }}</p>
+  <ul class="flex flex-col gap-2">
+    @for (c of contacts(); track $index) {
+      <li class="rounded-medium border px-3 py-2">
+        <span class="font-medium">{{ c.name }}</span>
+        <span class="block text-body-small text-muted-foreground">{{ c.phone }}{{ c.relation ? ' · ' + c.relation : '' }}</span>
+      </li>
+    } @empty {
+      <li class="text-muted-foreground">{{ 'members.emergency.none' | transloco }}</li>
+    }
+  </ul>
+</section>
+
+<vm-form-dialog [(open)]="open" titleKey="members.emergency.title" [canSubmit]="valid()" [busy]="busy()" width="44rem" (submitted)="save()">
+  @for (d of drafts(); track $index; let i = $index) {
+    <fieldset class="grid gap-2 rounded-medium border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+      <legend class="sr-only">{{ 'members.emergency.contact' | transloco: { number: i + 1 } }}</legend>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.emergency.name' | transloco }} *</span>
+        <input vm-input type="text" [maxLength]="limits.name * 2" [value]="d.name" (input)="set(i, 'name', $any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.fields.phone' | transloco }} *</span>
+        <input vm-input type="tel" [maxLength]="limits.phone" [value]="d.phone" (input)="set(i, 'phone', $any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.emergency.relation' | transloco }}</span>
+        <input vm-input type="text" [maxLength]="limits.relation" [value]="d.relation" (input)="set(i, 'relation', $any($event.target).value)" />
+      </label>
+      <button vm-icon-button type="button" (click)="removeRow(i)" [attr.aria-label]="'common.removeItem' | transloco: { name: d.name || ('members.emergency.contact' | transloco: { number: i + 1 }) }">
+        <ng-icon name="lucideX" aria-hidden="true" />
+      </button>
+    </fieldset>
+  } @empty {
+    <p class="text-muted-foreground">{{ 'members.emergency.none' | transloco }}</p>
+  }
+  @if (drafts().length < limits.emergencyContacts) {
+    <button vm-button variant="text" type="button" class="self-start" (click)="addRow()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.emergency.add' | transloco }}</button>
+  }
+</vm-form-dialog>

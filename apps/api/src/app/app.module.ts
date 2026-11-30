@@ -14,6 +14,7 @@ import { EventsModule } from '../events/events.module';
 import { FoldersModule } from '../folders/folders.module';
 import { MeModule } from '../me/me.module';
 import { MemberSettingsModule } from '../member-settings/member-settings.module';
+import { MembersModule } from '../members/members.module';
 import { MembersCoreModule } from '../members-core/members-core.module';
 import { ScoresModule } from '../scores/scores.module';
 import { TagsModule } from '../tags/tags.module';
@@ -46,6 +47,7 @@ import { SystemModule } from '../system/system.module';
     LegalPagesModule,
     MembersCoreModule,
     MemberSettingsModule,
+    MembersModule,
   ],
   controllers: [HealthController],
   providers: [

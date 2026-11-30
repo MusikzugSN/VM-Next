@@ -1,23 +1,27 @@
 import type { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { APP_ROUTES } from '@vm-web/shared';
+import { APP_ROUTES, type AppPath } from '@vm-web/shared';
 
 import { requirePermission } from '../../core/auth/guards';
-import { guardedPageFactory } from '../../core/layout/page';
+import { guardedPageFactory, type Crumb } from '../../core/layout/page';
 
 const r = APP_ROUTES.members;
-const section = { key: 'nav.members.section', path: r.settings };
-const membersPage = guardedPageFactory(r.root, section, {});
+const section = { key: 'nav.members.section', path: r.root };
+const list: Crumb = { key: 'nav.members.list', path: r.root };
+const parents: Partial<Record<AppPath, Crumb>> = { [r.create]: list, [r.member]: list };
+const membersPage = guardedPageFactory(r.root, section, parents);
 
 export const MEMBERS_ROUTES: Routes = [
   {
     path: '',
     providers: [provideTranslocoScope('members')],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'settings' },
+      membersPage(r.root, 'nav.members.list', requirePermission('member.read'), () => import('./list/members-page').then((m) => m.MembersPage)),
       membersPage(r.settings, 'nav.members.settings', requirePermission('member.settings'), () =>
         import('./settings/member-settings-page').then((m) => m.MemberSettingsPage),
       ),
+      membersPage(r.create, 'pages.newMember', requirePermission('member.write'), () => import('./create/member-create-page').then((m) => m.MemberCreatePage)),
+      membersPage(r.member, 'pages.member', requirePermission('member.read'), () => import('./detail/member-page').then((m) => m.MemberPage)),
     ],
   },
 ];

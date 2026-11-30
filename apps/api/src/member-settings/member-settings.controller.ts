@@ -3,11 +3,14 @@ import {
   API_ROUTES,
   createdResponseSchema,
   createStatuteVersionBodySchema,
+  memberNumberSettingsResponseSchema,
+  memberNumberSettingsSchema,
   saveStatuteVersionBodySchema,
   statuteVersionDetailsResponseSchema,
   statuteVersionParamsSchema,
   statuteVersionsResponseSchema,
   type CreateStatuteVersionBody,
+  type MemberNumberSettings,
   type SaveStatuteVersionBody,
   type StatuteVersionParams,
 } from '@vm-web/shared';
@@ -16,6 +19,7 @@ import { CurrentUser, RequirePermission } from '../access/decorators';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit } from '../members-core/audit/audit.decorator';
+import { MEMBER_NUMBER_AUDIT_BLOCK, MemberNumberService } from './member-number.service';
 import { STATUTE_AUDIT_BLOCK, StatuteService } from './statute.service';
 
 const R = API_ROUTES.memberSettings;
@@ -23,7 +27,10 @@ const R = API_ROUTES.memberSettings;
 @RequirePermission('member.settings')
 @Controller(R.base)
 export class MemberSettingsController {
-  constructor(@Inject(StatuteService) private readonly statute: StatuteService) {}
+  constructor(
+    @Inject(StatuteService) private readonly statute: StatuteService,
+    @Inject(MemberNumberService) private readonly memberNumber: MemberNumberService,
+  ) {}
 
   @Get(R.statuteVersions.path)
   @ResponseSchema(statuteVersionsResponseSchema)
@@ -57,5 +64,19 @@ export class MemberSettingsController {
   @HttpCode(204)
   async discard(@Param(new Zod(statuteVersionParamsSchema)) p: StatuteVersionParams) {
     await this.statute.discard(p.versionId);
+  }
+
+  @Get(R.memberNumber.path)
+  @ResponseSchema(memberNumberSettingsResponseSchema)
+  memberNumberSettings() {
+    return this.memberNumber.get();
+  }
+
+  @Post(R.saveMemberNumber.path)
+  @HttpCode(200)
+  @Audit('change', MEMBER_NUMBER_AUDIT_BLOCK)
+  @ResponseSchema(memberNumberSettingsResponseSchema)
+  saveMemberNumberSettings(@Body(new Zod(memberNumberSettingsSchema)) body: MemberNumberSettings) {
+    return this.memberNumber.save(body);
   }
 }

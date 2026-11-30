@@ -21,6 +21,7 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 13. [print – Drucken](#13-print--drucken)
 14. [system – Systemverwaltung](#14-system--systemverwaltung)
 14a. [member-settings – Einstellungen Mitglieder](#14a-member-settings--einstellungen-mitglieder)
+14b. [members – Mitglieder](#14b-members--mitglieder)
 15. [Übersicht](#15-übersicht)
 16. [Offene Fragen & Annahmen](#16-offene-fragen--annahmen)
 
@@ -155,7 +156,7 @@ Das Admin-Kennzeichen besteht jede Prüfung. Sichtbarkeit ohne Recht: Elemente, 
 | `member.mail` | „E-Mails versenden“, nur an lesbare Mitglieder | Ensemble |
 | `member.settings` | „Einstellungen Mitglieder“ (alle Tabs der Einstellungen) | Verein |
 
-**Mitglieder (V-56):** Ein Mitglied ist sichtbar, wenn das Recht in einem seiner aktiven Ensembles gilt (Zuordnung ohne Ende oder mit Ende ab heute); ein Mitglied ohne aktives Ensemble sieht jede Person, die das Recht in irgendeinem Ensemble hat. Endpunkte an einem Mitglied prüfen das mit `@RequirePermission(p, { memberFrom: 'param:id' })`: unsichtbar → `404`, sichtbar ohne das Recht → `403`. Listen filtern in SQL über `MemberScopeService` (siehe [members.md](members.md)). Die eingeschlossenen Rechte (`member.write` → `member.read` …) rechnet `AccessContext` aus; `auth/session` liefert sie mit.
+**Mitglieder (V-56):** Ein Mitglied ist sichtbar, wenn das Recht in einem seiner aktiven Ensembles gilt (Zuordnung ohne Ende oder mit Ende ab heute); ein Mitglied ohne aktives Ensemble sieht jede Person, die das Recht in irgendeinem Ensemble hat. Endpunkte an einem Mitglied prüfen das mit `@RequirePermission(p, { memberFrom: 'param:memberId' })`: unsichtbar → `404`, sichtbar ohne das Recht → `403`. Listen filtern in SQL über `MemberScopeService` (siehe [members.md](members.md)). Die eingeschlossenen Rechte (`member.write` → `member.read` …) rechnet `AccessContext` aus; `auth/session` liefert sie mit.
 
 `user.create` ist im MVP ohne Endpunkt (Konten entstehen beim ersten Login, A-3), bleibt aber in der Matrix für Vollständigkeit. Ohne eigenes Recht, nur über Mitgliedschaft: Mein Bereich, persönliche Tags (M-8, F-2), Drucken (D-7). Hochladen braucht `sheet.upload` (F-2, abweichend vom Wortlaut von N-10).
 
@@ -201,7 +202,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-46).
+Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -1830,6 +1831,129 @@ Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beit
 - **Zweck:** Geplante Fassung löschen. · V-46
 - **Response:** `204` · **Fehler:** `409 version-not-planned`
 
+### Mitgliedsnummern (V-2)
+
+Fortlaufend als `<prefix><Zahl mit digits Stellen>`, z. B. `M-00120`. Vergeben wird beim Anlegen unter Sperre der Zeile `member_settings.id = 1`; ist eine Nummer schon vergeben (etwa nach Änderung des Formats), nimmt VM-Web die nächste freie. Änderungen im Protokoll (Baustein `member-number`). Schema: `libs/shared/src/lib/member-settings/member-number.schema.ts`.
+
+#### `GET /internal/v1/member-settings/member-number`
+
+- **Response:** `{ "prefix": "M-", "digits": 5, "nextNumber": 120, "example": "M-00120" }`; ohne Einstellung `prefix: ""`, `digits: 4`, `nextNumber: 1`
+
+#### `POST /internal/v1/member-settings/save-member-number`
+
+- **Body:** `{ "prefix": "M-", "digits": 5, "nextNumber": 120 }` (`prefix` max. 16 Zeichen aus `A–Z a–z 0–9 . / -`, `digits` 1–10, `nextNumber` ≥ 1)
+- **Response:** `200` wie GET · **Fehler:** `400 validation-failed`
+
+---
+
+## 14b. members – Mitglieder
+
+Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/src/lib/members/`. Regeln zu Sichtbarkeit, Status, Austritt und Protokoll: [members.md](members.md).
+
+**Rechte:** Liste, Auswahl, Anlegeformular, Dublettenprüfung und Anlegen tragen `@RequireMember()`; der Service verlangt `member.read` (Liste, Filter) bzw. `member.write` (Anlegen) in mindestens einem Ensemble, sonst `403`, und filtert über `MemberScopeService`. Alle Endpunkte unter `{memberId}` prüfen das Mitglied: `member.read` (Lesen), `member.write` (Ändern, Austritt, `exit-preview`), `member.delete` (Löschen); unsichtbar → `404`, sichtbar ohne Recht → `403`.
+
+**Protokoll (V-25):** Jeder GET unter `{memberId}` schreibt einen Lesezugriff (Bausteine `header`, `master-data`, `ensembles`, `status`, `exit`). Jede Aktion schreibt je geändertem Feld alt → neu (Bausteine `master-data`, `relations`, `emergency-contacts`, `ensembles`, `status`, `exit`, `member`). Die Liste wird nicht protokolliert.
+
+**Datum:** „heute“ ist der Kalendertag in `APP_TIMEZONE`.
+
+#### `GET /internal/v1/members/list`
+
+- **Zweck:** Mitgliederliste, nur sichtbare Mitglieder (`member.read`). · V-1, V-2, V-56
+- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
+- **Response:** `{ "items": [{ "id", "memberNumber": "0012", "name": "Anna Becker", "email": "…" | null, "age": 35 | null, "entryDate": "2009-03-01" | null, "status": { "key": "active", "name": "Aktiv" } | null, "ensembles": [{ "id", "name" }] }], "nextCursor" }`. Status und Name aus der heute gültigen Fassung (`StatuteService.at`).
+
+#### `GET /internal/v1/members/filter-options`
+
+- **Zweck:** Auswahl für die Filter der Liste: Ensembles mit `member.read` in Baum-Reihenfolge, alle Status der heute gültigen Fassung. · V-56
+- **Response:** `{ "ensembles": [{ "id", "name", "depth" }], "statuses": [{ "key", "name" }] }`
+
+#### `GET /internal/v1/members/create-form`
+
+- **Zweck:** Optionen für „Mitglied anlegen“: eigene Ensembles mit `member.write`, wählbare Status (ohne `exited`), Vorschlag `defaultStatusKey`, nächste Mitgliedsnummer, heutiges Datum. · V-2, V-56
+- **Response:** `{ "ensembles": […], "statuses": […], "defaultStatusKey": "active", "nextMemberNumber": "0013", "today": "2026-11-30" }`
+
+#### `GET /internal/v1/members/duplicate-check`
+
+- **Zweck:** Mögliche Dubletten unter den sichtbaren Mitgliedern: gleicher Vor- und Nachname (ohne Groß-/Kleinschreibung) oder gleicher Nachname mit gleichem Geburtsdatum; höchstens 10. · V-2, V-56
+- **Query:** `firstName`, `lastName`, `birthDate` (optional)
+- **Response:** `{ "items": [{ "id", "name", "memberNumber", "birthDate" }] }`
+
+#### `POST /internal/v1/members/create`
+
+- **Zweck:** Mitglied anlegen. · V-2, V-3, V-56
+- **Body:** Stammdaten (`firstName`, `lastName` Pflicht; `birthDate`, `gender` `female|male|diverse`, `email`, `phone`, `street`, `postalCode`, `city`, `entryDate` – jeweils `null` erlaubt), `ensembleIds` (nur eigene `member.write`-Ensembles, nicht archiviert, oder leer), `statusKey` (Status der Fassung zum Eintritt, nicht `exited`), `guardians`: `[{ "kind": "member", "memberId" } | { "kind": "person", "firstName", "lastName", "phone", "email" }]` (max. 5)
+- **Ablauf:** Status und Ensembles gelten ab `entryDate` (ohne Eintritt ab heute). Mitgliedsnummer siehe 14a.
+- **Response:** `201 { "id" }` · **Fehler:** `403` (fremdes Ensemble), `400 validation-failed`: `/body/guardians` `too_small` (minderjährig ohne erziehungsberechtigte Person), `/body/guardians/<i>/memberId` `invalid_value` (Mitglied nicht sichtbar), `/body/statusKey` `invalid_value`
+
+#### `GET /internal/v1/members/{memberId}/header`
+
+- **Zweck:** Kopf der Mitgliedsseite. · V-1, V-5, V-6
+- **Response:** `{ "id", "memberNumber", "name", "age", "entryDate", "status": { "key", "name" } | null, "exit": { "date": "2026-12-31", "reason": { "key", "name" } | null, "planned": true } | null, "ensembles": [{ "id", "name" }], "account": "none" | "active" | "blocked", "canWrite", "canDelete" }`. `status` ist der heute gültige; `exit.date` ist der letzte Tag der Mitgliedschaft, `planned` solange er noch nicht vorbei ist.
+
+#### `GET /internal/v1/members/{memberId}/master-data`
+
+- **Zweck:** Stammdaten, Erziehungsberechtigte, Mündel, Notfallkontakte. · V-2 bis V-4
+- **Response:** Stammdaten wie beim Anlegen plus `id`, `memberNumber`, `isMinor`, `guardians: [{ "id" (Verknüpfung), "memberId" | null, "name", "phone", "email", "isMember" }]`, `wards: [{ "id", "name" }]` (Mitglieder, für die diese Person erziehungsberechtigt ist), `emergencyContacts: [{ "name", "phone", "relation" }]`. `memberId` und `wards` nur, soweit das verknüpfte Mitglied sichtbar ist; der Name einer erziehungsberechtigten Person gehört zu den Daten des Mitglieds und steht immer da.
+
+#### `POST /internal/v1/members/{memberId}/update-master-data`
+
+- **Body:** Stammdaten wie beim Anlegen (ohne Ensembles, Status, Erziehungsberechtigte)
+- **Response:** `200` wie `master-data` · **Fehler:** `409 guardian-required` (Geburtsdatum macht minderjährig, aber keine erziehungsberechtigte Person)
+
+#### `POST /internal/v1/members/{memberId}/add-guardian`
+
+- **Body:** `{ "kind": "member", "memberId" }` oder `{ "kind": "person", "firstName", "lastName", "phone", "email" }`
+- **Response:** `200` wie `master-data` · **Fehler:** `400` (`/body/memberId`, Mitglied nicht sichtbar), `409 conflict` (schon verknüpft oder das Mitglied selbst)
+
+#### `POST /internal/v1/members/{memberId}/remove-guardian`
+
+- **Body:** `{ "relationId" }` · **Response:** `200` wie `master-data` · **Fehler:** `409 guardian-required` (letzte Person eines minderjährigen Mitglieds)
+
+#### `POST /internal/v1/members/{memberId}/update-emergency-contacts`
+
+- **Body:** `{ "items": [{ "name", "phone", "relation" | null }] }` (max. 5; ersetzt die Liste) · **Response:** `200` wie `master-data` · V-4
+
+#### `GET /internal/v1/members/{memberId}/ensembles`
+
+- **Zweck:** Aktive Ensemble-Zuordnungen (auch künftige) und die eigenen `member.write`-Ensembles als Auswahl. · V-56
+- **Response:** `{ "items": [{ "id", "ensemble": { "id", "name" }, "validFrom", "validTo" | null, "own": true }], "options": [{ "id", "name", "depth" }] }`
+
+#### `POST /internal/v1/members/{memberId}/change-ensembles`
+
+- **Zweck:** Eigene Ensembles hinzufügen oder entfernen; fremde Zuordnungen bleiben unverändert. · V-56
+- **Body:** `{ "date": "2026-12-01", "add": [ensembleId], "remove": [ensembleId] }` (mindestens eines)
+- **Ablauf:** Hinzufügen beginnt am `date` (schon aktiv → nichts). Entfernen beendet die Zuordnung am Vortag von `date`; beginnt sie erst am `date` oder später, wird sie gelöscht.
+- **Response:** `200` wie `ensembles` · **Fehler:** `403` (Ensemble außerhalb der eigenen `member.write`-Ensembles oder archiviert)
+
+#### `GET /internal/v1/members/{memberId}/status-history`
+
+- **Response:** `{ "items": [{ "id", "status": { "key", "name" }, "validFrom", "validTo" | null, "exitReason": { "key", "name" } | null, "noticeDate", "deviationReason" }] (neueste zuerst), "statuses": [wählbare Status ohne exited], "minValidFrom": "<Beginn des jüngsten Eintrags + 1 Tag>" }` · V-5
+
+#### `POST /internal/v1/members/{memberId}/change-status`
+
+- **Body:** `{ "statusKey": "passive", "validFrom": "2027-01-01" }`; nicht `exited` (dafür `exit`), Status muss in der Fassung zu `validFrom` stehen
+- **Ablauf:** Der bisher letzte Eintrag endet am Vortag; `validFrom` muss nach dessen Beginn liegen. Auch die Rückkehr nach einem Austritt geht so.
+- **Response:** `200` wie `status-history` · **Fehler:** `400` (`/body/validFrom` `too_small`, `/body/statusKey` `invalid_value`)
+
+#### `GET /internal/v1/members/{memberId}/exit-preview`
+
+- **Zweck:** Vorschlag für den Austritt. · V-6, V-8
+- **Query:** `noticeDate` (Eingang der Kündigung, Standard heute)
+- **Response:** `{ "noticeDate", "earliestExitDate", "minExitDate", "notice": { "amount", "unit", "until" }, "reasons": [{ "key", "name" }], "account": { "status": "none|active|blocked", "name" }, "alreadyExited" }`. Frist und Gründe aus der Fassung zum `noticeDate`. `earliestExitDate`: `noticeDate` plus Frist, dann bis zum Ende des Zeitraums (`month-end`, `quarter-end`, `half-year-end`, `year-end`; `any-day` ohne Aufrunden), siehe `earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`.
+
+#### `POST /internal/v1/members/{memberId}/exit`
+
+- **Body:** `{ "noticeDate", "exitDate", "reasonKey", "deviationReason": "…" | null, "lockAccount": true }`
+- **Ablauf:** `exitDate` ist der letzte Tag der Mitgliedschaft; der vorige Status endet dort, `exited` gilt ab dem Folgetag (mit Grund, Kündigungsdatum, Begründung). Liegt `exitDate` vor `earliestExitDate`, ist `deviationReason` Pflicht und wird protokolliert. `lockAccount` sperrt ein verknüpftes Konto in VM-Web (`users.status = blocked`); beim Identity-Server deaktivieren folgt in Scheibe 5. Ensemble-Zuordnungen bleiben.
+- **Response:** `200` wie `status-history` · **Fehler:** `409 notice-period-violated`, `409 already-exited`, `409 last-admin` (Konto der letzten aktiven Administrator:in), `400` (`/body/reasonKey`, `/body/exitDate` vor dem letzten Status)
+
+#### `POST /internal/v1/members/{memberId}/delete`
+
+- **Zweck:** Endgültig löschen. · V-56, V-25
+- **Body:** `{ "confirmName": "Anna Becker" }` (Vor- und Nachname; Leerraum und Groß-/Kleinschreibung egal)
+- **Ablauf:** Verknüpfungen, in denen das Mitglied erziehungsberechtigt ist, werden zu einer Person ohne Mitgliedschaft mit Name, Telefon und E-Mail. Der Protokolleintrag (`member`, alter Name) bleibt, weil `audit_entries.member_id` keinen Fremdschlüssel hat.
+- **Response:** `204` · **Fehler:** `400` (`/body/confirmName` `invalid_value`)
+
 ---
 
 ## 15. Übersicht
@@ -1848,8 +1972,9 @@ Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beit
 | `print` | 2 | 0 | 2 | 1 / 0 |
 | `system` | 14 | 28 | 42 | 0 / 1 |
 | `public/legal` | 2 | 0 | 2 | 0 / 0 |
-| `member-settings` | 2 | 3 | 5 | 0 / 0 |
-| **Summe** | **72** | **73** | **145** | **9 / 2** |
+| `member-settings` | 3 | 4 | 7 | 0 / 0 |
+| `members` | 9 | 9 | 18 | 0 / 0 |
+| **Summe** | **82** | **83** | **165** | **9 / 2** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

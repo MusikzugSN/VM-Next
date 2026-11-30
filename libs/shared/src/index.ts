@@ -15,3 +15,4 @@ export * from './lib/print-service';
 export * from './lib/system';
 export * from './lib/legal';
 export * from './lib/member-settings';
+export * from './lib/members';

@@ -1,0 +1,59 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.exit.title"
+  [titleParams]="{ name: name() }"
+  submitKey="members.exit.submit"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  width="36rem"
+  (submitted)="submit()"
+>
+  @if (info(); as i) {
+    @if (i.alreadyExited) {
+      <p role="alert" class="rounded-medium bg-warning-soft p-3 text-warning-ink">{{ 'errors.already-exited' | transloco }}</p>
+    }
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'members.exit.noticeDate' | transloco }} *</span>
+        <input vm-input type="date" cdkFocusInitial [value]="noticeDate()" (change)="noticeDate.set($any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.exit.exitDate' | transloco }} *</span>
+        <input vm-input type="date" [min]="i.minExitDate" [value]="exitDate()" (change)="exitDate.set($any($event.target).value)" aria-describedby="exit-hint" [attr.aria-invalid]="shortened() ? 'true' : null" />
+      </label>
+    </div>
+    <p id="exit-hint" class="text-body-medium text-muted-foreground">
+      {{ 'members.exit.earliest' | transloco: { date: (i.earliestExitDate | date: 'dd.MM.yyyy'), notice: ('members.exit.notice.' + i.notice.unit | tPlural: i.notice.amount), until: ('members.exit.until.' + i.notice.until | transloco) } }}
+      {{ 'members.exit.lastDay' | transloco }}
+    </p>
+    @if (shortened()) {
+      <div role="alert" class="flex flex-col gap-2 rounded-medium bg-warning-soft p-3 text-warning-ink">
+        <span>{{ 'members.exit.shortened' | transloco }}</span>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.exit.deviation' | transloco }} *</span>
+          <textarea vm-textarea rows="2" [maxLength]="deviationMax" [value]="deviationReason()" (input)="deviationReason.set($any($event.target).value)"></textarea>
+        </label>
+      </div>
+    }
+    <label vm-field>
+      <span vm-field-label>{{ 'members.exit.reason' | transloco }} *</span>
+      <select vm-select [value]="reasonKey()" (change)="reasonKey.set($any($event.target).value)">
+        <option value="">{{ 'members.exit.chooseReason' | transloco }}</option>
+        @for (r of i.reasons; track r.key) {
+          <option [value]="r.key" [selected]="r.key === reasonKey()">{{ r.name }}</option>
+        }
+      </select>
+    </label>
+    @if (i.account.status === 'active') {
+      <vm-toggle-field
+        [label]="'members.exit.lockAccount' | transloco: { name: i.account.name }"
+        [hint]="'members.exit.lockAccountHint' | transloco"
+        [checked]="lockAccount()"
+        (toggled)="lockAccount.set($event)"
+      />
+    }
+    <p class="text-body-small text-muted-foreground">{{ 'members.exit.keepsEnsembles' | transloco }}</p>
+  } @else {
+    <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+  }
+</vm-form-dialog>

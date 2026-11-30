@@ -9,6 +9,7 @@ export interface NavItem {
   readonly access: NavAccess;
   readonly exact?: boolean;
   readonly activeFor?: readonly string[];
+  readonly inactiveFor?: readonly string[];
   readonly badge?: 'review';
 }
 
@@ -90,7 +91,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   },
   {
     labelKey: 'nav.members.section',
-    items: [{ labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings') }],
+    items: [
+      { labelKey: 'nav.members.list', path: APP_ROUTES.members.root, icon: 'lucideContact', access: anyOf('member.read'), inactiveFor: [APP_ROUTES.members.settings] },
+      { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings') },
+    ],
   },
   {
     labelKey: 'nav.print.section',
@@ -143,6 +147,7 @@ export function mobileNavFor(url: string, check: NavCheck): readonly NavItem[] {
 
 export function isActive(item: NavItem, url: string): boolean {
   const path = pathOf(url);
+  if (item.inactiveFor?.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return false;
   if (item.activeFor?.some((prefix) => path.startsWith(prefix))) return true;
   return item.exact ? path === item.path : path === item.path || path.startsWith(`${item.path}/`);
 }

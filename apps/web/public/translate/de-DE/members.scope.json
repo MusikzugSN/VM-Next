@@ -3,7 +3,8 @@
     "intro": "Regeln aus Satzung und Beitragsordnung, nach denen VM-Web Mitglieder, Fristen und Stimmrecht berechnet.",
     "sections": "Bereiche der Einstellungen",
     "tabs": {
-      "statute": "Satzung & Beitragsordnung"
+      "statute": "Satzung & Beitragsordnung",
+      "numbers": "Mitgliedsnummern"
     }
   },
   "statute": {
@@ -134,5 +135,176 @@
       "feeRulesUrl": "Beitragsordnung (Link)",
       "hint": "Erscheinen im Aufnahmeantrag zur Bestätigung und in der Datenschutzerklärung."
     }
+  },
+  "list": {
+    "intro": "Alle Mitglieder, die du in deinen Ensembles sehen darfst – auch ohne Konto.",
+    "create": "Mitglied anlegen",
+    "search": "Mitglieder suchen",
+    "searchPlaceholder": "Name, E-Mail oder Mitgliedsnummer",
+    "allEnsembles": "Alle Ensembles",
+    "status": "Status",
+    "withoutExited": "Ohne Ausgetretene",
+    "allStatuses": "Alle, auch Ausgetretene",
+    "sort": "Sortieren",
+    "sortName": "Nach Name",
+    "sortNumber": "Nach Mitgliedsnummer",
+    "number": "Nr.",
+    "name": "Name",
+    "ensembles": "Ensembles",
+    "since": "Mitglied seit",
+    "age": "{{ age }} Jahre",
+    "empty": "Keine Mitglieder gefunden."
+  },
+  "fields": {
+    "person": "Person",
+    "contact": "Kontakt",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "birthDate": "Geburtsdatum",
+    "gender": "Geschlecht",
+    "genderNone": "Keine Angabe",
+    "genders": {
+      "female": "weiblich",
+      "male": "männlich",
+      "diverse": "divers"
+    },
+    "genderHint": "Freiwillig, nur für die Verbandsstatistik",
+    "entryDate": "Eintritt",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "street": "Straße und Hausnummer",
+    "postalCode": "PLZ",
+    "city": "Ort",
+    "voluntary": "Alle Angaben außer dem Namen sind freiwillig."
+  },
+  "create": {
+    "numberHint": "Bekommt die Mitgliedsnummer {{ number }} (oder die nächste freie).",
+    "duplicates": "Gibt es diese Person schon? Ähnliche Mitglieder:",
+    "assignment": "Status & Ensembles",
+    "noEnsembles": "Du darfst Mitglieder in keinem Ensemble zuordnen. Das Mitglied bleibt ohne Ensemble.",
+    "ensemblesHint": "Du kannst nur Ensembles wählen, in denen du Mitglieder schreiben darfst. Ohne Ensemble sehen das Mitglied alle mit „Mitglieder lesen“.",
+    "created": "{{ name }} ist angelegt."
+  },
+  "guardians": {
+    "title": "Erziehungsberechtigte",
+    "add": "Person verknüpfen",
+    "addTitle": "Erziehungsberechtigte Person verknüpfen",
+    "addDescription": "Die Person muss kein Mitglied sein.",
+    "kind": "Art der Person",
+    "newPerson": "Neue Person",
+    "existingMember": "Bestehendes Mitglied",
+    "search": "Mitglied suchen",
+    "results": "Gefundene Mitglieder",
+    "noMatch": "Kein Mitglied gefunden.",
+    "isMember": "Mitglied",
+    "notMember": "Kein Mitglied",
+    "minorHint": "Bei Minderjährigen ist mindestens eine erziehungsberechtigte Person Pflicht.",
+    "required": "Bitte mindestens eine erziehungsberechtigte Person verknüpfen.",
+    "none": "Keine erziehungsberechtigte Person hinterlegt.",
+    "wards": "Erziehungsberechtigt für",
+    "added": "{{ name }} ist verknüpft.",
+    "removed": "Verknüpfung mit {{ name }} gelöst."
+  },
+  "emergency": {
+    "title": "Notfallkontakte",
+    "hint": "Freiwillig. Sichtbar für alle, die dieses Mitglied lesen dürfen, z. B. bei Ausflügen.",
+    "contact": "Notfallkontakt {{ number }}",
+    "name": "Name",
+    "relation": "Beziehung",
+    "add": "Notfallkontakt hinzufügen",
+    "none": "Keine Notfallkontakte hinterlegt.",
+    "saved": "Notfallkontakte gespeichert."
+  },
+  "ensembles": {
+    "add": "Ensemble zuordnen",
+    "addTitle": "Ensemble zuordnen",
+    "addFrom": "Ab",
+    "remove": "Zuordnung beenden",
+    "removeTitle": "Zuordnung zu {{ name }} beenden",
+    "removeFrom": "Nicht mehr dabei ab",
+    "choose": "Ensemble wählen",
+    "since": "seit {{ date }}",
+    "until": "bis {{ date }}",
+    "none": "Keinem Ensemble zugeordnet.",
+    "hint": "Du kannst nur Ensembles ändern, in denen du Mitglieder schreiben darfst. Andere Zuordnungen bleiben erhalten.",
+    "added": "Ensemble zugeordnet.",
+    "removed": "Zuordnung beendet."
+  },
+  "status": {
+    "title": "Status",
+    "label": "Status",
+    "change": "Status ändern",
+    "changeTitle": "Status ändern",
+    "choose": "Status wählen",
+    "validFrom": "Gilt ab",
+    "validFromHint": "Frühestens ab {{ date }}. Der bisherige Status endet am Vortag.",
+    "from": "seit {{ from }}",
+    "range": "{{ from }} – {{ to }}",
+    "none": "Noch kein Status erfasst.",
+    "changed": "Status geändert."
+  },
+  "exit": {
+    "open": "Austritt erfassen",
+    "title": "Austritt von {{ name }}",
+    "submit": "Austritt erfassen",
+    "noticeDate": "Kündigung eingegangen am",
+    "exitDate": "Austritt zum",
+    "earliest": "Frühestens zum {{ date }} ({{ notice }} {{ until }}).",
+    "notice": {
+      "weeks": {
+        "one": "1 Woche",
+        "other": "{{ count }} Wochen"
+      },
+      "months": {
+        "one": "1 Monat",
+        "other": "{{ count }} Monate"
+      }
+    },
+    "until": {
+      "any-day": "ab Eingang",
+      "month-end": "zum Monatsende",
+      "quarter-end": "zum Quartalsende",
+      "half-year-end": "zum Halbjahresende",
+      "year-end": "zum Jahresende"
+    },
+    "lastDay": "Das Austrittsdatum ist der letzte Tag der Mitgliedschaft.",
+    "shortened": "Die Kündigungsfrist der Satzung ist unterschritten. Das geht nur mit Begründung; sie wird protokolliert.",
+    "deviation": "Begründung der Abweichung",
+    "reason": "Austrittsgrund",
+    "chooseReason": "Grund wählen",
+    "noticeOn": "gekündigt am {{ date }}",
+    "lockAccount": "Konto „{{ name }}“ in VM-Web sperren",
+    "lockAccountHint": "Die Person kann sich danach nicht mehr anmelden.",
+    "keepsEnsembles": "Die Ensemble-Zuordnungen bleiben, damit das Mitglied im Archiv sichtbar bleibt.",
+    "done": "Austritt von {{ name }} erfasst."
+  },
+  "delete": {
+    "open": "Endgültig löschen",
+    "title": "{{ name }} endgültig löschen?",
+    "text": "Alle Daten des Mitglieds werden gelöscht. Das lässt sich nicht rückgängig machen. Im Protokoll bleibt vermerkt, dass gelöscht wurde. Für ausgetretene Mitglieder nutze besser den Austritt.",
+    "confirm": "Zum Bestätigen „{{ name }}“ eingeben",
+    "done": "{{ name }} ist gelöscht."
+  },
+  "detail": {
+    "all": "Alle Mitglieder",
+    "masterData": "Stammdaten",
+    "since": "Mitglied seit {{ date }}",
+    "exitPlanned": "Austritt zum {{ date }}",
+    "exitDone": "Ausgetreten zum {{ date }}",
+    "account": {
+      "none": "Kein Zugang",
+      "active": "Zugang aktiv",
+      "blocked": "Zugang gesperrt"
+    },
+    "saved": "Stammdaten gespeichert."
+  },
+  "numbers": {
+    "intro": "VM-Web vergibt Mitgliedsnummern fortlaufend. Ist eine Nummer schon vergeben, nimmt es die nächste freie.",
+    "prefix": "Vorsatz",
+    "prefixHint": "Optional, z. B. „M-“. Buchstaben, Ziffern, Punkt, Bindestrich und Schrägstrich.",
+    "digits": "Stellen",
+    "next": "Nächste Nummer",
+    "example": "Nächste Mitgliedsnummer: {{ number }}",
+    "saved": "Mitgliedsnummern gespeichert."
   }
 }

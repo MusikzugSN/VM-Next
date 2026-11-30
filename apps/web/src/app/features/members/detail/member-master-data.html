@@ -1,0 +1,19 @@
+@if (resource.error()) {
+  <vm-page-problem [error]="resource.error()" />
+} @else if (data(); as d) {
+  <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()" novalidate>
+    <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <vm-member-fields [(draft)]="draft" [errors]="errors()" [readonly]="!canWrite()" idPrefix="md" />
+    </div>
+    @if (canWrite()) {
+      <div class="flex gap-2 self-end">
+        <button vm-button variant="text" type="button" [zDisabled]="!dirty()" (click)="reset()">{{ 'common.cancel' | transloco }}</button>
+        <button vm-button type="submit" [zDisabled]="!dirty()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+      </div>
+    }
+  </form>
+  <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+    <vm-guardians-card [memberId]="d.id" [data]="d" [canWrite]="canWrite()" (updated)="apply($event)" />
+    <vm-emergency-contacts-card [memberId]="d.id" [contacts]="d.emergencyContacts" [canWrite]="canWrite()" (updated)="apply($event)" />
+  </div>
+}

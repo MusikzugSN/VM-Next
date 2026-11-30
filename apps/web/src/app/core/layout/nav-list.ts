@@ -5,6 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendar,
+  lucideContact,
   lucideUserCog,
   lucideCalendarCog,
   lucideClock,
@@ -30,13 +31,13 @@ import { filter, map } from 'rxjs';
 
 import { canSee, isActive, NAV_SECTIONS } from './nav';
 
-/** Main navigation (sidebar on desktop, sheet on tablet/phone). Entries without permission are hidden, not disabled. */
 @Component({
   selector: 'vm-nav-list',
   imports: [RouterLink, NgIcon, TranslocoPipe],
   viewProviders: [
     provideIcons({
       lucideHouse,
+      lucideContact,
       lucideUserCog,
       lucideFolderOpen,
       lucideCalendar,
@@ -63,11 +64,9 @@ export class NavList {
   private readonly session = inject(SessionStore);
   private readonly review = inject(ReviewCountStore);
 
-  /** Emitted when an entry is chosen, so a sheet can close. */
   readonly navigate = output<void>();
 
   private readonly router = inject(Router);
-  /** Current URL; detail pages keep their list entry active (e.g. a folder under „Mappen“). */
   protected readonly url = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),

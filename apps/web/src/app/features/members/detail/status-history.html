@@ -1,0 +1,56 @@
+<section vm-card aria-labelledby="h-status" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="h-status" class="text-title-large">{{ 'members.status.title' | transloco }}</h2>
+    @if (canWrite() && data()) {
+      <button vm-button variant="outlined" type="button" (click)="start()">{{ 'members.status.change' | transloco }}</button>
+    }
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (data(); as d) {
+    <ol class="flex flex-col gap-2">
+      @for (item of d.items; track item.id) {
+        <li class="rounded-medium border px-3 py-2">
+          <span class="font-medium">{{ item.status.name }}</span>
+          <span class="block text-body-small text-muted-foreground tabular-nums">
+            @if (item.validTo) {
+              {{ 'members.status.range' | transloco: { from: (item.validFrom | date: 'dd.MM.yyyy'), to: (item.validTo | date: 'dd.MM.yyyy') } }}
+            } @else {
+              {{ 'members.status.from' | transloco: { from: (item.validFrom | date: 'dd.MM.yyyy') } }}
+            }
+          </span>
+          @if (item.exitReason) {
+            <span class="block text-body-small">
+              {{ 'members.exit.reason' | transloco }}: {{ item.exitReason.name }}
+              @if (item.noticeDate) {
+                · {{ 'members.exit.noticeOn' | transloco: { date: (item.noticeDate | date: 'dd.MM.yyyy') } }}
+              }
+            </span>
+          }
+          @if (item.deviationReason) {
+            <span class="block text-body-small">{{ 'members.exit.deviation' | transloco }}: {{ item.deviationReason }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'members.status.none' | transloco }}</li>
+      }
+    </ol>
+
+    <vm-form-dialog [(open)]="open" titleKey="members.status.changeTitle" submitKey="members.status.change" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+      <label vm-field>
+        <span vm-field-label>{{ 'members.status.label' | transloco }} *</span>
+        <select vm-select cdkFocusInitial [value]="statusKey()" (change)="statusKey.set($any($event.target).value)">
+          <option value="">{{ 'members.status.choose' | transloco }}</option>
+          @for (s of d.statuses; track s.key) {
+            <option [value]="s.key" [selected]="s.key === statusKey()">{{ s.name }}</option>
+          }
+        </select>
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.status.validFrom' | transloco }} *</span>
+        <input vm-input type="date" [min]="d.minValidFrom" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" aria-describedby="status-from-hint" />
+        <span id="status-from-hint" class="text-body-small text-muted-foreground">{{ 'members.status.validFromHint' | transloco: { date: (d.minValidFrom | date: 'dd.MM.yyyy') } }}</span>
+      </label>
+    </vm-form-dialog>
+  }
+</section>

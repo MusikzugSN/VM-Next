@@ -1,0 +1,225 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  addDays,
+  EXITED_STATUS_KEY,
+  isMinorOn,
+  type CreatedResponse,
+  type CreateMemberBody,
+  type DuplicateCheckQuery,
+  type DuplicateCheckResponse,
+  type MemberCreateFormResponse,
+  type MemberFilterOptionsResponse,
+  type MemberHeaderResponse,
+  type MemberListQuery,
+  type MemberListResponse,
+  type ValidationError,
+} from '@vm-web/shared';
+import type { AccessContext } from '../access/access-context';
+import { mayOnMember } from '../access/member-visibility';
+import { appendTo } from '../common/collections';
+import { decodeCursor, toPage } from '../common/pagination/cursor';
+import { ProblemException } from '../common/problem-details/problem.exception';
+import { members } from '../db/schema';
+import { MemberNumberService } from '../member-settings/member-number.service';
+import { StatuteService } from '../member-settings/statute.service';
+import { AuditRecorder } from '../members-core/audit/audit-recorder';
+import { MemberScopeService } from '../members-core/member-scope.service';
+import { ageOrNull, exitReasonRef, fullName, selectableStatuses, statusRef } from './member-display';
+import { MembersRepository } from './members.repository';
+
+@Injectable()
+export class MembersService {
+  constructor(
+    @Inject(MembersRepository) private readonly repo: MembersRepository,
+    @Inject(MemberScopeService) private readonly scope: MemberScopeService,
+    @Inject(StatuteService) private readonly statute: StatuteService,
+    @Inject(MemberNumberService) private readonly numbers: MemberNumberService,
+    @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+  ) {}
+
+  async list(access: AccessContext, query: MemberListQuery): Promise<MemberListResponse> {
+    this.assertAny(access, 'member.read');
+    const today = this.scope.today();
+    const content = await this.statute.at(today);
+    const rows = await this.repo.list({
+      visible: this.scope.condition(access, 'member.read', members.id),
+      today,
+      q: query.q || undefined,
+      ensembleId: query.ensembleId,
+      status: query.status,
+      showExited: query.showExited ?? false,
+      exitedKey: EXITED_STATUS_KEY,
+      sort: query.sort,
+      cursor: decodeCursor(query.cursor, query.sort === 'name' ? 3 : 2),
+      limit: query.limit,
+    });
+    const ensemblesByMember = new Map<string, string[]>();
+    for (const a of await this.repo.activeEnsembles(
+      rows.slice(0, query.limit).map((r) => r.id),
+      today,
+    ))
+      appendTo(ensemblesByMember, a.memberId, a.ensembleId);
+    return toPage(
+      rows,
+      query.limit,
+      (r) => (query.sort === 'name' ? [r.sortLast, r.sortFirst, r.id] : [r.memberNumber, r.id]),
+      (r) => ({
+        id: r.id,
+        memberNumber: r.memberNumber,
+        name: fullName(r),
+        email: r.email,
+        age: ageOrNull(r.birthDate, today),
+        entryDate: r.entryDate,
+        status: r.statusKey ? statusRef(content, r.statusKey) : null,
+        ensembles: this.ensembleRefs(access, ensemblesByMember.get(r.id) ?? []),
+      }),
+    );
+  }
+
+  async filterOptions(access: AccessContext): Promise<MemberFilterOptionsResponse> {
+    this.assertAny(access, 'member.read');
+    const content = await this.statute.at(this.scope.today());
+    return {
+      ensembles: await this.repo.ensembleOptions(access.ensemblesWith('member.read')),
+      statuses: content.statuses.map((s) => ({ key: s.key, name: s.name })),
+    };
+  }
+
+  async createForm(access: AccessContext): Promise<MemberCreateFormResponse> {
+    this.assertAny(access, 'member.write');
+    const today = this.scope.today();
+    const statuses = selectableStatuses(await this.statute.at(today), EXITED_STATUS_KEY);
+    return {
+      ensembles: await this.repo.ensembleOptions(access.ensemblesWith('member.write')),
+      statuses,
+      defaultStatusKey: statuses.find((s) => s.key === 'active')?.key ?? statuses[0]?.key ?? '',
+      nextMemberNumber: await this.numbers.next(),
+      today,
+    };
+  }
+
+  async duplicateCheck(access: AccessContext, query: DuplicateCheckQuery): Promise<DuplicateCheckResponse> {
+    this.assertAny(access, 'member.write');
+    const rows = await this.repo.duplicates(this.scope.condition(access, 'member.read', members.id), query.firstName, query.lastName, query.birthDate);
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        name: fullName(r),
+        memberNumber: r.memberNumber,
+        birthDate: r.birthDate,
+      })),
+    };
+  }
+
+  async create(access: AccessContext, userId: string, body: CreateMemberBody): Promise<CreatedResponse> {
+    this.assertAny(access, 'member.write');
+    const today = this.scope.today();
+    const statusFrom = body.entryDate ?? today;
+    const own = new Set((await this.repo.ensembleOptions(access.ensemblesWith('member.write'))).map((e) => e.id));
+    if (body.ensembleIds.some((id) => !own.has(id))) throw ProblemException.forbidden('Ensembles outside of own member.write ensembles');
+
+    const errors: ValidationError[] = [];
+    const content = await this.statute.at(statusFrom);
+    if (!selectableStatuses(content, EXITED_STATUS_KEY).some((s) => s.key === body.statusKey)) errors.push({ path: '/body/statusKey', code: 'invalid_value' });
+    if (isMinorOn(body.birthDate, today) && body.guardians.length === 0) errors.push({ path: '/body/guardians', code: 'too_small' });
+    const guardianIds = body.guardians.flatMap((g) => (g.kind === 'member' ? [g.memberId] : []));
+    const visible = await this.repo.visibleIds(this.scope.condition(access, 'member.read', members.id), guardianIds);
+    body.guardians.forEach((g, i) => {
+      if (g.kind === 'member' && !visible.has(g.memberId))
+        errors.push({
+          path: `/body/guardians/${i}/memberId`,
+          code: 'invalid_value',
+        });
+    });
+    if (new Set(guardianIds).size !== guardianIds.length) errors.push({ path: '/body/guardians', code: 'custom' });
+    if (errors.length) throw ProblemException.validation(errors);
+
+    const { ensembleIds, statusKey, guardians, ...fields } = body;
+    const created = await this.repo.create({
+      fields,
+      ensembleIds: [...new Set(ensembleIds)],
+      statusKey,
+      statusFrom,
+      guardians: guardians.map((g) =>
+        g.kind === 'member'
+          ? { memberId: g.memberId }
+          : {
+              firstName: g.firstName,
+              lastName: g.lastName,
+              phone: g.phone,
+              email: g.email,
+            },
+      ),
+      createdBy: userId,
+    });
+    this.audit.diff(
+      null,
+      {
+        ...fields,
+        memberNumber: created.memberNumber,
+        status: statusKey,
+        ensembles: ensembleIds.map((id) => access.ensembleName(id) ?? id),
+        guardians: guardians.length || null,
+      },
+      { memberId: created.id },
+    );
+    return { id: created.id };
+  }
+
+  async header(access: AccessContext, memberId: string): Promise<MemberHeaderResponse> {
+    const row = await this.repo.header(memberId);
+    if (!row) throw ProblemException.notFound();
+    const today = this.scope.today();
+    const content = await this.statute.at(today);
+    const statusRows = await this.repo.statusRows(memberId);
+    const current = statusRows.find((r) => r.validFrom <= today);
+    const latest = statusRows[0];
+    const ensembleIds = [...new Set((await this.repo.activeEnsembles([memberId], today)).map((a) => a.ensembleId))];
+    const exited = latest?.statusKey === EXITED_STATUS_KEY ? latest : undefined;
+    return {
+      id: row.id,
+      memberNumber: row.memberNumber,
+      name: fullName(row),
+      age: ageOrNull(row.birthDate, today),
+      entryDate: row.entryDate,
+      status: current ? statusRef(content, current.statusKey) : null,
+      exit: exited
+        ? {
+            date: addDays(exited.validFrom, -1),
+            reason: exited.exitReasonKey ? exitReasonRef(content, exited.exitReasonKey) : null,
+            planned: exited.validFrom > today,
+          }
+        : null,
+      ensembles: this.ensembleRefs(access, ensembleIds),
+      account: row.accountStatus ?? 'none',
+      canWrite: mayOnMember(access, 'member.write', ensembleIds),
+      canDelete: mayOnMember(access, 'member.delete', ensembleIds),
+    };
+  }
+
+  async delete(memberId: string, confirmName: string): Promise<void> {
+    const result = await this.repo.delete(memberId, (member) => {
+      if (normalized(confirmName) !== normalized(fullName(member))) {
+        throw ProblemException.validation([{ path: '/body/confirmName', code: 'invalid_value' }], 'Name does not match');
+      }
+    });
+    if (result === 'not-found') throw ProblemException.notFound();
+    this.audit.change({
+      field: 'member',
+      oldValue: fullName(result),
+      newValue: null,
+    });
+  }
+
+  private ensembleRefs(access: AccessContext, ids: readonly string[]) {
+    return ids.map((id) => ({ id, name: access.ensembleName(id) ?? '' })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }
+
+  private assertAny(access: AccessContext, permission: 'member.read' | 'member.write'): void {
+    if (!access.anyEnsemble.has(permission)) throw ProblemException.forbidden();
+  }
+}
+
+function normalized(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
+}

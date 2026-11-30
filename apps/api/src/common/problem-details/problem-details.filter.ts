@@ -8,7 +8,6 @@ import {
 import type { Request, Response } from 'express';
 import { ProblemException } from './problem.exception';
 
-/** English short titles for logs and tooling; the UI translates `code`. */
 const TITLES: Record<ProblemCode, string> = {
   'validation-failed': 'Validation failed',
   unauthenticated: 'Authentication required',
@@ -31,10 +30,12 @@ const TITLES: Record<ProblemCode, string> = {
   'login-failed': 'Login failed',
   'version-not-planned': 'Version is no longer planned',
   'version-date-taken': 'A version with this date exists',
+  'notice-period-violated': 'Notice period not met',
+  'already-exited': 'Member already exited',
+  'guardian-required': 'Guardian required',
   'internal-error': 'Internal error',
 };
 
-/** Code for framework errors (`NotFoundException`, body-parser, multer …). */
 function codeForStatus(status: number): ProblemCode {
   switch (status) {
     case 400:
@@ -57,7 +58,6 @@ function codeForStatus(status: number): ProblemCode {
   }
 }
 
-/** Builds the Problem Details body for any thrown value. */
 export function toProblemDetails(exception: unknown, instance: string): ProblemDetails {
   let status = 500;
   let code: ProblemCode = 'internal-error';
@@ -70,10 +70,8 @@ export function toProblemDetails(exception: unknown, instance: string): ProblemD
   } else if (exception instanceof HttpException) {
     status = exception.getStatus();
     code = codeForStatus(status);
-    // framework messages are technical English, safe to pass on below 500
     detail = status < 500 ? exception.message : undefined;
   } else if (isHttpError(exception)) {
-    // errors from express middleware such as body-parser (malformed JSON, too large)
     status = exception.status;
     code = codeForStatus(status);
     detail = status < 500 ? exception.message : undefined;
@@ -101,7 +99,6 @@ function isHttpError(e: unknown): e is { status: number; message: string } {
   );
 }
 
-/** Renders every error as `application/problem+json` (RFC 9457). Never leaks internals on 5xx. */
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ProblemDetails');
@@ -117,7 +114,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       this.logger.error(`${req.method} ${instance}`, exception instanceof Error ? exception.stack : String(exception));
     }
     if (res.headersSent) {
-      // a stream (PDF/ZIP) failed midway – nothing sensible can be sent any more
       res.destroy();
       return;
     }

@@ -1,0 +1,37 @@
+<div class="flex items-start gap-4">
+  <span aria-hidden="true" class="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-soft text-title-large text-primary">{{ initialsOf(member().name) }}</span>
+  <div class="flex min-w-0 flex-col gap-1">
+    <h1 class="text-headline-small">{{ member().name }}</h1>
+    <p class="text-muted-foreground">
+      {{ 'members.list.number' | transloco }} {{ member().memberNumber }}
+      @if (member().entryDate; as entry) {
+        · {{ 'members.detail.since' | transloco: { date: (entry | date: 'dd.MM.yyyy') } }}
+      }
+      @if (member().age !== null) {
+        · {{ 'members.list.age' | transloco: { age: member().age } }}
+      }
+      @for (e of member().ensembles; track e.id) {
+        · {{ e.name }}
+      }
+    </p>
+    <div class="flex flex-wrap gap-2">
+      @if (member().status; as s) {
+        <span vm-badge tone="neutral">{{ s.name }}</span>
+      }
+      @if (member().exit; as x) {
+        <span vm-badge tone="warning">{{ (x.planned ? 'members.detail.exitPlanned' : 'members.detail.exitDone') | transloco: { date: (x.date | date: 'dd.MM.yyyy') } }}</span>
+      }
+      <span vm-badge [tone]="member().account === 'active' ? 'success' : 'neutral'">{{ 'members.detail.account.' + member().account | transloco }}</span>
+    </div>
+  </div>
+</div>
+@if (member().canWrite || member().canDelete) {
+  <div class="flex flex-wrap gap-2">
+    @if (member().canWrite && !member().exit) {
+      <button vm-button variant="outlined" type="button" (click)="exit.emit()"><ng-icon name="lucideDoorOpen" aria-hidden="true" />{{ 'members.exit.open' | transloco }}</button>
+    }
+    @if (member().canDelete) {
+      <button vm-button variant="danger" type="button" (click)="remove.emit()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'members.delete.open' | transloco }}</button>
+    }
+  </div>
+}

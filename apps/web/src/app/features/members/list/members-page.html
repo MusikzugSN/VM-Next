@@ -1,0 +1,114 @@
+<div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'nav.members.list' | transloco }}</h1>
+    <p class="mt-2 text-muted-foreground">{{ 'members.list.intro' | transloco }}</p>
+  </div>
+  @if (canCreate()) {
+    <a vm-button [routerLink]="createPath" class="self-start no-underline md:self-auto">
+      <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.list.create' | transloco }}
+    </a>
+  }
+</div>
+
+<div class="flex flex-col gap-2 md:flex-row md:items-end">
+  <vm-search-field [(value)]="search" labelKey="members.list.search" placeholderKey="members.list.searchPlaceholder" />
+  @if (options.hasValue()) {
+    @if (options.value().ensembles.length > 1) {
+      <label vm-field class="md:w-56">
+        <span vm-field-label>{{ 'terms.ensemble' | transloco }}</span>
+        <select vm-select [value]="ensembleId()" (change)="ensembleId.set($any($event.target).value)">
+          <option value="">{{ 'members.list.allEnsembles' | transloco }}</option>
+          @for (e of options.value().ensembles; track e.id) {
+            <option [value]="e.id" [selected]="e.id === ensembleId()">{{ e | treeLabel }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label vm-field class="md:w-52">
+      <span vm-field-label>{{ 'members.list.status' | transloco }}</span>
+      <select vm-select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+        <option value="">{{ 'members.list.withoutExited' | transloco }}</option>
+        <option [value]="showAll">{{ 'members.list.allStatuses' | transloco }}</option>
+        @for (s of options.value().statuses; track s.key) {
+          <option [value]="s.key" [selected]="s.key === statusFilter()">{{ s.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  <label vm-field class="md:w-44">
+    <span vm-field-label>{{ 'members.list.sort' | transloco }}</span>
+    <select vm-select [value]="sort()" (change)="sort.set($any($event.target).value)">
+      <option value="name">{{ 'members.list.sortName' | transloco }}</option>
+      <option value="number">{{ 'members.list.sortNumber' | transloco }}</option>
+    </select>
+  </label>
+</div>
+@if (filtered()) {
+  <button type="button" class="self-start font-medium text-primary" (click)="resetFilters()">{{ 'common.resetFilters' | transloco }}</button>
+}
+
+@if (viewport.isMobile()) {
+  <ul class="flex flex-col gap-2">
+    @for (row of list.items(); track row.id) {
+      <li>
+        <a [routerLink]="link(row)" vm-card class="flex items-center gap-3 p-4 text-foreground no-underline">
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="font-semibold">{{ row.name }}</span>
+            <span class="truncate text-muted-foreground">
+              {{ 'members.list.number' | transloco }} {{ row.memberNumber }}
+              @for (e of row.ensembles; track e.id) {
+                · {{ e.name }}
+              }
+            </span>
+          </span>
+          @if (row.status) {
+            <span vm-badge tone="neutral">{{ row.status.name }}</span>
+          }
+        </a>
+      </li>
+    }
+  </ul>
+} @else if (list.items().length > 0) {
+  <div vm-card class="overflow-x-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="w-20 px-4 py-3 text-start">{{ 'members.list.number' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.name' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.status' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.ensembles' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.since' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of list.items(); track row.id) {
+          <tr>
+            <td class="px-4 py-3 text-muted-foreground tabular-nums">{{ row.memberNumber }}</td>
+            <td class="px-4 py-3">
+              <a [routerLink]="link(row)" class="font-medium no-underline">{{ row.name }}</a>
+              <div class="text-body-small text-muted-foreground">
+                {{ row.email ?? (row.age !== null ? ('members.list.age' | transloco: { age: row.age }) : '') }}
+              </div>
+            </td>
+            <td class="px-4 py-3">
+              @if (row.status) {
+                <span vm-badge tone="neutral">{{ row.status.name }}</span>
+              } @else {
+                <span class="text-muted-foreground">–</span>
+              }
+            </td>
+            <td class="px-4 py-3 text-muted-foreground">
+              @for (e of row.ensembles; track e.id; let last = $last) {
+                {{ e.name }}{{ last ? '' : ', ' }}
+              } @empty {
+                –
+              }
+            </td>
+            <td class="px-4 py-3 tabular-nums">{{ row.entryDate ? (row.entryDate | date: 'yyyy') : '–' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+<vm-list-state [list]="list" emptyKey="members.list.empty" />
