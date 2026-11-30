@@ -25,6 +25,14 @@ describe('navigation', () => {
     expect(visible(true, ['member.read', 'member.write'])).not.toContain('/members/settings');
   });
 
+  it('shows the member list with member.read and keeps it inactive in the settings (V-56)', () => {
+    expect(visible(true, ['member.read'])).toContain('/members');
+    expect(visible(true, ['member.settings'])).not.toContain('/members');
+    const list = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.path === '/members');
+    expect(list && isActive(list, '/members/0193f2a4-5b6c-7d8e-9f01-23456789abcd')).toBe(true);
+    expect(list && isActive(list, '/members/settings')).toBe(false);
+  });
+
   it('keeps the list entry active on its detail pages', () => {
     const all = NAV_SECTIONS.flatMap((s) => s.items);
     const item = (path: string) => all.find((i) => i.path === path) ?? all[0];

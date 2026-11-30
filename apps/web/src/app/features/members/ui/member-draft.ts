@@ -1,0 +1,56 @@
+import { MEMBER_GENDERS, type MemberGender, type MemberMasterFields } from '@vm-web/shared';
+
+export interface MemberDraft {
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  gender: string;
+  email: string;
+  phone: string;
+  street: string;
+  postalCode: string;
+  city: string;
+  entryDate: string;
+}
+
+export type MemberDraftKey = keyof MemberDraft;
+
+export function emptyDraft(entryDate = ''): MemberDraft {
+  return { firstName: '', lastName: '', birthDate: '', gender: '', email: '', phone: '', street: '', postalCode: '', city: '', entryDate };
+}
+
+export function draftOf(fields: MemberMasterFields): MemberDraft {
+  return {
+    firstName: fields.firstName,
+    lastName: fields.lastName,
+    birthDate: fields.birthDate ?? '',
+    gender: fields.gender ?? '',
+    email: fields.email ?? '',
+    phone: fields.phone ?? '',
+    street: fields.street ?? '',
+    postalCode: fields.postalCode ?? '',
+    city: fields.city ?? '',
+    entryDate: fields.entryDate ?? '',
+  };
+}
+
+const orNull = (value: string) => value.trim() || null;
+
+export function fieldsOf(draft: MemberDraft): MemberMasterFields {
+  return {
+    firstName: draft.firstName.trim(),
+    lastName: draft.lastName.trim(),
+    birthDate: orNull(draft.birthDate),
+    gender: (MEMBER_GENDERS as readonly string[]).includes(draft.gender) ? (draft.gender as MemberGender) : null,
+    email: orNull(draft.email),
+    phone: orNull(draft.phone),
+    street: orNull(draft.street),
+    postalCode: orNull(draft.postalCode),
+    city: orNull(draft.city),
+    entryDate: orNull(draft.entryDate),
+  };
+}
+
+export function sameDraft(a: MemberDraft, b: MemberDraft): boolean {
+  return (Object.keys(a) as MemberDraftKey[]).every((key) => a[key] === b[key]);
+}

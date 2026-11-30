@@ -26,6 +26,7 @@
     },
     "members": {
       "section": "Mitglieder",
+      "list": "Mitglieder",
       "settings": "Einstellungen Mitglieder"
     },
     "print": {
@@ -133,6 +134,9 @@
     "login-failed": "Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.",
     "version-not-planned": "Diese Fassung gilt schon und lässt sich nicht mehr ändern.",
     "version-date-taken": "Für dieses Datum gibt es schon eine Fassung.",
+    "notice-period-violated": "Die Kündigungsfrist ist nicht eingehalten. Gib eine Begründung für die Abweichung an.",
+    "already-exited": "Dieses Mitglied ist bereits ausgetreten.",
+    "guardian-required": "Minderjährige brauchen mindestens eine erziehungsberechtigte Person.",
     "internal-error": "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut.",
     "network-error": "VM-Web ist gerade nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
     "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -198,7 +202,9 @@
       "text": "Diese Adresse gibt es nicht oder nicht mehr. Vielleicht wurde die Mappe oder das Event umbenannt oder archiviert.",
       "requested": "Aufgerufen:"
     },
-    "importScores": "Stücke importieren"
+    "importScores": "Stücke importieren",
+    "newMember": "Mitglied anlegen",
+    "member": "Mitglied"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

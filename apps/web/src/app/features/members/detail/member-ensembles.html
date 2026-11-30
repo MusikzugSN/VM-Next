@@ -1,0 +1,61 @@
+<section vm-card aria-labelledby="h-ensembles" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="h-ensembles" class="text-title-large">{{ 'members.list.ensembles' | transloco }}</h2>
+    @if (canWrite() && addable().length) {
+      <button vm-button variant="outlined" type="button" (click)="startAdd()">{{ 'members.ensembles.add' | transloco }}</button>
+    }
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (current(); as d) {
+    <ul class="flex flex-col gap-2">
+      @for (item of d.items; track item.id) {
+        <li class="flex items-center justify-between gap-2 rounded-medium border px-3 py-2">
+          <span>
+            <span class="font-medium">{{ item.ensemble.name }}</span>
+            <span class="block text-body-small text-muted-foreground">
+              {{ 'members.ensembles.since' | transloco: { date: (item.validFrom | date: 'dd.MM.yyyy') } }}
+              @if (item.validTo) {
+                · {{ 'members.ensembles.until' | transloco: { date: (item.validTo | date: 'dd.MM.yyyy') } }}
+              }
+            </span>
+          </span>
+          @if (canWrite() && item.own && !item.validTo) {
+            <button vm-icon-button type="button" (click)="startRemove(item)" [attr.aria-label]="'common.removeItem' | transloco: { name: item.ensemble.name }">
+              <ng-icon name="lucideX" aria-hidden="true" />
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'members.ensembles.none' | transloco }}</li>
+      }
+    </ul>
+    <p class="text-body-small text-muted-foreground">{{ 'members.ensembles.hint' | transloco }}</p>
+  }
+</section>
+
+<vm-form-dialog
+  [(open)]="dialogOpen"
+  [titleKey]="removing() ? 'members.ensembles.removeTitle' : 'members.ensembles.addTitle'"
+  [titleParams]="{ name: removing()?.ensemble?.name ?? '' }"
+  [submitKey]="removing() ? 'members.ensembles.remove' : 'members.ensembles.add'"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (!removing()) {
+    <label vm-field>
+      <span vm-field-label>{{ 'terms.ensemble' | transloco }} *</span>
+      <select vm-select cdkFocusInitial [value]="ensembleId()" (change)="ensembleId.set($any($event.target).value)">
+        <option value="">{{ 'members.ensembles.choose' | transloco }}</option>
+        @for (e of addable(); track e.id) {
+          <option [value]="e.id" [selected]="e.id === ensembleId()">{{ e | treeLabel }}</option>
+        }
+      </select>
+    </label>
+  }
+  <label vm-field>
+    <span vm-field-label>{{ (removing() ? 'members.ensembles.removeFrom' : 'members.ensembles.addFrom') | transloco }} *</span>
+    <input vm-input type="date" [value]="date()" (change)="date.set($any($event.target).value)" />
+  </label>
+</vm-form-dialog>

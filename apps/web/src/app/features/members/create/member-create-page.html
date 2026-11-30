@@ -1,0 +1,90 @@
+<form class="flex flex-col gap-5" (submit)="$event.preventDefault(); submit()" novalidate>
+  <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div>
+      <h1 class="text-headline-small">{{ 'pages.newMember' | transloco }}</h1>
+      @if (form.hasValue()) {
+        <p class="mt-2 text-muted-foreground">{{ 'members.create.numberHint' | transloco: { number: form.value().nextMemberNumber } }}</p>
+      }
+    </div>
+    <div class="flex gap-2">
+      <a vm-button variant="text" [routerLink]="listPath" class="no-underline">{{ 'common.cancel' | transloco }}</a>
+      <button vm-button type="submit" [zLoading]="busy()" [zDisabled]="!form.hasValue()">{{ 'common.save' | transloco }}</button>
+    </div>
+  </div>
+
+  @if (form.error()) {
+    <vm-page-problem [error]="form.error()" />
+  } @else if (form.hasValue()) {
+    @if (duplicates.hasValue() && duplicates.value().items.length) {
+      <div role="status" class="flex flex-col gap-2 rounded-medium bg-warning-soft p-4 text-warning-ink">
+        <p class="flex items-center gap-2 font-semibold"><ng-icon name="lucideTriangleAlert" aria-hidden="true" />{{ 'members.create.duplicates' | transloco }}</p>
+        <ul class="flex flex-col gap-1">
+          @for (d of duplicates.value().items; track d.id) {
+            <li>
+              <a [routerLink]="memberLink(d.id)" target="_blank" class="font-medium">{{ d.name }}</a>
+              · {{ 'members.list.number' | transloco }} {{ d.memberNumber }}
+              @if (d.birthDate) {
+                · {{ d.birthDate | date: 'dd.MM.yyyy' }}
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <vm-member-fields [(draft)]="draft" [errors]="errors()" idPrefix="new" />
+
+      <section vm-card aria-labelledby="h-assignment" class="flex flex-col gap-4 p-4 md:p-6">
+        <h2 id="h-assignment" class="text-title-large">{{ 'members.create.assignment' | transloco }}</h2>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.status.label' | transloco }} *</span>
+          <select vm-select [value]="statusKey()" (change)="statusKey.set($any($event.target).value)" [attr.aria-invalid]="errors()['statusKey'] ? 'true' : null">
+            @for (s of form.value().statuses; track s.key) {
+              <option [value]="s.key" [selected]="s.key === statusKey()">{{ s.name }}</option>
+            }
+          </select>
+        </label>
+        <fieldset class="flex flex-col gap-2">
+          <legend class="mb-1 text-label-large">{{ 'members.list.ensembles' | transloco }}</legend>
+          @for (e of form.value().ensembles; track e.id) {
+            <label class="flex min-h-target items-center gap-2" [style.padding-inline-start.rem]="e.depth * 1.25">
+              <input vm-checkbox type="checkbox" [checked]="ensembleIds().has(e.id)" (change)="toggleEnsemble(e.id, $any($event.target).checked)" />{{ e.name }}
+            </label>
+          } @empty {
+            <p class="text-muted-foreground">{{ 'members.create.noEnsembles' | transloco }}</p>
+          }
+          <p class="text-body-small text-muted-foreground">{{ 'members.create.ensemblesHint' | transloco }}</p>
+        </fieldset>
+      </section>
+
+      <section vm-card aria-labelledby="h-guardians" class="flex flex-col gap-4 p-4 md:p-6">
+        <h2 id="h-guardians" class="text-title-large">{{ 'members.guardians.title' | transloco }}</h2>
+        @if (isMinor()) {
+          <p class="rounded-medium bg-primary-soft p-3 text-primary" [attr.role]="errors()['guardians'] ? 'alert' : null">{{ 'members.guardians.minorHint' | transloco }}</p>
+        }
+        <ul class="flex flex-col gap-2">
+          @for (g of guardians(); track $index) {
+            <li class="flex items-center justify-between gap-2 rounded-medium border px-3 py-2">
+              <span>
+                <span class="font-medium">{{ g.name }}</span>
+                <span class="block text-body-small text-muted-foreground">{{ (g.input.kind === 'member' ? 'members.guardians.isMember' : 'members.guardians.notMember') | transloco }}</span>
+              </span>
+              <button vm-icon-button type="button" (click)="removeGuardian($index)" [attr.aria-label]="'common.removeItem' | transloco: { name: g.name }">
+                <ng-icon name="lucideX" aria-hidden="true" />
+              </button>
+            </li>
+          }
+        </ul>
+        @if (errors()['guardians']) {
+          <span vm-field-error id="err-guardians">{{ 'members.guardians.required' | transloco }}</span>
+        }
+        <button vm-button variant="outlined" type="button" class="self-start" [attr.aria-invalid]="errors()['guardians'] ? 'true' : null" (click)="addingGuardian.set(true)">
+          {{ 'members.guardians.add' | transloco }}
+        </button>
+      </section>
+    </div>
+  }
+</form>
+
+<vm-guardian-dialog [(open)]="addingGuardian" [excludeIds]="guardianIds()" [save]="addGuardian" />

@@ -1,0 +1,114 @@
+<fieldset vm-card class="flex flex-col gap-4 p-4 md:p-6" [disabled]="readonly()">
+  <legend class="sr-only">{{ 'members.fields.person' | transloco }}</legend>
+  <h2 class="text-title-large">{{ 'members.fields.person' | transloco }}</h2>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.firstName' | transloco }} *</span>
+      <input
+        vm-input
+        type="text"
+        required
+        autocomplete="off"
+        [maxLength]="limits.name"
+        [value]="draft().firstName"
+        (input)="set('firstName', $any($event.target).value)"
+        [attr.aria-invalid]="error('firstName') ? 'true' : null"
+        [attr.aria-describedby]="error('firstName') ? id('err-firstName') : null"
+      />
+      @if (error('firstName'); as code) {
+        <span vm-field-error [id]="id('err-firstName')">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.lastName' | transloco }} *</span>
+      <input
+        vm-input
+        type="text"
+        required
+        autocomplete="off"
+        [maxLength]="limits.name"
+        [value]="draft().lastName"
+        (input)="set('lastName', $any($event.target).value)"
+        [attr.aria-invalid]="error('lastName') ? 'true' : null"
+        [attr.aria-describedby]="error('lastName') ? id('err-lastName') : null"
+      />
+      @if (error('lastName'); as code) {
+        <span vm-field-error [id]="id('err-lastName')">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.birthDate' | transloco }}</span>
+      <input
+        vm-input
+        type="date"
+        [value]="draft().birthDate"
+        (change)="set('birthDate', $any($event.target).value)"
+        [attr.aria-invalid]="error('birthDate') ? 'true' : null"
+        [attr.aria-describedby]="error('birthDate') ? id('err-birthDate') : null"
+      />
+      @if (error('birthDate'); as code) {
+        <span vm-field-error [id]="id('err-birthDate')">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.gender' | transloco }}</span>
+      <select vm-select [value]="draft().gender" (change)="set('gender', $any($event.target).value)" [attr.aria-describedby]="id('hint-gender')">
+        <option value="">{{ 'members.fields.genderNone' | transloco }}</option>
+        @for (g of genders; track g) {
+          <option [value]="g" [selected]="g === draft().gender">{{ 'members.fields.genders.' + g | transloco }}</option>
+        }
+      </select>
+      <span [id]="id('hint-gender')" class="text-body-small text-muted-foreground">{{ 'members.fields.genderHint' | transloco }}</span>
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.entryDate' | transloco }}</span>
+      <input
+        vm-input
+        type="date"
+        [value]="draft().entryDate"
+        (change)="set('entryDate', $any($event.target).value)"
+        [attr.aria-invalid]="error('entryDate') ? 'true' : null"
+      />
+    </label>
+  </div>
+</fieldset>
+
+<fieldset vm-card class="flex flex-col gap-4 p-4 md:p-6" [disabled]="readonly()">
+  <legend class="sr-only">{{ 'members.fields.contact' | transloco }}</legend>
+  <h2 class="text-title-large">{{ 'members.fields.contact' | transloco }}</h2>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.email' | transloco }}</span>
+      <input
+        vm-input
+        type="email"
+        autocomplete="off"
+        [maxLength]="limits.email"
+        [value]="draft().email"
+        (input)="set('email', $any($event.target).value)"
+        [attr.aria-invalid]="error('email') ? 'true' : null"
+        [attr.aria-describedby]="error('email') ? id('err-email') : null"
+      />
+      @if (error('email'); as code) {
+        <span vm-field-error [id]="id('err-email')">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.phone' | transloco }}</span>
+      <input vm-input type="tel" autocomplete="off" [maxLength]="limits.phone" [value]="draft().phone" (input)="set('phone', $any($event.target).value)" [attr.aria-invalid]="error('phone') ? 'true' : null" />
+    </label>
+    <label vm-field class="sm:col-span-2">
+      <span vm-field-label>{{ 'members.fields.street' | transloco }}</span>
+      <input vm-input type="text" autocomplete="off" [maxLength]="limits.street" [value]="draft().street" (input)="set('street', $any($event.target).value)" [attr.aria-invalid]="error('street') ? 'true' : null" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.postalCode' | transloco }}</span>
+      <input vm-input type="text" inputmode="numeric" autocomplete="off" [maxLength]="limits.postalCode" [value]="draft().postalCode" (input)="set('postalCode', $any($event.target).value)" [attr.aria-invalid]="error('postalCode') ? 'true' : null" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.city' | transloco }}</span>
+      <input vm-input type="text" autocomplete="off" [maxLength]="limits.city" [value]="draft().city" (input)="set('city', $any($event.target).value)" [attr.aria-invalid]="error('city') ? 'true' : null" />
+    </label>
+  </div>
+  <p class="text-body-small text-muted-foreground">{{ 'members.fields.voluntary' | transloco }}</p>
+</fieldset>

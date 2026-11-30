@@ -1,0 +1,24 @@
+@if (resource.error()) {
+  <vm-page-problem [error]="resource.error()" />
+} @else if (resource.hasValue()) {
+  <form vm-card class="flex flex-col gap-4 p-4 md:p-6" (submit)="$event.preventDefault(); save()" novalidate>
+    <p class="text-muted-foreground">{{ 'members.numbers.intro' | transloco }}</p>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <label vm-field>
+        <span vm-field-label>{{ 'members.numbers.prefix' | transloco }}</span>
+        <input vm-input type="text" [maxLength]="limits.prefix" [value]="prefix()" (input)="prefix.set($any($event.target).value)" aria-describedby="num-prefix-hint" />
+        <span id="num-prefix-hint" class="text-body-small text-muted-foreground">{{ 'members.numbers.prefixHint' | transloco }}</span>
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.numbers.digits' | transloco }}</span>
+        <input vm-input type="number" inputmode="numeric" [min]="limits.minDigits" [max]="limits.maxDigits" [value]="digits()" (input)="digits.set(+$any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.numbers.next' | transloco }}</span>
+        <input vm-input type="number" inputmode="numeric" min="1" [max]="limits.maxNext" [value]="nextNumber()" (input)="nextNumber.set(+$any($event.target).value)" />
+      </label>
+    </div>
+    <p aria-live="polite">{{ 'members.numbers.example' | transloco: { number: example() } }}</p>
+    <button vm-button type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+  </form>
+}

@@ -1,0 +1,65 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.guardians.addTitle"
+  descriptionKey="members.guardians.addDescription"
+  submitKey="members.guardians.add"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <fieldset class="flex flex-wrap gap-2">
+    <legend class="sr-only">{{ 'members.guardians.kind' | transloco }}</legend>
+    <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="kind() === 'person'">
+      <input type="radio" name="guardian-kind" cdkFocusInitial [checked]="kind() === 'person'" (change)="kind.set('person')" />{{ 'members.guardians.newPerson' | transloco }}
+    </label>
+    <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="kind() === 'member'">
+      <input type="radio" name="guardian-kind" [checked]="kind() === 'member'" (change)="kind.set('member')" />{{ 'members.guardians.existingMember' | transloco }}
+    </label>
+  </fieldset>
+
+  @if (kind() === 'person') {
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'members.fields.firstName' | transloco }} *</span>
+        <input vm-input type="text" [maxLength]="limits.name" [value]="firstName()" (input)="firstName.set($any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.fields.lastName' | transloco }} *</span>
+        <input vm-input type="text" [maxLength]="limits.name" [value]="lastName()" (input)="lastName.set($any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.fields.phone' | transloco }}</span>
+        <input vm-input type="tel" [maxLength]="limits.phone" [value]="phone()" (input)="phone.set($any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.fields.email' | transloco }}</span>
+        <input vm-input type="email" [maxLength]="limits.email" [value]="email()" (input)="email.set($any($event.target).value)" />
+      </label>
+    </div>
+  } @else {
+    <vm-search-field [(value)]="search" labelKey="members.guardians.search" placeholderKey="members.list.searchPlaceholder" [hideLabel]="false" />
+    <ul class="flex flex-col gap-1" [attr.aria-label]="'members.guardians.results' | transloco">
+      @for (m of candidates(); track m.id) {
+        <li>
+          <button
+            type="button"
+            class="flex min-h-target w-full items-center gap-2 rounded-medium border px-3 text-start"
+            [class.border-primary]="picked()?.id === m.id"
+            [attr.aria-pressed]="picked()?.id === m.id"
+            (click)="picked.set({ id: m.id, name: m.name })"
+          >
+            @if (picked()?.id === m.id) {
+              <ng-icon name="lucideCheck" aria-hidden="true" class="text-primary" />
+            }
+            <span class="flex-1 font-medium">{{ m.name }}</span>
+            <span class="text-muted-foreground tabular-nums">{{ m.memberNumber }}</span>
+          </button>
+        </li>
+      } @empty {
+        @if (search().trim()) {
+          <li class="text-muted-foreground">{{ 'members.guardians.noMatch' | transloco }}</li>
+        }
+      }
+    </ul>
+  }
+</vm-form-dialog>

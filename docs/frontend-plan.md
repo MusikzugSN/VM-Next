@@ -24,7 +24,7 @@ Stufenplan für das Angular-Frontend von VM-Web.
 | Struktur | `apps/web/src/app/{core,shared,features/<bereich>}`. `core` enthält API-Client, Sitzung, Guards und Layout. `libs/ui` enthält M3-Theme, Zard-Basis und die `vm-*`-Bausteine, `shared/ui` die fachlichen Komponenten. Jeder Bereich wird per Lazy Loading geladen (`loadChildren`). |
 | Zustand | Signals. Pro Seite ein kleiner Store (`signal` plus `resource`/`httpResource`), kein NgRx. |
 | API-Zugriff | URLs nur über `apiUrl(API_ROUTES…)` aus `@vm-web/shared`. Typen per `z.infer` aus den Shared-Schemas. Responses werden im Dev-Build mit Zod geprüft, im Prod-Build nicht (Bundle-Größe und Laufzeit). |
-| Routen | Englisch. Alle Pfade stehen als `APP_ROUTES` mit `appUrl()` in `@vm-web/shared` (`libs/shared/src/lib/app-routes.ts`), analog zu `API_ROUTES`. Das Angular-Routing, die Links und später die API (Weiterleitungen nach dem Login, Links in E-Mails o. Ä.) nutzen dieselben Konstanten. Tabelle siehe „Routen“. |
+| Routen | Englisch. Alle Pfade stehen als `APP_ROUTES` mit `appPath()` in `@vm-web/shared` (`libs/shared/src/lib/app-routes.ts`), analog zu `API_ROUTES`. Links: `appPath(APP_ROUTES.me.folder, { folderId })`; Angular-Routing: `childSegment(path, parent)`; Pfadparameter als `:name`; Reiter einer Seite sind Query-Parameter (`?tab=`), damit Links stabil bleiben. Das Angular-Routing, die Links und später die API (Weiterleitungen nach dem Login, Links in E-Mails o. Ä.) nutzen dieselben Konstanten. Tabelle siehe „Routen“. |
 | i18n | Transloco, vorerst nur `de-DE`. Dateien unter `apps/web/public/translate/de-DE/`, ausgeliefert als `/translate/de-DE/…`. **Global** (`global.json`, beim Start geladen): Navigation, allgemeine Aktionen (Speichern, Abbrechen, Löschen …), Glossarbegriffe, Statuswörter (StatusBadge), Fehler-Codes der API (`errors.<code>`), Validierung, Seitenhülle. **Scopes** (`<scope>.scope.json`, mit dem Bereich per Lazy Loading geladen): `auth`, `me`, `library`, `print`, `system`, `legal`, `members`. Ein eigener `TranslocoLoader` bildet `de-DE` auf `global.json` und `me/de-DE` auf `me.scope.json` ab. Ein Test prüft, dass alle verwendeten Schlüssel vorhanden sind. |
 | Fehler | Ein Interceptor wandelt Problem Details in `ApiProblem` um. Formulare mappen `errors[].pointer` auf Felder. Die Texte kommen aus i18n unter `errors.<code>`. Der Interceptor erledigt nur, was überall gleich ist: Bei 401 geht es zu `/login?returnTo=…`, bei `account-blocked` zu `/blocked`. 403 und 404 entscheidet die aufrufende Stelle: Beim Laden einer Seite folgt „Kein Zugriff“ bzw. „Nicht gefunden“, bei einer Aktion ein Toast. |
 | Rechte | `SessionStore.can(code, ensembleId?)` bildet die Logik aus `AccessContext` nach (`club` / `anyEnsemble` / Ensemble mit Vererbung, Admin). Routen-Guard: `canMatch: [permission('score.view')]`. Menüpunkte ohne Recht werden ausgeblendet. |
@@ -59,7 +59,10 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Vereins-Tags | `/library/tags` | `tag.view` |
 | Stimmen & Instrumente | `/library/voices` | `voice.view` |
 | Druckverlauf | `/print` | Mitglied |
-| Einstellungen Mitglieder | `/members/settings` (Tab Satzung & Beitragsordnung; weitere Tabs folgen mit ihren Scheiben) | `member.settings` |
+| Mitglieder | `/members` | `member.read` |
+| Mitglied anlegen | `/members/new` | `member.write` |
+| Mitglied | `/members/:memberId` (Stammdaten; weitere Tabs folgen mit ihren Scheiben) | `member.read`, Bearbeiten nach `canWrite`/`canDelete` aus `header` |
+| Einstellungen Mitglieder | `/members/settings` (`?tab=numbers`: Mitgliedsnummern; Satzung & Beitragsordnung; weitere Tabs folgen mit ihren Scheiben) | `member.settings` |
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
 | Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view` |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
@@ -237,6 +240,19 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 - Eine Stimme mit 3 Seiten öffnet den Browser-Druckdialog.
 - Eine ganze Mappe ohne Druckservice zeigt Warnung und Fallback.
 - Gegen einen Mock des Druckservice (im Test) zeigt der Verlauf alle vier Zustände.
+
+## Mitgliederverwaltung – Mitglieder-Kern (Scheibe 2)
+
+**Mockups:** `Main` (Liste), `MitgliedNeu`, `MitgliedStammdaten`, `MemberHead` im Design-Artefakt „VM-Web Mitgliederverwaltung – Mockups“. Regeln: [members.md](members.md).
+
+- Seitenleiste: „Mitglieder“ mit `member.read`; der Eintrag bleibt in „Einstellungen Mitglieder“ inaktiv (`inactiveFor`).
+- `/members`: Suche (Name, E-Mail, Nummer), Filter Ensemble und Status („Ohne Ausgetretene“ als Standard, „Alle“), Sortierung nach Name oder Nummer, „Mehr laden“. Spalten Nr., Name (E-Mail oder Alter), Status, Ensembles, Mitglied seit. Die Spalten Modell und Zugang aus dem Mockup kommen mit Scheibe 3 bzw. 5.
+- `/members/new`: Karten Person, Kontakt, Status & Ensembles (nur eigene `member.write`-Ensembles), Erziehungsberechtigte (Pflicht bei Minderjährigen, Hinweis wie im Mockup). Dublettenwarnung, sobald Vor- und Nachname stehen (`duplicate-check`, entprellt). Mitgliedschaft und Modellwahl folgen mit Scheibe 3, eigene Felder als Folgeaufgabe.
+- `/members/:memberId`: Kopf mit Name, Nummer, Eintritt, Alter, Ensembles, Status, Austritt und Zugang; Knöpfe „Austritt erfassen“ (`canWrite`) und „Endgültig löschen“ (`canDelete`). Darunter Stammdaten als Formular (ohne `canWrite` gesperrt), Erziehungsberechtigte mit Dialog „Person verknüpfen“ (neue Person oder Mitglied suchen), Notfallkontakte im Dialog, Ensembles mit Datum, Status-Historie mit „Status ändern“. Die Reiter des Mockups kommen, sobald es einen zweiten Reiter gibt.
+- Austritt im Dialog: Kündigungsdatum, Austrittsdatum (Vorschlag aus `exit-preview`), Grund; Warnung und Pflichtfeld Begründung, wenn die Frist unterschritten ist; Schalter „Konto sperren“, wenn ein aktives Konto verknüpft ist.
+- Löschen im Dialog mit Eingabe des Namens.
+- Einstellungen Mitglieder: Reiter „Mitgliedsnummern“ (Vorsatz, Stellen, nächste Nummer mit Vorschau).
+- Texte im Scope `members`; Fehler `notice-period-violated`, `already-exited`, `guardian-required` global.
 
 ## Neue Abhängigkeiten (Freigabe nötig)
 

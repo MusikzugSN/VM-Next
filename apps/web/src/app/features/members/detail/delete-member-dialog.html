@@ -1,0 +1,15 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.delete.title"
+  [titleParams]="{ name: name() }"
+  descriptionKey="members.delete.text"
+  submitKey="common.delete"
+  [canSubmit]="matches()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.delete.confirm' | transloco: { name: name() } }}</span>
+    <input vm-input type="text" cdkFocusInitial autocomplete="off" [value]="typed()" (input)="typed.set($any($event.target).value)" />
+  </label>
+</vm-form-dialog>
