@@ -87,22 +87,31 @@
     @if (viewport.isMobile()) {
       <nav
         [attr.aria-label]="'shell.mobileNavigation' | transloco"
-        class="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-4 bg-surface-container-low shadow-level2"
+        class="fixed inset-x-0 bottom-0 z-20 grid h-16 bg-surface-container-low shadow-level2"
+        [style.grid-template-columns]="'repeat(' + mobileNav().length + ', minmax(0, 1fr))'"
       >
-        @for (item of mobileNav; track item.path) {
+        @for (item of mobileNav(); track item.labelKey) {
           <a
             [routerLink]="item.path"
             [attr.aria-current]="isActive(item, url()) ? 'page' : null"
-            class="flex flex-col items-center justify-center gap-0.5 text-label-medium text-on-surface-variant no-underline aria-[current=page]:text-on-surface"
+            class="flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-label-medium text-on-surface-variant no-underline aria-[current=page]:text-on-surface"
           >
             <span
-              class="flex h-7 w-14 items-center justify-center rounded-full transition-colors"
+              class="relative flex h-7 w-14 items-center justify-center rounded-full transition-colors"
               [class.bg-primary-container]="isActive(item, url())"
               [class.text-on-primary-container]="isActive(item, url())"
             >
               <ng-icon [name]="item.icon" size="var(--mat-sys-icon-size-md)" aria-hidden="true" />
+              @if (item.badge === 'review' && reviewCount() > 0) {
+                <span
+                  class="absolute -top-1 right-1 min-w-4 rounded-full bg-primary px-1 text-center text-label-small leading-4 text-on-primary tabular-nums"
+                >
+                  {{ reviewCount() }}
+                  <span class="sr-only">{{ 'shell.pendingUploads' | transloco }}</span>
+                </span>
+              }
             </span>
-            {{ item.labelKey | transloco }}
+            <span class="max-w-full truncate">{{ item.labelKey | transloco }}</span>
           </a>
         }
       </nav>
