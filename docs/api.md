@@ -20,6 +20,7 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 12. [tags – Vereins-Tags](#12-tags--vereins-tags)
 13. [print – Drucken](#13-print--drucken)
 14. [system – Systemverwaltung](#14-system--systemverwaltung)
+14a. [member-settings – Einstellungen Mitglieder](#14a-member-settings--einstellungen-mitglieder)
 15. [Übersicht](#15-übersicht)
 16. [Offene Fragen & Annahmen](#16-offene-fragen--annahmen)
 
@@ -143,8 +144,18 @@ Das Admin-Kennzeichen besteht jede Prüfung. Sichtbarkeit ohne Recht: Elemente, 
 | --- | --- | --- |
 | `sheet.upload` | „Noten hochladen“: Upload-Dialog, fehlende Stimme hochladen (F-2) | Ensemble (mind. eines) |
 | `sheet.approve` | „Noten freigeben“: Prüfung, eigene Uploads sofort sichtbar (N-10) | Ensemble (mind. eines) |
-| `member.view` | „Mitglieder sehen“ | Ensemble |
+| `member.view` | „Konten im Ensemble sehen“: Konten und Rollen eines Ensembles (nicht die Mitgliederverwaltung) | Ensemble |
 | `config.view`, `config.edit` | Konfiguration | Verein |
+| `member.read` | „Mitglieder lesen“: alle Daten der Mitglieder in diesen Ensembles (V-56) | Ensemble |
+| `member.write` | „Mitglieder schreiben“; schließt `member.read` ein | Ensemble |
+| `member.delete` | „Mitglieder löschen“; schließt `member.write` und `member.read` ein | Ensemble |
+| `member.criminal-record` | „Führungszeugnis-Vermerke“ (V-17) | Verein |
+| `member.applications` | „Aufnahmeanträge bearbeiten“ (V-34) | Verein |
+| `member.reports` | „Berichte & Verteiler“, nur mit lesbaren Mitgliedern | Ensemble |
+| `member.mail` | „E-Mails versenden“, nur an lesbare Mitglieder | Ensemble |
+| `member.settings` | „Einstellungen Mitglieder“ (alle Tabs der Einstellungen) | Verein |
+
+**Mitglieder (V-56):** Ein Mitglied ist sichtbar, wenn das Recht in einem seiner aktiven Ensembles gilt (Zuordnung ohne Ende oder mit Ende ab heute); ein Mitglied ohne aktives Ensemble sieht jede Person, die das Recht in irgendeinem Ensemble hat. Endpunkte an einem Mitglied prüfen das mit `@RequirePermission(p, { memberFrom: 'param:id' })`: unsichtbar → `404`, sichtbar ohne das Recht → `403`. Listen filtern in SQL über `MemberScopeService` (siehe [members.md](members.md)). Die eingeschlossenen Rechte (`member.write` → `member.read` …) rechnet `AccessContext` aus; `auth/session` liefert sie mit.
 
 `user.create` ist im MVP ohne Endpunkt (Konten entstehen beim ersten Login, A-3), bleibt aber in der Matrix für Vollständigkeit. Ohne eigenes Recht, nur über Mitgliedschaft: Mein Bereich, persönliche Tags (M-8, F-2), Drucken (D-7). Hochladen braucht `sheet.upload` (F-2, abweichend vom Wortlaut von N-10).
 
@@ -155,7 +166,7 @@ Standardrollen für `defaults/roles.default.json` (Feinabstimmung noch offen lau
 | `admin` Administrator:in (beim ersten Start automatisch angelegt, F-3) | alle Rechte |
 | `musician` Musiker:in | `sheet.upload` |
 | `librarian` Notenwart:in | `score.*`, `voice.*`, `folder.*`, `event.*`, `tag.*`, `sheet.upload`, `sheet.approve`, `member.view` |
-| `board` Vorstand | `member.view`, `event.*` |
+| `board` Vorstand | `member.view`, `event.*`, alle `member.*`-Rechte der Mitgliederverwaltung |
 
 ---
 
@@ -190,7 +201,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`.
+Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-46).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -1771,6 +1782,56 @@ Fehlende Kontaktangaben heißen `imprint.contact.address|email|phone` bzw. `impr
 
 ---
 
+## 14a. member-settings – Einstellungen Mitglieder
+
+Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beitragsordnung (V-46): eine Fassung ist **geplant**, solange `validFrom` nach heute liegt (Zeitzone `APP_TIMEZONE`), und nur dann änderbar; danach ist sie **aktuell** (die jüngste gültige) oder **abgelöst** und schreibgeschützt. Alle Änderungen landen im Protokoll (`audit_entries`, Baustein `statute`, Feld `<validFrom>.<Abschnitt>` mit altem und neuem Wert als JSON). Schema: `libs/shared/src/lib/member-settings/statute.schema.ts`.
+
+**Inhalt einer Fassung** (`statuteContentSchema`, V-5, V-6, V-7, V-10, V-49):
+
+```json
+{
+  "models": [{ "key": "family", "name": "Familie", "annualFeeCents": 9600, "feeIsMinimum": false, "dueOn": "01-01", "group": { "maxAdults": 2, "maxChildren": 3 } }],
+  "ageLimits": { "childUntil": 18, "trainingUntil": 25, "referenceDate": "01-01", "trainingProofMonths": 12 },
+  "statuses": [{ "key": "active", "name": "Aktiv", "countsAsActive": true, "canVote": true }, { "key": "exited", "name": "Ausgetreten", "countsAsActive": false, "canVote": false }],
+  "notice": { "amount": 6, "unit": "weeks", "until": "quarter-end" },
+  "exitReasons": [{ "key": "relocation", "name": "Umzug" }],
+  "voting": { "minAge": 16 },
+  "federation": { "name": "Blasmusikverband", "automaticMembership": true, "reportedFields": ["name", "birthDate", "entryDate", "status"] },
+  "links": { "statuteUrl": "https://example.org/satzung.pdf", "feeRulesUrl": null }
+}
+```
+
+`key` ist je Liste eindeutig und bleibt über Fassungen gleich (Mitglieder verweisen später darauf). `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. Der Status `exited` ist Pflicht. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. Links nur `http(s)`.
+
+#### `GET /internal/v1/member-settings/statute/versions`
+
+- **Zweck:** Fassungen für die Auswahl, neueste zuerst. · V-46
+- **Response:** `{ "items": [{ "id": "…", "validFrom": "2027-01-01", "state": "planned", "note": "JHV 14.03.2026" }] }`; `state`: `planned` | `current` | `superseded`
+
+#### `GET /internal/v1/member-settings/statute/{versionId}`
+
+- **Zweck:** Inhalt einer Fassung und der Vorgängerfassung (für die Markierung der Unterschiede). · V-5 bis V-7, V-10, V-46, V-49
+- **Response:** `{ "id", "validFrom", "state", "note", "content": {…}, "previous": { "validFrom", "content" } | null }`
+
+#### `POST /internal/v1/member-settings/statute/create-version`
+
+- **Zweck:** Neue Fassung ab `validFrom` als Kopie der Fassung, die an diesem Tag sonst gälte (vor allen Fassungen: der frühesten; ohne Fassung: Voreinstellungen). · V-46
+- **Body:** `{ "validFrom": "2027-01-01", "note": "JHV 14.03.2026" }` (`note` optional, max. 200)
+- **Response:** `201 { "id": "…" }` · **Fehler:** `400 validation-failed` (`/body/validFrom`, `too_small`: nicht nach heute), `409 version-date-taken`
+
+#### `POST /internal/v1/member-settings/statute/{versionId}/save`
+
+- **Zweck:** Geplante Fassung als Ganzes speichern (Inhalt, Datum, Beschluss). · V-46
+- **Body:** `{ "validFrom": "2027-01-01", "note": null, "content": {…} }`
+- **Response:** `200` wie `GET statute/{versionId}` · **Fehler:** `400 validation-failed`, `409 version-not-planned`, `409 version-date-taken`
+
+#### `POST /internal/v1/member-settings/statute/{versionId}/discard`
+
+- **Zweck:** Geplante Fassung löschen. · V-46
+- **Response:** `204` · **Fehler:** `409 version-not-planned`
+
+---
+
 ## 15. Übersicht
 
 | Feature | GET | POST | gesamt | davon 📄 / 📤 |
@@ -1787,7 +1848,8 @@ Fehlende Kontaktangaben heißen `imprint.contact.address|email|phone` bzw. `impr
 | `print` | 2 | 0 | 2 | 1 / 0 |
 | `system` | 14 | 28 | 42 | 0 / 1 |
 | `public/legal` | 2 | 0 | 2 | 0 / 0 |
-| **Summe** | **70** | **70** | **140** | **9 / 2** |
+| `member-settings` | 2 | 3 | 5 | 0 / 0 |
+| **Summe** | **72** | **73** | **145** | **9 / 2** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

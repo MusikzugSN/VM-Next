@@ -1,0 +1,71 @@
+@if (versions.error()) {
+  <vm-page-problem [error]="versions.error()" />
+} @else if (versions.hasValue()) {
+  <div vm-card variant="outlined" class="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
+    @if (items().length > 0) {
+      <div class="flex flex-wrap items-center gap-3">
+        <label for="statute-version" class="font-medium">{{ 'members.statute.version' | transloco }}</label>
+        <select id="statute-version" vm-select class="w-auto min-w-64" (change)="select($any($event.target).value)">
+          @for (item of items(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === selectedId()">
+              {{ 'members.statute.versionOption' | transloco: { date: (item.validFrom | date: 'dd.MM.yyyy'), state: ('members.statute.states.' + item.state | transloco) } }}
+            </option>
+          }
+        </select>
+        @if (loaded(); as version) {
+          <span vm-badge [tone]="tone(version.state)">{{ 'members.statute.states.' + version.state | transloco }}</span>
+          @if (version.note) {
+            <span class="text-body-medium text-muted-foreground">{{ version.note }}</span>
+          }
+        }
+      </div>
+    } @else {
+      <p class="text-muted-foreground">{{ 'members.statute.noVersions' | transloco }}</p>
+    }
+    <button vm-button variant="outlined" type="button" class="shrink-0" (click)="createOpen.set(true)">
+      <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.statute.newVersion' | transloco }}
+    </button>
+  </div>
+
+  @if (details.error()) {
+    <vm-page-problem [error]="details.error()" />
+  } @else if (loaded(); as version) {
+    @if (editable()) {
+      <p class="text-muted-foreground">{{ 'members.statute.hintPlanned' | transloco: { date: (version.validFrom | date: 'dd.MM.yyyy') } }}</p>
+      <div vm-card class="grid gap-3 p-4 sm:grid-cols-2 md:p-6">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.statute.validFrom' | transloco }} *</span>
+          <input vm-input type="date" [min]="minDate" [value]="validFrom()" (input)="validFrom.set($any($event.target).value)" [attr.aria-invalid]="invalid().has('validFrom')" />
+        </label>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.statute.note' | transloco }}</span>
+          <input vm-input type="text" [maxLength]="noteMax" [placeholder]="'members.statute.notePlaceholder' | transloco" [value]="note()" (input)="note.set($any($event.target).value)" [attr.aria-invalid]="invalid().has('note')" />
+        </label>
+      </div>
+    } @else {
+      <p class="text-muted-foreground">{{ 'members.statute.hintReadonly' | transloco }}</p>
+    }
+
+    @if (showErrors() && (invalid().size > 0 || textErrors().size > 0)) {
+      <p role="alert" class="rounded-small bg-error-container px-4 py-3 text-on-error-container">{{ 'members.statute.invalid' | transloco }}</p>
+    }
+
+    @if (content(); as c) {
+      <vm-statute-form [content]="c" (contentChange)="setContent($event)" [previous]="version.previous?.content ?? null" [readonly]="!editable()" [invalid]="invalid()" [(textErrors)]="textErrors" />
+    }
+
+    @if (editable()) {
+      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+        <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="discard()">{{ 'members.statute.discard' | transloco }}</button>
+        <span class="flex flex-col-reverse gap-2 sm:flex-row">
+          @if (dirty()) {
+            <button vm-button variant="text" type="button" (click)="reset()">{{ 'members.statute.reset' | transloco }}</button>
+          }
+          <button vm-button type="button" (click)="save()">{{ 'members.statute.save' | transloco }}</button>
+        </span>
+      </div>
+    }
+  }
+}
+
+<vm-create-version-dialog [(open)]="createOpen" [minDate]="minDate" [save]="create" />

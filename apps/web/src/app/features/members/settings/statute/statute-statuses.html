@@ -1,0 +1,81 @@
+<div class="overflow-x-auto rounded-small border">
+  <table vm-table>
+    <thead>
+      <tr>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.statuses.name' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.statuses.countsAsActive' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.statuses.canVote' | transloco }}</th>
+        @if (!readonly()) {
+          <th scope="col" class="w-12 px-3 py-2"><span class="sr-only">{{ 'members.statute.actions' | transloco }}</span></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (entry of statuses(); track entry.key; let i = $index) {
+        <tr>
+          <td class="min-w-40 px-3 py-2">
+            <span class="flex items-center gap-2">
+              @if (readonly()) {
+                <span class="font-medium">{{ entry.name }}</span>
+              } @else {
+                <input
+                  vm-input
+                  type="text"
+                  [maxLength]="nameMax"
+                  [value]="entry.name"
+                  (input)="patch(i, { name: $any($event.target).value })"
+                  [attr.aria-label]="'members.statute.statuses.nameLabel' | transloco: { n: i + 1 }"
+                  [attr.aria-invalid]="invalid().has('statuses.' + i + '.name')"
+                />
+              }
+              @if (isNew(entry)) {
+                <span vm-badge tone="warning">{{ 'members.statute.new' | transloco }}</span>
+              }
+            </span>
+          </td>
+          <td class="px-3 py-2">
+            @if (readonly() || entry.key === exitedKey) {
+              {{ (entry.countsAsActive ? 'members.statute.yes' : 'members.statute.no') | transloco }}
+            } @else {
+              <input
+                vm-checkbox
+                type="checkbox"
+                [checked]="entry.countsAsActive"
+                (change)="patch(i, { countsAsActive: $any($event.target).checked })"
+                [attr.aria-label]="'members.statute.statuses.countsAsActiveLabel' | transloco: { name: entry.name }"
+              />
+            }
+          </td>
+          <td class="px-3 py-2">
+            @if (readonly() || entry.key === exitedKey) {
+              {{ (entry.canVote ? 'members.statute.yes' : 'members.statute.no') | transloco }}
+            } @else {
+              <input
+                vm-checkbox
+                type="checkbox"
+                [checked]="entry.canVote"
+                (change)="patch(i, { canVote: $any($event.target).checked })"
+                [attr.aria-label]="'members.statute.statuses.canVoteLabel' | transloco: { name: entry.name }"
+              />
+            }
+          </td>
+          @if (!readonly()) {
+            <td class="px-3 py-2 text-end">
+              @if (entry.key !== exitedKey) {
+                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(i)" [attr.aria-label]="'members.statute.statuses.remove' | transloco: { name: entry.name }">
+                  <ng-icon name="lucideTrash2" aria-hidden="true" />
+                </button>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (!readonly()) {
+  <p class="text-body-medium text-muted-foreground">{{ 'members.statute.statuses.exitedHint' | transloco }}</p>
+  @if (canAdd()) {
+    <button vm-button variant="outlined" type="button" class="self-start" (click)="add()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.statute.statuses.add' | transloco }}</button>
+  }
+}

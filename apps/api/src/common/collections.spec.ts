@@ -1,4 +1,4 @@
-import { appendTo } from './collections';
+import { appendTo, chunk } from './collections';
 
 describe('appendTo', () => {
   it('creates the list on first use and keeps the order', () => {
@@ -18,5 +18,12 @@ describe('appendTo', () => {
     appendTo(map, 'null', 2);
     expect(map.get(null)).toEqual([1]);
     expect(map.get('null')).toEqual([2]);
+  });
+});
+
+describe('chunk', () => {
+  it('splits into parts of at most the given size', () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunk([], 3)).toEqual([]);
   });
 });

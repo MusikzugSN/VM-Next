@@ -30,10 +30,13 @@ export type EnsembleSource =
 /** Name of a registered `EnsembleResolver` (see `ENSEMBLE_RESOLVERS`). */
 type EnsembleResolverToken = string;
 
+export type MemberSource = `param:${string}` | `body:${string}` | `query:${string}`;
+
 export interface PermissionRequirement {
   /** Any of these permissions is enough. */
   anyOf: Permission[];
   ensembleFrom?: EnsembleSource;
+  memberFrom?: MemberSource;
 }
 
 /**
@@ -46,11 +49,12 @@ export interface PermissionRequirement {
  */
 export const RequirePermission = (
   permission: Permission | Permission[],
-  options: { ensembleFrom?: EnsembleSource } = {},
+  options: { ensembleFrom?: EnsembleSource; memberFrom?: MemberSource } = {},
 ) =>
   SetMetadata(PERMISSION_KEY, {
     anyOf: Array.isArray(permission) ? permission : [permission],
     ensembleFrom: options.ensembleFrom,
+    memberFrom: options.memberFrom,
   } satisfies PermissionRequirement);
 
 export const ADMIN_KEY = 'vmweb:admin-only';

@@ -55,6 +55,10 @@ export const appRoutes: Route[] = [
         loadChildren: () => import('./features/print/print.routes').then((m) => m.PRINT_ROUTES),
       },
       {
+        path: childSegment(APP_ROUTES.members.root, '/'),
+        loadChildren: () => import('./features/members/members.routes').then((m) => m.MEMBERS_ROUTES),
+      },
+      {
         path: childSegment(APP_ROUTES.system.root, '/'),
         loadChildren: () => import('./features/system/system.routes').then((m) => m.SYSTEM_ROUTES),
       },

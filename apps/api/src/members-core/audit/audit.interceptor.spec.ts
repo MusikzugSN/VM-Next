@@ -1,0 +1,26 @@
+import { auditEntriesOf } from './audit.interceptor';
+
+const actor = { userId: 'u1', userName: 'Eva', memberId: 'm1' };
+
+describe('auditEntriesOf (V-25)', () => {
+  it('writes one entry per read without field', () => {
+    expect(auditEntriesOf({ kind: 'read', block: 'master-data', memberParam: 'id' }, actor, [])).toEqual([
+      { kind: 'read', userId: 'u1', userName: 'Eva', block: 'master-data', memberId: 'm1', field: null, oldValue: null, newValue: null },
+    ]);
+  });
+
+  it('writes one entry per changed field with old and new value', () => {
+    const entries = auditEntriesOf({ kind: 'change', block: 'master-data', memberParam: 'id' }, actor, [
+      { field: 'city', oldValue: 'Ulm', newValue: 'Bonn' },
+      { field: 'name', oldValue: 'A', newValue: 'B', memberId: 'm2' },
+    ]);
+    expect(entries.map((e) => [e.memberId, e.field, e.oldValue, e.newValue])).toEqual([
+      ['m1', 'city', 'Ulm', 'Bonn'],
+      ['m2', 'name', 'A', 'B'],
+    ]);
+  });
+
+  it('still records a change without recorded fields', () => {
+    expect(auditEntriesOf({ kind: 'change', block: 'statute', memberParam: 'id' }, { ...actor, memberId: null }, [])).toHaveLength(1);
+  });
+});

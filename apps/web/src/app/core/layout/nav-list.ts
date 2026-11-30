@@ -5,6 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendar,
+  lucideUserCog,
   lucideCalendarCog,
   lucideClock,
   lucideFolderCog,
@@ -36,6 +37,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
   viewProviders: [
     provideIcons({
       lucideHouse,
+      lucideUserCog,
       lucideFolderOpen,
       lucideCalendar,
       lucideTag,

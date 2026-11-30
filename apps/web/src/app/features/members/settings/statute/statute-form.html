@@ -1,0 +1,185 @@
+<section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+  <header class="flex flex-wrap items-center gap-2">
+    <h2 class="text-title-large">{{ 'members.statute.models.title' | transloco }}</h2>
+    @if (isChanged('models')) {
+      <span vm-badge tone="warning">{{ 'members.statute.changed' | transloco }}</span>
+    }
+  </header>
+  <vm-statute-models
+    [models]="content().models"
+    (modelsChange)="patch('models', $event)"
+    [previous]="previous()?.models ?? null"
+    [readonly]="readonly()"
+    [invalid]="invalid()"
+    [(textErrors)]="textErrors"
+  />
+  <p class="text-body-medium text-muted-foreground">{{ 'members.statute.models.feeNote' | transloco }}</p>
+</section>
+
+<div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+    <header class="flex flex-wrap items-center gap-2">
+      <h2 class="text-title-large">{{ 'members.statute.ageLimits.title' | transloco }}</h2>
+      @if (isChanged('ageLimits')) {
+        <span vm-badge tone="warning">{{ 'members.statute.changed' | transloco }}</span>
+      }
+    </header>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'members.statute.ageLimits.childUntil' | transloco }}</span>
+        <input vm-input type="number" min="0" max="99" inputmode="numeric" [readOnly]="readonly()" [value]="content().ageLimits.childUntil" (input)="setAge('childUntil', $any($event.target).value)" [attr.aria-invalid]="hasError('ageLimits.childUntil')" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.statute.ageLimits.trainingUntil' | transloco }}</span>
+        <input vm-input type="number" min="0" max="99" inputmode="numeric" [readOnly]="readonly()" [value]="content().ageLimits.trainingUntil" (input)="setAge('trainingUntil', $any($event.target).value)" [attr.aria-invalid]="hasError('ageLimits.trainingUntil')" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.statute.ageLimits.referenceDate' | transloco }}</span>
+        <input vm-input type="text" placeholder="01.01." [readOnly]="readonly()" [value]="dayMonthInput(content().ageLimits.referenceDate)" (change)="setReferenceDate($any($event.target).value)" [attr.aria-invalid]="hasError('ageLimits.referenceDate')" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.statute.ageLimits.proofMonths' | transloco }}</span>
+        <input vm-input type="number" min="1" max="120" inputmode="numeric" [readOnly]="readonly()" [value]="content().ageLimits.trainingProofMonths" (input)="setAge('trainingProofMonths', $any($event.target).value)" [attr.aria-invalid]="hasError('ageLimits.trainingProofMonths')" />
+      </label>
+    </div>
+  </section>
+
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+    <header class="flex flex-wrap items-center gap-2">
+      <h2 class="text-title-large">{{ 'members.statute.statuses.title' | transloco }}</h2>
+      @if (isChanged('statuses')) {
+        <span vm-badge tone="warning">{{ 'members.statute.changed' | transloco }}</span>
+      }
+    </header>
+    <vm-statute-statuses [statuses]="content().statuses" (statusesChange)="patch('statuses', $event)" [previous]="previous()?.statuses ?? null" [readonly]="readonly()" [invalid]="invalid()" />
+  </section>
+
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+    <header class="flex flex-wrap items-center gap-2">
+      <h2 class="text-title-large">{{ 'members.statute.notice.title' | transloco }}</h2>
+      @if (isChanged('notice') || isChanged('exitReasons')) {
+        <span vm-badge tone="warning">{{ 'members.statute.changed' | transloco }}</span>
+      }
+    </header>
+    <fieldset class="grid gap-3 sm:grid-cols-3">
+      <legend class="mb-1 font-medium">{{ 'members.statute.notice.period' | transloco }}</legend>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.statute.notice.amount' | transloco }}</span>
+        <input vm-input type="number" min="0" max="24" inputmode="numeric" [readOnly]="readonly()" [value]="content().notice.amount" (input)="setNoticeAmount($any($event.target).value)" [attr.aria-invalid]="hasError('notice.amount')" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.statute.notice.unit' | transloco }}</span>
+        <select vm-select [disabled]="readonly()" [value]="content().notice.unit" (change)="setNotice({ unit: $any($event.target).value })">
+          @for (unit of units; track unit) {
+            <option [value]="unit" [selected]="unit === content().notice.unit">{{ 'members.statute.notice.units.' + unit | transloco }}</option>
+          }
+        </select>
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.statute.notice.until' | transloco }}</span>
+        <select vm-select [disabled]="readonly()" [value]="content().notice.until" (change)="setNotice({ until: $any($event.target).value })">
+          @for (until of untilOptions; track until) {
+            <option [value]="until" [selected]="until === content().notice.until">{{ 'members.statute.notice.untilOptions.' + until | transloco }}</option>
+          }
+        </select>
+      </label>
+    </fieldset>
+    <div class="flex flex-col gap-2">
+      <span class="font-medium" id="exit-reasons-label">{{ 'members.statute.notice.reasons' | transloco }}</span>
+      <ul class="flex flex-wrap gap-2" aria-labelledby="exit-reasons-label">
+        @for (reason of content().exitReasons; track reason.key) {
+          <li class="inline-flex items-center gap-1 rounded-small bg-surface-container py-1 ps-3 pe-1 text-label-large">
+            {{ reason.name }}
+            @if (!readonly()) {
+              <button vm-icon-button type="button" (click)="removeReason(reason.key)" [attr.aria-label]="'members.statute.notice.removeReason' | transloco: { name: reason.name }">
+                <ng-icon name="lucideX" aria-hidden="true" />
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="text-muted-foreground">{{ 'members.statute.notice.noReasons' | transloco }}</li>
+        }
+      </ul>
+      @if (!readonly()) {
+        <form class="flex gap-2" (submit)="$event.preventDefault(); addReason()">
+          <input vm-input type="text" class="flex-1" [maxLength]="nameMax" [value]="newReason()" (input)="newReason.set($any($event.target).value)" [attr.aria-label]="'members.statute.notice.newReason' | transloco" [placeholder]="'members.statute.notice.newReason' | transloco" />
+          <button vm-button variant="outlined" type="submit" [zDisabled]="!newReason().trim()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.statute.notice.addReason' | transloco }}</button>
+        </form>
+      }
+    </div>
+  </section>
+
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+    <header class="flex flex-wrap items-center gap-2">
+      <h2 class="text-title-large">{{ 'members.statute.voting.title' | transloco }}</h2>
+      @if (isChanged('voting')) {
+        <span vm-badge tone="warning">{{ 'members.statute.changed' | transloco }}</span>
+      }
+    </header>
+    <label vm-field class="sm:w-60">
+      <span vm-field-label>{{ 'members.statute.voting.minAge' | transloco }}</span>
+      <input vm-input type="number" min="0" max="99" inputmode="numeric" [readOnly]="readonly()" [value]="content().voting.minAge" (input)="setMinAge($any($event.target).value)" [attr.aria-invalid]="hasError('voting.minAge')" />
+    </label>
+    <p class="text-body-medium text-muted-foreground">
+      @if (votingStatuses()) {
+        {{ 'members.statute.voting.statuses' | transloco: { names: votingStatuses() } }}
+      } @else {
+        {{ 'members.statute.voting.none' | transloco }}
+      }
+    </p>
+  </section>
+
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+    <header class="flex flex-wrap items-center gap-2">
+      <h2 class="text-title-large">{{ 'members.statute.federation.title' | transloco }}</h2>
+      @if (isChanged('federation')) {
+        <span vm-badge tone="warning">{{ 'members.statute.changed' | transloco }}</span>
+      }
+    </header>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.statute.federation.name' | transloco }}</span>
+      <input vm-input type="text" [maxLength]="federationNameMax" [readOnly]="readonly()" [value]="content().federation.name ?? ''" (input)="setFederation({ name: $any($event.target).value.trim() || null })" [attr.aria-invalid]="hasError('federation.name')" />
+    </label>
+    <vm-toggle-field
+      [label]="'members.statute.federation.automatic' | transloco"
+      [hint]="'members.statute.federation.automaticHint' | transloco"
+      [checked]="content().federation.automaticMembership"
+      [disabled]="readonly()"
+      (toggled)="setFederation({ automaticMembership: $event })"
+    />
+    @if (content().federation.automaticMembership) {
+      <fieldset class="flex flex-col gap-2">
+        <legend class="mb-1 font-medium">{{ 'members.statute.federation.fields' | transloco }}</legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          @for (field of federationFields; track field) {
+            <label class="flex min-h-target items-center gap-2">
+              <input vm-checkbox type="checkbox" [disabled]="readonly()" [checked]="content().federation.reportedFields.includes(field)" (change)="toggleField(field, $any($event.target).checked)" />
+              {{ 'members.statute.federation.fieldNames.' + field | transloco }}
+            </label>
+          }
+        </div>
+      </fieldset>
+      <p class="text-body-medium text-muted-foreground">{{ 'members.statute.federation.hint' | transloco }}</p>
+    } @else {
+      <p class="text-body-medium text-muted-foreground">{{ 'members.statute.federation.hintOff' | transloco }}</p>
+    }
+  </section>
+
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+    <header class="flex flex-wrap items-center gap-2">
+      <h2 class="text-title-large">{{ 'members.statute.links.title' | transloco }}</h2>
+      @if (isChanged('links')) {
+        <span vm-badge tone="warning">{{ 'members.statute.changed' | transloco }}</span>
+      }
+    </header>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.statute.links.statuteUrl' | transloco }}</span>
+      <input vm-input type="url" placeholder="https://" [maxLength]="urlMax" [readOnly]="readonly()" [value]="content().links.statuteUrl ?? ''" (input)="setLink('statuteUrl', $any($event.target).value)" [attr.aria-invalid]="hasError('links.statuteUrl')" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.statute.links.feeRulesUrl' | transloco }}</span>
+      <input vm-input type="url" placeholder="https://" [maxLength]="urlMax" [readOnly]="readonly()" [value]="content().links.feeRulesUrl ?? ''" (input)="setLink('feeRulesUrl', $any($event.target).value)" [attr.aria-invalid]="hasError('links.feeRulesUrl')" />
+    </label>
+    <p class="text-body-medium text-muted-foreground">{{ 'members.statute.links.hint' | transloco }}</p>
+  </section>
+</div>

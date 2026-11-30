@@ -384,6 +384,20 @@ Eigene Felder als Wertetabelle `score_field_values` (eine Zeile je Stück und ge
 | `setlist_entries` | Setlist | PK `(event_id, score_id)` (jedes Stück einmal); UK `(event_id, position)` `DEFERRABLE INITIALLY DEFERRED` für Umsortieren in einer Transaktion | N-16, M-5 |
 | `ensemble_print_rules` | Druckregeln eines Ensembles: „ab `from_pages` Seiten → `mode`“ | PK `(ensemble_id, from_pages)`; `ensemble_id` `CASCADE`; Checks `from_pages >= 1` und `mode in (simplex, duplex)`; Ensembles ohne Zeilen erben vom übergeordneten, sonst gilt `DEFAULT_PRINT_RULES` | S-2, D-6 |
 
+### Mitgliederverwaltung (Grundlagen, Migration `0003_members_foundation`)
+
+Schema in `apps/api/src/db/schema/members/`. Weitere Tabellen der Mitgliederverwaltung kommen mit ihren Scheiben dazu. Historien sind Zeilen mit `valid_from`/`valid_to`, nie Überschreiben.
+
+| Tabelle | Zweck | Schlüssel, Indizes, Regeln | Anforderungen |
+| --- | --- | --- | --- |
+| `members` | Mitglied, unabhängig vom Konto | `member_number` UK; `account_user_id` UK → `users.id` `SET NULL`; Index `(lower(last_name), lower(first_name))`; Check `gender` ∈ `female`, `male`, `diverse`; `origin` = `manual`, `application` oder `import:<runId>`; `archived_at`, `reduced_at` für das Archiv | V-1, V-2, V-23 |
+| `member_ensembles` | Zuordnung zu Ensembles mit Von/Bis; Grundlage der Sichtbarkeit | `member_id` `CASCADE`, `ensemble_id` `RESTRICT`; Index `(member_id, valid_to)`, `(ensemble_id, valid_to)`; Check `valid_to >= valid_from`. Aktiv = `valid_to IS NULL OR valid_to >= heute` | V-56 |
+| `statute_versions` | Fassungen von Satzung & Beitragsordnung | `valid_from` UK; `content` JSON, beim Lesen und Schreiben mit `statuteContentSchema` geprüft; `created_by` `SET NULL` | V-5 bis V-7, V-10, V-46, V-49 |
+| `consent_types` | Einwilligungstypen und ihre Wirkung | UK `lower(name)`; `effects` JSON-Liste aus `consentEffectSchema`; `archived_at` | V-21 |
+| `consent_text_versions` | Texte je Einwilligungstyp mit `valid_from` | UK `(consent_type_id, valid_from)`; `RESTRICT` | V-21, V-46 |
+| `member_consents` | Ereignisse „erteilt“/„widerrufen“ mit Textfassung, Form, Datum, erfassender Person | `member_id` `CASCADE`; Typ und Textfassung `RESTRICT`; Index `(member_id, consent_type_id, recorded_at)`; maßgeblich ist das jüngste Ereignis je Typ | V-21, V-22, V-27 |
+| `audit_entries` | Protokoll: Art (`read`, `change`, `export`, `mail`), Person, Mitglied, Baustein, Feld, alt, neu | `user_id` `SET NULL` plus `user_name` als Kopie; `member_id` ohne Fremdschlüssel, damit Einträge das Löschen überdauern; Index `(member_id, at)`, `(at)` | V-25 |
+
 ## Erster Start (Seed, S-5, R-5, N-8, F-3)
 
 Idempotent in einer Transaktion beim API-Start, gesteuert über `system_state`:

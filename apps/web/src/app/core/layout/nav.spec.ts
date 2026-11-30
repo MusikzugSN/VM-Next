@@ -20,6 +20,11 @@ describe('navigation', () => {
     expect(paths).not.toContain('/system/users');
   });
 
+  it('shows the member settings only with member.settings (V-46)', () => {
+    expect(visible(true, ['member.settings'])).toContain('/members/settings');
+    expect(visible(true, ['member.read', 'member.write'])).not.toContain('/members/settings');
+  });
+
   it('keeps the list entry active on its detail pages', () => {
     const all = NAV_SECTIONS.flatMap((s) => s.items);
     const item = (path: string) => all.find((i) => i.path === path) ?? all[0];

@@ -25,9 +25,17 @@
     "codes": {
       "sheet_upload": "Noten hochladen",
       "sheet_approve": "Noten freigeben (Prüfung)",
-      "member_view": "Mitglieder sehen",
+      "member_view": "Konten im Ensemble sehen",
       "config_view": "Konfiguration sehen",
-      "config_edit": "Konfiguration bearbeiten"
+      "config_edit": "Konfiguration bearbeiten",
+      "member_read": "Mitglieder lesen",
+      "member_write": "Mitglieder schreiben",
+      "member_delete": "Mitglieder löschen",
+      "member_criminal-record": "Führungszeugnis-Vermerke",
+      "member_applications": "Aufnahmeanträge bearbeiten",
+      "member_reports": "Berichte & Verteiler",
+      "member_mail": "E-Mails versenden",
+      "member_settings": "Einstellungen Mitglieder"
     },
     "scopes": {
       "ensemble": "Gilt im Ensemble und seinen Unter-Ensembles",

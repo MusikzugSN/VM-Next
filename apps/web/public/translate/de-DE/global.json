@@ -24,6 +24,10 @@
       "tags": "Vereins-Tags",
       "voices": "Stimmen & Instrumente"
     },
+    "members": {
+      "section": "Mitglieder",
+      "settings": "Einstellungen Mitglieder"
+    },
     "print": {
       "section": "Drucken",
       "history": "Druckverlauf"
@@ -127,6 +131,8 @@
     "payload-too-large": "Die Datei ist zu groß.",
     "print-too-large": "Der Druckauftrag ist zu groß. Drucke die Mappe in mehreren Teilen.",
     "login-failed": "Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.",
+    "version-not-planned": "Diese Fassung gilt schon und lässt sich nicht mehr ändern.",
+    "version-date-taken": "Für dieses Datum gibt es schon eine Fassung.",
     "internal-error": "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut.",
     "network-error": "VM-Web ist gerade nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
     "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",

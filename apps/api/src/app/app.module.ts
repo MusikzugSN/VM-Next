@@ -13,6 +13,8 @@ import { LegalPagesModule } from '../legal/legal-pages.module';
 import { EventsModule } from '../events/events.module';
 import { FoldersModule } from '../folders/folders.module';
 import { MeModule } from '../me/me.module';
+import { MemberSettingsModule } from '../member-settings/member-settings.module';
+import { MembersCoreModule } from '../members-core/members-core.module';
 import { ScoresModule } from '../scores/scores.module';
 import { TagsModule } from '../tags/tags.module';
 import { UploadsModule } from '../uploads/uploads.module';
@@ -42,6 +44,8 @@ import { SystemModule } from '../system/system.module';
     DownloadsModule,
     SystemModule,
     LegalPagesModule,
+    MembersCoreModule,
+    MemberSettingsModule,
   ],
   controllers: [HealthController],
   providers: [

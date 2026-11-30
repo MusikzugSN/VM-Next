@@ -89,6 +89,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     ],
   },
   {
+    labelKey: 'nav.members.section',
+    items: [{ labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings') }],
+  },
+  {
     labelKey: 'nav.print.section',
     items: [{ labelKey: 'nav.print.history', path: APP_ROUTES.print.root, icon: 'lucidePrinter', access: member }],
   },

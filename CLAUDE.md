@@ -20,7 +20,7 @@ Transloco, vorerst nur `de-DE`, Dateien unter `apps/web/public/translate/de-DE/`
   - allgemeine Aktionen und Wörter (`common.*`: Speichern, Abbrechen, Schließen, Erneut versuchen …),
   - Fehlercodes der API (`errors.<code>`), Validierung, Statuswörter, Glossarbegriffe,
   - Texte von Komponenten, die in der App-Shell sitzen und **sofort** da sein müssen (z. B. Druckdialog, Update-Dialog des Druckservice).
-- **Alles andere gehört in den Scope seines Bereichs:** `<scope>.scope.json` (`auth`, `me`, `library`, `system`, `print`, `legal`). Der Scope wird mit der Lazy Route geladen (`providers: [provideTranslocoScope('<scope>')]`), die Schlüssel haben den Scope als Präfix: `'me.start.title'`.
+- **Alles andere gehört in den Scope seines Bereichs:** `<scope>.scope.json` (`auth`, `me`, `library`, `system`, `print`, `legal`, `members`). Der Scope wird mit der Lazy Route geladen (`providers: [provideTranslocoScope('<scope>')]`), die Schlüssel haben den Scope als Präfix: `'me.start.title'`.
 - Neuer Bereich → neue `<scope>.scope.json` plus `provideTranslocoScope` in seiner Route. Seiten, die nur in einem Bereich vorkommen (z. B. der Druckverlauf), kommen nicht in `global.json`.
 - Ein Scope darf wie ein globaler Namespace heißen (`print`, `legal`): Transloco führt beide zusammen. Beispiel: Der Druckdialog sitzt in der Shell und nutzt global `print.*` und `print.serviceGuide.*`; der Druckverlauf nutzt `print.history.*` aus `print.scope.json`.
 - Seitentitel und Breadcrumbs (`pages.*`, `nav.*`) bleiben global, weil die Shell sie rendert, bevor der Scope geladen ist.
