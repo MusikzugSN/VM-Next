@@ -100,7 +100,7 @@ Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links 
 - Layout:
   - Desktop: feste Seitenleiste, 256 px.
   - Tablet: Sheet von links.
-  - Mobil: Kopfzeile, Menü-Button und untere Leiste mit Mein Bereich, Mappen, Events und Profil.
+  - Mobil: Kopfzeile, Menü-Button und untere Leiste je nach Bereich. In Mein Bereich und überall außerhalb der Notenverwaltung: Start, Mappen, Events, Profil. Unter `/library`: Mein Bereich (zurück), Stücke, Prüfung mit Zähler, Mappen, Events; Ziele ohne Recht entfallen, bleibt außer „Mein Bereich“ keins übrig, gilt die Leiste von Mein Bereich. „Mein Bereich“ ist dort nie aktiv, die Stimme steht nur in Mein Bereich über dem Inhalt.
 - Kopfzeile: Brotkrumen und Seitentitel, aktive Stimme (VoiceChip-Menü, M-2, `me/voice-context`), Benutzermenü mit Abmelden (`auth/logout`).
 - Navigation wird aus einer Konfiguration mit Recht je Eintrag erzeugt. Der Zähler „Prüfung 4“ kommt aus `review` (Anzahl) und erscheint nur mit `sheet.approve`.
 - Kein Ensemble-Umschalter (entschieden): Mein Bereich zeigt immer alle eigenen Ensembles. Oben in der Seitenleiste stehen Vereinslogo und Vereinsname.
