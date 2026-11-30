@@ -32,6 +32,8 @@ const ROLE_PERMISSIONS = {
   admin: expandPermissions(['*']),
   viewer: expandPermissions(['folder.view', 'score.view']),
   empty: [] as Permission[],
+  memberReader: expandPermissions(['member.read']),
+  memberWriter: expandPermissions(['member.write']),
 };
 type RoleKey = keyof typeof ROLE_PERMISSIONS;
 
@@ -83,6 +85,8 @@ export const PEOPLE = {
   rootLibrarian: person(7, 'root-librarian', [membership(ENS.root, 'librarian')]),
   /** May see but not change folders of the orchestra. */
   orchestraViewer: person(10, 'viewer', [membership(ENS.orchestra, 'viewer')]),
+  orchestraMemberWriter: person(11, 'member-writer', [membership(ENS.orchestra, 'memberWriter')]),
+  youthMemberReader: person(12, 'member-reader', [membership(ENS.youth, 'memberReader')]),
   /** Account without membership. */
   noMembership: person(8, 'nobody', []),
   /** Blocked account (A-5). */

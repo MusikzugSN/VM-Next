@@ -1,4 +1,4 @@
-import { ALL_PERMISSIONS, permissionScope, type Permission } from '@vm-web/shared';
+import { ALL_PERMISSIONS, permissionScope, withImpliedPermissions, type Permission } from '@vm-web/shared';
 import { appendTo } from '../common/collections';
 
 export interface MembershipRow {
@@ -58,7 +58,8 @@ export class AccessContext {
     const club = new Set<Permission>();
 
     for (const m of input.memberships) {
-      for (const p of m.permissions) {
+      const permissions = withImpliedPermissions(m.permissions);
+      for (const p of permissions) {
         anyEnsemble.add(p);
         if (permissionScope(p) === 'club') club.add(p);
       }
@@ -70,7 +71,7 @@ export class AccessContext {
         if (seen.has(id)) continue;
         seen.add(id);
         const set = byEnsemble.get(id) ?? new Set<Permission>();
-        m.permissions.forEach((p) => set.add(p));
+        permissions.forEach((p) => set.add(p));
         byEnsemble.set(id, set);
         stack.push(...(children.get(id) ?? []));
       }

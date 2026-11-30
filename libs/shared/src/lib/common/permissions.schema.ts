@@ -37,6 +37,14 @@ export const SINGLE_PERMISSIONS = {
   'member.view': 'ensemble',
   'config.view': 'club',
   'config.edit': 'club',
+  'member.read': 'ensemble',
+  'member.write': 'ensemble',
+  'member.delete': 'ensemble',
+  'member.criminal-record': 'club',
+  'member.applications': 'club',
+  'member.reports': 'ensemble',
+  'member.mail': 'ensemble',
+  'member.settings': 'club',
 } as const satisfies Record<string, PermissionScope>;
 
 type AreaPermission = `${PermissionArea}.${PermissionAction}`;
@@ -50,6 +58,20 @@ export const ALL_PERMISSIONS: readonly Permission[] = [
 ];
 
 export const permissionSchema = z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]]);
+
+export const IMPLIED_PERMISSIONS: Partial<Record<Permission, readonly Permission[]>> = {
+  'member.write': ['member.read'],
+  'member.delete': ['member.write', 'member.read'],
+};
+
+export function withImpliedPermissions(permissions: Iterable<Permission>): Permission[] {
+  const result = new Set<Permission>();
+  for (const permission of permissions) {
+    result.add(permission);
+    IMPLIED_PERMISSIONS[permission]?.forEach((implied) => result.add(implied));
+  }
+  return ALL_PERMISSIONS.filter((p) => result.has(p));
+}
 
 export function permissionScope(permission: Permission): PermissionScope {
   const single = (SINGLE_PERMISSIONS as Record<string, PermissionScope>)[permission];

@@ -1,0 +1,61 @@
+import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import {
+  API_ROUTES,
+  createdResponseSchema,
+  createStatuteVersionBodySchema,
+  saveStatuteVersionBodySchema,
+  statuteVersionDetailsResponseSchema,
+  statuteVersionParamsSchema,
+  statuteVersionsResponseSchema,
+  type CreateStatuteVersionBody,
+  type SaveStatuteVersionBody,
+  type StatuteVersionParams,
+} from '@vm-web/shared';
+import type { AccessUser } from '../access/access.repository';
+import { CurrentUser, RequirePermission } from '../access/decorators';
+import { ResponseSchema } from '../common/validation/zod-response.interceptor';
+import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
+import { Audit } from '../members-core/audit/audit.decorator';
+import { STATUTE_AUDIT_BLOCK, StatuteService } from './statute.service';
+
+const R = API_ROUTES.memberSettings;
+
+@RequirePermission('member.settings')
+@Controller(R.base)
+export class MemberSettingsController {
+  constructor(@Inject(StatuteService) private readonly statute: StatuteService) {}
+
+  @Get(R.statuteVersions.path)
+  @ResponseSchema(statuteVersionsResponseSchema)
+  versions() {
+    return this.statute.versions();
+  }
+
+  @Get(R.statuteVersion.path)
+  @ResponseSchema(statuteVersionDetailsResponseSchema)
+  version(@Param(new Zod(statuteVersionParamsSchema)) p: StatuteVersionParams) {
+    return this.statute.details(p.versionId);
+  }
+
+  @Post(R.createStatuteVersion.path)
+  @Audit('change', STATUTE_AUDIT_BLOCK)
+  @ResponseSchema(createdResponseSchema)
+  create(@Body(new Zod(createStatuteVersionBodySchema)) body: CreateStatuteVersionBody, @CurrentUser() user: AccessUser) {
+    return this.statute.create(body, user.id);
+  }
+
+  @Post(R.saveStatuteVersion.path)
+  @HttpCode(200)
+  @Audit('change', STATUTE_AUDIT_BLOCK)
+  @ResponseSchema(statuteVersionDetailsResponseSchema)
+  save(@Param(new Zod(statuteVersionParamsSchema)) p: StatuteVersionParams, @Body(new Zod(saveStatuteVersionBodySchema)) body: SaveStatuteVersionBody) {
+    return this.statute.save(p.versionId, body);
+  }
+
+  @Post(R.discardStatuteVersion.path)
+  @Audit('change', STATUTE_AUDIT_BLOCK)
+  @HttpCode(204)
+  async discard(@Param(new Zod(statuteVersionParamsSchema)) p: StatuteVersionParams) {
+    await this.statute.discard(p.versionId);
+  }
+}

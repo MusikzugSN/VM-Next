@@ -40,6 +40,20 @@ describe('default roles', () => {
     expect(byKey['musician']).toEqual(['sheet.upload']);
     expect(byKey['librarian']).toEqual(expect.arrayContaining(['score.delete', 'sheet.approve', 'sheet.upload', 'member.view']));
     expect(byKey['librarian']).not.toContain('user.view');
-    expect(byKey['board']).toEqual(['event.view', 'event.create', 'event.edit', 'event.delete', 'member.view']);
+    expect(byKey['board']).toEqual([
+      'event.view',
+      'event.create',
+      'event.edit',
+      'event.delete',
+      'member.view',
+      'member.read',
+      'member.write',
+      'member.delete',
+      'member.criminal-record',
+      'member.applications',
+      'member.reports',
+      'member.mail',
+      'member.settings',
+    ]);
   });
 });

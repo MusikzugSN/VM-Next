@@ -62,6 +62,11 @@ export const APP_ROUTES = {
     role: '/system/roles/:roleId',
     settings: '/system/settings',
   },
+
+  members: {
+    root: '/members',
+    settings: '/members/settings',
+  },
 } as const;
 
 /** Start page after login when no `returnTo` is given (A-3). */

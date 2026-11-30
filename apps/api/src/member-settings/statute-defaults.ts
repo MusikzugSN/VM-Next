@@ -1,0 +1,39 @@
+import { EXITED_STATUS_KEY, type StatuteContent } from '@vm-web/shared';
+
+const model = (key: string, name: string, extra: Partial<StatuteContent['models'][number]> = {}) => ({
+  key,
+  name,
+  annualFeeCents: null,
+  feeIsMinimum: false,
+  dueOn: '01-01',
+  group: null,
+  ...extra,
+});
+
+export const DEFAULT_STATUTE_CONTENT: StatuteContent = {
+  models: [
+    model('active', 'Aktiv'),
+    model('passive', 'Passiv'),
+    model('youth', 'Jugend'),
+    model('family', 'Familie', { group: { maxAdults: 2, maxChildren: 3 } }),
+    model('supporting', 'Fördernd', { feeIsMinimum: true }),
+    model('honorary', 'Ehrenmitglied', { annualFeeCents: 0, dueOn: null }),
+  ],
+  ageLimits: { childUntil: 18, trainingUntil: 25, referenceDate: '01-01', trainingProofMonths: 12 },
+  statuses: [
+    { key: 'active', name: 'Aktiv', countsAsActive: true, canVote: true },
+    { key: 'passive', name: 'Passiv', countsAsActive: false, canVote: true },
+    { key: EXITED_STATUS_KEY, name: 'Ausgetreten', countsAsActive: false, canVote: false },
+  ],
+  notice: { amount: 6, unit: 'weeks', until: 'quarter-end' },
+  exitReasons: [
+    { key: 'resignation', name: 'Austritt' },
+    { key: 'relocation', name: 'Umzug' },
+    { key: 'time', name: 'Zeitgründe' },
+    { key: 'deceased', name: 'Verstorben' },
+    { key: 'expulsion', name: 'Ausschluss' },
+  ],
+  voting: { minAge: 16 },
+  federation: { name: null, automaticMembership: false, reportedFields: ['name', 'birthDate', 'entryDate', 'status'] },
+  links: { statuteUrl: null, feeRulesUrl: null },
+};

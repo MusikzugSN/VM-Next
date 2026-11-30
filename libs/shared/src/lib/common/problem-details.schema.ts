@@ -27,6 +27,8 @@ export const problemCodeSchema = z.enum([
   'payload-too-large',
   'print-too-large',
   'login-failed',
+  'version-not-planned',
+  'version-date-taken',
   'internal-error',
 ]);
 export type ProblemCode = z.infer<typeof problemCodeSchema>;

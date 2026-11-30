@@ -226,6 +226,15 @@ export const API_ROUTES = {
     imprint: pub(get('imprint')),
     privacy: pub(get('privacy')),
   },
+
+  memberSettings: {
+    base: 'member-settings',
+    statuteVersions: get('statute/versions'),
+    statuteVersion: get('statute/:versionId'),
+    createStatuteVersion: post('statute/create-version'),
+    saveStatuteVersion: post('statute/:versionId/save'),
+    discardStatuteVersion: post('statute/:versionId/discard'),
+  },
 } as const satisfies Record<string, { base: string } & Record<string, RouteDef | string>>;
 
 export type ApiFeature = keyof typeof API_ROUTES;

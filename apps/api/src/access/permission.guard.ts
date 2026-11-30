@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/commo
 import { Reflector } from '@nestjs/core';
 import { ALL_PERMISSIONS, idSchema, permissionScope, type Permission } from '@vm-web/shared';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import type { AccessContext } from './access-context';
 import {
   ADMIN_KEY,
   PERMISSION_KEY,
@@ -10,6 +11,7 @@ import {
   type PermissionRequirement,
 } from './decorators';
 import { EnsembleResolvers } from './ensemble-resolvers';
+import { mayOnMember } from './member-visibility';
 
 type Location = 'param' | 'body' | 'query';
 const POINTER_PREFIX: Record<Location, string> = { param: '/params/', body: '/body/', query: '/query/' };
@@ -49,6 +51,7 @@ export class PermissionGuard implements CanActivate {
     if (!access) throw ProblemException.unauthenticated();
     if (access.isAdmin) return true;
     if (adminOnly || !requirement) throw ProblemException.forbidden('Admin flag required');
+    if (requirement.memberFrom) return this.checkMember(req, access, requirement.anyOf, requirement.memberFrom);
 
     const needsEnsemble = requirement.anyOf.some((p) => permissionScope(p) === 'ensemble');
     const ensembleId = needsEnsemble ? await this.resolveEnsemble(req, requirement.ensembleFrom) : undefined;
@@ -58,6 +61,14 @@ export class PermissionGuard implements CanActivate {
     if (ensembleId && !this.canSeeAny(requirement.anyOf, (p) => access.has(p, ensembleId))) {
       throw ProblemException.notFound();
     }
+    throw ProblemException.forbidden();
+  }
+
+  private async checkMember(req: AuthenticatedRequest, access: AccessContext, anyOf: Permission[], source: `${Location}:${string}`): Promise<boolean> {
+    const ensembleIds = await this.resolvers.memberEnsembles(readSource(req, source));
+    if (!ensembleIds) throw ProblemException.notFound();
+    if (anyOf.some((p) => mayOnMember(access, p, ensembleIds))) return true;
+    if (!mayOnMember(access, 'member.read', ensembleIds)) throw ProblemException.notFound();
     throw ProblemException.forbidden();
   }
 

@@ -62,4 +62,11 @@ describe('AccessContext', () => {
     expect(accessOf('adminFlag').memberEnsembleIds()).toEqual([]);
     expect(accessOf('noMembership').memberEnsembleIds()).toEqual([]);
   });
+
+  it('includes implied member permissions per ensemble (V-56)', () => {
+    const access = accessOf('orchestraMemberWriter');
+    expect(access.has('member.read', ENS.windClass)).toBe(true);
+    expect(access.has('member.delete', ENS.orchestra)).toBe(false);
+    expect(access.anyEnsemble.has('member.read')).toBe(true);
+  });
 });

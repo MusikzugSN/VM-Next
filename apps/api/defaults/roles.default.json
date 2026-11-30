@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "roles": [
     {
       "key": "admin",
@@ -19,7 +19,7 @@
     {
       "key": "board",
       "name": "Vorstand",
-      "permissions": ["member.view", "event.*"]
+      "permissions": ["member.view", "event.*", "member.read", "member.write", "member.delete", "member.criminal-record", "member.applications", "member.reports", "member.mail", "member.settings"]
     }
   ]
 }

@@ -8,6 +8,14 @@ import { EnsembleResolvers } from './ensemble-resolvers';
 const FOLDER_IN_ORCHESTRA = '20000000-0000-7000-8000-000000000001';
 const FOLDER_IN_YOUTH = '20000000-0000-7000-8000-000000000002';
 const MISSING_FOLDER = '20000000-0000-7000-8000-0000000000ff';
+const MEMBER = {
+  orchestra: '40000000-0000-7000-8000-000000000001',
+  windClass: '40000000-0000-7000-8000-000000000002',
+  youth: '40000000-0000-7000-8000-000000000003',
+  twoEnsembles: '40000000-0000-7000-8000-000000000004',
+  noEnsemble: '40000000-0000-7000-8000-000000000005',
+  missing: '40000000-0000-7000-8000-0000000000ff',
+};
 
 @Controller('t')
 class GuardTestController implements OnModuleInit {
@@ -16,6 +24,14 @@ class GuardTestController implements OnModuleInit {
   onModuleInit() {
     const folders: Record<string, string> = { [FOLDER_IN_ORCHESTRA]: ENS.orchestra, [FOLDER_IN_YOUTH]: ENS.youth };
     this.resolvers.register('folder', async (id) => folders[id] ?? null);
+    const members: Record<string, string[]> = {
+      [MEMBER.orchestra]: [ENS.orchestra],
+      [MEMBER.windClass]: [ENS.windClass],
+      [MEMBER.youth]: [ENS.youth],
+      [MEMBER.twoEnsembles]: [ENS.orchestra, ENS.youth],
+      [MEMBER.noEnsemble]: [],
+    };
+    this.resolvers.registerMemberEnsembles(async (id) => members[id] ?? null);
   }
 
   @Public() @Get('public') pub() { return { ok: true }; }
@@ -32,6 +48,10 @@ class GuardTestController implements OnModuleInit {
   @RequirePermission('folder.create', { ensembleFrom: 'body:ensembleId' })
   @Post('folders/create')
   byBody(@Body() body: { ensembleId: string }) { return { id: body.ensembleId }; }
+
+  @RequirePermission('member.write', { memberFrom: 'param:id' })
+  @Post('members/:id/update')
+  memberUpdate(@Param('id') id: string) { return { id }; }
 
   @RequirePermission('folder.edit', { ensembleFrom: { resolver: 'folder', from: 'param:folderId' } })
   @Post('folders/:folderId/rename')
@@ -143,6 +163,19 @@ describe('SessionGuard and PermissionGuard', () => {
       ['orchestraViewer', 'POST', `folders/${FOLDER_IN_ORCHESTRA}/rename`, {}, 403],
       ['orchestraViewer', 'POST', `folders/${FOLDER_IN_YOUTH}/rename`, {}, 404],
       ['orchestraViewer', 'POST', 'folders/create', { ensembleId: ENS.orchestra }, 403],
+      // members (V-56): right in one of the member's ensembles, or anywhere for members without ensemble
+      ['orchestraMemberWriter', 'POST', `members/${MEMBER.orchestra}/update`, {}, 201],
+      ['orchestraMemberWriter', 'POST', `members/${MEMBER.windClass}/update`, {}, 201],
+      ['orchestraMemberWriter', 'POST', `members/${MEMBER.twoEnsembles}/update`, {}, 201],
+      ['orchestraMemberWriter', 'POST', `members/${MEMBER.noEnsemble}/update`, {}, 201],
+      ['orchestraMemberWriter', 'POST', `members/${MEMBER.youth}/update`, {}, 404],
+      ['orchestraMemberWriter', 'POST', `members/${MEMBER.missing}/update`, {}, 404],
+      ['youthMemberReader', 'POST', `members/${MEMBER.youth}/update`, {}, 403],
+      ['youthMemberReader', 'POST', `members/${MEMBER.twoEnsembles}/update`, {}, 403],
+      ['youthMemberReader', 'POST', `members/${MEMBER.noEnsemble}/update`, {}, 403],
+      ['youthMemberReader', 'POST', `members/${MEMBER.orchestra}/update`, {}, 404],
+      ['musician', 'POST', `members/${MEMBER.noEnsemble}/update`, {}, 404],
+      ['adminFlag', 'POST', `members/${MEMBER.youth}/update`, {}, 201],
     ];
 
     it.each(cases)('%s %s %s → %i', async (person, method, path, body, expected) => {

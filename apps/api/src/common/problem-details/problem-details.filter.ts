@@ -29,6 +29,8 @@ const TITLES: Record<ProblemCode, string> = {
   'payload-too-large': 'Payload too large',
   'print-too-large': 'Print job too large',
   'login-failed': 'Login failed',
+  'version-not-planned': 'Version is no longer planned',
+  'version-date-taken': 'A version with this date exists',
   'internal-error': 'Internal error',
 };
 
