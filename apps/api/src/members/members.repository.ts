@@ -1,0 +1,220 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { EnsembleOption, MemberMasterFields } from '@vm-web/shared';
+import { and, asc, desc, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
+import type { CursorKey } from '../common/pagination/cursor';
+import { activeEnsembleOptions } from '../common/ensemble-tree';
+import { uuidv7 } from '../common/ids/uuid-v7';
+import { likePattern } from '../common/sql';
+import { DATABASE, type Database, type Tx } from '../db/database';
+import { memberEnsembles, memberRelations, members, memberStatusHistory, users } from '../db/schema';
+import { allocateMemberNumber } from '../member-settings/member-number.repository';
+import { activeAssignment } from '../members-core/member-scope';
+
+function currentStatusKey(today: string): SQL<string | null> {
+  return sql<string | null>`(select h.status_key from member_status_history h where h.member_id = ${members.id} and h.valid_from <= ${today} order by h.valid_from desc limit 1)`;
+}
+
+export interface MemberListFilter {
+  visible: SQL;
+  today: string;
+  q?: string;
+  ensembleId?: string;
+  status?: string;
+  showExited: boolean;
+  exitedKey: string;
+  sort: 'name' | 'number';
+  cursor: CursorKey | undefined;
+  limit: number;
+}
+
+export type GuardianToCreate =
+  | { memberId: string }
+  | {
+      firstName: string;
+      lastName: string;
+      phone: string | null;
+      email: string | null;
+    };
+
+export interface NewMember {
+  fields: MemberMasterFields;
+  ensembleIds: readonly string[];
+  statusKey: string;
+  statusFrom: string;
+  guardians: readonly GuardianToCreate[];
+  createdBy: string;
+}
+
+export function relationValues(memberId: string, guardian: GuardianToCreate) {
+  return 'memberId' in guardian
+    ? { id: uuidv7(), memberId, guardianMemberId: guardian.memberId }
+    : {
+        id: uuidv7(),
+        memberId,
+        firstName: guardian.firstName,
+        lastName: guardian.lastName,
+        phone: guardian.phone,
+        email: guardian.email,
+      };
+}
+
+export async function lockMember(tx: Tx, memberId: string) {
+  const [row] = await tx.select().from(members).where(eq(members.id, memberId)).for('update');
+  return row;
+}
+
+@Injectable()
+export class MembersRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  ensembleOptions(ensembleIds: readonly string[]): Promise<EnsembleOption[]> {
+    return activeEnsembleOptions(this.db, ensembleIds);
+  }
+
+  list(filter: MemberListFilter) {
+    const status = currentStatusKey(filter.today);
+    const q = filter.q ? likePattern(filter.q) : undefined;
+    const cursor = filter.cursor;
+    const keyset =
+      cursor && filter.sort === 'name'
+        ? sql`(lower(${members.lastName}), lower(${members.firstName}), ${members.id}) > (${cursor[0]}, ${cursor[1]}, ${cursor[2]})`
+        : cursor
+          ? sql`(${members.memberNumber}, ${members.id}) > (${cursor[0]}, ${cursor[1]})`
+          : undefined;
+    const statusFilter = filter.status ? sql`${status} = ${filter.status}` : filter.showExited ? undefined : sql`(${status} is null or ${status} <> ${filter.exitedKey})`;
+    return this.db
+      .select({
+        id: members.id,
+        memberNumber: members.memberNumber,
+        firstName: members.firstName,
+        lastName: members.lastName,
+        email: members.email,
+        birthDate: members.birthDate,
+        entryDate: members.entryDate,
+        statusKey: status,
+        sortLast: sql<string>`lower(${members.lastName})`,
+        sortFirst: sql<string>`lower(${members.firstName})`,
+      })
+      .from(members)
+      .where(
+        and(
+          filter.visible,
+          q
+            ? or(like(members.firstName, q), like(members.lastName, q), like(sql`concat(${members.firstName}, ' ', ${members.lastName})`, q), like(members.email, q), like(members.memberNumber, q))
+            : undefined,
+          filter.ensembleId
+            ? sql`exists (select 1 from ${memberEnsembles} where ${memberEnsembles.memberId} = ${members.id} and ${memberEnsembles.ensembleId} = ${filter.ensembleId} and ${activeAssignment(filter.today)})`
+            : undefined,
+          statusFilter,
+          keyset,
+        ),
+      )
+      .orderBy(...(filter.sort === 'name' ? [sql`lower(${members.lastName})`, sql`lower(${members.firstName})`, asc(members.id)] : [asc(members.memberNumber), asc(members.id)]))
+      .limit(filter.limit + 1);
+  }
+
+  async activeEnsembles(memberIds: readonly string[], today: string): Promise<Array<{ memberId: string; ensembleId: string }>> {
+    if (memberIds.length === 0) return [];
+    return this.db
+      .select({
+        memberId: memberEnsembles.memberId,
+        ensembleId: memberEnsembles.ensembleId,
+      })
+      .from(memberEnsembles)
+      .where(and(inArray(memberEnsembles.memberId, [...memberIds]), activeAssignment(today)));
+  }
+
+  duplicates(visible: SQL, firstName: string, lastName: string, birthDate: string | undefined) {
+    const sameName = and(sql`lower(${members.firstName}) = lower(${firstName})`, sql`lower(${members.lastName}) = lower(${lastName})`);
+    const sameBirth = birthDate ? and(eq(members.birthDate, birthDate), sql`lower(${members.lastName}) = lower(${lastName})`) : undefined;
+    return this.db
+      .select({
+        id: members.id,
+        firstName: members.firstName,
+        lastName: members.lastName,
+        memberNumber: members.memberNumber,
+        birthDate: members.birthDate,
+      })
+      .from(members)
+      .where(and(visible, or(sameName, sameBirth)))
+      .orderBy(asc(members.memberNumber))
+      .limit(10);
+  }
+
+  async visibleIds(visible: SQL, ids: readonly string[]): Promise<Set<string>> {
+    if (ids.length === 0) return new Set();
+    const rows = await this.db
+      .select({ id: members.id })
+      .from(members)
+      .where(and(visible, inArray(members.id, [...ids])));
+    return new Set(rows.map((r) => r.id));
+  }
+
+  create(input: NewMember): Promise<{ id: string; memberNumber: string }> {
+    return this.db.transaction(async (tx) => {
+      const id = uuidv7();
+      const memberNumber = await allocateMemberNumber(tx);
+      await tx.insert(members).values({ id, memberNumber, ...input.fields, origin: 'manual' });
+      if (input.ensembleIds.length) {
+        await tx.insert(memberEnsembles).values(
+          input.ensembleIds.map((ensembleId) => ({
+            id: uuidv7(),
+            memberId: id,
+            ensembleId,
+            validFrom: input.statusFrom,
+          })),
+        );
+      }
+      await tx.insert(memberStatusHistory).values({
+        id: uuidv7(),
+        memberId: id,
+        statusKey: input.statusKey,
+        validFrom: input.statusFrom,
+        createdBy: input.createdBy,
+      });
+      if (input.guardians.length) await tx.insert(memberRelations).values(input.guardians.map((g) => relationValues(id, g)));
+      return { id, memberNumber };
+    });
+  }
+
+  async header(memberId: string) {
+    const [row] = await this.db
+      .select({
+        id: members.id,
+        memberNumber: members.memberNumber,
+        firstName: members.firstName,
+        lastName: members.lastName,
+        birthDate: members.birthDate,
+        entryDate: members.entryDate,
+        accountStatus: users.status,
+      })
+      .from(members)
+      .leftJoin(users, eq(users.id, members.accountUserId))
+      .where(eq(members.id, memberId));
+    return row;
+  }
+
+  statusRows(memberId: string) {
+    return this.db.select().from(memberStatusHistory).where(eq(memberStatusHistory.memberId, memberId)).orderBy(desc(memberStatusHistory.validFrom));
+  }
+
+  delete(memberId: string, check: (member: { firstName: string; lastName: string }) => void): Promise<{ firstName: string; lastName: string } | 'not-found'> {
+    return this.db.transaction(async (tx) => {
+      const member = await lockMember(tx, memberId);
+      if (!member) return 'not-found';
+      check(member);
+      await tx
+        .update(memberRelations)
+        .set({
+          guardianMemberId: null,
+          firstName: member.firstName,
+          lastName: member.lastName,
+          phone: member.phone,
+          email: member.email,
+        })
+        .where(eq(memberRelations.guardianMemberId, memberId));
+      await tx.delete(members).where(eq(members.id, memberId));
+      return { firstName: member.firstName, lastName: member.lastName };
+    });
+  }
+}

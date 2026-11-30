@@ -1,20 +1,8 @@
-/**
- * All frontend paths, shared by the web app (Angular routing, links) and the API (redirects after login).
- *
- * - Links: `appPath(APP_ROUTES.me.folder, { folderId })` → `/me/folders/<id>`.
- * - Angular routing: `childSegment(APP_ROUTES.me.folder, APP_ROUTES.me.root)` → `folders/:folderId`.
- * - API: `appPath(APP_ROUTES.login, {}, { error: 'login-failed' })`.
- *
- * Path parameters use the `:name` syntax, like Angular and Express. Tabs within a page are query
- * parameters (`APP_QUERY.tab`), so links stay stable and the back button works.
- */
 export const APP_ROUTES = {
   login: '/login',
   blocked: '/blocked',
-  /** Third-party packages with version and license; public. */
   dependencies: '/dependencies',
   forbidden: '/forbidden',
-  /** Public legal pages (S-7); German paths because they are linked publicly. */
   imprint: '/impressum',
   privacy: '/datenschutz',
 
@@ -66,27 +54,22 @@ export const APP_ROUTES = {
   members: {
     root: '/members',
     settings: '/members/settings',
+    create: '/members/new',
+    member: '/members/:memberId',
   },
 } as const;
 
-/** Start page after login when no `returnTo` is given (A-3). */
 export const DEFAULT_APP_PATH = APP_ROUTES.me.root;
 
-/** Query parameter names used across pages. */
 export const APP_QUERY = {
-  /** `/login?returnTo=/me/folders/…` – where to go after login. */
   returnTo: 'returnTo',
-  /** `/login?error=login-failed` – see `loginErrorCodeSchema`. */
   error: 'error',
-  /** Active tab of a page, e.g. `/me/events?tab=archive`. */
   tab: 'tab',
 } as const;
 
 type Leaves<T> = T extends string ? T : { [K in keyof T]: Leaves<T[K]> }[keyof T];
-/** Every frontend path template, e.g. `'/me/folders/:folderId'`. */
 export type AppPath = Leaves<typeof APP_ROUTES>;
 
-/** Path parameters of a template: `PathParams<'/a/:x/b/:y'>` = `{ x: string; y: string }`. */
 export type PathParams<P extends string> = P extends `${string}:${infer Name}/${infer Rest}`
   ? { [K in Name | keyof PathParams<`/${Rest}`>]: string }
   : P extends `${string}:${infer Name}`
@@ -95,10 +78,6 @@ export type PathParams<P extends string> = P extends `${string}:${infer Name}/${
 
 type QueryValue = string | number | boolean | null | undefined;
 
-/**
- * Builds a concrete path from a template: fills `:params` (URL-encoded) and appends the query string.
- * Query entries that are `null`, `undefined` or `''` are left out.
- */
 export function appPath<P extends AppPath>(
   template: P,
   params: PathParams<P> = {} as PathParams<P>,
@@ -119,10 +98,6 @@ export function appPath<P extends AppPath>(
   return qs ? `${path}?${qs}` : path;
 }
 
-/**
- * The part of a path below its parent, for nested Angular routes:
- * `childSegment('/me/folders/:folderId', '/me')` → `'folders/:folderId'`; the parent itself → `''`.
- */
 export function childSegment(path: AppPath, parent: AppPath | '/'): string {
   if (parent === '/') return path.slice(1);
   if (path === parent) return '';

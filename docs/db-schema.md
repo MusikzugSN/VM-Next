@@ -384,7 +384,7 @@ Eigene Felder als Wertetabelle `score_field_values` (eine Zeile je Stück und ge
 | `setlist_entries` | Setlist | PK `(event_id, score_id)` (jedes Stück einmal); UK `(event_id, position)` `DEFERRABLE INITIALLY DEFERRED` für Umsortieren in einer Transaktion | N-16, M-5 |
 | `ensemble_print_rules` | Druckregeln eines Ensembles: „ab `from_pages` Seiten → `mode`“ | PK `(ensemble_id, from_pages)`; `ensemble_id` `CASCADE`; Checks `from_pages >= 1` und `mode in (simplex, duplex)`; Ensembles ohne Zeilen erben vom übergeordneten, sonst gilt `DEFAULT_PRINT_RULES` | S-2, D-6 |
 
-### Mitgliederverwaltung (Grundlagen, Migration `0003_members_foundation`)
+### Mitgliederverwaltung (Migrationen `0003_members_foundation`, `0004_members_core`)
 
 Schema in `apps/api/src/db/schema/members/`. Weitere Tabellen der Mitgliederverwaltung kommen mit ihren Scheiben dazu. Historien sind Zeilen mit `valid_from`/`valid_to`, nie Überschreiben.
 
@@ -397,27 +397,7 @@ Schema in `apps/api/src/db/schema/members/`. Weitere Tabellen der Mitgliederverw
 | `consent_text_versions` | Texte je Einwilligungstyp mit `valid_from` | UK `(consent_type_id, valid_from)`; `RESTRICT` | V-21, V-46 |
 | `member_consents` | Ereignisse „erteilt“/„widerrufen“ mit Textfassung, Form, Datum, erfassender Person | `member_id` `CASCADE`; Typ und Textfassung `RESTRICT`; Index `(member_id, consent_type_id, recorded_at)`; maßgeblich ist das jüngste Ereignis je Typ | V-21, V-22, V-27 |
 | `audit_entries` | Protokoll: Art (`read`, `change`, `export`, `mail`), Person, Mitglied, Baustein, Feld, alt, neu | `user_id` `SET NULL` plus `user_name` als Kopie; `member_id` ohne Fremdschlüssel, damit Einträge das Löschen überdauern; Index `(member_id, at)`, `(at)` | V-25 |
-
-## Erster Start (Seed, S-5, R-5, N-8, F-3)
-
-Idempotent in einer Transaktion beim API-Start, gesteuert über `system_state`:
-
-1. Wurzel-Ensemble anlegen (`is_root = true`, Name „Verein“, zunächst ohne Besetzung; später einstellbar, H-4).
-2. Standardrollen aus `defaults/roles.default.json` importieren, darunter `admin` mit allen Rechten.
-3. `club_settings` (id 1) anlegen: `club_name = 'Verein'`, `browser_print_page_limit = 10`, `default_ensemble_id` = Wurzel, `default_role_id` = `admin` (H-3).
-4. Besetzungs-Vorlage (`defaults/lineup.default.json`, Standard-Blasorchester) importieren: Instrumente mit `position`, Stimmen, Ersatzstimmen.
-5. Jede neue Anmeldung: Mitgliedschaft im Standard-Ensemble mit Standardrolle (A-3). Erste Anmeldung (`users` leer): zusätzlich `is_admin = true` (H-2). Die Prüfung „erste Person“ läuft mit Sperre (`SELECT ... FOR UPDATE` auf die feste Zeile `club_settings.id = 1`), damit bei gleichzeitigen Logins nur eine Person Admin wird. Die erste Seed (Standardrollen, Wurzel-Ensemble) sperrt dafür die feste Zeile der eigens dafür angelegten Tabelle `seed_lock`, da `club_settings` zu diesem Zeitpunkt noch nicht existiert.
-
-## Löschen eines Kontos (Datenschutz)
-
-`DELETE FROM users` entfernt per `CASCADE` Mitgliedschaften, Profilstimmen und persönliche Tags samt Zuordnungen. Uploads und Blätter bleiben ohne Namen, `uploaded_by`, `decided_by`, `approved_by` werden `NULL` (Anzeige „Gelöschte:r Benutzer:in“, F-15). Vorher prüft der Service `409 last-admin`.
-
-## Entscheidungen zum Schema
-
-Am 2026-11-15 wie vorgeschlagen entschieden.
-
-| # | Frage | Entscheidung |
-| --- | --- | --- |
-| D-a | Archivierte Ensembles: Mappen und Events bleiben erhalten, aber wie lange? | Unbegrenzt; Archivieren ist umkehrbar. Endgültiges Löschen eines Ensembles gibt es im MVP nicht. |
-| D-b | Soll es statt eines `json`-Blobs auf `scores` eine eigene Wertetabelle sein (bessere referenzielle Integrität für Optionen, MySQL-Kompatibilität)? | Eigene Tabelle `score_field_values`; eine Zeile je Stück und gesetztem Feld, `value json` für den typabhängigen Wert selbst. |
-| D-c | Volltextsuche ohne `pg_trgm` (MySQL hat keine Entsprechung): reicht `LIKE '%…%'`, oder braucht es `FULLTEXT`/deutsches Stemming? | `LIKE`; Titel/Komponisten sind kurze Eigennamen, bei denen auch Teilwort- und Tippfehlertoleranz über ein einfaches Muster ausreicht. Spürbar andere Trefferqualität als die vorherige Trigram-Suche – bei Bedarf später durch `FULLTEXT` ersetzen. |
+| `member_relations` | Erziehungsberechtigte eines Mitglieds: verknüpftes Mitglied (`guardian_member_id`) oder Person ohne Mitgliedschaft (Name, Telefon, E-Mail) | `member_id` `CASCADE`; `guardian_member_id` `RESTRICT` (beim Löschen eines Mitglieds wandelt der Service die Verknüpfung vorher in eine Person um); Check: Mitglied oder Nachname gesetzt; Index `(member_id)`, `(guardian_member_id)` | V-3 |
+| `member_emergency_contacts` | Notfallkontakte: Name, Telefon, Beziehung, Reihenfolge | `member_id` `CASCADE`; Index `(member_id, position)` | V-4 |
+| `member_status_history` | Status je Mitglied mit `valid_from`/`valid_to`; beim Austritt Grund (`exit_reason_key`), Eingang der Kündigung, Begründung einer unterschrittenen Frist | `member_id` `CASCADE`, `created_by` `SET NULL`; Index `(member_id, valid_from)`, `(status_key, valid_from)`; Check `valid_to >= valid_from`. `status_key` und `exit_reason_key` verweisen auf Schlüssel der Fassungen (kein Fremdschlüssel). Aktuell = jüngster Eintrag mit `valid_from <= heute` | V-5, V-6 |
+| `member_settings` | Einstellungen der Mitgliederverwaltung, eine Zeile (`id = 1`): Vorsatz, Stellen und nächster Wert der Mitgliedsnummer | Zeile wird beim ersten Zugriff angelegt; die Vergabe sperrt sie mit `SELECT … FOR UPDATE`, `members.member_number` UK sichert zusätzlich | V-2 |

@@ -1,13 +1,3 @@
-/**
- * All API paths, shared by frontend and API.
- *
- * - Every feature is one NestJS controller: `@Controller(API_ROUTES.me.base)`, global prefix `API_PREFIX`.
- * - Every endpoint: `@Get(API_ROUTES.me.upcomingEvents.path)`.
- * - Frontend: `apiUrl('me', 'folderScores', { folderId })` → `/internal/v1/me/folders/<id>/scores`.
- *
- * Path parameters use the Express syntax `:name`.
- * `binary: true` marks streamed downloads (PDF, ZIP, CSV), `multipart: true` marks uploads.
- */
 export const API_PREFIX = '/internal/v1';
 
 type Method = 'GET' | 'POST';
@@ -17,7 +7,6 @@ interface RouteDef {
   readonly binary?: true;
   readonly multipart?: true;
   readonly redirect?: true;
-  /** Reachable without session (auth flow, login page). */
   readonly public?: true;
 }
 
@@ -167,7 +156,6 @@ export const API_ROUTES = {
 
   system: {
     base: 'system',
-    // users (S-1)
     userTable: get('user-table'),
     userAssignmentOptions: get('user-assignment-options'),
     userDetails: get('users/:userId/details'),
@@ -178,7 +166,6 @@ export const API_ROUTES = {
     unblockUser: post('users/:userId/unblock'),
     setAdmin: post('users/:userId/set-admin'),
     deleteUser: post('users/:userId/delete'),
-    // ensembles (S-2)
     ensembleList: get('ensemble-list'),
     ensembleOptions: get('ensemble-options'),
     ensembleDetails: get('ensembles/:ensembleId/details'),
@@ -194,7 +181,6 @@ export const API_ROUTES = {
     ensemblePrintRules: get('ensembles/:ensembleId/print-rules'),
     setPrintRules: post('ensembles/:ensembleId/set-print-rules'),
     resetPrintRules: post('ensembles/:ensembleId/reset-print-rules'),
-    // roles (S-3, R-7)
     roleList: get('role-list'),
     permissionCatalog: get('permission-catalog'),
     roleDetails: get('roles/:roleId/details'),
@@ -204,7 +190,6 @@ export const API_ROUTES = {
     deleteRole: post('roles/:roleId/delete'),
     resetRole: post('roles/:roleId/reset-to-default'),
     resetAllRoles: post('roles/reset-defaults'),
-    // configuration (S-4)
     config: get('config'),
     configDefaultOptions: get('config/default-options'),
     updateClub: post('config/update-club'),
@@ -212,7 +197,6 @@ export const API_ROUTES = {
     updatePrint: post('config/update-print'),
     uploadLogo: multipart(post('config/upload-logo')),
     removeLogo: post('config/remove-logo'),
-    // imprint & privacy policy (S-7)
     legalSettings: get('legal/settings'),
     legalStatus: get('legal/status'),
     updateLegalSettings: post('legal/update-settings'),
@@ -220,7 +204,6 @@ export const API_ROUTES = {
     acceptLegalTemplate: post('legal/accept-template-version'),
   },
 
-  /** Imprint and privacy policy (S-7): the only session-free endpoints outside the auth flow. */
   publicLegal: {
     base: 'public/legal',
     imprint: pub(get('imprint')),
@@ -234,13 +217,36 @@ export const API_ROUTES = {
     createStatuteVersion: post('statute/create-version'),
     saveStatuteVersion: post('statute/:versionId/save'),
     discardStatuteVersion: post('statute/:versionId/discard'),
+    memberNumber: get('member-number'),
+    saveMemberNumber: post('save-member-number'),
+  },
+
+  members: {
+    base: 'members',
+    list: get('list'),
+    filterOptions: get('filter-options'),
+    createForm: get('create-form'),
+    duplicateCheck: get('duplicate-check'),
+    create: post('create'),
+    header: get(':memberId/header'),
+    masterData: get(':memberId/master-data'),
+    updateMasterData: post(':memberId/update-master-data'),
+    addGuardian: post(':memberId/add-guardian'),
+    removeGuardian: post(':memberId/remove-guardian'),
+    updateEmergencyContacts: post(':memberId/update-emergency-contacts'),
+    ensembles: get(':memberId/ensembles'),
+    changeEnsembles: post(':memberId/change-ensembles'),
+    statusHistory: get(':memberId/status-history'),
+    changeStatus: post(':memberId/change-status'),
+    exitPreview: get(':memberId/exit-preview'),
+    exit: post(':memberId/exit'),
+    delete: post(':memberId/delete'),
   },
 } as const satisfies Record<string, { base: string } & Record<string, RouteDef | string>>;
 
 export type ApiFeature = keyof typeof API_ROUTES;
 export type ApiRouteName<F extends ApiFeature> = Exclude<keyof (typeof API_ROUTES)[F], 'base'>;
 
-/** Builds the absolute URL path of an endpoint, e.g. `apiUrl('me', 'folderScores', { folderId })`. */
 export function apiUrl<F extends ApiFeature>(
   feature: F,
   route: ApiRouteName<F>,

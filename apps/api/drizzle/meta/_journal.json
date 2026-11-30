@@ -29,6 +29,13 @@
       "when": 1796066665772,
       "tag": "0003_members_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796068921498,
+      "tag": "0004_members_core",
+      "breakpoints": true
     }
   ]
 }
