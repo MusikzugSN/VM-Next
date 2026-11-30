@@ -1,0 +1,138 @@
+{
+  "settings": {
+    "intro": "Regeln aus Satzung und Beitragsordnung, nach denen VM-Web Mitglieder, Fristen und Stimmrecht berechnet.",
+    "sections": "Bereiche der Einstellungen",
+    "tabs": {
+      "statute": "Satzung & Beitragsordnung"
+    }
+  },
+  "statute": {
+    "version": "Fassung",
+    "versionOption": "gültig ab {{ date }} · {{ state }}",
+    "states": {
+      "planned": "Geplant",
+      "current": "Aktuell",
+      "superseded": "Abgelöst"
+    },
+    "newVersion": "Neue Fassung anlegen",
+    "noVersions": "Noch keine Fassung angelegt. Bis dahin rechnet VM-Web mit den Voreinstellungen.",
+    "hintPlanned": "Du bearbeitest die Fassung ab {{ date }}. Bis dahin gilt die aktuelle Fassung. Was sich gegenüber der Vorgängerfassung ändert, ist markiert.",
+    "hintReadonly": "Diese Fassung gilt schon und lässt sich nicht mehr ändern. Für Änderungen legst du eine neue Fassung an.",
+    "validFrom": "Gültig ab",
+    "note": "Beschluss",
+    "notePlaceholder": "z. B. Jahreshauptversammlung am 14.03.2026",
+    "changed": "geändert",
+    "new": "neu",
+    "previously": "vorher {{ value }}",
+    "yes": "Ja",
+    "no": "Nein",
+    "actions": "Aktionen",
+    "save": "Fassung speichern",
+    "saved": "Fassung gespeichert.",
+    "reset": "Änderungen verwerfen",
+    "discard": "Fassung löschen",
+    "discardTitle": "Fassung löschen?",
+    "discardText": "Die geplante Fassung ab {{ date }} wird gelöscht.",
+    "discarded": "Fassung gelöscht.",
+    "invalid": "Bitte prüfe die markierten Angaben.",
+    "create": {
+      "title": "Neue Fassung anlegen",
+      "description": "Die neue Fassung übernimmt alles aus der Fassung, die bis dahin gilt. Danach passt du an, was sich ändert.",
+      "validFromHint": "Frühestens morgen. Bis zu diesem Tag kannst du die Fassung noch ändern.",
+      "created": "Fassung angelegt."
+    },
+    "models": {
+      "title": "Mitgliedschaftsmodelle & Beiträge",
+      "name": "Modell",
+      "nameLabel": "Name von Modell {{ n }}",
+      "fee": "Beitrag / Jahr",
+      "feeLabel": "Beitrag pro Jahr für {{ name }} in Euro",
+      "feeIsMinimum": "Mindestbeitrag",
+      "free": "frei",
+      "from": "ab {{ fee }}",
+      "group": "Gruppe",
+      "isGroup": "Gruppenmodell",
+      "maxAdults": "max. Erwachsene",
+      "maxChildren": "max. Kinder",
+      "groupSummary": "max. {{ adults }} Erwachsene, {{ children }} Kinder",
+      "due": "Fällig",
+      "dueLabel": "Fällig am (TT.MM.) für {{ name }}",
+      "yearly": "jährlich zum {{ date }}",
+      "add": "Modell anlegen",
+      "remove": "Modell „{{ name }}“ entfernen",
+      "hint": "Beitrag leer lassen, wenn es keine Angabe gibt; 0 heißt beitragsfrei. Fällig als TT.MM., leer für keine Fälligkeit.",
+      "feeNote": "Beiträge sind hier nur Angaben. Abrechnung und Beitragsliste kommen mit dem Modul Kasse."
+    },
+    "ageLimits": {
+      "title": "Altersgrenzen für Gruppenmodelle",
+      "childUntil": "Kind bis (Jahre)",
+      "trainingUntil": "In Ausbildung bis (Jahre)",
+      "referenceDate": "Stichtag für das Alter (TT.MM.)",
+      "proofMonths": "Nachweis gilt (Monate)"
+    },
+    "statuses": {
+      "title": "Status",
+      "name": "Status",
+      "nameLabel": "Name von Status {{ n }}",
+      "countsAsActive": "Zählt als aktiv",
+      "countsAsActiveLabel": "{{ name }} zählt als aktiv",
+      "canVote": "Kann stimmberechtigt sein",
+      "canVoteLabel": "{{ name }} kann stimmberechtigt sein",
+      "add": "Status hinzufügen",
+      "remove": "Status „{{ name }}“ entfernen",
+      "exitedHint": "Den Status nach dem Austritt kannst du umbenennen, aber nicht entfernen."
+    },
+    "notice": {
+      "title": "Kündigung & Austritt",
+      "period": "Kündigungsfrist",
+      "amount": "Dauer",
+      "unit": "Einheit",
+      "units": {
+        "weeks": "Wochen",
+        "months": "Monate"
+      },
+      "until": "zum",
+      "untilOptions": {
+        "any-day": "beliebigen Tag",
+        "month-end": "Monatsende",
+        "quarter-end": "Quartalsende",
+        "half-year-end": "Halbjahresende",
+        "year-end": "Jahresende"
+      },
+      "reasons": "Austrittsgründe",
+      "noReasons": "Keine Austrittsgründe angelegt.",
+      "newReason": "Neuer Austrittsgrund",
+      "addReason": "Hinzufügen",
+      "removeReason": "Austrittsgrund „{{ name }}“ entfernen"
+    },
+    "voting": {
+      "title": "Stimmrecht",
+      "minAge": "Stimmberechtigt ab (Jahre)",
+      "statuses": "Stimmberechtigt sind alle Status mit „Kann stimmberechtigt sein“: {{ names }}.",
+      "none": "Kein Status ist stimmberechtigt."
+    },
+    "federation": {
+      "title": "Dachverband",
+      "name": "Verband",
+      "automatic": "Mitglieder sind automatisch Mitglied im Verband",
+      "automaticHint": "Laut Satzung. Dann ist die Meldung ohne Einwilligung möglich (Art. 6 Abs. 1 lit. b DSGVO).",
+      "fields": "Diese Daten werden gemeldet",
+      "fieldNames": {
+        "name": "Name",
+        "birthDate": "Geburtsdatum",
+        "entryDate": "Eintrittsdatum",
+        "status": "Status",
+        "address": "Anschrift",
+        "instrument": "Instrument"
+      },
+      "hint": "Steht so in den Datenschutzhinweisen. Was darüber hinausgeht (z. B. Ehrungen), braucht weiter die Einwilligung „Weitergabe an den Verband“.",
+      "hintOff": "Ohne automatische Mitgliedschaft gehen nur Bestandszahlen ohne Namen an den Verband."
+    },
+    "links": {
+      "title": "Satzung & Beitragsordnung",
+      "statuteUrl": "Satzung (Link)",
+      "feeRulesUrl": "Beitragsordnung (Link)",
+      "hint": "Erscheinen im Aufnahmeantrag zur Bestätigung und in der Datenschutzerklärung."
+    }
+  }
+}

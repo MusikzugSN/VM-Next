@@ -163,7 +163,6 @@ describe('SessionGuard and PermissionGuard', () => {
       ['orchestraViewer', 'POST', `folders/${FOLDER_IN_ORCHESTRA}/rename`, {}, 403],
       ['orchestraViewer', 'POST', `folders/${FOLDER_IN_YOUTH}/rename`, {}, 404],
       ['orchestraViewer', 'POST', 'folders/create', { ensembleId: ENS.orchestra }, 403],
-      // members (V-56): right in one of the member's ensembles, or anywhere for members without ensemble
       ['orchestraMemberWriter', 'POST', `members/${MEMBER.orchestra}/update`, {}, 201],
       ['orchestraMemberWriter', 'POST', `members/${MEMBER.windClass}/update`, {}, 201],
       ['orchestraMemberWriter', 'POST', `members/${MEMBER.twoEnsembles}/update`, {}, 201],

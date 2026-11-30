@@ -24,7 +24,7 @@ export interface NavSection {
 const member: NavAccess = { member: true };
 const anyOf = (...permissions: Permission[]): NavAccess => ({ anyOf: permissions });
 
-/** Sidebar order of the Design Guideline: Mein Bereich – Noten – Drucken – System. */
+/** Sidebar order of the Design Guideline: Mein Bereich – Noten – Mitglieder – Drucken – System. */
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
     labelKey: 'nav.me.section',
@@ -54,6 +54,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { labelKey: 'nav.library.tags', path: APP_ROUTES.library.tags, icon: 'lucideTags', access: anyOf('tag.view') },
       { labelKey: 'nav.library.voices', path: APP_ROUTES.library.voices, icon: 'lucideMusic2', access: anyOf('voice.view') },
     ],
+  },
+  {
+    labelKey: 'nav.members.section',
+    items: [{ labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings') }],
   },
   {
     labelKey: 'nav.print.section',

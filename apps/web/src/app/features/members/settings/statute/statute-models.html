@@ -1,0 +1,141 @@
+<div class="overflow-x-auto rounded-small border">
+  <table vm-table>
+    <thead>
+      <tr>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.models.name' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-end">{{ 'members.statute.models.fee' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.models.group' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.models.due' | transloco }}</th>
+        @if (!readonly()) {
+          <th scope="col" class="w-12 px-3 py-2"><span class="sr-only">{{ 'members.statute.actions' | transloco }}</span></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of models(); track item.key; let i = $index) {
+        <tr>
+          @if (readonly()) {
+            <td class="px-3 py-2 font-medium">
+              {{ item.name }}
+              @if (isNew(item)) {
+                <span vm-badge tone="warning">{{ 'members.statute.new' | transloco }}</span>
+              }
+            </td>
+            <td class="px-3 py-2 text-end tabular-nums">
+              @if (feeChanged(item) && previousOf(item); as before) {
+                <s class="text-muted-foreground">{{ before.annualFeeCents === null ? '–' : fee(before.annualFeeCents) }}</s>
+                <span vm-badge tone="warning">
+                  @if (item.annualFeeCents === null) {
+                    –
+                  } @else if (item.annualFeeCents === 0) {
+                    {{ 'members.statute.models.free' | transloco }}
+                  } @else {
+                    {{ item.feeIsMinimum ? ('members.statute.models.from' | transloco: { fee: fee(item.annualFeeCents) }) : fee(item.annualFeeCents) }}
+                  }
+                </span>
+              } @else if (item.annualFeeCents === null) {
+                –
+              } @else if (item.annualFeeCents === 0) {
+                {{ 'members.statute.models.free' | transloco }}
+              } @else {
+                {{ item.feeIsMinimum ? ('members.statute.models.from' | transloco: { fee: fee(item.annualFeeCents) }) : fee(item.annualFeeCents) }}
+              }
+            </td>
+            <td class="px-3 py-2">
+              @if (item.group; as group) {
+                {{ 'members.statute.models.groupSummary' | transloco: { adults: group.maxAdults, children: group.maxChildren } }}
+              } @else {
+                –
+              }
+            </td>
+            <td class="px-3 py-2">
+              @if (item.dueOn) {
+                {{ 'members.statute.models.yearly' | transloco: { date: dayMonthInput(item.dueOn) } }}
+              } @else {
+                –
+              }
+            </td>
+          } @else {
+            <td class="min-w-44 px-3 py-2 align-top">
+              <span class="flex items-center gap-2">
+                <input
+                  vm-input
+                  type="text"
+                  [maxLength]="nameMax"
+                  [value]="item.name"
+                  (input)="patch(i, { name: $any($event.target).value })"
+                  [attr.aria-label]="'members.statute.models.nameLabel' | transloco: { n: i + 1 }"
+                  [attr.aria-invalid]="hasError(i, 'name')"
+                />
+                @if (isNew(item)) {
+                  <span vm-badge tone="warning">{{ 'members.statute.new' | transloco }}</span>
+                }
+              </span>
+            </td>
+            <td class="min-w-36 px-3 py-2 align-top">
+              <input
+                vm-input
+                type="text"
+                inputmode="decimal"
+                class="text-end"
+                [value]="euroInput(item.annualFeeCents)"
+                (change)="setFee(i, $any($event.target).value)"
+                [attr.aria-label]="'members.statute.models.feeLabel' | transloco: { name: item.name }"
+                [attr.aria-invalid]="hasError(i, 'annualFeeCents')"
+              />
+              <label class="mt-1 flex items-center gap-2 text-body-medium">
+                <input vm-checkbox type="checkbox" [checked]="item.feeIsMinimum" (change)="patch(i, { feeIsMinimum: $any($event.target).checked })" />
+                {{ 'members.statute.models.feeIsMinimum' | transloco }}
+              </label>
+              @if (feeChanged(item) && previousOf(item); as before) {
+                <span class="block text-body-small text-muted-foreground">{{
+                  'members.statute.previously' | transloco: { value: before.annualFeeCents === null ? '–' : fee(before.annualFeeCents) }
+                }}</span>
+              }
+            </td>
+            <td class="min-w-52 px-3 py-2 align-top">
+              <label class="flex items-center gap-2">
+                <input vm-checkbox type="checkbox" [checked]="!!item.group" (change)="setGroup(i, $any($event.target).checked)" />
+                {{ 'members.statute.models.isGroup' | transloco }}
+              </label>
+              @if (item.group; as group) {
+                <span class="mt-2 grid grid-cols-2 gap-2">
+                  <label class="flex flex-col gap-1 text-body-small">
+                    {{ 'members.statute.models.maxAdults' | transloco }}
+                    <input vm-input type="number" min="1" [max]="groupMax" inputmode="numeric" [value]="group.maxAdults" (input)="setGroupLimit(i, 'maxAdults', $any($event.target).value)" [attr.aria-invalid]="hasError(i, 'group.maxAdults')" />
+                  </label>
+                  <label class="flex flex-col gap-1 text-body-small">
+                    {{ 'members.statute.models.maxChildren' | transloco }}
+                    <input vm-input type="number" min="0" [max]="groupMax" inputmode="numeric" [value]="group.maxChildren" (input)="setGroupLimit(i, 'maxChildren', $any($event.target).value)" [attr.aria-invalid]="hasError(i, 'group.maxChildren')" />
+                  </label>
+                </span>
+              }
+            </td>
+            <td class="min-w-28 px-3 py-2 align-top">
+              <input
+                vm-input
+                type="text"
+                placeholder="01.01."
+                [value]="dayMonthInput(item.dueOn)"
+                (change)="setDue(i, $any($event.target).value)"
+                [attr.aria-label]="'members.statute.models.dueLabel' | transloco: { name: item.name }"
+                [attr.aria-invalid]="hasError(i, 'dueOn')"
+              />
+            </td>
+            <td class="px-3 py-2 text-end align-top">
+              <button vm-icon-button type="button" class="text-destructive-ink" [zDisabled]="models().length === 1" (click)="remove(i)" [attr.aria-label]="'members.statute.models.remove' | transloco: { name: item.name }">
+                <ng-icon name="lucideTrash2" aria-hidden="true" />
+              </button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (!readonly()) {
+  <p class="text-body-medium text-muted-foreground">{{ 'members.statute.models.hint' | transloco }}</p>
+  @if (canAdd()) {
+    <button vm-button variant="outlined" type="button" class="self-start" (click)="add()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.statute.models.add' | transloco }}</button>
+  }
+}

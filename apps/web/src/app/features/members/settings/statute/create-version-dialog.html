@@ -1,0 +1,19 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.statute.create.title"
+  descriptionKey="members.statute.create.description"
+  submitKey="common.create"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.validFrom' | transloco }} *</span>
+    <input vm-input cdkFocusInitial type="date" [min]="minDate()" [value]="validFrom()" (input)="validFrom.set($any($event.target).value)" aria-describedby="valid-from-hint" />
+    <span id="valid-from-hint" class="text-body-medium text-muted-foreground">{{ 'members.statute.create.validFromHint' | transloco }}</span>
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.note' | transloco }}</span>
+    <input vm-input type="text" [maxLength]="noteMax" [placeholder]="'members.statute.notePlaceholder' | transloco" [value]="note()" (input)="note.set($any($event.target).value)" />
+  </label>
+</vm-form-dialog>
