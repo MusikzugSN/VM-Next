@@ -1,6 +1,5 @@
 import { APP_ROUTES, type Permission } from '@vm-web/shared';
 
-/** Who may see an entry: members (Mein Bereich, Drucken) or anyone with one of the permissions. */
 export type NavAccess = { member: true } | { anyOf: readonly Permission[] };
 
 export interface NavItem {
@@ -8,11 +7,8 @@ export interface NavItem {
   readonly path: string;
   readonly icon: string;
   readonly access: NavAccess;
-  /** Active only on exactly this path (Start), not on sub-pages. */
   readonly exact?: boolean;
-  /** Further path prefixes that mark this entry as active, e.g. a score opened from Start. */
   readonly activeFor?: readonly string[];
-  /** Counter next to the label. */
   readonly badge?: 'review';
 }
 
@@ -21,36 +17,73 @@ export interface NavSection {
   readonly items: readonly NavItem[];
 }
 
+export interface NavCheck {
+  readonly isMember: boolean;
+  readonly can: (permission: Permission) => boolean;
+}
+
+export type NavContext = 'me' | 'library';
+
 const member: NavAccess = { member: true };
 const anyOf = (...permissions: Permission[]): NavAccess => ({ anyOf: permissions });
 
-/** Sidebar order of the Design Guideline: Mein Bereich – Noten – Mitglieder – Drucken – System. */
+const meStart: NavItem = {
+  labelKey: 'nav.me.start',
+  path: APP_ROUTES.me.root,
+  icon: 'lucideHouse',
+  access: member,
+  exact: true,
+  activeFor: ['/me/scores/'],
+};
+const meFolders: NavItem = { labelKey: 'nav.me.folders', path: APP_ROUTES.me.folders, icon: 'lucideFolderOpen', access: member };
+const meEvents: NavItem = { labelKey: 'nav.me.events', path: APP_ROUTES.me.events, icon: 'lucideCalendar', access: member };
+const meProfile: NavItem = { labelKey: 'nav.me.profile', path: APP_ROUTES.me.profile, icon: 'lucideUser', access: member };
+
+const libraryScores: NavItem = {
+  labelKey: 'nav.library.scores',
+  path: APP_ROUTES.library.scores,
+  icon: 'lucideMusic',
+  access: anyOf('score.view'),
+};
+const libraryReview: NavItem = {
+  labelKey: 'nav.library.review',
+  path: APP_ROUTES.library.review,
+  icon: 'lucideClock',
+  access: anyOf('sheet.approve'),
+  badge: 'review',
+};
+const libraryFolders: NavItem = {
+  labelKey: 'nav.library.folders',
+  path: APP_ROUTES.library.folders,
+  icon: 'lucideFolderCog',
+  access: anyOf('folder.view'),
+};
+const libraryEvents: NavItem = {
+  labelKey: 'nav.library.events',
+  path: APP_ROUTES.library.events,
+  icon: 'lucideCalendarCog',
+  access: anyOf('event.view'),
+};
+
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
     labelKey: 'nav.me.section',
     items: [
-      // Scores in Mein Bereich have no list of their own; they are opened from Start, folders and events.
-      { labelKey: 'nav.me.start', path: APP_ROUTES.me.root, icon: 'lucideHouse', access: member, exact: true, activeFor: ['/me/scores/'] },
-      { labelKey: 'nav.me.folders', path: APP_ROUTES.me.folders, icon: 'lucideFolderOpen', access: member },
-      { labelKey: 'nav.me.events', path: APP_ROUTES.me.events, icon: 'lucideCalendar', access: member },
+      meStart,
+      meFolders,
+      meEvents,
       { labelKey: 'nav.me.tags', path: APP_ROUTES.me.tags, icon: 'lucideTag', access: member },
       { labelKey: 'nav.me.uploads', path: APP_ROUTES.me.uploads, icon: 'lucideUpload', access: member },
-      { labelKey: 'nav.me.profile', path: APP_ROUTES.me.profile, icon: 'lucideUser', access: member },
+      meProfile,
     ],
   },
   {
     labelKey: 'nav.library.section',
     items: [
-      { labelKey: 'nav.library.scores', path: APP_ROUTES.library.scores, icon: 'lucideMusic', access: anyOf('score.view') },
-      {
-        labelKey: 'nav.library.review',
-        path: APP_ROUTES.library.review,
-        icon: 'lucideClock',
-        access: anyOf('sheet.approve'),
-        badge: 'review',
-      },
-      { labelKey: 'nav.library.folders', path: APP_ROUTES.library.folders, icon: 'lucideFolderCog', access: anyOf('folder.view') },
-      { labelKey: 'nav.library.events', path: APP_ROUTES.library.events, icon: 'lucideCalendarCog', access: anyOf('event.view') },
+      libraryScores,
+      libraryReview,
+      libraryFolders,
+      libraryEvents,
       { labelKey: 'nav.library.tags', path: APP_ROUTES.library.tags, icon: 'lucideTags', access: anyOf('tag.view') },
       { labelKey: 'nav.library.voices', path: APP_ROUTES.library.voices, icon: 'lucideMusic2', access: anyOf('voice.view') },
     ],
@@ -73,28 +106,47 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: 'nav.system.settings',
         path: APP_ROUTES.system.settings,
         icon: 'lucideSettings',
-        // Tab „Eigene Felder“ is also for librarians (requirements: Konfiguration).
         access: anyOf('config.view', 'config.edit', 'score.edit'),
       },
     ],
   },
 ];
 
-/** Bottom bar on phones (Design Guideline): Start, Mappen, Events, Profil. */
-export const MOBILE_NAV: readonly NavItem[] = [
-  NAV_SECTIONS[0].items[0],
-  NAV_SECTIONS[0].items[1],
-  NAV_SECTIONS[0].items[2],
-  NAV_SECTIONS[0].items[5],
-];
+const backToMe: NavItem = { labelKey: 'nav.me.section', path: APP_ROUTES.me.root, icon: 'lucideHouse', access: member, exact: true };
 
-/** Whether an entry is active for the current URL (path without query and fragment). */
+export const MOBILE_NAV: Readonly<Record<NavContext, readonly NavItem[]>> = {
+  me: [meStart, meFolders, meEvents, meProfile],
+  library: [
+    backToMe,
+    libraryScores,
+    libraryReview,
+    { ...libraryFolders, labelKey: 'nav.me.folders' },
+    { ...libraryEvents, labelKey: 'nav.me.events' },
+  ],
+};
+
+function pathOf(url: string): string {
+  return url.split(/[?#]/)[0];
+}
+
+export function navContext(url: string): NavContext {
+  const path = pathOf(url);
+  const library = APP_ROUTES.library.root;
+  return path === library || path.startsWith(`${library}/`) ? 'library' : 'me';
+}
+
+export function mobileNavFor(url: string, check: NavCheck): readonly NavItem[] {
+  if (navContext(url) === 'me') return MOBILE_NAV.me;
+  const allowed = MOBILE_NAV.library.filter((item) => item === backToMe || canSee(item.access, check));
+  return allowed.length > 1 ? allowed : MOBILE_NAV.me;
+}
+
 export function isActive(item: NavItem, url: string): boolean {
-  const path = url.split(/[?#]/)[0];
+  const path = pathOf(url);
   if (item.activeFor?.some((prefix) => path.startsWith(prefix))) return true;
   return item.exact ? path === item.path : path === item.path || path.startsWith(`${item.path}/`);
 }
 
-export function canSee(access: NavAccess, check: { isMember: boolean; can: (permission: Permission) => boolean }): boolean {
+export function canSee(access: NavAccess, check: NavCheck): boolean {
   return 'member' in access ? check.isMember : access.anyOf.some((permission) => check.can(permission));
 }

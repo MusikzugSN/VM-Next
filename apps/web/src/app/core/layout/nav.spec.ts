@@ -1,7 +1,7 @@
 import type { Permission } from '@vm-web/shared';
 
 import { initials } from '../branding/branding.store';
-import { canSee, isActive, MOBILE_NAV, NAV_SECTIONS } from './nav';
+import { canSee, isActive, MOBILE_NAV, mobileNavFor, NAV_SECTIONS, navContext } from './nav';
 
 describe('navigation', () => {
   const visible = (isMember: boolean, permissions: Permission[]) =>
@@ -35,8 +35,57 @@ describe('navigation', () => {
     expect(isActive(item('/library/scores'), '/library/scores-x')).toBe(false);
   });
 
-  it('has the four phone destinations of the Design Guideline', () => {
-    expect(MOBILE_NAV.map((item) => item.path)).toEqual(['/me', '/me/folders', '/me/events', '/me/profile']);
+  it('has the four phone destinations of the Design Guideline in Mein Bereich', () => {
+    expect(MOBILE_NAV.me.map((item) => item.path)).toEqual(['/me', '/me/folders', '/me/events', '/me/profile']);
+  });
+
+  describe('phone bar by area', () => {
+    const librarian = { isMember: true, can: (p: Permission) => ['score.view', 'sheet.approve', 'folder.view', 'event.view'].includes(p) };
+    const paths = (url: string, check = librarian) => mobileNavFor(url, check).map((item) => item.path);
+
+    it('recognises the library area', () => {
+      expect(navContext('/library/scores/abc?tab=voices')).toBe('library');
+      expect(navContext('/library')).toBe('library');
+      expect(navContext('/me/folders')).toBe('me');
+      expect(navContext('/library-x')).toBe('me');
+      expect(navContext('/system/users')).toBe('me');
+    });
+
+    it('shows the library destinations with a way back to Mein Bereich', () => {
+      expect(paths('/library/review')).toEqual(['/me', '/library/scores', '/library/review', '/library/folders', '/library/events']);
+    });
+
+    it('keeps the Mein Bereich bar outside the library', () => {
+      expect(paths('/me/events')).toEqual(['/me', '/me/folders', '/me/events', '/me/profile']);
+      expect(paths('/print')).toEqual(['/me', '/me/folders', '/me/events', '/me/profile']);
+    });
+
+    it('hides library destinations without permission', () => {
+      const reviewer = { isMember: true, can: (p: Permission) => p === 'sheet.approve' };
+      expect(paths('/library/review', reviewer)).toEqual(['/me', '/library/review']);
+    });
+
+    it('falls back to Mein Bereich when no library destination is allowed', () => {
+      const musician = { isMember: true, can: () => false };
+      expect(paths('/library/tags', musician)).toEqual(['/me', '/me/folders', '/me/events', '/me/profile']);
+    });
+
+    it('marks only the current library destination as active', () => {
+      const active = mobileNavFor('/library/folders/abc', librarian).filter((item) => isActive(item, '/library/folders/abc'));
+      expect(active.map((item) => item.path)).toEqual(['/library/folders']);
+    });
+
+    it('carries the review counter and short labels', () => {
+      const items = mobileNavFor('/library/scores', librarian);
+      expect(items.find((item) => item.path === '/library/review')?.badge).toBe('review');
+      expect(items.map((item) => item.labelKey)).toEqual([
+        'nav.me.section',
+        'nav.library.scores',
+        'nav.library.review',
+        'nav.me.folders',
+        'nav.me.events',
+      ]);
+    });
   });
 });
 
