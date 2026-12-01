@@ -1,6 +1,6 @@
 # Mitgliederverwaltung – Grundlagen
 
-Stand: 2026-11-30 · Scheiben 1 und 2 des Implementierungsplans (Anforderungen V-1 bis V-57 im Anforderungsdokument „VM-Web Mitgliederverwaltung“).
+Stand: 2026-12-01 · Scheiben 1 bis 3 des Implementierungsplans (Anforderungen V-1 bis V-57 im Anforderungsdokument „VM-Web Mitgliederverwaltung“).
 
 Dieses Dokument beschreibt die Regeln, auf denen alle weiteren Scheiben aufbauen. Endpunkte stehen in [api.md](api.md#14a-member-settings--einstellungen-mitglieder), Tabellen in [db-schema.md](db-schema.md).
 
@@ -92,3 +92,69 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 ### Eigene Felder (V-2) – bewusst verschoben
 
 Eigene Felder für Mitglieder (mit Pflichtangabe Zweck) kommen als eigene Folgeaufgabe. Das Feldsystem der Stücke (N-2, `field_definitions`) kennt keine Entität und keinen Zweck; es braucht dafür eine Erweiterung, eine Verwaltung unter „Einstellungen Mitglieder“ und die Anzeige in den Datenschutzhinweisen (V-26, V-47). Das ist ein eigener Schnitt durch Schema, Einstellungen und beide Formulare und passt besser vor Scheibe 5 (Datenschutz).
+
+## Mitgliedschaften (Scheibe 3: V-9 bis V-14)
+
+Endpunkte: [api.md › 14c](api.md#14c-memberships--mitgliedschaften) und [14d](api.md#14d-checks--prüfungen). Code: `apps/api/src/memberships/`, `apps/api/src/checks/`, Regeln als reine Funktionen in `libs/shared/src/lib/memberships/membership-rules.ts`.
+
+### Aufbau
+
+- Eine Mitgliedschaft (`club_memberships`) hat eine Modell-Historie (`club_membership_models`, Von/Bis) und Personen mit Von/Bis (`club_membership_members`). Die Tabelle `memberships` war schon für die Ensemble-Zuordnung der Konten vergeben, daher der Vorsatz `club_`.
+- **Modell** mit Von/Bis, weil es den Beitrag bestimmt und „ab Datum“ wechselt. **Beitragszahlende Person** und **Grenz-Ausnahme** stehen direkt an der Mitgliedschaft; ihre Änderungen stehen mit alt/neu im Protokoll. Die Historie auf der Seite setzt sich aus Modell- und Personen-Zeiträumen zusammen.
+- Der Nachweis „in Ausbildung“ gehört zur Person (`members.training_proof_on`, `training_proof_until`), damit er einen Wechsel der Mitgliedschaft überdauert (V-12).
+- Bestehende Mitglieder aus Scheibe 2 haben keine Mitgliedschaft. VM-Web legt keine automatisch an; die Datenqualität meldet „Keine Mitgliedschaft“, am Mitglied gibt es „Mitgliedschaft anlegen“ (`members/{id}/create-membership`).
+
+### Belegung und Stichtag (V-10)
+
+- Das Alter gilt zum Stichtag `referenceDate` der Fassung (Standard 01.01.). Für ein Datum ist das der letzte Stichtag bis zu diesem Datum (`referenceDayFor`), für den Jahreswechsel der nächste nach heute (`nextReferenceDay`). Ein Stichtag 29.02. fällt in anderen Jahren auf den 28.02.
+- **Kind** ist, wer am Stichtag jünger als `childUntil` ist. Genau 18 am Stichtag heißt erwachsen.
+- **In Ausbildung** ist, wer am Stichtag mindestens `childUntil`, aber jünger als `trainingUntil` ist und einen Nachweis hat, der den Stichtag einschließt (`provedOn` ≤ Stichtag ≤ `until`). Ein Nachweis, der genau am Stichtag abläuft, zählt noch. In Ausbildung zählt als Kind.
+- Ohne Geburtsdatum zählt eine Person als erwachsen.
+- Gruppenmodelle prüfen `maxAdults` und `maxChildren`; ein Einzelmodell erlaubt genau eine Person. Ausgetretene (Status `exited` am Datum) zählen nicht.
+- Beim Hinzufügen zählen alle Personen, deren Zugehörigkeit am Datum noch nicht beendet ist, auch künftige.
+
+### Einzelmodelle (V-9)
+
+Einzelmitgliedschaften erscheinen in der Oberfläche nur als „Aktuelles Modell“ am Mitglied; es gibt keinen Link auf ihre Seite. Wechselt eine Einzelmitgliedschaft zu einem Gruppenmodell, ist sie ab dann eine Gruppe mit einer Person: Der Reiter zeigt Belegung und Personen, verlinkt die Seite und bietet „Person hinzufügen“. Umgekehrt lehnt die API einen Wechsel zu einem Einzelmodell ab, solange mehr als eine Person dabei ist (`409 membership-limit-exceeded`, `/occupancy/persons`).
+
+### Gleichzeitige Änderungen (V-9, V-11)
+
+- Hinzufügen, Austragen und Modellwechsel lesen und schreiben in je einer Repository-Methode: Die Zeile der Mitgliedschaft wird mit `SELECT … FOR UPDATE` gesperrt, danach die betroffene Person in `members`. Zwei parallele „Hinzufügen“ in dieselbe Gruppe warten aufeinander; der zweite sieht die erste Person und scheitert an der Grenze. Die Grenzprüfung selbst ist eine reine Funktion, die der Service der Repository-Methode mitgibt und die innerhalb der Sperre läuft.
+- **Eine Person gehört zu jedem Zeitpunkt zu genau einer Mitgliedschaft:** Jede Änderung an den Zeiträumen einer Person sperrt ihre Zeile in `members`; innerhalb der Sperre beendet „Hinzufügen“ die bisherige Zugehörigkeit am Vortag oder lehnt ab (`409 membership-overlap`), wenn eine andere erst später beginnt. Als zweite Sicherung lässt ein eindeutiger funktionaler Index `(member_id, case when valid_to is null then 1 end)` höchstens eine offene Zugehörigkeit je Person zu.
+- Anlegen mit „Zu bestehender Mitgliedschaft hinzufügen“ läuft in derselben Transaktion wie das Mitglied; überschreitet es die Grenze, wird alles zurückgerollt.
+
+### Grenzen überschreiben (V-11)
+
+`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt, bis das Modell wechselt; ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+
+### Beitragszahlende Person (V-14)
+
+Wählbar sind die aktuellen, lesbaren Personen der Gruppe und erziehungsberechtigte Personen ohne Mitgliedschaft (`member_relations` ohne `guardian_member_id`) dieser Personen. Wer ausgetragen wird, ist danach nicht mehr beitragszahlend. Beim Anlegen ist die erste Person beitragszahlend.
+
+### Sichtbarkeit (V-56)
+
+- Eine Mitgliedschaft ist sichtbar, wenn man mindestens eine ihrer Personen lesen darf (irgendein Zeitraum), sonst `404`. Nicht lesbare Personen erscheinen nur mit Zeitraum, ohne Name und ID („1 weitere Person“); ist die beitragszahlende Person nicht lesbar, fehlen auch dort Name und ID.
+- Ändern (Modell, Zahler, Grenze) braucht `member.write` für mindestens eine aktuelle Person, sonst `403`. Hinzufügen und Austragen brauchen zusätzlich `member.write` für die Person selbst; eine nicht lesbare Person ist ein `400` auf `/body/memberId`.
+- Die Gruppensuche liefert nur Gruppenmodelle mit mindestens einer lesbaren, noch nicht ausgetragenen Person; gesucht wird nur in lesbaren Namen.
+
+### Seite Prüfungen (V-13, V-42, V-46)
+
+- Alle Reiter zeigen nur Mitglieder bzw. Mitgliedschaften mit mindestens einer Person, die man **schreiben** darf, und verlangen `member.write` in einem Ensemble. Die Endpunkte rechnen beim Aufruf; einen Hintergrundjob gibt es noch nicht.
+- **Jahreswechsel** rechnet jede Mitgliedschaft zum nächsten Stichtag mit der Fassung, die dann gilt (`StatuteService.at(Stichtag)`). Fälle:
+  - `limit-exceeded`: Grenze am Stichtag überschritten (ohne Ausnahme). Ein Fall je Person, die bis dahin vom Kind zum Erwachsenen wird, mit den Vorschlägen „Ausnahme in Ausbildung“ bzw. „Nachweis erfasst“ (wenn jünger als `trainingUntil`) und „Eigene Mitgliedschaft“. Ohne solche Person ein Fall ohne Vorschlag.
+  - `proof-expiring`: Nachweis gilt heute, aber nicht mehr am Stichtag, und die Person ist dann im Alter dafür.
+  - `model-outgrown`: Einzelmodell mit `untilAge`, das die Person am Stichtag erreicht. Vorschlag: Wechsel zum Folgemodell `successorKey`.
+  - `single-remaining`: Gruppenmodell mit nur einer Person am Stichtag (etwa nach einem Austritt). Vorschlag: Wechsel zum Folgemodell.
+  - `model-removed`: Das Modell steht in der Fassung zum Stichtag nicht mehr.
+- `untilAge` und `successorKey` sind neue, optionale Felder eines Modells in der Satzung (Voreinstellung: Jugend bis 18, danach Aktiv; Familie danach Aktiv). „Eigene Mitgliedschaft“ nimmt das Folgemodell, sonst das erste Einzelmodell.
+- **Fall-ID** `<art>.<mitgliedschaft>.<eintrag der person | ->.<stichtag>`: ohne gespeicherten Zustand ableitbar. `resolve` rechnet den Fall neu; ist er erledigt oder hat sich der Stichtag geändert, antwortet es `404`. Die Person steht über die Zeile in `club_membership_members` im Schlüssel, damit die ID keine Mitglieds-ID einer nicht lesbaren Person verrät.
+- Vorschläge: `switch-model` ab Stichtag, `own-membership` trägt die Person zum Vortag des Stichtags aus und legt ab dem Stichtag eine Einzelmitgliedschaft an, `training-exception`/`proof-recorded` erfassen einen Nachweis ab heute mit Ablauf heute + `trainingProofMonths` (minus einen Tag).
+- Der Reiter ist ab „Jahreswechsel prüfen ab“ aktiv (Einstellung in `member_settings`, Standard `10-01`): gemeint ist das letzte Vorkommen dieses Datums vor dem nächsten Stichtag. Vorher liefert `year-end` `active: false` und keine Fälle; die Hinweise an Mitgliedschaft und Person folgen derselben Regel.
+- **Datenqualität:** fehlende Angaben (Geburtsdatum, Eintritt, Straße, PLZ, Ort), ungültige E-Mail-Adresse (Prüfung wie im Formular), Minderjährige ohne erziehungsberechtigte Person, Mitglieder ohne aktuelle Mitgliedschaft; Ausgetretene nicht. Offene Einwilligungen kommen mit Scheibe 5.
+- **Fristen & Nachweise:** in dieser Scheibe Ausbildungsnachweise, die abgelaufen sind oder in den nächsten 60 Tagen ablaufen, solange die Person jünger als `trainingUntil` ist. Qualifikationen und Führungszeugnis kommen in Scheibe 4 als weitere `kind` in dieselbe Liste.
+- **Zahl in der Seitenleiste** (`members/nav-counts`): Summe der drei Reiter (Jahreswechsel nur, wenn aktiv), nur mit `member.write`, sonst `null`. Ein Cache ist nicht nötig: Die Abfragen laufen über die sichtbaren Mitglieder eines Vereins (wenige hundert), mit vier Abfragen für den Jahreswechsel und je einer für Datenqualität und Fristen; die Seitenleiste lädt die Zahl einmal beim Start und nach Aktionen, nicht bei jeder Navigation. Ein Cache müsste zudem je Person (Sichtbarkeit) gehalten und bei jeder Änderung an Mitgliedern, Fassungen und Einstellungen verworfen werden. Mit dem Hintergrundjob „Prüfungen rechnen“ lässt sich das später ersetzen.
+
+### Protokoll
+
+- Lesend: `memberships/{id}/detail` schreibt je lesbarer Person einen Eintrag (Baustein `membership`); `members/{id}/membership` für das Mitglied und jede lesbare Person der Gruppe. Gruppensuche, Prüfungen und Liste werden nicht protokolliert.
+- Ändernd (Baustein `membership`): `membership` (alte → neue Mitgliedschaft), `membership.until`, `membership.model`, `membership.modelFrom`, `membership.payer`, `membership.limitOverride` je betroffener lesbarer Person; `trainingProof.provedOn`/`trainingProof.until`. Die Einstellung als Baustein `check-settings`.
