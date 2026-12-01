@@ -269,6 +269,18 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 - Einstellungen Mitglieder: neuer Reiter „Prüfungen“ mit „Jahreswechsel prüfen ab“ (TT.MM.); in „Satzung & Beitragsordnung“ die Spalte „Wechsel“ (bis Alter, danach) je Modell.
 - Texte im Scope `members` (`membership`, `join`, `checks`, `checkSettings`); `membership-limit-exceeded` und `membership-overlap` global.
 
+## Mitgliederverwaltung – Qualifikationen, Ämter & Ehrungen (Scheibe 4)
+
+**Mockups:** `MitgliedQualifikationen`, `Qualifikationstypen`, `Ehrungsregeln`, `Ehrungen`, `SettingsTabs`, `Sidebar`. Regeln: [members.md](members.md#qualifikationen-ämter--ehrungen-scheibe-4-v-15-bis-v-20).
+
+- Seitenleiste: „Ehrungen“ mit `member.read`.
+- `/members/:memberId?tab=honors`: Reiter „Qualifikationen, Ehrungen & Ämter“ mit Karten Qualifikationen (Tabelle mit Status, Eintragen/Bearbeiten im Dialog mit Vorschlag „gültig bis“, Entfernen mit Rückfrage), Führungszeugnis (nur mit `member.criminal-record`, Einsicht im Dialog, Wiedervorlage + 5 Jahre vorgeschlagen), Ehrungen (vergeben, voraussichtlich, Vorschläge; „Ehrung eintragen“ mit Regel oder freiem Namen) und Ämter (Eintragen mit Namensvorschlägen, Amtszeit beenden).
+- `/members/honors?tab=&year=`: Reiter „Fällig <Jahr>“, „Vorschläge“, „Vergeben“, Jahr wählbar. Fällig: Auswahl und „Ausgewählte als vergeben eintragen“ (Datum, Anlass), Grundlage als Text der Bedingungen, Stand der Einwilligung. Vorschläge: nur die erfüllten Bedingungen, „Zustimmen“, „Nicht jetzt“, „Zur JHV vormerken“ im Dialog mit Begründung (Pflicht je Regel). Exporte (XLSX, PDF, PDF für den Verband) nur mit `member.reports`, als Links mit `download`.
+- `/members`: Filter „Hinweis“ und Badges für ablaufende bzw. abgelaufene Qualifikationen.
+- Prüfungen › Fristen & Nachweise: auch Qualifikationen und Wiedervorlagen Führungszeugnis, Sprung auf den Reiter `honors`.
+- Einstellungen Mitglieder: Reiter „Ehrungen & Qualifikationen“ mit Umschalter `?section=` für Qualifikationstypen (gruppiert nach Kategorie, Dialog, Vorlage übernehmen, Ausblenden) und Ehrungsregeln (Fassungen wie bei der Satzung, Regel-Dialog mit Art, Bedingungen „alle/eine“, Vergeber, Begründung, Einwilligung und Vorschau je Jahr).
+- Texte im Scope `members` (`qualifications`, `criminalRecord`, `offices`, `honors`, `qualificationTypes`, `honorRules`); Bedingungen als Text über `vm-honor-conditions`.
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

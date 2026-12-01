@@ -24,6 +24,7 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 14b. [members – Mitglieder](#14b-members--mitglieder)
 14c. [memberships – Mitgliedschaften](#14c-memberships--mitgliedschaften)
 14d. [checks – Prüfungen](#14d-checks--prüfungen)
+14e. [honors – Ehrungen](#14e-honors--ehrungen)
 15. [Übersicht](#15-übersicht)
 16. [Offene Fragen & Annahmen](#16-offene-fragen--annahmen)
 
@@ -1858,6 +1859,67 @@ Fortlaufend als `<prefix><Zahl mit digits Stellen>`, z. B. `M-00120`. Vergeben w
 
 - **Body:** `{ "yearEndCheckFrom": "09-15" }` · **Response:** `200` wie GET · **Fehler:** `400 validation-failed`
 
+### Qualifikationstypen (V-15)
+
+Ohne Fassungen (V-46); Änderungen im Protokoll (Baustein `qualification-types`). Schema: `libs/shared/src/lib/qualifications/qualification.schema.ts`.
+
+#### `GET /internal/v1/member-settings/qualification-types`
+
+- **Response:** `{ "items": [{ "id", "name": "Juleica", "category": "Jugendarbeit", "expires": true, "validityMonths": 36, "reminderMonths": 3, "archived": false, "memberCount": 6 }] }` nach Kategorie und Name
+
+#### `POST /internal/v1/member-settings/qualification-types/save`
+
+- **Body:** `{ "id": null | "…", "name", "category", "expires", "validityMonths" | null, "reminderMonths" | null }` (mit `expires` ist `validityMonths` Pflicht; ohne werden beide `null`)
+- **Response:** `200` wie GET · **Fehler:** `400`, `409 name-taken` (Name ohne Groß-/Kleinschreibung eindeutig), `404`
+
+#### `POST /internal/v1/member-settings/qualification-types/apply-template`
+
+- **Zweck:** Vorlage aus V-15 übernehmen (D1–D3, Juleica, Dirigentenlehrgang, Registerführung, Erste Hilfe); vorhandene Namen bleiben unverändert. · **Response:** `200` wie GET
+
+#### `POST /internal/v1/member-settings/qualification-types/{typeId}/archive`
+
+- **Zweck:** Typ ausblenden; vorhandene Einträge und Hinweise bleiben, neu eintragen geht nicht mehr. · **Response:** `200` wie GET
+
+### Ehrungsregeln (V-18, V-46)
+
+Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **geplante** Fassungen sind änderbar. Ohne Fassung gelten die Voreinstellungen (Bronze/Silber/Gold nach 10/20/30 aktiven Jahren vom Verband, Vereinsehrung nach 25/40 Jahren Mitgliedschaft). Protokoll im Baustein `honor-rules`. Schema: `libs/shared/src/lib/honors/honor-rules.schema.ts`.
+
+```json
+{
+  "key": "merit", "name": "Verdienstnadel", "kind": "proposal", "awardedBy": "federation",
+  "consentRequired": true, "reason": "required", "combinator": "all",
+  "conditions": [{ "type": "office-years", "years": 15, "offices": [] }, { "type": "honor", "ruleKey": "pin" }]
+}
+```
+
+`kind`: `mandatory` | `proposal`; `awardedBy`: `federation` | `club`; `reason` (nur bei Vorschlägen): `required` | `optional`; `combinator`: `all` | `any`. Bedingungen (1–10): `active-years`, `member-years`, `office-years` (`offices` leer = alle Ämter), `qualification` (`typeId`), `age`, `honor` (`ruleKey` einer anderen Regel derselben Fassung). `key` bleibt über Fassungen gleich und lässt sich nicht ändern.
+
+#### `GET /internal/v1/member-settings/honor-rules`
+
+- **Query:** `versionId` (Standard: heute gültige, sonst früheste Fassung)
+- **Response:** `{ "version": { "id", "validFrom", "state", "note" } | null, "versions": […], "rules": [Regel], "previous": [Regel] | null, "qualificationTypes": [{ "id", "name" }], "offices": ["Vorsitz"] }`
+
+#### `POST /internal/v1/member-settings/honor-rules/create-version`
+
+- **Body:** `{ "validFrom", "note" }` (nach heute) · **Response:** `201 { "id" }` (Kopie der dann gültigen Regeln) · **Fehler:** `400`, `409 version-date-taken`
+
+#### `POST /internal/v1/member-settings/honor-rules/{versionId}/save-rule`
+
+- **Body:** `{ "previousKey": null | "merit", "rule": Regel }` (`null` legt an) · **Response:** `200` wie GET · **Fehler:** `400` (ungültig, Schlüssel doppelt oder geändert), `404`, `409 version-not-planned`
+
+#### `POST /internal/v1/member-settings/honor-rules/{versionId}/remove-rule`
+
+- **Body:** `{ "key" }` · **Response:** `200` wie GET · **Fehler:** `400` (eine andere Regel verweist darauf), `404`, `409 version-not-planned`
+
+#### `POST /internal/v1/member-settings/honor-rules/{versionId}/discard`
+
+- **Response:** `204` · **Fehler:** `409 version-not-planned`
+
+#### `POST /internal/v1/member-settings/honor-rules/preview`
+
+- **Zweck:** Wirkung einer Regel vor dem Speichern, über alle nicht ausgetretenen Mitglieder; ändert nichts.
+- **Body:** `{ "rule": Regel }` · **Response:** `{ "years": [{ "year": 2026, "count": 2 }, …] }` (dieses und die zwei folgenden Jahre; Pflicht: erreicht im Jahr, Vorschlag: erreicht bis Jahresende; ohne schon Vergebene)
+
 ---
 
 ## 14b. members – Mitglieder
@@ -1873,8 +1935,8 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/list`
 
 - **Zweck:** Mitgliederliste, nur sichtbare Mitglieder (`member.read`). · V-1, V-2, V-56
-- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `modelId` (Modell-Schlüssel der heutigen Mitgliedschaft), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
-- **Response:** `{ "items": [{ "id", "memberNumber": "0012", "name": "Anna Becker", "email": "…" | null, "age": 35 | null, "entryDate": "2009-03-01" | null, "status": { "key": "active", "name": "Aktiv" } | null, "model": { "key": "family", "name": "Familie" } | null, "ensembles": [{ "id", "name" }] }], "nextCursor" }`. Status, Modell und Namen aus der heute gültigen Fassung (`StatuteService.at`).
+- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `modelId` (Modell-Schlüssel der heutigen Mitgliedschaft), `hint` (`qualification-expiring` | `qualification-expired`), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
+- **Response:** `{ "items": [{ "id", "memberNumber": "0012", "name": "Anna Becker", "email": "…" | null, "age": 35 | null, "entryDate": "2009-03-01" | null, "status": { "key": "active", "name": "Aktiv" } | null, "model": { "key": "family", "name": "Familie" } | null, "ensembles": [{ "id", "name" }], "hints": ["qualification-expiring"] }], "nextCursor" }`. Hinweise aus der jüngsten Qualifikation je Typ (V-16). Status, Modell und Namen aus der heute gültigen Fassung (`StatuteService.at`).
 
 #### `GET /internal/v1/members/filter-options`
 
@@ -1992,6 +2054,39 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 - **Body:** `{ "provedOn": "2026-12-01", "until": "2027-11-30" }` (`until` ≥ `provedOn`; Vorschlag der Oberfläche: `provedOn` + `trainingProofMonths` − 1 Tag)
 - **Response:** `200` wie `membership` · **Protokoll:** `trainingProof.provedOn`, `trainingProof.until`
 
+#### `GET /internal/v1/members/{memberId}/qualifications`
+
+- **Response:** `{ "items": [{ "id", "type": { "id", "name", "category" }, "acquiredOn", "validUntil" | null, "state": "valid" | "expiring" | "expired" }], "types": [aktive Typen fürs Eintragen], "today" }` · V-16. `expiring`: `validUntil` liegt innerhalb der Erinnerung des Typs.
+
+#### `POST /internal/v1/members/{memberId}/add-qualification` · `…/qualifications/{qualificationId}/update` · `…/qualifications/{qualificationId}/remove`
+
+- **Body:** `{ "typeId", "acquiredOn", "validUntil" | null }` bzw. `{ "acquiredOn", "validUntil" }` bzw. `{}` · **Response:** `200` wie GET · **Fehler:** `400` (`/body/typeId` unbekannt oder ausgeblendet, `/body/validUntil` vor dem Erwerb), `404`
+- **Protokoll:** Baustein `qualifications`, Feld `qualification.<Typ>.<Feld>`
+
+#### `GET /internal/v1/members/{memberId}/criminal-record-notes`
+
+- **Response:** `{ "allowed": false, "items": [], "today" }` ohne `member.criminal-record`; sonst `{ "allowed": true, "items": [{ "id", "inspectedOn", "inspectedBy", "issuedOn", "resubmitOn", "recordedBy" }] }` · V-17. Nur Vermerke, kein Dokument.
+
+#### `POST /internal/v1/members/{memberId}/add-criminal-record-note`
+
+- **Recht:** `member.criminal-record` und das Mitglied sichtbar · **Body:** `{ "inspectedOn", "inspectedBy", "issuedOn" (≤ inspectedOn), "resubmitOn" (> issuedOn; Vorschlag der Oberfläche: Ausstellung + 5 Jahre) }` · **Response:** `200` wie GET
+
+#### `GET /internal/v1/members/{memberId}/offices`
+
+- **Response:** `{ "items": [{ "id", "name", "validFrom", "validTo" | null, "current" }], "suggestions": ["Vorsitz"], "today" }` · V-20 (Ämter vergeben keine Rechte)
+
+#### `POST /internal/v1/members/{memberId}/add-office` · `…/offices/{officeId}/end`
+
+- **Body:** `{ "name", "validFrom", "validTo" | null }` bzw. `{ "validTo" }` (nicht vor dem Beginn) · **Response:** `200` wie GET
+
+#### `GET /internal/v1/members/{memberId}/honors`
+
+- **Response:** `{ "received": [{ "id", "name", "ruleKey" | null, "awardedBy", "awardedOn", "occasion" }], "upcoming": [{ "ruleKey", "name", "kind", "awardedBy", "reachedOn", "due" }], "proposals": [{ "ruleKey", "name", "year", "state": "agm" | "approved" }], "rules": [{ "key", "name", "awardedBy" }], "today" }` · V-19. `upcoming` nach den heute gültigen Regeln, auch künftige Daten („voraussichtlich“).
+
+#### `POST /internal/v1/members/{memberId}/add-honor` · `…/honors/{honorId}/remove`
+
+- **Body:** `{ "ruleKey" | null, "name" | null (ohne Regel Pflicht), "awardedBy", "awardedOn", "occasion" | null }` · **Response:** `200` wie GET · **Fehler:** `409 conflict` (Regel schon vergeben)
+
 ---
 
 ## 14c. memberships – Mitgliedschaften
@@ -2108,7 +2203,38 @@ Seite „Prüfungen“ (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/c
 
 #### `GET /internal/v1/checks/deadlines`
 
-- **Response:** `{ "items": [{ "id", "kind": "training-proof", "member": { "id", "name" }, "dueOn": "2026-12-31", "state": "expired" | "expiring", "target": "membership" }] }` (abgelaufen oder in den nächsten 60 Tagen). Qualifikationen und Führungszeugnis kommen mit Scheibe 4 als weitere `kind`.
+- **Response:** `{ "items": [{ "id", "kind": "training-proof" | "qualification" | "criminal-record", "member": { "id", "name" }, "label": "Juleica" | null, "dueOn": "2026-12-31", "state": "expired" | "expiring", "target": "membership" | "honors" }] }` nach Datum. Ausbildungsnachweise und Wiedervorlagen (nur mit `member.criminal-record`, jüngster Vermerk) abgelaufen oder in den nächsten 60 Tagen; Qualifikationen: jüngste je Typ, abgelaufen oder innerhalb der Erinnerung des Typs (ohne Angabe 2 Monate).
+
+---
+
+## 14e. honors – Ehrungen
+
+Seite „Ehrungen“ (V-18, V-19). Schema: `libs/shared/src/lib/honors/`. Alle Endpunkte tragen `@RequireMember()`. Lesen braucht `member.read` in einem Ensemble und zeigt nur lesbare Mitglieder; Entscheiden und Vergeben brauchen `member.write` für das Mitglied; der Export `member.reports`. Gerechnet wird beim Aufruf mit der Regelfassung, die am 01.01. des Jahres gilt; Regeln in [members.md](members.md#ehrungen-v-18-v-19).
+
+#### `GET /internal/v1/honors/due?year=2027`
+
+- **Response:** `{ "year", "items": [{ "id": "<ruleKey>.<memberId>", "member": { "id", "name" }, "rule": { "key", "name", "awardedBy" }, "basis": [{ "condition", "reachedOn" }], "reachedOn", "consent": "granted" | "missing" | "not-needed", "fromProposal", "canWrite" }], "names": { "rules": { "<key>": "<Name>" }, "types": { "<id>": "<Name>" } } }`. Pflicht-Ehrungen, die im Jahr erreicht werden, plus zugestimmte Vorschläge des Jahres; ohne schon vergebene.
+
+#### `GET /internal/v1/honors/proposals?year=2027`
+
+- **Response:** wie `due`, Einträge `{ "id": "<ruleKey>.<memberId>.<year>", …, "rule": { …, "reason" }, "state": "open" | "agm", "reason" }`. Vorschlagsregeln, die bis Jahresende erreicht sind; „Nicht jetzt“ blendet sie für das Jahr aus, zugestimmte stehen unter `due`.
+
+#### `POST /internal/v1/honors/proposals/{proposalId}/decide`
+
+- **Body:** `{ "decision": "approve" | "later" | "agm", "reason" | null }` (Pflicht, wenn die Regel es verlangt) · **Response:** `200` wie `proposals` · **Fehler:** `400` (`/body/reason`), `403`, `404` (kein offener Vorschlag)
+- **Protokoll:** Baustein `honors`, Feld `proposal.<ruleKey>.<year>` alt → neu, Begründung als `….reason`
+
+#### `POST /internal/v1/honors/award`
+
+- **Body:** `{ "items": [{ "memberId", "ruleKey" }] (1–200), "awardedOn", "occasion" | null }` · **Response:** `200` wie `awarded` für das Jahr von `awardedOn` · **Fehler:** `400` (Mitglied nicht lesbar, Regel unbekannt), `403`, `409 conflict` (schon vergeben; dann wird nichts eingetragen)
+
+#### `GET /internal/v1/honors/awarded?year=2027`
+
+- **Response:** `{ "year", "items": [{ "id", "member", "name", "ruleKey", "awardedBy", "awardedOn", "occasion", "consent" }] }`
+
+#### `GET /internal/v1/honors/export?year=2027&format=pdf|xlsx&target=all|association` 📄
+
+- **Zweck:** Ehrungsliste (fällig und vergeben) als PDF oder XLSX. `association` enthält nur Verbandsehrungen und lässt fehlende Einwilligungen weg (V-19, V-40). Jeder Export steht je Mitglied im Protokoll (Art `export`).
 
 ---
 
@@ -2128,11 +2254,12 @@ Seite „Prüfungen“ (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/c
 | `print` | 2 | 0 | 2 | 1 / 0 |
 | `system` | 14 | 28 | 42 | 0 / 1 |
 | `public/legal` | 2 | 0 | 2 | 0 / 0 |
-| `member-settings` | 4 | 5 | 9 | 0 / 0 |
-| `members` | 11 | 11 | 22 | 0 / 0 |
+| `member-settings` | 6 | 13 | 19 | 0 / 0 |
+| `members` | 15 | 19 | 34 | 0 / 0 |
 | `memberships` | 2 | 5 | 7 | 0 / 0 |
 | `checks` | 4 | 1 | 5 | 0 / 0 |
-| **Summe** | **91** | **92** | **183** | **9 / 2** |
+| `honors` | 4 | 2 | 6 | 1 / 0 |
+| **Summe** | **101** | **110** | **211** | **10 / 2** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

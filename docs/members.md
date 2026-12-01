@@ -1,6 +1,6 @@
 # Mitgliederverwaltung – Grundlagen
 
-Stand: 2026-12-01 · Scheiben 1 bis 3 des Implementierungsplans (Anforderungen V-1 bis V-57 im Anforderungsdokument „VM-Web Mitgliederverwaltung“).
+Stand: 2026-12-01 · Scheiben 1 bis 4 des Implementierungsplans (Anforderungen V-1 bis V-57 im Anforderungsdokument „VM-Web Mitgliederverwaltung“).
 
 Dieses Dokument beschreibt die Regeln, auf denen alle weiteren Scheiben aufbauen. Endpunkte stehen in [api.md](api.md#14a-member-settings--einstellungen-mitglieder), Tabellen in [db-schema.md](db-schema.md).
 
@@ -158,3 +158,38 @@ Wählbar sind die aktuellen, lesbaren Personen der Gruppe und erziehungsberechti
 
 - Lesend: `memberships/{id}/detail` schreibt je lesbarer Person einen Eintrag (Baustein `membership`); `members/{id}/membership` für das Mitglied und jede lesbare Person der Gruppe. Gruppensuche, Prüfungen und Liste werden nicht protokolliert.
 - Ändernd (Baustein `membership`): `membership` (alte → neue Mitgliedschaft), `membership.until`, `membership.model`, `membership.modelFrom`, `membership.payer`, `membership.limitOverride` je betroffener lesbarer Person; `trainingProof.provedOn`/`trainingProof.until`. Die Einstellung als Baustein `check-settings`.
+
+## Qualifikationen, Ämter & Ehrungen (Scheibe 4: V-15 bis V-20)
+
+Endpunkte: [api.md › 14a](api.md#qualifikationstypen-v-15), [14b](api.md#14b-members--mitglieder), [14e](api.md#14e-honors--ehrungen). Code: `apps/api/src/honors/`, `apps/api/src/members/member-achievements.*`, `apps/api/src/member-settings/{qualification-types,honor-rules}.*`; Rechenkern als reine Funktionen in `libs/shared/src/lib/honors/honor-engine.ts`.
+
+### Qualifikationen (V-15, V-16)
+
+- Typen haben keine Fassungen; Änderungen stehen im Protokoll. Die Vorlage aus V-15 übernimmt „Vorlage übernehmen“; schon vorhandene Namen bleiben unverändert. Ausgeblendete Typen lassen sich nicht neu eintragen, vorhandene Einträge und Hinweise bleiben.
+- Je Mitglied und Typ zählt die **jüngste** Qualifikation (spätestes `valid_until`, unbegrenzt vor allem anderen). Eine Erneuerung beendet so den Hinweis der alten.
+- **Läuft ab** (`expiring`): `valid_until` liegt zwischen heute und heute + Erinnerung des Typs (ohne Erinnerung erst am Tag selbst; unter Prüfungen gelten dann 2 Monate). **Abgelaufen**: vor heute. Beides erscheint am Mitglied, als Hinweis und Filter in der Liste und unter Prüfungen › Fristen & Nachweise.
+
+### Führungszeugnis (V-17)
+
+Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: angemeldete Person), ausgestellt am, Wiedervorlage (Vorschlag: Ausstellung + 5 Jahre). Lesen und Schreiben brauchen `member.criminal-record` (Verein) und ein sichtbares Mitglied; ohne das Recht liefert der GET eine leere Liste mit `allowed: false`, die Oberfläche zeigt die Karte gar nicht. Die Wiedervorlage des jüngsten Vermerks erscheint unter Fristen nur für Personen mit dem Recht.
+
+### Ämter (V-20)
+
+Ämter sind Freitext mit Von/Bis; die Oberfläche schlägt vorhandene Namen vor, damit Bedingungen „Jahre in einem Amt“ die Namen treffen (Vergleich ohne Groß-/Kleinschreibung). Ämter vergeben keine Rechte.
+
+### Ehrungen (V-18, V-19)
+
+- **Regeln** stehen je Fassung als geprüftes JSON in `honor_rule_versions` (wie die Satzung). Ein Jahr rechnet mit der Fassung, die am 01.01. dieses Jahres gilt (vor der ersten: die früheste, ohne Fassung die Voreinstellungen in `honor-defaults.ts`).
+- **Jahre ohne Unterbrechungen:** Die Zeiträume (aktive Status nach `countsAsActive` der heutigen Satzung, alle Status außer `exited`, Ämter) werden zusammengeführt. Erreicht ist N Jahre nach dem ersten Beginn, verschoben um die Tage jeder Lücke. Ein durchgehender Zeitraum ab 01.03.2017 erreicht 10 Jahre am 01.03.2027; eine Lücke von einem Jahr verschiebt um 365 bzw. 366 Tage.
+- **Bedingungen:** `age` am Geburtstag, `qualification` am ersten Erwerb (unabhängig vom Ablauf), `honor` am Datum der Vergabe. `all` nimmt das späteste, `any` das früheste Datum; fehlt bei `all` eines, ist die Regel nicht erreicht.
+- **Fällig** (Pflicht) ist eine Ehrung im Jahr, in dem sie erreicht wird, solange sie nicht vergeben ist und das Mitglied an dem Tag nicht ausgetreten ist. Frühere Jahre lassen sich über die Jahresauswahl ansehen.
+- **Vorschläge** sind berechnet, nicht gespeichert: jede Vorschlagsregel, die bis Jahresende erreicht ist und nicht vergeben wurde, bei nicht ausgetretenen Mitgliedern. Gespeichert wird nur die Entscheidung je Mitglied, Regel und Jahr (`honor_proposals`): „Zustimmen“ macht sie im Jahr fällig, „Nicht jetzt“ blendet sie für das Jahr aus (im Folgejahr erscheint sie wieder), „Zur JHV vormerken“ markiert sie. Die Begründung ist Pflicht, wenn die Regel es verlangt; jede Entscheidung steht mit alt/neu im Protokoll.
+- **Vergabe:** je Mitglied und Regel höchstens einmal (eindeutiger Index); Einträge ohne Regel (etwa ein Ehrenbrief) sind frei. Vergeben über die Seite Ehrungen (Auswahl) oder am Mitglied.
+- **Einwilligung:** Bei Verbandsehrungen mit „Einwilligung nötig“ prüft der `ConsentGate` die Wirkung `federation-transfer`. Ohne erteilte Einwilligung ist der Eintrag als „Fehlt“ markiert und fehlt im Export für den Verband.
+- **Vorschau** einer Regel zählt über alle nicht ausgetretenen Mitglieder (ohne Namen) je Jahr: Pflicht erreicht im Jahr, Vorschlag erreicht bis Jahresende.
+- Wie bei den Prüfungen rechnen alle Endpunkte beim Aufruf; einen Hintergrundjob „Ehrungen rechnen“ gibt es noch nicht. `honor_proposals` hält nur Entscheidungen, deshalb braucht es keinen Abgleich nach Regeländerungen.
+
+### Protokoll
+
+- Lesend: `qualifications`, `criminal-record`, `honors`, `offices` am Mitglied. Die Seite Ehrungen wird nicht protokolliert, jeder Export schon (je Mitglied, Art `export`).
+- Ändernd: `qualification.<Typ>.<Feld>`, `criminalRecord.<Feld>`, `office.<Name>.<Feld>`, `honor.<Regel oder Name>`, `proposal.<Regel>.<Jahr>`; in den Einstellungen die Bausteine `qualification-types` und `honor-rules`.
