@@ -1,6 +1,21 @@
 <h1 class="text-headline-small">{{ 'nav.me.profile' | transloco }}</h1>
 
-@if (profile.error()) {
+<nav [attr.aria-label]="'me.profile.tabs.label' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+  @for (t of tabs; track t) {
+    <a
+      [routerLink]="path"
+      [queryParams]="{ tab: t === tabs[0] ? null : t }"
+      [attr.aria-current]="current() === t ? 'page' : null"
+      class="-mb-px inline-flex min-h-target items-center border-b-2 px-3 font-medium whitespace-nowrap no-underline"
+      [class]="current() === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+      >{{ 'me.profile.tabs.' + t | transloco }}</a
+    >
+  }
+</nav>
+
+@if (current() === 'member-data') {
+  <vm-my-member-data />
+} @else if (profile.error()) {
   <vm-page-problem [error]="profile.error()" />
 } @else if (profile.hasValue()) {
   @let account = profile.value();

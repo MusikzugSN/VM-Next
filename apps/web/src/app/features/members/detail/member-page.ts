@@ -7,6 +7,7 @@ import { lucideChevronLeft } from '@ng-icons/lucide';
 import { APP_ROUTES, apiUrl, appPath, memberHeaderResponseSchema } from '@vm-web/shared';
 
 import { ApiClient } from '../../../core/api/api-client';
+import { SessionStore } from '../../../core/auth/session.store';
 import { usePageName } from '../../../core/layout/page';
 import { valueOr } from '../../../core/util/resource-value';
 import { PageProblem } from '../../../shared/ui/page-problem';
@@ -16,15 +17,17 @@ import { MemberEnsembles } from './member-ensembles';
 import { MemberHead } from './member-head';
 import { MemberMasterData } from './member-master-data';
 import { MemberAchievements } from '../achievements/member-achievements';
+import { AuditLog } from '../audit/audit-log';
+import { MemberPrivacy } from '../privacy/member-privacy';
 import { MemberMembership } from './member-membership';
 import { StatusHistory } from './status-history';
 
-export const MEMBER_TABS = ['master-data', 'membership', 'honors'] as const;
+export const MEMBER_TABS = ['master-data', 'membership', 'honors', 'privacy', 'audit'] as const;
 export type MemberTab = (typeof MEMBER_TABS)[number];
 
 @Component({
   selector: 'vm-member-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, ExitDialog, DeleteMemberDialog],
+  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, MemberPrivacy, AuditLog, ExitDialog, DeleteMemberDialog],
   viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-page.html',
@@ -32,12 +35,13 @@ export type MemberTab = (typeof MEMBER_TABS)[number];
 export class MemberPage {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
 
   readonly memberId = input.required<string>();
   readonly tab = input<string>();
 
   protected readonly listPath = APP_ROUTES.members.root;
-  protected readonly tabs = MEMBER_TABS;
+  protected readonly tabs: readonly MemberTab[] = this.session.access()?.isAdmin ? MEMBER_TABS : MEMBER_TABS.filter((t) => t !== 'audit');
   protected readonly current = computed<MemberTab>(() => {
     const wanted = this.tab() as MemberTab;
     return this.tabs.includes(wanted) ? wanted : this.tabs[0];

@@ -29,7 +29,10 @@
       "list": "Mitglieder",
       "settings": "Einstellungen Mitglieder",
       "checks": "Prüfungen",
-      "honors": "Ehrungen"
+      "honors": "Ehrungen",
+      "requests": "Anträge",
+      "archive": "Archiv",
+      "audit": "Protokoll"
     },
     "print": {
       "section": "Drucken",
@@ -217,7 +220,10 @@
     "member": "Mitglied",
     "membership": "Mitgliedschaft",
     "memberChecks": "Prüfungen",
-    "memberHonors": "Ehrungen"
+    "memberHonors": "Ehrungen",
+    "memberRequests": "Anträge",
+    "memberArchive": "Archiv",
+    "memberAudit": "Protokoll"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

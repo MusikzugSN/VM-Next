@@ -1,0 +1,29 @@
+<section vm-card aria-labelledby="h-retention" class="flex flex-col gap-4 p-4 md:p-6">
+  <div>
+    <h2 id="h-retention" class="text-title-large">{{ 'members.retention.title' | transloco }}</h2>
+    <p class="text-muted-foreground">{{ 'members.retention.intro' | transloco }}</p>
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (resource.hasValue()) {
+    <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.retention.archiveYears' | transloco }} *</span>
+          <input vm-input type="number" [min]="limits.archiveYears.min" [max]="limits.archiveYears.max" [value]="archiveYears()" (input)="archiveYears.set(+$any($event.target).value)" />
+          <span class="text-body-small text-muted-foreground">{{ 'members.retention.archiveHint' | transloco }}</span>
+        </label>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.retention.auditMonths' | transloco }} *</span>
+          <input vm-input type="number" [min]="limits.auditMonths.min" [max]="limits.auditMonths.max" [value]="auditMonths()" (input)="auditMonths.set(+$any($event.target).value)" />
+          <span class="text-body-small text-muted-foreground">{{ 'members.retention.auditHint' | transloco }}</span>
+        </label>
+      </div>
+      <label class="flex items-center gap-2">
+        <input vm-checkbox type="checkbox" [checked]="keepOffices()" (change)="keepOffices.set($any($event.target).checked)" />
+        {{ 'members.retention.keepOffices' | transloco }}
+      </label>
+      <button vm-button variant="filled" type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+    </form>
+  }
+</section>

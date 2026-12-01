@@ -1,0 +1,103 @@
+<section vm-card aria-labelledby="h-consents" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="h-consents" class="text-title-large">{{ 'members.consents.title' | transloco }}</h2>
+    @if (canWrite() && data()?.items?.length) {
+      <button vm-button variant="outlined" type="button" (click)="record(null)">{{ 'members.consents.record' | transloco }}</button>
+    }
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (data(); as d) {
+    @if (d.needsGuardian) {
+      <p class="rounded-small bg-warning-soft p-3 text-body-medium text-warning-ink">{{ 'members.consents.guardianHint' | transloco }}</p>
+    }
+    <ul class="flex flex-col gap-2">
+      @for (c of d.items; track c.type.id) {
+        <li class="flex flex-col gap-1 rounded-medium border px-3 py-2">
+          <div class="flex items-start justify-between gap-3">
+            <span class="font-medium">{{ c.type.name }}</span>
+            <span class="flex items-center gap-1">
+              <span vm-badge [tone]="tone(c.state)">{{ 'members.consents.states.' + c.state | transloco }}</span>
+              @if (canWrite()) {
+                <button vm-button variant="text" size="sm" type="button" (click)="record(c)" [attr.aria-label]="'members.consents.recordFor' | transloco: { name: c.type.name }">
+                  {{ 'common.edit' | transloco }}
+                </button>
+              }
+            </span>
+          </div>
+          @if (c.decidedOn) {
+            <span class="text-body-small text-muted-foreground">
+              {{ 'members.consents.decided' | transloco: { date: (c.decidedOn | date: 'dd.MM.yyyy'), form: ('members.consents.forms.' + c.form | transloco) } }}
+              @if (c.grantedBy) {
+                · {{ 'members.consents.grantedBy' | transloco: { name: c.grantedBy } }}
+              }
+              @if (c.recordedBy) {
+                · {{ 'members.consents.recordedBy' | transloco: { name: c.recordedBy } }}
+              }
+            </span>
+          }
+          @if (c.newerText) {
+            <span class="text-body-small text-warning-ink">{{ 'members.consents.newerText' | transloco }}</span>
+          }
+          @if (c.history.length > 1) {
+            <details class="text-body-small">
+              <summary class="cursor-pointer text-muted-foreground">{{ 'members.consents.history' | transloco }}</summary>
+              <ul class="mt-1 flex flex-col gap-0.5">
+                @for (h of c.history; track $index) {
+                  <li>
+                    {{ h.decidedOn | date: 'dd.MM.yyyy' }} · {{ 'members.consents.states.' + h.decision | transloco }} · {{ 'members.consents.forms.' + h.form | transloco }}
+                    @if (h.recordedBy) {
+                      · {{ h.recordedBy }}
+                    }
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'members.consents.none' | transloco }}</li>
+      }
+    </ul>
+
+    @if (canWrite()) {
+      <vm-form-dialog [(open)]="open" titleKey="members.consents.recordTitle" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.consents.type' | transloco }} *</span>
+          <select vm-select cdkFocusInitial [value]="typeId()" (change)="typeId.set($any($event.target).value)">
+            @for (c of d.items; track c.type.id) {
+              <option [value]="c.type.id" [selected]="c.type.id === typeId()">{{ c.type.name }}</option>
+            }
+          </select>
+        </label>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <label vm-field>
+            <span vm-field-label>{{ 'members.consents.decision' | transloco }} *</span>
+            <select vm-select [value]="decision()" (change)="decision.set($any($event.target).value)">
+              <option value="granted" [selected]="decision() === 'granted'">{{ 'members.consents.states.granted' | transloco }}</option>
+              <option value="revoked" [selected]="decision() === 'revoked'">{{ 'members.consents.states.revoked' | transloco }}</option>
+            </select>
+          </label>
+          <label vm-field>
+            <span vm-field-label>{{ 'members.consents.form' | transloco }} *</span>
+            <select vm-select [value]="form()" (change)="form.set($any($event.target).value)">
+              @for (f of forms; track f) {
+                <option [value]="f" [selected]="f === form()">{{ 'members.consents.forms.' + f | transloco }}</option>
+              }
+            </select>
+          </label>
+          <label vm-field>
+            <span vm-field-label>{{ 'members.consents.decidedOn' | transloco }} *</span>
+            <input vm-input type="date" [value]="decidedOn()" (change)="decidedOn.set($any($event.target).value)" />
+          </label>
+        </div>
+        @if (d.needsGuardian) {
+          <label vm-field>
+            <span vm-field-label>{{ 'members.consents.guardian' | transloco }} *</span>
+            <input vm-input type="text" [maxLength]="maxGuardian" [value]="grantedBy()" (input)="grantedBy.set($any($event.target).value)" />
+          </label>
+        }
+      </vm-form-dialog>
+    }
+  }
+</section>

@@ -6,7 +6,8 @@
       "statute": "Satzung & Beitragsordnung",
       "numbers": "Mitgliedsnummern",
       "checks": "Prüfungen",
-      "honors": "Ehrungen & Qualifikationen"
+      "honors": "Ehrungen & Qualifikationen",
+      "privacy": "Datenschutz"
     }
   },
   "statute": {
@@ -329,7 +330,9 @@
       "label": "Bereiche des Mitglieds",
       "master-data": "Stammdaten",
       "membership": "Mitgliedschaft",
-      "honors": "Qualifikationen, Ehrungen & Ämter"
+      "honors": "Qualifikationen, Ehrungen & Ämter",
+      "privacy": "Einwilligungen & Zugang",
+      "audit": "Protokoll"
     }
   },
   "numbers": {
@@ -799,5 +802,216 @@
     "saved": "Regel gespeichert.",
     "removed": "Regel entfernt.",
     "readonly": "Diese Fassung gilt schon. Für Änderungen legst du eine neue Fassung an."
+  },
+  "consents": {
+    "title": "Einwilligungen",
+    "record": "Einwilligung erfassen",
+    "recordFor": "Einwilligung „{{ name }}“ ändern",
+    "recordTitle": "Einwilligung erfassen",
+    "saved": "Einwilligung gespeichert.",
+    "none": "Es gibt noch keine Einwilligungsarten. Lege sie in den Einstellungen an.",
+    "states": {
+      "granted": "Erteilt",
+      "revoked": "Widerrufen",
+      "open": "Offen"
+    },
+    "forms": {
+      "online": "Online",
+      "paper": "Papier",
+      "form-code": "Formular-Code",
+      "import": "Import"
+    },
+    "decided": "Am {{ date }} ({{ form }})",
+    "grantedBy": "durch {{ name }}",
+    "recordedBy": "erfasst von {{ name }}",
+    "newerText": "Es gibt einen neueren Text. Die Zustimmung gilt für die ältere Fassung.",
+    "history": "Verlauf",
+    "type": "Einwilligung",
+    "decision": "Entscheidung",
+    "form": "Form",
+    "decidedOn": "Datum",
+    "guardian": "Erziehungsberechtigte Person",
+    "guardianHint": "Das Mitglied ist jünger als 16. Einwilligungen erteilt eine erziehungsberechtigte Person."
+  },
+  "account": {
+    "title": "Zugang zu VM-Web",
+    "states": {
+      "none": "Kein Zugang",
+      "pending": "Eingeladen",
+      "active": "Zugang aktiv",
+      "blocked": "Zugang gesperrt"
+    },
+    "permission": "Erlaubnis",
+    "permissionGranted": "Liegt vor seit {{ date }}",
+    "permissionMissing": "Liegt nicht vor",
+    "permissionFirst": "Ein Konto lässt sich erst anlegen, wenn die Erlaubnis vorliegt.",
+    "recordPermission": "Erlaubnis erfassen",
+    "permissionTitle": "Erlaubnis für ein Konto erfassen",
+    "permissionText": "Halte fest, wann und wie das Mitglied erlaubt hat, dass es ein Konto in VM-Web bekommt.",
+    "permissionSaved": "Erlaubnis gespeichert.",
+    "user": "Konto",
+    "lastLogin": "Letzte Anmeldung",
+    "invited": "Einladung",
+    "invitedOn": "Am {{ date }}, Benutzername {{ username }}",
+    "create": "Konto anlegen",
+    "createTitle": "Konto anlegen",
+    "createManaged": "VM-Web legt das Konto beim Identity-Server des Vereins mit deiner Anmeldung an.",
+    "createManual": "Lege das Konto selbst in der Verwaltung des Identity-Servers an. VM-Web verknüpft es bei der ersten Anmeldung.",
+    "createSubmit": "Konto anlegen",
+    "markSubmit": "Als eingeladen markieren",
+    "created": "Konto angelegt.",
+    "marked": "Als eingeladen markiert.",
+    "openAdmin": "Verwaltung von {{ host }} öffnen",
+    "copyFields": "Diese Angaben dort eintragen und die Einladung verschicken.",
+    "markDone": "Hier als eingeladen markieren.",
+    "copy": "Kopieren",
+    "copyField": "{{ field }} kopieren",
+    "copied": "In die Zwischenablage kopiert.",
+    "username": "Benutzername",
+    "usernameHint": "Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+    "inviteEmail": "Die Einladung geht per E-Mail an {{ email }}.",
+    "inviteNoEmail": "Für das Mitglied ist keine E-Mail-Adresse hinterlegt. Es bekommt keine Einladung per E-Mail.",
+    "inviteLinkHint": "Du bekommst danach einen Link, den du an das Mitglied weitergibst.",
+    "inviteLink": "Link für die Einladung",
+    "linkExisting": "Vorhandenes Konto verknüpfen",
+    "linkTitle": "Vorhandenes Konto verknüpfen",
+    "noLinkable": "Es gibt kein freies Konto.",
+    "linked": "Konto verknüpft.",
+    "unlink": "Verknüpfung lösen",
+    "unlinkTitle": "Verknüpfung lösen?",
+    "unlinkText": "Das Konto bleibt bestehen, gehört aber nicht mehr zu {{ name }}.",
+    "unlinked": "Verknüpfung gelöst.",
+    "lock": "Zugang sperren",
+    "lockTitle": "Zugang sperren?",
+    "lockText": "{{ name }} kann sich danach nicht mehr bei VM-Web anmelden.",
+    "locked": "Zugang gesperrt."
+  },
+  "changes": {
+    "title": "Änderungsanträge",
+    "none": "Keine Änderungsanträge.",
+    "meta": "Gestellt am {{ created }}, gültig ab {{ validFrom }}",
+    "states": {
+      "open": "Offen",
+      "scheduled": "Geplant",
+      "applied": "Übernommen",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "field": "Feld",
+    "before": "Bisher",
+    "after": "Neu",
+    "reasonShown": "Abgelehnt: {{ reason }}",
+    "decidedBy": "Entschieden von {{ name }} am {{ date }}",
+    "apply": "Übernehmen",
+    "applied": "Änderung übernommen.",
+    "scheduled": "Änderung wird zum Stichtag übernommen.",
+    "reject": "Ablehnen",
+    "rejectTitle": "Antrag von {{ name }} ablehnen",
+    "rejectText": "Das Mitglied sieht den Grund in seinem Profil.",
+    "reason": "Grund",
+    "rejected": "Antrag abgelehnt."
+  },
+  "dataExport": {
+    "title": "Datenauskunft",
+    "text": "Alle gespeicherten Daten des Mitglieds als Datei, zum Beispiel für eine Anfrage nach Art. 15 DSGVO.",
+    "pdf": "Als PDF",
+    "json": "Als JSON"
+  },
+  "requests": {
+    "intro": "Änderungen, die Mitglieder an ihren Daten beantragt haben.",
+    "states": "Status der Anträge",
+    "stateTabs": {
+      "open": "Offen",
+      "done": "Erledigt"
+    },
+    "type": "Art",
+    "types": {
+      "all": "Alle",
+      "application": "Aufnahmeanträge",
+      "change": "Änderungen"
+    },
+    "open": "Ansehen",
+    "detailTitle": "Antrag von {{ name }}",
+    "noneOpen": "Keine offenen Anträge.",
+    "noneDone": "Noch keine erledigten Anträge."
+  },
+  "archive": {
+    "intro": "Ausgetretene Mitglieder. Nach Ablauf der Frist werden ihre Daten reduziert.",
+    "soonOnly": "Nur, was in den nächsten {{ days }} Tagen reduziert wird",
+    "rule": "Daten werden {{ years }} Jahre nach dem Austritt auf Name, Ein- und Austritt reduziert.",
+    "ruleLink": "Frist ändern",
+    "name": "Name",
+    "exit": "Austritt",
+    "reason": "Grund",
+    "ensembles": "Ensembles",
+    "reducesOn": "Reduzierung",
+    "reducedOn": "Reduziert am {{ date }}",
+    "reduce": "Jetzt reduzieren",
+    "reduceTitle": "Daten jetzt reduzieren?",
+    "reduceText": "Von {{ name }} bleiben nur Name, Ein- und Austritt. Das lässt sich nicht rückgängig machen.",
+    "reduced": "Daten von {{ name }} reduziert.",
+    "none": "Keine ausgetretenen Mitglieder."
+  },
+  "audit": {
+    "intro": "Wer wann welche Mitgliederdaten gelesen, geändert oder exportiert hat.",
+    "kind": "Art",
+    "kinds": {
+      "read": "Gelesen",
+      "change": "Geändert",
+      "export": "Exportiert",
+      "mail": "Versendet"
+    },
+    "all": "Alle",
+    "user": "Person",
+    "from": "Von",
+    "to": "Bis",
+    "export": "Als Excel",
+    "retention": "Einträge werden nach {{ months }} Monaten gelöscht.",
+    "at": "Zeitpunkt",
+    "member": "Mitglied",
+    "block": "Bereich",
+    "change": "Änderung",
+    "deleted": "Gelöschtes Mitglied",
+    "none": "Keine Einträge."
+  },
+  "consentTypes": {
+    "title": "Einwilligungen",
+    "intro": "Welche Einwilligungen der Verein einholt und mit welchem Text.",
+    "add": "Einwilligung anlegen",
+    "addTitle": "Einwilligung anlegen",
+    "editTitle": "Einwilligung bearbeiten",
+    "name": "Name",
+    "text": "Text",
+    "effectsLabel": "Wirkung in VM-Web",
+    "effects": {
+      "photo-list": "Fotos in Listen",
+      "birthday-list": "Geburtstagsliste",
+      "federation-transfer": "Weitergabe an Verbände",
+      "email": "E-Mails vom Verein",
+      "account-access": "Konto in VM-Web"
+    },
+    "archive": "Nicht mehr verwenden",
+    "archived": "Nicht mehr verwendet",
+    "saved": "Einwilligung gespeichert.",
+    "counts": "{{ granted }} erteilt, {{ revoked }} widerrufen, {{ open }} offen",
+    "olderText": "{{ count }} mit älterem Text",
+    "currentText": "Text seit {{ date }}",
+    "plannedText": "Neuer Text ab {{ date }}",
+    "newText": "Neuer Text",
+    "newTextTitle": "Neuer Text für „{{ name }}“",
+    "newTextHint": "Bisherige Zustimmungen gelten für den alten Text weiter. Mitglieder sehen, dass es einen neuen gibt.",
+    "validFrom": "Gültig ab",
+    "textSaved": "Neuer Text gespeichert.",
+    "none": "Noch keine Einwilligungen."
+  },
+  "retention": {
+    "title": "Aufbewahrung",
+    "intro": "Wie lange VM-Web Daten nach dem Austritt und im Protokoll aufbewahrt.",
+    "archiveYears": "Jahre nach dem Austritt",
+    "archiveHint": "Danach bleiben nur Name, Ein- und Austritt.",
+    "auditMonths": "Monate im Protokoll",
+    "auditHint": "Ältere Einträge werden gelöscht.",
+    "keepOffices": "Ämter nach der Reduzierung behalten (Vereinschronik)",
+    "saved": "Aufbewahrung gespeichert."
   }
 }
