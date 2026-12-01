@@ -1,0 +1,40 @@
+{
+  "enterTitle": "Einwilligungen online",
+  "enterText": "Gib den Formular-Code von deinem Blatt ein.",
+  "code": "Formular-Code",
+  "open": "Weiter",
+  "title": "Deine Einwilligungen",
+  "forInitials": "Formular {{ code }} für {{ name }} · gültig bis {{ date }}",
+  "forSelf": "Formular {{ code }} für {{ name }} · gültig bis {{ date }}",
+  "birthDate": "Zur Sicherheit: dein Geburtsdatum",
+  "verify": "Weiter",
+  "verifyHint": "Den vollen Namen zeigen wir erst nach dem richtigen Geburtsdatum. Nach 5 Fehlversuchen wird der Code gesperrt.",
+  "hello": "Hallo {{ name }}",
+  "guardian": "Name der erziehungsberechtigten Person",
+  "guardianHint": "Bei Mitgliedern unter 16 entscheidet eine erziehungsberechtigte Person.",
+  "voluntary": "Freiwillig und jederzeit widerrufbar.",
+  "privacyLink": "Datenschutzhinweise",
+  "submit": "Absenden",
+  "doneTitle": "Danke!",
+  "doneText": "Deine Einwilligungen sind gespeichert. Das Papierformular musst du nicht mehr zurückgeben.",
+  "foreignTitle": "Formular einer anderen Person",
+  "foreignText": "Dieses Formular gehört zu einem anderen Mitglied. Melde dich ab, wenn du es für diese Person ausfüllen willst.",
+  "states": {
+    "expired": {
+      "title": "Formular abgelaufen",
+      "text": "Dieser Code gilt nicht mehr. Der Verein stellt dir gern ein neues Formular aus."
+    },
+    "used": {
+      "title": "Schon erledigt",
+      "text": "Zu diesem Formular sind die Einwilligungen schon gespeichert."
+    },
+    "locked": {
+      "title": "Code gesperrt",
+      "text": "Nach zu vielen Fehlversuchen ist dieser Code gesperrt. Der Verein stellt dir ein neues Formular aus."
+    },
+    "invalid": {
+      "title": "Code unbekannt",
+      "text": "Diesen Code gibt es nicht oder nicht mehr. Prüfe die Eingabe."
+    }
+  }
+}

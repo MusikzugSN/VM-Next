@@ -1,0 +1,145 @@
+<div>
+  <h1 class="text-headline-small">{{ 'nav.members.forms' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'members.forms.intro' | transloco }}</p>
+</div>
+
+<section vm-card aria-labelledby="h-return" class="flex flex-col gap-3 bg-primary-soft p-4 md:p-6">
+  <h2 id="h-return" class="text-title-large">{{ 'members.forms.returnTitle' | transloco }}</h2>
+  <form class="flex flex-wrap items-end gap-2" (submit)="$event.preventDefault(); openTyped()">
+    <label vm-field class="w-full max-w-xs">
+      <span vm-field-label>{{ 'members.forms.code' | transloco }}</span>
+      <input vm-input type="text" autocomplete="off" placeholder="EW-____-____" class="font-mono text-lg tracking-wider" [value]="typed()" (input)="typed.set($any($event.target).value)" />
+    </label>
+    <button vm-button variant="filled" type="submit" [zDisabled]="!typedValid()">{{ 'members.forms.openCode' | transloco }}</button>
+    @if (canScan) {
+      <button vm-button variant="outlined" type="button" (click)="scanning.set(true)">{{ 'members.forms.scan' | transloco }}</button>
+    }
+  </form>
+</section>
+
+@if (overview.error()) {
+  <vm-page-problem [error]="overview.error()" />
+} @else if (overview.hasValue()) {
+  @let o = overview.value();
+  <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+    <section vm-card aria-labelledby="h-issue" class="flex flex-col gap-4 p-4 md:p-6">
+      <h2 id="h-issue" class="text-title-large">{{ 'members.forms.issueTitle' | transloco }}</h2>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.forms.target' | transloco }}</span>
+        <select vm-select [value]="target()" (change)="target.set($any($event.target).value)">
+          <option value="open-consents" [selected]="target() === 'open-consents'">{{ 'members.forms.targets.open-consents' | transloco: { count: o.openConsents } }}</option>
+          @if (o.ensembles.length) {
+            <option value="ensemble" [selected]="target() === 'ensemble'">{{ 'members.forms.targets.ensemble' | transloco }}</option>
+          }
+        </select>
+      </label>
+      @if (target() === 'ensemble') {
+        <label vm-field>
+          <span vm-field-label>{{ 'members.forms.ensemble' | transloco }}</span>
+          <select vm-select [value]="ensembleId()" (change)="ensembleId.set($any($event.target).value)">
+            @for (e of o.ensembles; track e.id) {
+              <option [value]="e.id" [selected]="e.id === ensembleId()">{{ e.name }}</option>
+            }
+          </select>
+        </label>
+      }
+      <p class="text-body-small text-muted-foreground">
+        {{ 'members.forms.issueHint' | transloco }}
+        <a [href]="noticeUrl" download>{{ 'members.forms.notice' | transloco }}</a> ·
+        <a [href]="applicationUrl" download>{{ 'members.forms.application' | transloco }}</a>
+      </p>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        @if (lastBatch(); as b) {
+          <a vm-button variant="outlined" class="no-underline" [href]="batchUrl(b.id)" download>{{ 'members.forms.download' | transloco: { count: b.count } }}</a>
+        }
+        <button vm-button variant="filled" type="button" [zDisabled]="!canIssue()" [zLoading]="busy()" (click)="issue()">{{ 'members.forms.issue' | transloco }}</button>
+      </div>
+    </section>
+
+    <section vm-card aria-labelledby="h-batches" class="flex flex-col gap-3 p-4 md:p-6">
+      <h2 id="h-batches" class="text-title-large">{{ 'members.forms.batchesTitle' | transloco }}</h2>
+      @if (o.batches.length) {
+        <div class="overflow-x-auto">
+          <table vm-table>
+            <thead>
+              <tr>
+                <th scope="col" class="px-3 py-2 text-start">{{ 'members.forms.created' | transloco }}</th>
+                <th scope="col" class="px-3 py-2 text-start">{{ 'members.forms.for' | transloco }}</th>
+                <th scope="col" class="px-3 py-2 text-start">{{ 'members.forms.returned' | transloco }}</th>
+                <th scope="col" class="px-3 py-2"><span class="sr-only">{{ 'common.download' | transloco }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of o.batches; track b.id) {
+                <tr>
+                  <td class="px-3 py-2 tabular-nums">{{ b.createdAt | date: 'dd.MM.yyyy' }}</td>
+                  <td class="px-3 py-2">{{ (b.kind === 'ensemble' ? b.ensembleName : ('members.forms.kinds.' + b.kind | transloco)) }} · {{ b.count }}</td>
+                  <td class="px-3 py-2">
+                    <span class="flex items-center gap-2">
+                      <span class="h-2 flex-1 overflow-hidden rounded-full bg-muted" role="presentation">
+                        <span class="block h-full bg-primary" [style.width.%]="percent(b.returned, b.count)"></span>
+                      </span>
+                      <span class="text-body-small tabular-nums">{{ 'members.forms.returnedOf' | transloco: { returned: b.returned, count: b.count } }}</span>
+                    </span>
+                  </td>
+                  <td class="px-3 py-2 text-end">
+                    @if (b.pdfAvailable) {
+                      <a [href]="batchUrl(b.id)" download>{{ 'members.forms.pdf' | transloco }}</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-muted-foreground">{{ 'members.forms.noBatches' | transloco }}</p>
+      }
+    </section>
+  </div>
+
+  <section vm-card aria-labelledby="h-recent" class="flex flex-col gap-3 p-4 md:p-6">
+    <h2 id="h-recent" class="text-title-large">{{ 'members.forms.recentTitle' | transloco }}</h2>
+    @if (o.recent.length) {
+      <div class="overflow-x-auto">
+        <table vm-table>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.forms.member' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.forms.via' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.forms.granted' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.forms.when' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of o.recent; track r.memberId + r.at) {
+              <tr>
+                <td class="px-3 py-2 font-medium"><a [routerLink]="memberPath(r.memberId)" [queryParams]="{ tab: 'privacy' }">{{ r.name }}</a></td>
+                <td class="px-3 py-2">
+                  <span vm-badge [tone]="r.via === 'online' ? 'primary' : 'neutral'">{{ 'members.forms.vias.' + r.via | transloco }}</span>
+                  @if (r.recordedBy && r.via === 'paper') {
+                    <span class="text-body-small text-muted-foreground"> {{ 'members.forms.recordedBy' | transloco: { name: r.recordedBy } }}</span>
+                  }
+                </td>
+                <td class="px-3 py-2">
+                  {{ r.granted.join(', ') || '–' }}
+                  @if (r.grantedBy) {
+                    <span class="text-body-small text-muted-foreground"> · {{ 'members.consents.grantedBy' | transloco: { name: r.grantedBy } }}</span>
+                  }
+                </td>
+                <td class="px-3 py-2 text-body-small whitespace-nowrap text-muted-foreground">{{ r.at | date: 'dd.MM.yyyy HH:mm' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="text-muted-foreground">{{ 'members.forms.noRecent' | transloco }}</p>
+    }
+  </section>
+}
+
+<vm-quick-entry-dialog [(open)]="entryOpen" [code]="entryCode()" (saved)="entrySaved($event)" (reissued)="reissued($event)" />
+@if (canScan) {
+  <vm-code-scanner [(open)]="scanning" (scanned)="openEntry($event)" />
+}

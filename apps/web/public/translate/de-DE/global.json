@@ -32,7 +32,8 @@
       "honors": "Ehrungen",
       "requests": "Anträge",
       "archive": "Archiv",
-      "audit": "Protokoll"
+      "audit": "Protokoll",
+      "forms": "Formulare"
     },
     "print": {
       "section": "Drucken",
@@ -227,7 +228,9 @@
     "memberHonors": "Ehrungen",
     "memberRequests": "Anträge",
     "memberArchive": "Archiv",
-    "memberAudit": "Protokoll"
+    "memberAudit": "Protokoll",
+    "memberForms": "Formulare & Rücklauf",
+    "consentCode": "Einwilligungen"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

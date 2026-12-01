@@ -26,6 +26,7 @@ export const MEMBERS_ROUTES: Routes = [
       membersPage(r.requests, 'pages.memberRequests', requirePermission('member.write', 'member.applications'), () => import('./requests/requests-page').then((m) => m.RequestsPage)),
       membersPage(r.archive, 'pages.memberArchive', requirePermission('member.read'), () => import('./archive/archive-page').then((m) => m.ArchivePage)),
       membersPage(r.audit, 'pages.memberAudit', adminGuard, () => import('./audit/audit-page').then((m) => m.AuditPage)),
+      membersPage(r.forms, 'pages.memberForms', requirePermission('member.write'), () => import('./forms/forms-page').then((m) => m.FormsPage)),
       membersPage(r.membership, 'pages.membership', requirePermission('member.read'), () => import('./membership/membership-page').then((m) => m.MembershipPage)),
       membersPage(r.member, 'pages.member', requirePermission('member.read'), () => import('./detail/member-page').then((m) => m.MemberPage)),
     ],
