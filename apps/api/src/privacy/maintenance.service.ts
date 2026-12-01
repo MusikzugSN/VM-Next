@@ -13,7 +13,10 @@ export const MAINTENANCE_ACTOR = 'VM-Web';
 export const MAINTENANCE_AUDIT_BLOCK = 'maintenance';
 const INTERVAL_MS = 60 * 60 * 1000;
 
+export type MaintenanceTask = (today: string) => Promise<number>;
+
 export interface MaintenanceResult {
+  extra: Record<string, number>;
   reduced: number;
   applied: number;
   pruned: number;
@@ -24,6 +27,7 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   private readonly logger = new Logger(MaintenanceService.name);
   private timer: NodeJS.Timeout | null = null;
   private lastRunOn: string | null = null;
+  private readonly tasks = new Map<string, MaintenanceTask>();
 
   constructor(
     @Inject(ArchiveService) private readonly archive: ArchiveService,
@@ -43,6 +47,10 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
     void this.tick();
   }
 
+  register(name: string, task: MaintenanceTask): void {
+    this.tasks.set(name, task);
+  }
+
   onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer);
   }
@@ -53,7 +61,7 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
     try {
       const result = await this.run(today);
       this.lastRunOn = today;
-      this.logger.log(`maintenance ${today}: reduced ${result.reduced}, applied ${result.applied}, pruned ${result.pruned}`);
+      this.logger.log(`maintenance ${today}: reduced ${result.reduced}, applied ${result.applied}, pruned ${result.pruned} ${JSON.stringify(result.extra)}`);
     } catch (error) {
       this.logger.error('maintenance failed', error instanceof Error ? error.stack : String(error));
     }
@@ -78,7 +86,9 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
     }
     const { auditMonths } = await this.retention.get();
     const pruned = await this.auditView.prune(new Date(`${addMonths(today, -auditMonths)}T00:00:00Z`));
-    return { reduced, applied, pruned };
+    const extra: Record<string, number> = {};
+    for (const [name, task] of this.tasks) extra[name] = await task(today);
+    return { extra, reduced, applied, pruned };
   }
 
   private record(changes: readonly RecordedChange[]): Promise<void> {

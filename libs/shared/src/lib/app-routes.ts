@@ -5,6 +5,8 @@ export const APP_ROUTES = {
   forbidden: '/forbidden',
   imprint: '/impressum',
   privacy: '/datenschutz',
+  consentCode: '/einwilligung',
+  consentCodeForm: '/einwilligung/:code',
 
   me: {
     root: '/me',
@@ -60,6 +62,7 @@ export const APP_ROUTES = {
     requests: '/members/requests',
     archive: '/members/archive',
     audit: '/members/audit',
+    forms: '/members/forms',
     membership: '/members/memberships/:membershipId',
     member: '/members/:memberId',
   },

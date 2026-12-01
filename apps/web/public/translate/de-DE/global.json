@@ -157,7 +157,11 @@
     "account-permission-missing": "Für dieses Mitglied liegt noch keine Erlaubnis für ein Konto vor.",
     "idp-unavailable": "Die Anmeldung des Vereins ist gerade nicht erreichbar. Versuche es später noch einmal.",
     "idp-rejected": "Die Anmeldung des Vereins hat das Konto abgelehnt. Prüfe Benutzername und E-Mail.",
-    "already-linked": "Dieses Konto ist schon mit einem anderen Mitglied verknüpft."
+    "already-linked": "Dieses Konto ist schon mit einem anderen Mitglied verknüpft.",
+    "form-code-locked": "Dieser Code ist nach zu vielen Fehlversuchen gesperrt. Der Verein stellt dir ein neues Formular aus.",
+    "form-code-mismatch": "Das Geburtsdatum passt nicht zu diesem Formular.",
+    "form-code-invalid": "Dieser Code ist nicht mehr gültig.",
+    "privacy-notice-unavailable": "Die Datenschutzhinweise lassen sich erst erzeugen, wenn die Datenschutzerklärung in den Einstellungen vollständig ist."
   },
   "validation": {
     "required": "Pflichtfeld",

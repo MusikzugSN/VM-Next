@@ -175,6 +175,11 @@ export class DocumentService {
     return doc.save();
   }
 
+  async branding(doc: PDFDocument): Promise<{ clubName: string; logo: PDFImage | null }> {
+    const club = await this.settings.get();
+    return { clubName: club.clubName, logo: await this.embedLogo(doc, club.logoFileKey, club.logoMime) };
+  }
+
   async xlsx(sheets: readonly XlsxSheet[]): Promise<Buffer> {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'VM-Web';
