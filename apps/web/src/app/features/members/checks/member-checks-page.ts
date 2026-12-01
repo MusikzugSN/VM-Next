@@ -106,7 +106,7 @@ export class MemberChecksPage {
     return { tab: t === this.tabs[0] ? null : t };
   }
 
-  protected targetQuery(target: 'master-data' | 'membership'): Record<string, string | null> {
+  protected targetQuery(target: 'master-data' | 'membership' | 'honors'): Record<string, string | null> {
     return { tab: target === 'master-data' ? null : target };
   }
 }

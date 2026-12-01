@@ -15,15 +15,16 @@ import { ExitDialog } from './exit-dialog';
 import { MemberEnsembles } from './member-ensembles';
 import { MemberHead } from './member-head';
 import { MemberMasterData } from './member-master-data';
+import { MemberAchievements } from '../achievements/member-achievements';
 import { MemberMembership } from './member-membership';
 import { StatusHistory } from './status-history';
 
-export const MEMBER_TABS = ['master-data', 'membership'] as const;
+export const MEMBER_TABS = ['master-data', 'membership', 'honors'] as const;
 export type MemberTab = (typeof MEMBER_TABS)[number];
 
 @Component({
   selector: 'vm-member-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, ExitDialog, DeleteMemberDialog],
+  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, ExitDialog, DeleteMemberDialog],
   viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-page.html',

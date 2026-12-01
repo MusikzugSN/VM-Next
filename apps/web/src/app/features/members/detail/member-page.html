@@ -22,6 +22,9 @@
     @case ('membership') {
       <vm-member-membership [memberId]="m.id" [name]="m.name" (changed)="refreshHeader()" />
     }
+    @case ('honors') {
+      <vm-member-achievements [memberId]="m.id" [canWrite]="m.canWrite" />
+    }
     @default {
       <h2 class="sr-only">{{ 'members.detail.masterData' | transloco }}</h2>
       <vm-member-master-data [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />

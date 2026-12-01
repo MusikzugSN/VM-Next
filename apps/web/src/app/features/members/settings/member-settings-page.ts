@@ -4,22 +4,24 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_ROUTES } from '@vm-web/shared';
 
 import { CheckSettings } from './checks/check-settings';
+import { HonorSettings } from './honors/honor-settings';
 import { MemberNumberSettings } from './numbers/member-number-settings';
 import { StatuteSettings } from './statute/statute-settings';
 
-type MemberSettingsTab = 'statute' | 'numbers' | 'checks';
+type MemberSettingsTab = 'statute' | 'honors' | 'numbers' | 'checks';
 
 @Component({
   selector: 'vm-member-settings-page',
-  imports: [RouterLink, TranslocoPipe, StatuteSettings, MemberNumberSettings, CheckSettings],
+  imports: [RouterLink, TranslocoPipe, StatuteSettings, MemberNumberSettings, CheckSettings, HonorSettings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-settings-page.html',
 })
 export class MemberSettingsPage {
   readonly tab = input<string>();
+  readonly section = input<string>();
 
   protected readonly path = APP_ROUTES.members.settings;
-  protected readonly tabs: readonly MemberSettingsTab[] = ['statute', 'numbers', 'checks'];
+  protected readonly tabs: readonly MemberSettingsTab[] = ['statute', 'honors', 'numbers', 'checks'];
   protected readonly current = computed<MemberSettingsTab>(() => {
     const wanted = this.tab() as MemberSettingsTab;
     return this.tabs.includes(wanted) ? wanted : this.tabs[0];

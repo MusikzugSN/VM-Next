@@ -5,6 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendar,
+  lucideAward,
   lucideClipboardCheck,
   lucideContact,
   lucideUserCog,
@@ -58,6 +59,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
       lucideShieldCheck,
       lucideSettings,
       lucideClipboardCheck,
+      lucideAward,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

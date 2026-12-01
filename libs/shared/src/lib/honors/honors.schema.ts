@@ -30,7 +30,10 @@ export const honorDueItemSchema = z.object({
 });
 export type HonorDueItem = z.infer<typeof honorDueItemSchema>;
 
-export const honorsDueResponseSchema = z.object({ year: z.number().int(), items: z.array(honorDueItemSchema) });
+export const honorNamesSchema = z.object({ rules: z.record(z.string(), z.string()), types: z.record(z.string(), z.string()) });
+export type HonorNames = z.infer<typeof honorNamesSchema>;
+
+export const honorsDueResponseSchema = z.object({ year: z.number().int(), items: z.array(honorDueItemSchema), names: honorNamesSchema });
 export type HonorsDueResponse = z.infer<typeof honorsDueResponseSchema>;
 
 export const proposalIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}\.[0-9a-f-]{36}\.\d{4}$/);
@@ -47,7 +50,7 @@ export const honorProposalItemSchema = z.object({
 });
 export type HonorProposalItem = z.infer<typeof honorProposalItemSchema>;
 
-export const honorsProposalsResponseSchema = z.object({ year: z.number().int(), items: z.array(honorProposalItemSchema) });
+export const honorsProposalsResponseSchema = z.object({ year: z.number().int(), items: z.array(honorProposalItemSchema), names: honorNamesSchema });
 export type HonorsProposalsResponse = z.infer<typeof honorsProposalsResponseSchema>;
 
 export const proposalParamsSchema = z.object({ proposalId: proposalIdSchema });

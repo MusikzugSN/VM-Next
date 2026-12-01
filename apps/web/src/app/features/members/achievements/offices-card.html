@@ -1,0 +1,67 @@
+<section vm-card aria-labelledby="h-offices" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="h-offices" class="text-title-large">{{ 'members.offices.title' | transloco }}</h2>
+    @if (canWrite() && data()) {
+      <button vm-button variant="outlined" type="button" (click)="adding.set(true)">{{ 'members.offices.add' | transloco }}</button>
+    }
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (data(); as d) {
+    <ul class="flex flex-col gap-2">
+      @for (o of d.items; track o.id) {
+        <li class="flex items-start justify-between gap-3 rounded-medium border px-3 py-2">
+          <span>
+            <span class="font-medium">{{ o.name }}</span>
+            <span class="block text-body-small text-muted-foreground tabular-nums">
+              @if (o.validTo) {
+                {{ 'members.offices.range' | transloco: { from: (o.validFrom | date: 'dd.MM.yyyy'), to: (o.validTo | date: 'dd.MM.yyyy') } }}
+              } @else {
+                {{ 'members.offices.since' | transloco: { from: (o.validFrom | date: 'dd.MM.yyyy') } }}
+              }
+            </span>
+          </span>
+          <span class="flex flex-col items-end gap-1">
+            <span vm-badge [tone]="o.current ? 'primary' : 'neutral'">{{ (o.current ? 'members.offices.current' : 'members.offices.ended') | transloco }}</span>
+            @if (canWrite() && o.current) {
+              <button vm-button variant="text" size="sm" type="button" (click)="startEnd(o)">{{ 'members.offices.end' | transloco }}</button>
+            }
+          </span>
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'members.offices.none' | transloco }}</li>
+      }
+    </ul>
+    <p class="text-body-small text-muted-foreground">{{ 'members.offices.hint' | transloco }}</p>
+
+    @if (canWrite()) {
+      <vm-form-dialog [(open)]="adding" titleKey="members.offices.addTitle" [canSubmit]="validAdd()" [busy]="busy()" (submitted)="add()">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.offices.name' | transloco }} *</span>
+          <input vm-input type="text" cdkFocusInitial list="office-suggestions" [maxLength]="max" [placeholder]="'members.offices.namePlaceholder' | transloco" [value]="name()" (input)="name.set($any($event.target).value)" />
+          <datalist id="office-suggestions">
+            @for (s of d.suggestions; track s) {
+              <option [value]="s"></option>
+            }
+          </datalist>
+        </label>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label vm-field>
+            <span vm-field-label>{{ 'members.offices.validFrom' | transloco }} *</span>
+            <input vm-input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
+          </label>
+          <label vm-field>
+            <span vm-field-label>{{ 'members.offices.validTo' | transloco }}</span>
+            <input vm-input type="date" [min]="validFrom()" [value]="validTo()" (change)="validTo.set($any($event.target).value)" />
+          </label>
+        </div>
+      </vm-form-dialog>
+      <vm-form-dialog [(open)]="ending" titleKey="members.offices.endTitle" [titleParams]="{ name: ended()?.name }" submitKey="members.offices.end" [canSubmit]="validEnd()" [busy]="busy()" (submitted)="end()">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.offices.endOn' | transloco }} *</span>
+          <input vm-input type="date" cdkFocusInitial [min]="ended()?.validFrom ?? ''" [value]="endOn()" (change)="endOn.set($any($event.target).value)" />
+        </label>
+      </vm-form-dialog>
+    }
+  }
+</section>

@@ -134,7 +134,7 @@
     @if (deadlines.error()) {
       <vm-page-problem [error]="deadlines.error()" />
     } @else if (deadlines.value(); as d) {
-      <p class="text-muted-foreground">{{ 'members.checks.deadlines.intro' | transloco: { days: windowDays } }}</p>
+      <p class="text-muted-foreground">{{ 'members.checks.deadlines.intro' | transloco }}</p>
       @if (d.items.length) {
         <div vm-card class="overflow-x-auto">
           <table vm-table>
@@ -150,7 +150,7 @@
               @for (item of d.items; track item.id) {
                 <tr>
                   <td class="px-4 py-3 font-medium">{{ item.member.name }}</td>
-                  <td class="px-4 py-3">{{ 'members.checks.deadlines.kinds.' + item.kind | transloco }}</td>
+                  <td class="px-4 py-3">{{ 'members.checks.deadlines.kinds.' + item.kind | transloco: { label: item.label } }}</td>
                   <td class="px-4 py-3 tabular-nums">
                     {{ item.dueOn | date: 'dd.MM.yyyy' }}
                     <span vm-badge [tone]="item.state === 'expired' ? 'error' : 'warning'">{{ 'members.checks.deadlines.states.' + item.state | transloco }}</span>

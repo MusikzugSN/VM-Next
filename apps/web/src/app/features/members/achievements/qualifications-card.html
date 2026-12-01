@@ -1,0 +1,56 @@
+<section vm-card aria-labelledby="h-qualifications" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="h-qualifications" class="text-title-large">{{ 'members.qualifications.title' | transloco }}</h2>
+    @if (canWrite() && data()) {
+      <button vm-button variant="outlined" type="button" (click)="add()">{{ 'members.qualifications.add' | transloco }}</button>
+    }
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (data(); as d) {
+    @if (d.items.length) {
+      <div class="overflow-x-auto rounded-small border">
+        <table vm-table>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.qualifications.type' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.qualifications.category' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.qualifications.acquiredOn' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.qualifications.validUntil' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.qualifications.state' | transloco }}</th>
+              @if (canWrite()) {
+                <th scope="col" class="px-3 py-2"><span class="sr-only">{{ 'members.membership.actions' | transloco }}</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (q of d.items; track q.id) {
+              <tr>
+                <td class="px-3 py-2 font-medium">{{ q.type.name }}</td>
+                <td class="px-3 py-2 text-muted-foreground">{{ q.type.category }}</td>
+                <td class="px-3 py-2 tabular-nums">{{ q.acquiredOn | date: 'dd.MM.yyyy' }}</td>
+                <td class="px-3 py-2 tabular-nums">{{ q.validUntil ? (q.validUntil | date: 'dd.MM.yyyy') : ('members.qualifications.unlimited' | transloco) }}</td>
+                <td class="px-3 py-2"><span vm-badge [tone]="tone(q)">{{ 'members.qualifications.states.' + q.state | transloco }}</span></td>
+                @if (canWrite()) {
+                  <td class="px-3 py-2 text-end whitespace-nowrap">
+                    <button vm-icon-button type="button" (click)="edit(q)" [attr.aria-label]="'members.qualifications.editTitle' | transloco: { name: q.type.name }">
+                      <ng-icon name="lucidePencil" aria-hidden="true" />
+                    </button>
+                    <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(q)" [attr.aria-label]="'members.qualifications.remove' | transloco: { name: q.type.name }">
+                      <ng-icon name="lucideTrash2" aria-hidden="true" />
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="text-muted-foreground">{{ 'members.qualifications.none' | transloco }}</p>
+    }
+    @if (canWrite()) {
+      <vm-qualification-dialog [(open)]="open" [memberId]="memberId()" [data]="d" [editing]="editing()" (saved)="saved.set($event)" />
+    }
+  }
+</section>

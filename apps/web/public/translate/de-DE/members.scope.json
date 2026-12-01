@@ -5,7 +5,8 @@
     "tabs": {
       "statute": "Satzung & Beitragsordnung",
       "numbers": "Mitgliedsnummern",
-      "checks": "Prüfungen"
+      "checks": "Prüfungen",
+      "honors": "Ehrungen & Qualifikationen"
     }
   },
   "statute": {
@@ -166,7 +167,13 @@
     "age": "{{ age }} Jahre",
     "empty": "Keine Mitglieder gefunden.",
     "model": "Modell",
-    "allModels": "Alle Modelle"
+    "allModels": "Alle Modelle",
+    "hint": "Hinweis",
+    "allHints": "Alle",
+    "hints": {
+      "qualification-expiring": "Qualifikation läuft ab",
+      "qualification-expired": "Qualifikation abgelaufen"
+    }
   },
   "fields": {
     "person": "Person",
@@ -321,7 +328,8 @@
     "tabs": {
       "label": "Bereiche des Mitglieds",
       "master-data": "Stammdaten",
-      "membership": "Mitgliedschaft"
+      "membership": "Mitgliedschaft",
+      "honors": "Qualifikationen, Ehrungen & Ämter"
     }
   },
   "numbers": {
@@ -520,18 +528,276 @@
     },
     "deadlines": {
       "empty": "Keine Fristen in den nächsten {{ days }} Tagen.",
-      "intro": "Abgelaufene und in den nächsten {{ days }} Tagen ablaufende Nachweise.",
+      "intro": "Abgelaufene und bald ablaufende Nachweise, Qualifikationen und Wiedervorlagen.",
       "member": "Mitglied",
       "what": "Was",
       "due": "Fällig",
       "open": "Öffnen",
       "kinds": {
-        "training-proof": "Ausbildungsnachweis"
+        "training-proof": "Ausbildungsnachweis",
+        "qualification": "Qualifikation {{ label }}",
+        "criminal-record": "Wiedervorlage Führungszeugnis"
       },
       "states": {
         "expired": "Abgelaufen",
         "expiring": "Läuft ab"
       }
     }
+  },
+  "qualifications": {
+    "title": "Qualifikationen",
+    "add": "Qualifikation eintragen",
+    "addTitle": "Qualifikation eintragen",
+    "editTitle": "{{ name }} bearbeiten",
+    "type": "Qualifikation",
+    "chooseType": "Qualifikation wählen",
+    "category": "Kategorie",
+    "acquiredOn": "Erworben",
+    "validUntil": "Gültig bis",
+    "validUntilHint": "Vorschlag aus der Gültigkeit des Typs.",
+    "unlimited": "unbegrenzt",
+    "state": "Status",
+    "states": {
+      "valid": "Gültig",
+      "expiring": "Läuft bald ab",
+      "expired": "Abgelaufen"
+    },
+    "none": "Noch keine Qualifikationen eingetragen.",
+    "saved": "Qualifikation gespeichert.",
+    "remove": "{{ name }} entfernen",
+    "removeTitle": "Qualifikation entfernen?",
+    "removeText": "{{ name }} wird aus der Liste des Mitglieds entfernt.",
+    "removed": "Qualifikation entfernt."
+  },
+  "criminalRecord": {
+    "title": "Erweitertes Führungszeugnis",
+    "intro": "Vermerkt wird nur die Einsichtnahme, nicht das Dokument und nicht sein Inhalt.",
+    "add": "Einsicht vermerken",
+    "addTitle": "Einsicht ins Führungszeugnis vermerken",
+    "inspectedOn": "Eingesehen am",
+    "inspectedBy": "Eingesehen von",
+    "issuedOn": "Ausgestellt am",
+    "resubmitOn": "Wiedervorlage",
+    "resubmitHint": "Vorschlag: Ausstellungsdatum plus {{ years }} Jahre.",
+    "recordedBy": "erfasst von {{ name }}",
+    "none": "Noch keine Einsicht vermerkt.",
+    "due": "Wiedervorlage fällig",
+    "saved": "Einsicht vermerkt."
+  },
+  "offices": {
+    "title": "Ämter",
+    "hint": "Ämter werden nur dokumentiert. Rechte in VM-Web vergibt die Rolle.",
+    "add": "Amt eintragen",
+    "addTitle": "Amt eintragen",
+    "name": "Amt",
+    "namePlaceholder": "z. B. Vorsitz, Schriftführung, Jugendleitung",
+    "validFrom": "Von",
+    "validTo": "Bis (optional)",
+    "current": "Aktuell",
+    "ended": "Beendet",
+    "since": "seit {{ from }}",
+    "range": "{{ from }} – {{ to }}",
+    "end": "Amtszeit beenden",
+    "endTitle": "Amtszeit von {{ name }} beenden",
+    "endOn": "Letzter Tag im Amt",
+    "none": "Keine Ämter eingetragen.",
+    "saved": "Amt gespeichert."
+  },
+  "honors": {
+    "title": "Ehrungen",
+    "intro": "Berechnet aus Status-Historie, Ämtern und Qualifikationen nach den Ehrungsregeln. Pflicht-Ehrungen sind fällig, Vorschläge entscheidet der Vorstand.",
+    "rulesLink": "Ehrungsregeln ansehen",
+    "add": "Ehrung eintragen",
+    "addTitle": "Ehrung eintragen",
+    "rule": "Ehrung",
+    "otherHonor": "Andere Ehrung",
+    "name": "Bezeichnung",
+    "awardedBy": "Vergibt",
+    "awardedOn": "Datum",
+    "occasion": "Anlass",
+    "occasionPlaceholder": "z. B. Jahreshauptversammlung",
+    "awarders": {
+      "federation": "Verband",
+      "club": "Verein"
+    },
+    "received": "Vergeben",
+    "receivedOn": "überreicht am {{ date }}",
+    "receivedAt": "überreicht am {{ date }} · {{ occasion }}",
+    "upcoming": "Voraussichtlich",
+    "dueNow": "erreicht am {{ date }}",
+    "expected": "erreicht voraussichtlich am {{ date }}",
+    "proposalStates": {
+      "open": "Vorschlag offen",
+      "agm": "Zur Jahreshauptversammlung vorgemerkt",
+      "approved": "Zugestimmt"
+    },
+    "none": "Noch keine Ehrungen.",
+    "saved": "Ehrung eingetragen.",
+    "remove": "{{ name }} entfernen",
+    "removeTitle": "Ehrung entfernen?",
+    "removeText": "{{ name }} wird aus den Ehrungen des Mitglieds entfernt.",
+    "removed": "Ehrung entfernt.",
+    "conditions": {
+      "active-years": "{{ years }} aktive Jahre",
+      "member-years": "{{ years }} Jahre Mitglied",
+      "office-years": "{{ years }} Jahre in einem Amt",
+      "office-years-named": "{{ years }} Jahre als {{ offices }}",
+      "qualification": "Qualifikation {{ name }}",
+      "age": "Alter {{ years }}",
+      "honor": "{{ name }} erhalten"
+    },
+    "combinators": {
+      "all": " und ",
+      "any": " oder "
+    },
+    "page": {
+      "tabs": {
+        "label": "Ansicht",
+        "due": "Fällig {{ year }}",
+        "proposals": "Vorschläge",
+        "awarded": "Vergeben"
+      },
+      "tabCount": "{{ label }} · {{ count }}",
+      "year": "Jahr",
+      "member": "Mitglied",
+      "honor": "Ehrung",
+      "basis": "Grundlage",
+      "reachedOn": "Erreicht am",
+      "consent": "Weitergabe an Verband",
+      "consents": {
+        "granted": "Erteilt",
+        "missing": "Fehlt",
+        "not-needed": "Nicht nötig"
+      },
+      "fromProposal": "aus Vorschlag",
+      "select": "{{ name }} auswählen",
+      "selectAll": "Alle auswählen",
+      "award": "Ausgewählte als vergeben eintragen",
+      "awardTitle": "{{ count }} Ehrungen als vergeben eintragen",
+      "awarded": "Ehrungen eingetragen.",
+      "consentHint": "Verbandsehrungen ohne Einwilligung zur Weitergabe erscheinen nicht im Export für den Verband.",
+      "emptyDue": "Keine fälligen Ehrungen in diesem Jahr.",
+      "emptyProposals": "Keine offenen Vorschläge.",
+      "emptyAwarded": "In diesem Jahr wurden keine Ehrungen eingetragen.",
+      "proposalTitle": "Vorschläge zur Entscheidung",
+      "conditionsMet": "Erfüllte Bedingungen",
+      "decision": "Entscheidung",
+      "approve": "Zustimmen",
+      "later": "Nicht jetzt",
+      "agm": "Zur JHV vormerken",
+      "decideTitle": "{{ name }}: {{ honor }}",
+      "decisionLabels": {
+        "approve": "Zustimmen",
+        "later": "Nicht jetzt (erscheint im Folgejahr wieder)",
+        "agm": "Zur Jahreshauptversammlung vormerken"
+      },
+      "reason": "Begründung",
+      "reasonRequired": "Begründung (Pflicht)",
+      "decided": "Entscheidung gespeichert.",
+      "agmMarked": "Zur JHV {{ year }} vorgemerkt",
+      "export": "Export",
+      "exportXlsx": "XLSX",
+      "exportPdf": "PDF",
+      "exportAssociation": "Für den Verband (PDF)",
+      "occasion": "Anlass"
+    }
+  },
+  "qualificationTypes": {
+    "sections": {
+      "label": "Unterbereich",
+      "types": "Qualifikationstypen",
+      "rules": "Ehrungsregeln"
+    },
+    "intro": "Was dein Verein an Abzeichen, Lehrgängen und Nachweisen erfasst. Ohne Fassungen; Änderungen stehen im Protokoll.",
+    "add": "Typ anlegen",
+    "template": "Vorlage übernehmen",
+    "templateDone": "Vorlage übernommen.",
+    "empty": "Noch keine Qualifikationstypen. Übernimm die Vorlage oder lege eigene an.",
+    "type": "Typ",
+    "validity": "Gültigkeit",
+    "reminder": "Erinnerung",
+    "members": "Mitglieder",
+    "unlimited": "unbegrenzt",
+    "months": {
+      "one": "1 Monat",
+      "other": "{{ count }} Monate"
+    },
+    "monthsBefore": {
+      "one": "1 Monat vorher",
+      "other": "{{ count }} Monate vorher"
+    },
+    "archived": "ausgeblendet",
+    "editTitle": "{{ name }} bearbeiten",
+    "addTitle": "Qualifikationstyp anlegen",
+    "name": "Name",
+    "category": "Kategorie",
+    "expires": "Läuft ab",
+    "validityMonths": "Gültig für (Monate)",
+    "reminderMonths": "Erinnern (Monate vorher)",
+    "expiresHint": "Ablaufende Qualifikationen erscheinen am Mitglied, in der Mitgliederliste und unter Prüfungen.",
+    "archive": "{{ name }} ausblenden",
+    "archiveTitle": "Typ ausblenden?",
+    "archiveText": "{{ name }} lässt sich nicht mehr neu eintragen. Vorhandene Einträge bleiben.",
+    "saved": "Qualifikationstyp gespeichert.",
+    "archiveOk": "Ausblenden"
+  },
+  "honorRules": {
+    "intro": "Pflicht: wird fällig, sobald die Bedingungen erfüllt sind. Vorschlag: VM-Web schlägt Kandidat:innen vor, der Vorstand entscheidet. Unterbrechungen zählen nicht.",
+    "defaults": "Noch keine Fassung angelegt. Bis dahin rechnet VM-Web mit diesen Voreinstellungen.",
+    "add": "Regel anlegen",
+    "addTitle": "Ehrungsregel anlegen",
+    "editTitle": "{{ name }} bearbeiten",
+    "honor": "Ehrung",
+    "kind": "Art",
+    "kinds": {
+      "mandatory": "Pflicht",
+      "proposal": "Vorschlag"
+    },
+    "kindHints": {
+      "mandatory": "Wird fällig, sobald die Bedingungen erfüllt sind.",
+      "proposal": "Erscheint als Vorschlag. Erst wenn der Vorstand zustimmt, wird sie fällig."
+    },
+    "conditions": "Bedingungen",
+    "awardedBy": "Vergibt",
+    "name": "Name",
+    "combinatorPrefix": "Es müssen",
+    "combinatorSuffix": "erfüllt sein",
+    "combinatorOptions": {
+      "all": "alle",
+      "any": "eine"
+    },
+    "conditionType": "Bedingung",
+    "conditionTypes": {
+      "active-years": "Aktive Jahre",
+      "member-years": "Jahre als Mitglied",
+      "office-years": "Jahre in einem Amt",
+      "qualification": "Qualifikation vorhanden",
+      "age": "Alter",
+      "honor": "Andere Ehrung erhalten"
+    },
+    "years": "Jahre",
+    "offices": "Ämter (leer = alle)",
+    "officesPlaceholder": "z. B. Vorsitz, Jugendleitung",
+    "qualification": "Qualifikation",
+    "otherHonor": "Ehrung",
+    "addCondition": "Bedingung hinzufügen",
+    "removeCondition": "Bedingung {{ n }} entfernen",
+    "reason": "Begründung",
+    "reasons": {
+      "required": "Pflicht bei Entscheidung",
+      "optional": "Optional"
+    },
+    "consentRequired": "Einwilligung zur Weitergabe nötig",
+    "consentHint": "Ohne sie fehlt das Mitglied im Export für den Verband.",
+    "preview": "Nach dieser Regel: {{ text }}",
+    "previewItem": "{{ year }}: {{ count }}",
+    "previewDue": "fällig",
+    "previewProposed": "Vorschläge",
+    "remove": "{{ name }} entfernen",
+    "removeTitle": "Regel entfernen?",
+    "removeText": "{{ name }} wird aus der geplanten Fassung entfernt.",
+    "saved": "Regel gespeichert.",
+    "removed": "Regel entfernt.",
+    "readonly": "Diese Fassung gilt schon. Für Änderungen legst du eine neue Fassung an."
   }
 }

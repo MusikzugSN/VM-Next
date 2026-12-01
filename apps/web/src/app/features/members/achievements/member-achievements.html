@@ -1,0 +1,8 @@
+<vm-qualifications-card [memberId]="memberId()" [canWrite]="canWrite()" />
+@if (criminalRecord()) {
+  <vm-criminal-record-card [memberId]="memberId()" />
+}
+<div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+  <vm-honors-card [memberId]="memberId()" [canWrite]="canWrite()" />
+  <vm-offices-card [memberId]="memberId()" [canWrite]="canWrite()" />
+</div>

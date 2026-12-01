@@ -7,6 +7,7 @@ import {
   type DecideProposalBody,
   type HonorAwarder,
   type HonorDueItem,
+  type HonorNames,
   type HonorProposalItem,
   type HonorRule,
   type HonorRulesContent,
@@ -21,6 +22,7 @@ import type { AccessContext } from '../access/access-context';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { members } from '../db/schema';
 import { HonorRulesService } from '../member-settings/honor-rules.service';
+import { QualificationTypesRepository } from '../member-settings/qualification-types.repository';
 import { StatuteService } from '../member-settings/statute.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { ConsentGate } from '../members-core/consents/consent-gate.service';
@@ -59,6 +61,7 @@ export class HonorsService {
     @Inject(HonorsRepository) private readonly repo: HonorsRepository,
     @Inject(HonorFactsRepository) private readonly facts: HonorFactsRepository,
     @Inject(HonorRulesService) private readonly rules: HonorRulesService,
+    @Inject(QualificationTypesRepository) private readonly types: QualificationTypesRepository,
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(ConsentGate) private readonly consent: ConsentGate,
@@ -92,7 +95,7 @@ export class HonorsService {
         });
       }
     }
-    return { year, items: items.sort((a, b) => a.reachedOn.localeCompare(b.reachedOn) || a.member.name.localeCompare(b.member.name, 'de')) };
+    return { year, items: items.sort((a, b) => a.reachedOn.localeCompare(b.reachedOn) || a.member.name.localeCompare(b.member.name, 'de')), names: await this.names(evaluation.rules) };
   }
 
   async proposals(access: AccessContext, year: number): Promise<HonorsProposalsResponse> {
@@ -122,7 +125,7 @@ export class HonorsService {
         });
       }
     }
-    return { year, items: items.sort((a, b) => a.member.name.localeCompare(b.member.name, 'de') || a.rule.name.localeCompare(b.rule.name, 'de')) };
+    return { year, items: items.sort((a, b) => a.member.name.localeCompare(b.member.name, 'de') || a.rule.name.localeCompare(b.rule.name, 'de')), names: await this.names(evaluation.rules) };
   }
 
   async decide(access: AccessContext, user: { id: string; name: string }, id: string, body: DecideProposalBody): Promise<HonorsProposalsResponse> {
@@ -263,6 +266,13 @@ export class HonorsService {
       content: await this.statute.at(this.scope.today()),
       writable: await this.repo.matchingIds(this.scope.condition(access, 'member.write', members.id), ids),
       consent: await this.consent.allowed(ids, 'federation-transfer'),
+    };
+  }
+
+  private async names(rules: HonorRulesContent): Promise<HonorNames> {
+    return {
+      rules: Object.fromEntries(rules.rules.map((r) => [r.key, r.name])),
+      types: Object.fromEntries((await this.types.list()).map(({ type }) => [type.id, type.name])),
     };
   }
 

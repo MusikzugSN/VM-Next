@@ -1,0 +1,135 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="editing() ? 'members.honorRules.editTitle' : 'members.honorRules.addTitle'"
+  [titleParams]="{ name: editing()?.name }"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  width="40rem"
+  (submitted)="submit()"
+>
+  @let r = rule();
+  <label vm-field>
+    <span vm-field-label>{{ 'members.honorRules.name' | transloco }} *</span>
+    <input vm-input type="text" cdkFocusInitial [maxLength]="limits.name" [value]="r.name" (input)="patch({ name: $any($event.target).value })" />
+  </label>
+  <fieldset class="flex flex-col gap-2">
+    <legend class="mb-1 text-label-large">{{ 'members.honorRules.kind' | transloco }}</legend>
+    <span class="flex flex-wrap gap-2">
+      @for (k of kinds; track k) {
+        <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="r.kind === k">
+          <input type="radio" name="honor-kind" [checked]="r.kind === k" (change)="patch({ kind: k })" />{{ 'members.honorRules.kinds.' + k | transloco }}
+        </label>
+      }
+    </span>
+    <span class="text-body-small text-muted-foreground">{{ 'members.honorRules.kindHints.' + r.kind | transloco }}</span>
+  </fieldset>
+
+  <fieldset class="flex flex-col gap-2">
+    <legend class="mb-1 text-label-large">{{ 'members.honorRules.conditions' | transloco }}</legend>
+    <label class="flex flex-wrap items-center gap-2 text-body-medium">
+      {{ 'members.honorRules.combinatorPrefix' | transloco }}
+      <select vm-select class="w-auto" [value]="r.combinator" (change)="patch({ combinator: $any($event.target).value })">
+        <option value="all" [selected]="r.combinator === 'all'">{{ 'members.honorRules.combinatorOptions.all' | transloco }}</option>
+        <option value="any" [selected]="r.combinator === 'any'">{{ 'members.honorRules.combinatorOptions.any' | transloco }}</option>
+      </select>
+      {{ 'members.honorRules.combinatorSuffix' | transloco }}
+    </label>
+    @for (c of r.conditions; track $index; let i = $index) {
+      <div class="grid items-end gap-2 rounded-medium border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.honorRules.conditionType' | transloco }}</span>
+          <select vm-select [value]="c.type" (change)="setType(i, $any($event.target).value)">
+            @for (t of types; track t) {
+              <option [value]="t" [selected]="t === c.type">{{ 'members.honorRules.conditionTypes.' + t | transloco }}</option>
+            }
+          </select>
+        </label>
+        @switch (c.type) {
+          @case ('qualification') {
+            <label vm-field>
+              <span vm-field-label>{{ 'members.honorRules.qualification' | transloco }}</span>
+              <select vm-select [value]="c.typeId" (change)="setCondition(i, { type: 'qualification', typeId: $any($event.target).value })">
+                @for (q of data().qualificationTypes; track q.id) {
+                  <option [value]="q.id" [selected]="q.id === c.typeId">{{ q.name }}</option>
+                }
+              </select>
+            </label>
+          }
+          @case ('honor') {
+            <label vm-field>
+              <span vm-field-label>{{ 'members.honorRules.otherHonor' | transloco }}</span>
+              <select vm-select [value]="c.ruleKey" (change)="setCondition(i, { type: 'honor', ruleKey: $any($event.target).value })">
+                @for (o of otherRules(); track o.key) {
+                  <option [value]="o.key" [selected]="o.key === c.ruleKey">{{ o.name }}</option>
+                }
+              </select>
+            </label>
+          }
+          @default {
+            <span class="grid gap-2" [class.grid-cols-2]="c.type === 'office-years'">
+              <label vm-field>
+                <span vm-field-label>{{ 'members.honorRules.years' | transloco }}</span>
+                <input vm-input type="number" min="1" [max]="limits.years" inputmode="numeric" [value]="c.years" (input)="setYears(i, c, $any($event.target).value)" />
+              </label>
+              @if (c.type === 'office-years') {
+                <label vm-field>
+                  <span vm-field-label>{{ 'members.honorRules.offices' | transloco }}</span>
+                  <input vm-input type="text" list="honor-office-names" [placeholder]="'members.honorRules.officesPlaceholder' | transloco" [value]="c.offices.join(', ')" (change)="setOffices(i, c, $any($event.target).value)" />
+                </label>
+              }
+            </span>
+          }
+        }
+        <button vm-icon-button type="button" [zDisabled]="r.conditions.length === 1" (click)="removeCondition(i)" [attr.aria-label]="'members.honorRules.removeCondition' | transloco: { n: i + 1 }">
+          <ng-icon name="lucideX" aria-hidden="true" />
+        </button>
+      </div>
+    }
+    <datalist id="honor-office-names">
+      @for (o of data().offices; track o) {
+        <option [value]="o"></option>
+      }
+    </datalist>
+    @if (r.conditions.length < limits.conditions) {
+      <button vm-button variant="text" type="button" class="self-start" (click)="addCondition()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.honorRules.addCondition' | transloco }}</button>
+    }
+  </fieldset>
+
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'members.honorRules.awardedBy' | transloco }}</span>
+      <select vm-select [value]="r.awardedBy" (change)="patch({ awardedBy: $any($event.target).value })">
+        @for (a of awarders; track a) {
+          <option [value]="a" [selected]="a === r.awardedBy">{{ 'members.honors.awarders.' + a | transloco }}</option>
+        }
+      </select>
+    </label>
+    @if (r.kind === 'proposal') {
+      <label vm-field>
+        <span vm-field-label>{{ 'members.honorRules.reason' | transloco }}</span>
+        <select vm-select [value]="r.reason" (change)="patch({ reason: $any($event.target).value })">
+          @for (m of reasons; track m) {
+            <option [value]="m" [selected]="m === r.reason">{{ 'members.honorRules.reasons.' + m | transloco }}</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
+  @if (r.awardedBy === 'federation') {
+    <label class="flex min-h-target items-start gap-2">
+      <input vm-checkbox type="checkbox" class="mt-1" [checked]="r.consentRequired" (change)="patch({ consentRequired: $any($event.target).checked })" />
+      <span>
+        {{ 'members.honorRules.consentRequired' | transloco }}
+        <span class="block text-body-small text-muted-foreground">{{ 'members.honorRules.consentHint' | transloco }}</span>
+      </span>
+    </label>
+  }
+  @if (preview.value(); as p) {
+    <p class="rounded-medium bg-surface-container p-3 text-body-medium" aria-live="polite">
+      {{ (r.kind === 'mandatory' ? 'members.honorRules.previewDue' : 'members.honorRules.previewProposed') | transloco }}:
+      @for (y of p.years; track y.year; let last = $last) {
+        {{ 'members.honorRules.previewItem' | transloco: y }}{{ last ? '' : ' · ' }}
+      }
+    </p>
+  }
+</vm-form-dialog>
