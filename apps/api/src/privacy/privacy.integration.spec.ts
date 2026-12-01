@@ -1,0 +1,352 @@
+import { addDays, EXITED_STATUS_KEY } from '@vm-web/shared';
+import { eq } from 'drizzle-orm';
+import { MemberLinkRepository } from '../auth/member-link.repository';
+import { uuidv7 } from '../common/ids/uuid-v7';
+import { todayIn } from '../common/time/today';
+import { auditEntries, changeRequests, clubSettings, memberEnsembles, members, memberStatusHistory, users } from '../db/schema';
+import { MemberSettingsController } from '../member-settings/member-settings.controller';
+import { LibraryBuilder } from '../testing/library-builder';
+import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
+import { createTestApp, type TestApp } from '../testing/test-app';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
+import { AuditController } from './audit.controller';
+import { MaintenanceService } from './maintenance.service';
+import { MePrivacyController } from './me-privacy.controller';
+import { MemberArchiveController } from './member-archive.controller';
+import { MemberPrivacyController } from './member-privacy.controller';
+import { RequestsController } from './requests.controller';
+
+const TIMEZONE = 'Europe/Berlin';
+const ISSUER = 'https://idp.test/realms/verein';
+type Who = 'oskar' | 'yuna' | 'dora' | 'ada' | 'set' | 'anna' | 'stranger' | 'newbie';
+
+describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)', () => {
+  let testDb: TestDatabase;
+  let t: TestApp;
+  const today = todayIn(TIMEZONE);
+  const year = Number(today.slice(0, 4));
+  const ens = {} as Record<'root' | 'orchestra' | 'youth', string>;
+  const ids = {} as Record<Who, string>;
+  const m = {} as Record<'anna' | 'kid' | 'bert' | 'exited' | 'ancient' | 'soon', string>;
+  const idpCalls: Array<{ url: string; method: string; body: unknown }> = [];
+  let photoTypeId = '';
+
+  const fakeFetch = async (url: string, init?: RequestInit) => {
+    idpCalls.push({ url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (url.endsWith('/users') && init?.method === 'POST') {
+      const username = (JSON.parse(String(init.body)) as { username: string }).username;
+      if (username === 'taken') return new Response(JSON.stringify({ errorMessage: 'User exists' }), { status: 409 });
+      return new Response(null, { status: 201, headers: { location: `${ISSUER.replace('/realms/', '/admin/realms/')}/users/sub-${username}` } });
+    }
+    return new Response(null, { status: 204 });
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const api = async (who: Who | null, path: string, body?: unknown): Promise<{ status: number; body: any; type: string | null }> => {
+    const headers: Record<string, string> = who ? await t.loginAs({ userId: ids[who] }) : {};
+    const init: RequestInit = { headers };
+    if (body !== undefined) {
+      init.method = 'POST';
+      headers['content-type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+    const res = await fetch(`${t.baseUrl}/${path}`, init);
+    const type = res.headers.get('content-type');
+    if (type?.includes('json')) return { status: res.status, body: await res.json(), type };
+    const buffer = await res.arrayBuffer();
+    return { status: res.status, body: buffer.byteLength, type };
+  };
+
+  const insertMember = async (name: string, ensembleId: string | null, extra: Partial<typeof members.$inferInsert> = {}) => {
+    const id = uuidv7();
+    await testDb.db.insert(members).values({ id, memberNumber: `P-${name}`, firstName: name, lastName: 'Daten', birthDate: '1980-03-03', email: `${name.toLowerCase()}@example.org`, city: 'Altstadt', ...extra });
+    if (ensembleId) await testDb.db.insert(memberEnsembles).values({ id: uuidv7(), memberId: id, ensembleId, validFrom: '2000-01-01' });
+    await testDb.db.insert(memberStatusHistory).values({ id: uuidv7(), memberId: id, statusKey: 'active', validFrom: '2000-01-01' });
+    return id;
+  };
+
+  const exit = async (memberId: string, validFrom: string) => {
+    await testDb.db.insert(memberStatusHistory).values({ id: uuidv7(), memberId, statusKey: EXITED_STATUS_KEY, validFrom });
+  };
+
+  beforeAll(async () => {
+    testDb = await createTestDatabase('privacy');
+    const b = new LibraryBuilder(testDb.db);
+    ens.root = await b.ensemble('Verein', null);
+    ens.orchestra = await b.ensemble('Hauptorchester', ens.root);
+    ens.youth = await b.ensemble('Jugendorchester', ens.root);
+    await testDb.db.insert(clubSettings).values({ clubName: 'Verein' });
+    const reader = await b.role('Lesen', ['member.read']);
+    const writer = await b.role('Schreiben', ['member.write']);
+    const deleter = await b.role('Löschen', ['member.delete']);
+    const settings = await b.role('Einstellungen', ['member.settings']);
+    const nothing = await b.role('Nichts', []);
+    ids.oskar = await b.user('Oskar');
+    ids.yuna = await b.user('Yuna');
+    ids.dora = await b.user('Dora');
+    ids.set = await b.user('Setzer');
+    ids.anna = await b.user('Anna');
+    ids.stranger = await b.user('Fremd');
+    ids.newbie = await b.user('Neu');
+    ids.ada = await b.user('Ada', { isAdmin: true });
+    await b.member(ids.oskar, ens.orchestra, writer);
+    await b.member(ids.yuna, ens.orchestra, reader);
+    await b.member(ids.dora, ens.orchestra, deleter);
+    await b.member(ids.set, ens.youth, settings);
+    await b.member(ids.anna, ens.orchestra, nothing);
+    await b.member(ids.stranger, ens.youth, nothing);
+
+    m.anna = await insertMember('Anna', ens.orchestra, { accountUserId: ids.anna });
+    m.kid = await insertMember('Kim', ens.orchestra, { birthDate: addDays(today, -10 * 366) });
+    m.bert = await insertMember('Bert', ens.orchestra);
+    m.exited = await insertMember('Ex', null);
+    await exit(m.exited, `${year - 3}-07-01`);
+    m.ancient = await insertMember('Uralt', null);
+    await exit(m.ancient, `${year - 20}-01-01`);
+    m.soon = await insertMember('Bald', null);
+    const soonDue = addDays(today, 15);
+    await exit(m.soon, `${Number(soonDue.slice(0, 4)) - 10}${soonDue.slice(4)}`);
+
+    t = await createTestApp(
+      {
+        controllers: [MemberSettingsController, MemberPrivacyController, MePrivacyController, RequestsController, MemberArchiveController, AuditController],
+        providers: privacyTestProviders(fakeFetch),
+      },
+      { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE, IDP_KIND: 'keycloak', OIDC_ISSUER_URL: ISSUER } },
+    );
+    registerMemberResolver(t);
+  });
+
+  afterAll(async () => {
+    await t?.close();
+    await testDb?.close();
+  });
+
+  describe('consent types and consents (V-21, V-22)', () => {
+    it('manages types with member.settings only', async () => {
+      expect((await api('oskar', 'member-settings/consent-types')).status).toBe(403);
+      const saved = await api('set', 'member-settings/consent-types/save', { id: null, name: 'Fotos', effects: ['photo-list'], text: 'Fotos dürfen gezeigt werden.' });
+      expect(saved.status).toBe(200);
+      const type = saved.body.items.find((i: { name: string }) => i.name === 'Fotos');
+      photoTypeId = type.id;
+      expect(type.current.text).toBe('Fotos dürfen gezeigt werden.');
+      const early = await api('set', `member-settings/consent-types/${photoTypeId}/new-text-version`, { validFrom: addDays(today, -1), text: 'Neu' });
+      expect(early.status).toBe(400);
+      const sameDay = await api('set', `member-settings/consent-types/${photoTypeId}/new-text-version`, { validFrom: today, text: 'Neu' });
+      expect(sameDay.body.code).toBe('version-date-taken');
+      const planned = await api('set', `member-settings/consent-types/${photoTypeId}/new-text-version`, { validFrom: addDays(today, 30), text: 'Fotos, neu gefasst.' });
+      expect(planned.body.items.find((i: { id: string }) => i.id === photoTypeId).planned.text).toBe('Fotos, neu gefasst.');
+    });
+
+    it('records consents with member.write and asks for a guardian below 16', async () => {
+      const body = { consentTypeId: photoTypeId, decision: 'granted', form: 'paper', decidedOn: today, grantedBy: null };
+      expect((await api('yuna', `members/${m.anna}/record-consent`, body)).status).toBe(403);
+      expect((await api('stranger', `members/${m.anna}/record-consent`, body)).status).toBe(404);
+      const adult = await api('oskar', `members/${m.anna}/record-consent`, body);
+      expect(adult.status).toBe(200);
+      expect(adult.body.items.find((i: { type: { id: string } }) => i.type.id === photoTypeId)).toMatchObject({ state: 'granted', form: 'paper', recordedBy: 'Oskar' });
+
+      const child = await api('oskar', `members/${m.kid}/record-consent`, body);
+      expect(child.status).toBe(400);
+      expect(child.body.errors[0].path).toBe('/body/grantedBy');
+      const withGuardian = await api('oskar', `members/${m.kid}/record-consent`, { ...body, grantedBy: 'Mutter Daten' });
+      expect(withGuardian.body.needsGuardian).toBe(true);
+      expect(withGuardian.body.items.find((i: { type: { id: string } }) => i.type.id === photoTypeId).grantedBy).toBe('Mutter Daten');
+
+      expect((await api('yuna', `members/${m.kid}/consents`)).status).toBe(200);
+      const audit = await testDb.db.select().from(auditEntries).where(eq(auditEntries.memberId, m.kid));
+      expect(audit.some((a) => a.field === 'consent.Fotos' && a.newValue === 'granted')).toBe(true);
+    });
+  });
+
+  describe('account (V-27, V-28)', () => {
+    it('needs the account permission before creating an identity server account', async () => {
+      const view = await api('yuna', `members/${m.bert}/account`);
+      expect(view.body).toMatchObject({ state: 'none', permission: { granted: false }, canWrite: false, idp: { kind: 'keycloak', managed: true, invites: ['email'], host: 'idp.test' } });
+      expect(view.body.proposal.username).toBe('bert.daten');
+      const missing = await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'bert.daten', invite: 'email' });
+      expect(missing.body.code).toBe('account-permission-missing');
+      const confirmed = await api('oskar', `members/${m.bert}/confirm-account-permission`, { form: 'paper', decidedOn: today });
+      expect(confirmed.body.permission).toMatchObject({ granted: true, form: 'paper' });
+    });
+
+    it('creates the user with the caller token and sends the invite', async () => {
+      expect((await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'bert.daten', invite: 'link' })).status).toBe(400);
+      expect((await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'taken', invite: 'email' })).body.code).toBe('idp-rejected');
+      idpCalls.length = 0;
+      const created = await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'bert.daten', invite: 'email' });
+      expect(created.status).toBe(200);
+      expect(created.body.account).toMatchObject({ state: 'pending', pending: { username: 'bert.daten' } });
+      expect(idpCalls.map((c) => `${c.method} ${c.url.replace(/\?.*/, '')}`)).toEqual([
+        'POST https://idp.test/admin/realms/verein/users',
+        'PUT https://idp.test/admin/realms/verein/users/sub-bert.daten/execute-actions-email',
+      ]);
+      expect(idpCalls[0].body).toMatchObject({ username: 'bert.daten', email: 'bert@example.org', firstName: 'Bert' });
+    });
+
+    it('links the member on the first login by subject', async () => {
+      const links = t.app.get(MemberLinkRepository);
+      expect(await links.linkOnLogin(ids.newbie, { sub: 'other', email: null, emailVerified: false })).toBeNull();
+      expect(await links.linkOnLogin(ids.newbie, { sub: 'sub-bert.daten', email: null, emailVerified: false })).toBe(m.bert);
+      const view = await api('oskar', `members/${m.bert}/account`);
+      expect(view.body).toMatchObject({ state: 'active', account: { userId: ids.newbie, name: 'Neu' } });
+      expect((await api('oskar', `members/${m.kid}/link-account`, { userId: ids.newbie })).body.code).toBe('already-linked');
+    });
+
+    it('blocks the account when the permission is revoked and links manually', async () => {
+      const types = await api('oskar', `members/${m.bert}/consents`);
+      const access = types.body.items.find((i: { type: { effects: string[] } }) => i.type.effects.includes('account-access'));
+      await api('oskar', `members/${m.bert}/record-consent`, { consentTypeId: access.type.id, decision: 'revoked', form: 'paper', decidedOn: today, grantedBy: null });
+      expect((await api('oskar', `members/${m.bert}/account`)).body.state).toBe('blocked');
+      const [newbie] = await testDb.db.select({ status: users.status }).from(users).where(eq(users.id, ids.newbie));
+      expect(newbie.status).toBe('blocked');
+
+      expect((await api('oskar', `members/${m.bert}/unlink-account`, {})).body.state).toBe('none');
+      expect((await api('yuna', `members/${m.bert}/linkable-accounts`)).status).toBe(403);
+      const linkable = await api('oskar', `members/${m.bert}/linkable-accounts`);
+      expect(linkable.body.items.map((u: { id: string }) => u.id)).toContain(ids.stranger);
+      expect(linkable.body.items.map((u: { id: string }) => u.id)).not.toContain(ids.anna);
+    });
+  });
+
+  describe('my member data and change requests (V-29, V-30)', () => {
+    it('shows the own data and needs a linked member', async () => {
+      expect((await api('stranger', 'me/member-data')).body.code).toBe('no-member-linked');
+      const data = await api('anna', 'me/member-data');
+      expect(data.status).toBe(200);
+      expect(data.body.member).toMatchObject({ firstName: 'Anna', city: 'Altstadt' });
+      expect(data.body.memberYears).toBeGreaterThan(20);
+    });
+
+    it('lets the member decide own consents but not the account permission', async () => {
+      const mine = await api('anna', 'me/member-consents');
+      expect(mine.body.canDecide).toBe(true);
+      const photo = mine.body.items.find((i: { type: { id: string } }) => i.type.id === photoTypeId);
+      expect(photo).toMatchObject({ state: 'granted', selfDecidable: true, text: 'Fotos dürfen gezeigt werden.' });
+      const revoked = await api('anna', 'me/member-consents/decide', { consentTypeId: photoTypeId, decision: 'revoked' });
+      expect(revoked.body.items.find((i: { type: { id: string } }) => i.type.id === photoTypeId)).toMatchObject({ state: 'revoked', form: 'online' });
+      const access = mine.body.items.find((i: { type: { effects: string[] } }) => i.type.effects.includes('account-access'));
+      expect((await api('anna', 'me/member-consents/decide', { consentTypeId: access.type.id, decision: 'revoked' })).status).toBe(403);
+    });
+
+    it('applies change requests now or on their date and lets the member withdraw', async () => {
+      const created = await api('anna', 'me/change-requests/create', { changes: { city: 'Neustadt', phone: '0123' }, validFrom: today, message: 'Umgezogen' });
+      expect(created.status).toBe(200);
+      const request = created.body.items[0];
+      expect(request.changes).toEqual([
+        { field: 'phone', before: null, after: '0123' },
+        { field: 'city', before: 'Altstadt', after: 'Neustadt' },
+      ]);
+      const inbox = await api('oskar', 'requests/inbox');
+      expect(inbox.body.counts.open).toBe(1);
+      expect(inbox.body.items[0]).toMatchObject({ type: 'change', name: 'Anna Daten', fields: ['phone', 'city'] });
+      expect((await api('stranger', 'requests/inbox')).status).toBe(403);
+      expect((await api('yuna', `requests/changes/${request.id}/apply`, {})).status).toBe(403);
+      expect((await api('stranger', `requests/changes/${request.id}`)).status).toBe(404);
+      const applied = await api('oskar', `requests/changes/${request.id}/apply`, {});
+      expect(applied.body).toMatchObject({ state: 'applied', decidedBy: 'Oskar' });
+      expect((await api('oskar', `requests/changes/${request.id}/apply`, {})).status).toBe(409);
+      const [anna] = await testDb.db.select({ city: members.city, phone: members.phone }).from(members).where(eq(members.id, m.anna));
+      expect(anna).toEqual({ city: 'Neustadt', phone: '0123' });
+
+      const later = (await api('anna', 'me/change-requests/create', { changes: { lastName: 'Später' }, validFrom: addDays(today, 10), message: null })).body.items[0];
+      expect((await api('oskar', `requests/changes/${later.id}/apply`, {})).body.state).toBe('scheduled');
+      expect((await api('anna', 'me/member-data')).body.member.lastName).toBe('Daten');
+      const result = await t.app.get(MaintenanceService).run(addDays(today, 10));
+      expect(result).toMatchObject({ applied: 1, reduced: 1 });
+      const [renamed] = await testDb.db.select({ lastName: members.lastName }).from(members).where(eq(members.id, m.anna));
+      expect(renamed.lastName).toBe('Später');
+      const [jobEntry] = await testDb.db.select().from(auditEntries).where(eq(auditEntries.newValue, 'Später'));
+      expect(jobEntry).toMatchObject({ userId: null, userName: 'VM-Web', memberId: m.anna });
+
+      const withdrawn = await api('anna', 'me/change-requests/create', { changes: { email: null }, validFrom: today, message: null });
+      const third = withdrawn.body.items[0];
+      expect((await api('anna', `me/change-requests/${third.id}/withdraw`, {})).body.items[0].state).toBe('withdrawn');
+      expect((await api('anna', `me/change-requests/${third.id}/withdraw`, {})).status).toBe(404);
+
+      const rejectMe = (await api('anna', 'me/change-requests/create', { changes: { city: 'Nirgendwo' }, validFrom: today, message: null })).body.items[0];
+      const rejected = await api('oskar', `requests/changes/${rejectMe.id}/reject`, { reason: 'Adresse unklar' });
+      expect(rejected.body).toMatchObject({ state: 'rejected', reason: 'Adresse unklar' });
+      expect((await api('oskar', 'requests/inbox?state=done')).body.items).toHaveLength(4);
+      expect((await api('oskar', `members/${m.anna}/change-requests`)).body.items[0].canWrite).toBe(true);
+      expect((await api('yuna', `members/${m.anna}/change-requests`)).body.items[0].canWrite).toBe(false);
+    });
+  });
+
+  describe('data export (V-24)', () => {
+    it('exports as JSON and PDF with member.read', async () => {
+      expect((await api('stranger', `members/${m.anna}/data-export`)).status).toBe(404);
+      const json = await api('yuna', `members/${m.anna}/data-export?format=json`);
+      expect(json.status).toBe(200);
+      expect(json.type).toContain('application/json');
+      expect(json.body.member.firstName).toBe('Anna');
+      expect(json.body.criminalRecord).toBeUndefined();
+      const pdf = await api('yuna', `members/${m.anna}/data-export`);
+      expect(pdf.type).toContain('application/pdf');
+      expect(pdf.body).toBeGreaterThan(500);
+      expect((await api('anna', 'me/data-export?format=json')).body.member.lastName).toBe('Später');
+      expect((await api('stranger', 'me/data-export')).status).toBe(404);
+      const exported = await testDb.db.select().from(auditEntries).where(eq(auditEntries.block, 'data-export'));
+      expect(exported.filter((e) => e.memberId === m.anna).length).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  describe('audit log (V-25)', () => {
+    it('is admin only', async () => {
+      expect((await api('oskar', `members/${m.anna}/audit`)).status).toBe(403);
+      expect((await api('oskar', 'audit/entries')).status).toBe(403);
+      const forMember = await api('ada', `members/${m.anna}/audit`);
+      expect(forMember.body.items.length).toBeGreaterThan(3);
+      expect(forMember.body.items.every((e: { member: { id: string } | null }) => e.member?.id === m.anna)).toBe(true);
+      const page = await api('ada', 'audit/entries?limit=2');
+      expect(page.body.items).toHaveLength(2);
+      const next = await api('ada', `audit/entries?limit=2&cursor=${encodeURIComponent(page.body.nextCursor)}`);
+      expect(next.body.items[0].id).not.toBe(page.body.items[0].id);
+      const options = await api('ada', 'audit/filter-options');
+      expect(options.body.users.map((u: { name: string }) => u.name)).toContain('Oskar');
+      expect(options.body.retentionMonths).toBe(24);
+      const file = await api('ada', 'audit/export');
+      expect(file.type).toContain('spreadsheetml');
+    });
+  });
+
+  describe('archive (V-23)', () => {
+    it('lists exited members with their reduction date', async () => {
+      const list = await api('yuna', 'member-archive/list');
+      const ex = list.body.items.find((i: { id: string }) => i.id === m.exited);
+      expect(list.body.items.find((i: { id: string }) => i.id === m.ancient).reducedOn).not.toBeNull();
+      expect(ex).toMatchObject({ exitDate: `${year - 3}-06-30`, reducesOn: `${year + 7}-06-30`, reducedOn: null, canDelete: false });
+      expect(list.body.items.map((i: { id: string }) => i.id)).not.toContain(m.anna);
+      expect((await api('stranger', 'member-archive/list')).status).toBe(403);
+      const soon = await api('yuna', 'member-archive/list?reducesWithinDays=30');
+      expect(soon.body.items.map((i: { id: string }) => i.id)).toEqual([m.soon]);
+    });
+
+    it('reduces on demand with member.delete and by the daily job', async () => {
+      expect((await api('oskar', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(403);
+      expect((await api('dora', `member-archive/${m.anna}/reduce-now`, {})).status).toBe(409);
+      expect((await api('dora', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(204);
+      const [ex] = await testDb.db.select({ email: members.email, city: members.city, reducedAt: members.reducedAt }).from(members).where(eq(members.id, m.exited));
+      expect(ex.email).toBeNull();
+      expect(ex.city).toBeNull();
+      expect(ex.reducedAt).not.toBeNull();
+      expect((await api('dora', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(409);
+
+      expect((await t.app.get(MaintenanceService).run(today)).reduced).toBe(0);
+      expect((await t.app.get(MaintenanceService).run(addDays(today, 20))).reduced).toBe(1);
+      const [soon] = await testDb.db.select({ reducedAt: members.reducedAt, email: members.email }).from(members).where(eq(members.id, m.soon));
+      expect(soon).toMatchObject({ email: null });
+      expect(soon.reducedAt).not.toBeNull();
+    });
+
+    it('stores retention settings and prunes old audit entries', async () => {
+      expect((await api('oskar', 'member-settings/retention')).status).toBe(403);
+      expect((await api('set', 'member-settings/retention/save', { archiveYears: 0, auditMonths: 24, keepOffices: false })).status).toBe(400);
+      const saved = await api('set', 'member-settings/retention/save', { archiveYears: 5, auditMonths: 1, keepOffices: true });
+      expect(saved.body).toEqual({ archiveYears: 5, auditMonths: 1, keepOffices: true });
+      await testDb.db.insert(auditEntries).values({ id: uuidv7(), at: new Date(Date.now() - 90 * 86_400_000), kind: 'read', userId: null, userName: 'Alt', memberId: null, block: 'old', field: null, oldValue: null, newValue: null });
+      expect((await t.app.get(MaintenanceService).run(today)).pruned).toBe(1);
+      expect(await testDb.db.select().from(changeRequests).where(eq(changeRequests.memberId, m.exited))).toEqual([]);
+    });
+  });
+});

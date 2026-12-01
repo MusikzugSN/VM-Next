@@ -26,6 +26,10 @@ export const members = mysqlTable(
     accountUserId: varchar('account_user_id', { length: 36 })
       .unique()
       .references(() => users.id, { onDelete: 'set null' }),
+    idpSubject: varchar('idp_subject', { length: 255 }).unique(),
+    idpUsername: varchar('idp_username', { length: 100 }),
+    idpInvitedAt: timestamp('idp_invited_at', { fsp: 6 }),
+    accountLinkedAt: timestamp('account_linked_at', { fsp: 6 }),
     archivedAt: timestamp('archived_at', { fsp: 6 }),
     reducedAt: timestamp('reduced_at', { fsp: 6 }),
     createdAt: timestamp('created_at', { fsp: 6 }).notNull().defaultNow(),

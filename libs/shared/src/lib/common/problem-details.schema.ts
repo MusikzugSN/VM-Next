@@ -30,6 +30,11 @@ export const problemCodeSchema = z.enum([
   'guardian-required',
   'membership-limit-exceeded',
   'membership-overlap',
+  'no-member-linked',
+  'account-permission-missing',
+  'idp-unavailable',
+  'idp-rejected',
+  'already-linked',
   'internal-error',
 ]);
 export type ProblemCode = z.infer<typeof problemCodeSchema>;

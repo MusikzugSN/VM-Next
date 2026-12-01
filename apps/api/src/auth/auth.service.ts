@@ -17,15 +17,14 @@ import { httpUrlOrNull } from '../common/url';
 import { AppConfig } from '../config/app-config.service';
 import { LegalService } from '../legal/legal.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
+import { MemberLinkRepository } from './member-link.repository';
 import { OIDC_CLIENT, type IOidcClient } from './oidc.client';
 import { USERS_REPOSITORY, type IUsersRepository } from './users.repository';
-
 
 type CallbackResult =
   | { kind: 'success'; redirect: string; sessionId: string; csrfToken: string }
   | { kind: 'failure'; redirect: string };
 
-/** BFF login (A-1..A-5, S-5): tokens stay on the server, the browser only gets a session cookie. */
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger('Auth');
@@ -37,9 +36,9 @@ export class AuthService {
     @Inject(ClubSettingsRepository) private readonly settings: ClubSettingsRepository,
     @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(LegalService) private readonly legal: LegalService,
+    @Inject(MemberLinkRepository) private readonly links: MemberLinkRepository,
   ) {}
 
-  /** Absolute URL of a frontend path on the public address. */
   appUrl(path: string): string {
     return new URL(path, this.config.get('PUBLIC_BASE_URL')).toString();
   }
@@ -62,10 +61,6 @@ export class AuthService {
     return `${target.pathname}${target.search}${target.hash}`;
   }
 
-  /**
-   * Handles the identity server's redirect. Never throws: every outcome is a redirect,
-   * failures go to `/login?error=<code>`, blocked accounts to `/blocked` (A-5).
-   */
   async finishLogin(rawQuery: Record<string, unknown>, queryString: string, browserState: string | undefined): Promise<CallbackResult> {
     const fail = (code: LoginErrorCode): CallbackResult => ({ kind: 'failure', redirect: this.appUrl(appPath(APP_ROUTES.login, {}, { [APP_QUERY.error]: code })) });
 
@@ -96,7 +91,8 @@ export class AuthService {
     if (user.created) this.logger.log(`Account created for ${user.id}${user.isAdmin ? ' (first person, admin)' : ''}`);
     if (user.status === 'blocked') return { kind: 'failure', redirect: this.appUrl(APP_ROUTES.blocked) };
 
-    const session = await this.sessions.create(user.id, claims.idToken);
+    await this.links.linkOnLogin(user.id, claims);
+    const session = await this.sessions.create(user.id, claims.idToken, Date.now(), claims.tokens ?? null);
     return {
       kind: 'success',
       redirect: this.appUrl(loginState.returnTo),

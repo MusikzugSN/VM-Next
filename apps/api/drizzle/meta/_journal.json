@@ -50,6 +50,13 @@
       "when": 1796123161835,
       "tag": "0006_qualifications_honors",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1796141402881,
+      "tag": "0007_privacy_access",
+      "breakpoints": true
     }
   ]
 }

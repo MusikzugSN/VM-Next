@@ -1,0 +1,93 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { and, asc, eq, notExists, sql } from 'drizzle-orm';
+import { DATABASE, type Database } from '../db/database';
+import { isUniqueViolation } from '../db/db-errors';
+import { members, users } from '../db/schema';
+import { blockUserAccount } from '../members-core/account-lock';
+
+@Injectable()
+export class AccountRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async view(memberId: string) {
+    const [row] = await this.db
+      .select({
+        member: {
+          id: members.id,
+          firstName: members.firstName,
+          lastName: members.lastName,
+          email: members.email,
+          birthDate: members.birthDate,
+          accountUserId: members.accountUserId,
+          idpSubject: members.idpSubject,
+          idpUsername: members.idpUsername,
+          idpInvitedAt: members.idpInvitedAt,
+          accountLinkedAt: members.accountLinkedAt,
+        },
+        user: { id: users.id, name: users.name, email: users.email, status: users.status, lastLoginAt: users.lastLoginAt },
+      })
+      .from(members)
+      .leftJoin(users, eq(users.id, members.accountUserId))
+      .where(eq(members.id, memberId));
+    return row;
+  }
+
+  async markPending(memberId: string, input: { subject: string | null; username: string }): Promise<void> {
+    await this.db
+      .update(members)
+      .set({ idpSubject: input.subject, idpUsername: input.username, idpInvitedAt: new Date(), updatedAt: new Date() })
+      .where(eq(members.id, memberId));
+  }
+
+  linkableUsers() {
+    return this.db
+      .select({ id: users.id, name: users.name, email: users.email })
+      .from(users)
+      .where(and(eq(users.status, 'active'), notExists(this.db.select({ id: members.id }).from(members).where(eq(members.accountUserId, users.id)))))
+      .orderBy(asc(sql`lower(${users.name})`))
+      .limit(200);
+  }
+
+  async link(memberId: string, userId: string): Promise<'linked' | 'not-found' | 'already-linked'> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const [member] = await tx.select({ accountUserId: members.accountUserId }).from(members).where(eq(members.id, memberId)).for('update');
+        if (!member) return 'not-found';
+        if (member.accountUserId) return 'already-linked';
+        const [user] = await tx.select({ id: users.id, sub: users.oidcSub }).from(users).where(eq(users.id, userId));
+        if (!user) return 'not-found';
+        await tx.update(members).set({ accountUserId: userId, idpSubject: null, accountLinkedAt: new Date(), updatedAt: new Date() }).where(eq(members.id, memberId));
+        return 'linked';
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) return 'already-linked';
+      throw error;
+    }
+  }
+
+  async unlink(memberId: string): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      const [member] = await tx.select({ accountUserId: members.accountUserId }).from(members).where(eq(members.id, memberId)).for('update');
+      if (!member) return null;
+      await tx
+        .update(members)
+        .set({ accountUserId: null, idpSubject: null, idpUsername: null, idpInvitedAt: null, accountLinkedAt: null, updatedAt: new Date() })
+        .where(eq(members.id, memberId));
+      return member.accountUserId;
+    });
+  }
+
+  lock(memberId: string): Promise<'locked' | 'unchanged' | 'no-account' | 'last-admin'> {
+    return this.db.transaction(async (tx) => {
+      const [member] = await tx.select({ accountUserId: members.accountUserId }).from(members).where(and(eq(members.id, memberId))).for('update');
+      if (!member?.accountUserId) return 'no-account';
+      const result = await blockUserAccount(tx, member.accountUserId);
+      return result === null ? 'last-admin' : result ? 'locked' : 'unchanged';
+    });
+  }
+
+  async memberOfUser(userId: string): Promise<string | null> {
+    const [row] = await this.db.select({ id: members.id }).from(members).where(eq(members.accountUserId, userId));
+    return row?.id ?? null;
+  }
+}

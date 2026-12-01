@@ -8,7 +8,7 @@ import { loadShippedTemplate } from './legal-templates';
 const privacyTemplate = loadShippedTemplate('privacy');
 
 function renderPrivacy(printServiceConfigured: boolean): string {
-  const active = activeModules({ printServiceConfigured });
+  const active = activeModules({ printServiceConfigured, membersInUse: false });
   const context = buildLegalContext({
     imprint: FULL_IMPRINT,
     privacy: FULL_PRIVACY,
@@ -27,14 +27,14 @@ describe('legal modules (S-7)', () => {
   });
 
   it('base and library are always active, the print service only with its VM-Web address', () => {
-    expect(activeModules({ printServiceConfigured: false })).toEqual(['base', 'library']);
-    expect(activeModules({ printServiceConfigured: true })).toEqual(['base', 'library', 'print-service']);
+    expect(activeModules({ printServiceConfigured: false, membersInUse: false })).toEqual(['base', 'library']);
+    expect(activeModules({ printServiceConfigured: true, membersInUse: false })).toEqual(['base', 'library', 'print-service']);
   });
 
-  it('never activates member management or notifications yet', () => {
+  it('adds the member section as soon as members are kept and never notifications yet (V-26)', () => {
+    expect(activeModules({ printServiceConfigured: false, membersInUse: true })).toEqual(['base', 'library', 'members']);
     for (const printServiceConfigured of [true, false]) {
-      expect(activeModules({ printServiceConfigured })).not.toContain('members');
-      expect(activeModules({ printServiceConfigured })).not.toContain('notifications');
+      expect(activeModules({ printServiceConfigured, membersInUse: true })).not.toContain('notifications');
     }
   });
 
@@ -46,7 +46,6 @@ describe('legal modules (S-7)', () => {
     const withPrint = renderPrivacy(true);
     expect(withPrint).toContain('<h2>Lokaler Druckservice</h2>');
     expect(withPrint.indexOf('Notenbereich')).toBeLessThan(withPrint.indexOf('Lokaler Druckservice'));
-    // module sections sit between cookies and recipients
     expect(withPrint.indexOf('<h2>Cookies</h2>')).toBeLessThan(withPrint.indexOf('Notenbereich'));
     expect(withPrint.indexOf('Lokaler Druckservice')).toBeLessThan(withPrint.indexOf('<h2>Empfänger</h2>'));
   });

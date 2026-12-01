@@ -46,6 +46,13 @@ export const API_ROUTES = {
     personalTagScores: get('personal-tags/:tagId/scores'),
     scoreOverview: get('scores/:scoreId/overview'),
     profile: get('profile'),
+    memberData: get('member-data'),
+    memberConsents: get('member-consents'),
+    decideConsent: post('member-consents/decide'),
+    changeRequests: get('change-requests'),
+    createChangeRequest: post('change-requests/create'),
+    withdrawChangeRequest: post('change-requests/:requestId/withdraw'),
+    dataExport: binary(get('data-export')),
     sheetPdf: binary(get('sheets/:sheetId/pdf')),
     folderZip: binary(get('folders/:folderId/zip')),
     eventZip: binary(get('events/:eventId/zip')),
@@ -231,6 +238,11 @@ export const API_ROUTES = {
     saveHonorRule: post('honor-rules/:versionId/save-rule'),
     removeHonorRule: post('honor-rules/:versionId/remove-rule'),
     discardHonorRuleVersion: post('honor-rules/:versionId/discard'),
+    consentTypes: get('consent-types'),
+    saveConsentType: post('consent-types/save'),
+    newConsentText: post('consent-types/:typeId/new-text-version'),
+    retention: get('retention'),
+    saveRetention: post('retention/save'),
   },
 
   members: {
@@ -269,6 +281,39 @@ export const API_ROUTES = {
     offices: get(':memberId/offices'),
     addOffice: post(':memberId/add-office'),
     endOffice: post(':memberId/offices/:officeId/end'),
+    consents: get(':memberId/consents'),
+    recordConsent: post(':memberId/record-consent'),
+    account: get(':memberId/account'),
+    confirmAccountPermission: post(':memberId/confirm-account-permission'),
+    createIdpAccount: post(':memberId/create-idp-account'),
+    linkableAccounts: get(':memberId/linkable-accounts'),
+    linkAccount: post(':memberId/link-account'),
+    unlinkAccount: post(':memberId/unlink-account'),
+    lockAccount: post(':memberId/lock-account'),
+    changeRequests: get(':memberId/change-requests'),
+    audit: get(':memberId/audit'),
+    dataExport: binary(get(':memberId/data-export')),
+  },
+
+  requests: {
+    base: 'requests',
+    inbox: get('inbox'),
+    change: get('changes/:requestId'),
+    applyChange: post('changes/:requestId/apply'),
+    rejectChange: post('changes/:requestId/reject'),
+  },
+
+  memberArchive: {
+    base: 'member-archive',
+    list: get('list'),
+    reduceNow: post(':memberId/reduce-now'),
+  },
+
+  audit: {
+    base: 'audit',
+    entries: get('entries'),
+    filterOptions: get('filter-options'),
+    export: binary(get('export')),
   },
 
   honors: {

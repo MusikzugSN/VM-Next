@@ -11,12 +11,12 @@ import { isVerified, loadSupervisoryAuthorities } from './supervisory-authoritie
 
 const ALL_MODULES = LEGAL_MODULES.map((m) => m.key);
 
-function render(document: LegalDocument, full: boolean, imprint = FULL_IMPRINT) {
+function render(document: LegalDocument, full: boolean, imprint = FULL_IMPRINT, privacy = FULL_PRIVACY) {
   const template = loadShippedTemplate(document);
   const source = document === 'privacy' ? composePrivacyTemplate(template, ALL_MODULES) : template.main;
   const context = buildLegalContext({
     imprint: full ? imprint : EMPTY_IMPRINT_DATA,
-    privacy: full ? FULL_PRIVACY : EMPTY_PRIVACY_DATA,
+    privacy: full ? privacy : EMPTY_PRIVACY_DATA,
     authority: full ? TEST_AUTHORITIES.BW : undefined,
     activeModules: ALL_MODULES,
     session: { idleDays: 14, maxDays: 90 },
@@ -37,6 +37,22 @@ describe('shipped legal templates (S-7)', () => {
     expect(render(document, false).missing.length).toBeGreaterThan(0);
   });
 
+  it('describes the three hosting options and falls back to a general sentence (V-50)', () => {
+    const hosting = (h: Partial<typeof FULL_PRIVACY.hosting>) => render('privacy', true, FULL_IMPRINT, { ...FULL_PRIVACY, hosting: { ...FULL_PRIVACY.hosting, ...h } }).markdown.replace(/\\(.)/g, '$1');
+    expect(hosting({ operator: 'self', provider: null, dpaConcluded: null })).toContain('VM-Web läuft auf einem eigenen Server des Vereins.');
+    const rented = hosting({ operator: 'rented', provider: { name: 'Rechenzentrum GmbH', address: 'Weg 1, 10115 Berlin' }, dpaConcluded: true });
+    expect(rented).toContain('VM-Web läuft auf einem gemieteten Server von Rechenzentrum GmbH, Weg 1, 10115 Berlin; die Software betreibt der Verein selbst.');
+    expect(rented).toContain('Vertrag zur Auftragsverarbeitung');
+    const general = hosting({ operator: 'provider', provider: null, dpaConcluded: false });
+    expect(general).toContain('Unser Hoster verarbeitet die Daten in unserem Auftrag in Deutschland.');
+    expect(general).not.toContain('Auftragsverarbeitung nach Art. 28');
+    expect(general).toContain('- Hosting: unser Hoster');
+  });
+
+  it('adds the member management section (V-26)', () => {
+    expect(render('privacy', true).markdown).toContain('## Mitgliederverwaltung');
+  });
+
   it('shows „Stand“ and the template version', () => {
     const html = markdownToHtml(render('imprint', true).markdown);
     expect(html).toContain('Stand: 24.11.2026 · Vorlage Version 1');
@@ -45,11 +61,9 @@ describe('shipped legal templates (S-7)', () => {
   it('imprint contains the required sections', () => {
     const html = markdownToHtml(render('imprint', true).markdown);
     expect(html).toContain('Angaben gemäß § 5 DDG');
-    // persons with their contact data, one paragraph each
     expect(html).toContain(
       '<p>Sandra Kessler, 1. Vorsitzende<br />\nLindenweg 3, 74388 Talheim<br />\nTelefon: +49 7133 222333<br />\nE-Mail: sandra.kessler@mv-talheim.example</p>\n<p>Jonas Weber, 2. Vorsitzender</p>',
     );
-    // phone and e-mail of the club directly under its address, no own section
     expect(html).toContain(
       '<p>Musikverein Harmonie Talheim e.V.<br />\nHauptstraße 12<br />\n74388 Talheim<br />\nTelefon: +49 7133 123456<br />\nE-Mail: vorstand@mv-talheim.example</p>',
     );
@@ -90,11 +104,6 @@ describe('shipped legal templates (S-7)', () => {
     expect(() => parseTemplateFile('---\ndocument: imprint\nversion: 0\ndate: 2027-01-01\n---\n', 'x.md')).toThrow(/version/);
   });
 
-  /**
-   * A changed template text needs a new version, otherwise installations would publish the new
-   * text without „Übernehmen“. After changing a template: raise `version` and `date` in its front
-   * matter and update `versions.lock.json` with the hash printed here.
-   */
   it.each(['imprint', 'privacy'] as const)('%s: text changes come with a new version (versions.lock.json)', (document) => {
     const lock = JSON.parse(readFileSync(join(legalDir(), 'versions.lock.json'), 'utf8')) as Record<string, { version: number; sha256: string }>;
     const template = loadShippedTemplate(document);
