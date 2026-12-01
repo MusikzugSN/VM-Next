@@ -6,6 +6,8 @@ import {
   EXITED_STATUS_KEY,
   isMinorOn,
   memberMasterFieldsSchema,
+  latestPerType,
+  qualificationStateOn,
   REQUIRED_MEMBER_FIELDS,
   type ChecksSummaryResponse,
   type DataQualityResponse,
@@ -21,6 +23,7 @@ import { MembershipsService } from '../memberships/memberships.service';
 import { ChecksRepository } from './checks.repository';
 
 const emailSchema = memberMasterFieldsSchema.shape.email;
+const DEFAULT_REMINDER_MONTHS = 2;
 
 @Injectable()
 export class ChecksService {
@@ -68,22 +71,49 @@ export class ChecksService {
     const today = this.scope.today();
     const content = await this.statute.at(today);
     const rows = await this.repo.proofRows(this.scope.condition(access, 'member.write', members.id), today, addDays(today, DEADLINE_WINDOW_DAYS), EXITED_STATUS_KEY);
-    return {
-      items: rows.flatMap((row) => {
-        if (!row.proofUntil) return [];
-        if (row.birthDate && ageOn(row.birthDate, today) >= content.ageLimits.trainingUntil) return [];
+    const writable = this.scope.condition(access, 'member.write', members.id);
+    const qualifications = latestPerType(await this.repo.qualificationRows(writable, today, EXITED_STATUS_KEY), (r) => `${r.memberId}.${r.typeId}`).flatMap((row) => {
+      const state = qualificationStateOn(row.validUntil, row.reminderMonths ?? DEFAULT_REMINDER_MONTHS, today);
+      if (state === 'valid' || !row.validUntil) return [];
+      return [
+        {
+          id: `qualification.${row.memberId}.${row.typeId}`,
+          kind: 'qualification' as const,
+          member: { id: row.memberId, name: `${row.firstName} ${row.lastName}` },
+          label: row.typeName,
+          dueOn: row.validUntil,
+          state,
+          target: 'honors' as const,
+        },
+      ];
+    });
+    const criminal = access.has('member.criminal-record')
+      ? (await this.repo.criminalRecordRows(writable, today, addDays(today, DEADLINE_WINDOW_DAYS), EXITED_STATUS_KEY)).map((row) => ({
+          id: `criminal-record.${row.memberId}`,
+          kind: 'criminal-record' as const,
+          member: { id: row.memberId, name: `${row.firstName} ${row.lastName}` },
+          label: null,
+          dueOn: row.resubmitOn,
+          state: row.resubmitOn < today ? ('expired' as const) : ('expiring' as const),
+          target: 'honors' as const,
+        }))
+      : [];
+    const proofs = rows.flatMap((row) => {
+      if (!row.proofUntil) return [];
+      if (row.birthDate && ageOn(row.birthDate, today) >= content.ageLimits.trainingUntil) return [];
         return [
           {
             id: `training-proof.${row.id}`,
             kind: 'training-proof' as const,
             member: { id: row.id, name: `${row.firstName} ${row.lastName}` },
+            label: null,
             dueOn: row.proofUntil,
             state: row.proofUntil < today ? ('expired' as const) : ('expiring' as const),
             target: 'membership' as const,
           },
         ];
-      }),
-    };
+      });
+    return { items: [...proofs, ...qualifications, ...criminal].sort((a, b) => a.dueOn.localeCompare(b.dueOn)) };
   }
 
   private assertWrite(access: AccessContext): void {

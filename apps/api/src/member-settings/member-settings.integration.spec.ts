@@ -13,7 +13,12 @@ import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { MemberSettingsController } from './member-settings.controller';
 import { DEFAULT_STATUTE_CONTENT } from './statute-defaults';
+import { HonorFactsRepository } from '../members-core/honor-facts.repository';
 import { CheckSettingsRepository } from './check-settings.repository';
+import { HonorRulesRepository } from './honor-rules.repository';
+import { HonorRulesService } from './honor-rules.service';
+import { QualificationTypesRepository } from './qualification-types.repository';
+import { QualificationTypesService } from './qualification-types.service';
 import { CheckSettingsService } from './check-settings.service';
 import { MemberNumberRepository } from './member-number.repository';
 import { MemberNumberService } from './member-number.service';
@@ -52,7 +57,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
     t = await createTestApp(
       {
         controllers: [MemberSettingsController],
-        providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
+        providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, QualificationTypesService, QualificationTypesRepository, HonorRulesService, HonorRulesRepository, HonorFactsRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
       },
       { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE } },
     );

@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { EnsembleOption, MemberMasterFields } from '@vm-web/shared';
+import type { EnsembleOption, MemberHint, MemberMasterFields } from '@vm-web/shared';
 import { and, asc, desc, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
 import type { CursorKey } from '../common/pagination/cursor';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { likePattern } from '../common/sql';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { memberEnsembles, memberRelations, members, memberStatusHistory, users } from '../db/schema';
+import { memberEnsembles, memberQualifications, memberRelations, members, memberStatusHistory, qualificationTypes, users } from '../db/schema';
 import { allocateMemberNumber } from '../member-settings/member-number.repository';
 import { activeAssignment } from '../members-core/member-scope';
 import { createMembershipInTx, joinInTx, type CountCheck } from '../memberships/memberships.repository';
@@ -17,6 +17,18 @@ function currentStatusKey(today: string): SQL<string | null> {
 
 function currentModelKey(today: string): SQL<string | null> {
   return sql<string | null>`(select m.model_key from club_membership_members e join club_membership_models m on m.membership_id = e.membership_id and m.valid_from <= ${today} and (m.valid_to is null or m.valid_to >= ${today}) where e.member_id = members.id and e.valid_from <= ${today} and (e.valid_to is null or e.valid_to >= ${today}) order by e.valid_from desc limit 1)`;
+}
+
+const LATEST_QUALIFICATION = sql.raw(
+  'not exists (select 1 from member_qualifications q2 where q2.member_id = q.member_id and q2.type_id = q.type_id and (q2.valid_until is null or q2.valid_until > q.valid_until))',
+);
+
+export function qualificationHint(hint: MemberHint, today: string): SQL {
+  const window =
+    hint === 'qualification-expired'
+      ? sql`q.valid_until < ${today}`
+      : sql`q.valid_until >= ${today} and q.valid_until <= date_add(${today}, interval coalesce(t.reminder_months, 0) month)`;
+  return sql`exists (select 1 from member_qualifications q join qualification_types t on t.id = q.type_id where q.member_id = members.id and q.valid_until is not null and ${window} and ${LATEST_QUALIFICATION})`;
 }
 
 export type JoinFailure = Error & { joinStatus: 'not-found' | 'limit-exceeded' | 'overlap' };
@@ -34,6 +46,7 @@ export interface MemberListFilter {
   ensembleId?: string;
   status?: string;
   modelKey?: string;
+  hint?: MemberHint;
   showExited: boolean;
   exitedKey: string;
   sort: 'name' | 'number';
@@ -124,11 +137,21 @@ export class MembersRepository {
             : undefined,
           statusFilter,
           filter.modelKey ? sql`${model} = ${filter.modelKey}` : undefined,
+          filter.hint ? qualificationHint(filter.hint, filter.today) : undefined,
           keyset,
         ),
       )
       .orderBy(...(filter.sort === 'name' ? [sql`lower(${members.lastName})`, sql`lower(${members.firstName})`, asc(members.id)] : [asc(members.memberNumber), asc(members.id)]))
       .limit(filter.limit + 1);
+  }
+
+  qualificationValidity(memberIds: readonly string[]) {
+    if (memberIds.length === 0) return Promise.resolve([]);
+    return this.db
+      .select({ memberId: memberQualifications.memberId, typeId: memberQualifications.typeId, validUntil: memberQualifications.validUntil, reminderMonths: qualificationTypes.reminderMonths })
+      .from(memberQualifications)
+      .innerJoin(qualificationTypes, eq(qualificationTypes.id, memberQualifications.typeId))
+      .where(inArray(memberQualifications.memberId, [...memberIds]));
   }
 
   async activeEnsembles(memberIds: readonly string[], today: string): Promise<Array<{ memberId: string; ensembleId: string }>> {

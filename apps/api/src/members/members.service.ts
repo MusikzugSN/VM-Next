@@ -4,6 +4,7 @@ import {
   EXITED_STATUS_KEY,
   isMinorOn,
   memberMasterFieldsSchema,
+  qualificationHints,
   type CreatedResponse,
   type CreateMemberBody,
   type DuplicateCheckQuery,
@@ -53,12 +54,16 @@ export class MembersService {
       ensembleId: query.ensembleId,
       status: query.status,
       modelKey: query.modelId,
+      hint: query.hint,
       showExited: query.showExited ?? false,
       exitedKey: EXITED_STATUS_KEY,
       sort: query.sort,
       cursor: decodeCursor(query.cursor, query.sort === 'name' ? 3 : 2),
       limit: query.limit,
     });
+    const page = rows.slice(0, query.limit).map((r) => r.id);
+    const qualificationsByMember = new Map<string, Array<{ typeId: string; validUntil: string | null; reminderMonths: number | null }>>();
+    for (const q of await this.repo.qualificationValidity(page)) appendTo(qualificationsByMember, q.memberId, q);
     const ensemblesByMember = new Map<string, string[]>();
     for (const a of await this.repo.activeEnsembles(
       rows.slice(0, query.limit).map((r) => r.id),
@@ -79,6 +84,7 @@ export class MembersService {
         status: r.statusKey ? statusRef(content, r.statusKey) : null,
         model: r.modelKey ? { key: r.modelKey, name: content.models.find((m) => m.key === r.modelKey)?.name ?? r.modelKey } : null,
         ensembles: this.ensembleRefs(access, ensemblesByMember.get(r.id) ?? []),
+        hints: qualificationHints(qualificationsByMember.get(r.id) ?? [], today),
       }),
     );
   }

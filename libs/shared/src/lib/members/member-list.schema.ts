@@ -6,12 +6,15 @@ import { statuteKeySchema } from '../member-settings/statute.schema';
 import { MEMBER_LIMITS, statusRefSchema } from './member-data.schema';
 
 export const MEMBER_SORTS = ['name', 'number'] as const;
+export const MEMBER_HINTS = ['qualification-expiring', 'qualification-expired'] as const;
+export type MemberHint = (typeof MEMBER_HINTS)[number];
 
 export const memberListQuerySchema = cursorQuerySchema.extend({
   q: z.string().trim().max(MEMBER_LIMITS.search).optional(),
   ensembleId: idSchema.optional(),
   status: statuteKeySchema.optional(),
   modelId: statuteKeySchema.optional(),
+  hint: z.enum(MEMBER_HINTS).optional(),
   showExited: queryBoolean.optional(),
   sort: z.enum(MEMBER_SORTS).default('name'),
 });
@@ -27,6 +30,7 @@ export const memberRowSchema = z.object({
   status: statusRefSchema.nullable(),
   model: statusRefSchema.nullable(),
   ensembles: z.array(refSchema),
+  hints: z.array(z.enum(MEMBER_HINTS)),
 });
 export type MemberRow = z.infer<typeof memberRowSchema>;
 

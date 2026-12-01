@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { CheckSettingsRepository } from './check-settings.repository';
 import { CheckSettingsService } from './check-settings.service';
+import { HonorRulesRepository } from './honor-rules.repository';
+import { HonorRulesService } from './honor-rules.service';
+import { QualificationTypesRepository } from './qualification-types.repository';
+import { QualificationTypesService } from './qualification-types.service';
 import { MemberSettingsController } from './member-settings.controller';
 import { MemberNumberRepository } from './member-number.repository';
 import { MemberNumberService } from './member-number.service';
@@ -9,7 +13,7 @@ import { StatuteService } from './statute.service';
 
 @Module({
   controllers: [MemberSettingsController],
-  providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository],
-  exports: [StatuteService, MemberNumberService, CheckSettingsService],
+  providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, QualificationTypesService, QualificationTypesRepository, HonorRulesService, HonorRulesRepository],
+  exports: [StatuteService, MemberNumberService, CheckSettingsService, HonorRulesService],
 })
 export class MemberSettingsModule {}
