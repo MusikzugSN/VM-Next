@@ -11,6 +11,7 @@ export const memberListQuerySchema = cursorQuerySchema.extend({
   q: z.string().trim().max(MEMBER_LIMITS.search).optional(),
   ensembleId: idSchema.optional(),
   status: statuteKeySchema.optional(),
+  modelId: statuteKeySchema.optional(),
   showExited: queryBoolean.optional(),
   sort: z.enum(MEMBER_SORTS).default('name'),
 });
@@ -24,6 +25,7 @@ export const memberRowSchema = z.object({
   age: z.number().int().nullable(),
   entryDate: isoDateSchema.nullable(),
   status: statusRefSchema.nullable(),
+  model: statusRefSchema.nullable(),
   ensembles: z.array(refSchema),
 });
 export type MemberRow = z.infer<typeof memberRowSchema>;
@@ -34,5 +36,6 @@ export type MemberListResponse = z.infer<typeof memberListResponseSchema>;
 export const memberFilterOptionsResponseSchema = z.object({
   ensembles: z.array(ensembleOptionSchema),
   statuses: z.array(statusRefSchema),
+  models: z.array(statusRefSchema),
 });
 export type MemberFilterOptionsResponse = z.infer<typeof memberFilterOptionsResponseSchema>;

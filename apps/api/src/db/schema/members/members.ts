@@ -20,6 +20,8 @@ export const members = mysqlTable(
     postalCode: varchar('postal_code', { length: 16 }),
     city: varchar('city', { length: 100 }),
     entryDate: date('entry_date', { mode: 'string' }),
+    trainingProofOn: date('training_proof_on', { mode: 'string' }),
+    trainingProofUntil: date('training_proof_until', { mode: 'string' }),
     origin: varchar('origin', { length: 64 }).notNull().default('manual'),
     accountUserId: varchar('account_user_id', { length: 36 })
       .unique()

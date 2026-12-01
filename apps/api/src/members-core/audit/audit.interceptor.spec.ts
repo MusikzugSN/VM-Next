@@ -9,6 +9,17 @@ describe('auditEntriesOf (V-25)', () => {
     ]);
   });
 
+  it('writes one read entry per recorded person', () => {
+    const entries = auditEntriesOf({ kind: 'read', block: 'membership', memberParam: 'memberId' }, { ...actor, memberId: null }, [
+      { field: '', oldValue: null, newValue: null, memberId: 'm2' },
+      { field: '', oldValue: null, newValue: null, memberId: 'm3' },
+    ]);
+    expect(entries.map((e) => [e.memberId, e.field])).toEqual([
+      ['m2', null],
+      ['m3', null],
+    ]);
+  });
+
   it('writes one entry per changed field with old and new value', () => {
     const entries = auditEntriesOf({ kind: 'change', block: 'master-data', memberParam: 'id' }, actor, [
       { field: 'city', oldValue: 'Ulm', newValue: 'Bonn' },

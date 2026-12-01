@@ -2,8 +2,8 @@ import type { StatuteContent } from '@vm-web/shared';
 
 export const STATUTE_FIXTURE: StatuteContent = {
   models: [
-    { key: 'active', name: 'Aktiv', annualFeeCents: 6000, feeIsMinimum: false, dueOn: '01-01', group: null },
-    { key: 'family', name: 'Familie', annualFeeCents: 9600, feeIsMinimum: false, dueOn: '01-01', group: { maxAdults: 2, maxChildren: 3 } },
+    { key: 'active', name: 'Aktiv', annualFeeCents: 6000, feeIsMinimum: false, dueOn: '01-01', group: null, untilAge: null, successorKey: null },
+    { key: 'family', name: 'Familie', annualFeeCents: 9600, feeIsMinimum: false, dueOn: '01-01', group: { maxAdults: 2, maxChildren: 3 }, untilAge: null, successorKey: null },
   ],
   ageLimits: { childUntil: 18, trainingUntil: 25, referenceDate: '01-01', trainingProofMonths: 12 },
   statuses: [

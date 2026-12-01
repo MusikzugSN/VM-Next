@@ -43,6 +43,8 @@ export const membershipModelSchema = z.object({
       maxChildren: z.number().int().min(0).max(STATUTE_LIMITS.groupSize),
     })
     .nullable(),
+  untilAge: z.number().int().min(1).max(STATUTE_LIMITS.age).nullable().default(null),
+  successorKey: statuteKeySchema.nullable().default(null),
 });
 export type MembershipModel = z.infer<typeof membershipModelSchema>;
 
@@ -119,6 +121,11 @@ export const statuteContentSchema = z
         ctx.addIssue({ code: 'custom', path: [list, index, 'key'], message: 'duplicate key' });
       }
     }
+    content.models.forEach((model, index) => {
+      if (model.successorKey !== null && (model.successorKey === model.key || !content.models.some((m) => m.key === model.successorKey))) {
+        ctx.addIssue({ code: 'custom', path: ['models', index, 'successorKey'], message: 'unknown successor' });
+      }
+    });
     if (!content.statuses.some((s) => s.key === EXITED_STATUS_KEY)) {
       ctx.addIssue({ code: 'custom', path: ['statuses'], message: `status "${EXITED_STATUS_KEY}" is required` });
     }

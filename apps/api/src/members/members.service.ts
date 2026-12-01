@@ -3,6 +3,7 @@ import {
   addDays,
   EXITED_STATUS_KEY,
   isMinorOn,
+  memberMasterFieldsSchema,
   type CreatedResponse,
   type CreateMemberBody,
   type DuplicateCheckQuery,
@@ -12,6 +13,7 @@ import {
   type MemberHeaderResponse,
   type MemberListQuery,
   type MemberListResponse,
+  type LimitBreach,
   type ValidationError,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
@@ -25,7 +27,9 @@ import { StatuteService } from '../member-settings/statute.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { ageOrNull, exitReasonRef, fullName, selectableStatuses, statusRef } from './member-display';
-import { MembersRepository } from './members.repository';
+import { modelRefs } from '../memberships/membership-evaluation';
+import { MembershipsService } from '../memberships/memberships.service';
+import { isJoinFailure, MembersRepository, type NewMembership } from './members.repository';
 
 @Injectable()
 export class MembersService {
@@ -35,6 +39,7 @@ export class MembersService {
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(MemberNumberService) private readonly numbers: MemberNumberService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(MembershipsService) private readonly memberships: MembershipsService,
   ) {}
 
   async list(access: AccessContext, query: MemberListQuery): Promise<MemberListResponse> {
@@ -47,6 +52,7 @@ export class MembersService {
       q: query.q || undefined,
       ensembleId: query.ensembleId,
       status: query.status,
+      modelKey: query.modelId,
       showExited: query.showExited ?? false,
       exitedKey: EXITED_STATUS_KEY,
       sort: query.sort,
@@ -71,6 +77,7 @@ export class MembersService {
         age: ageOrNull(r.birthDate, today),
         entryDate: r.entryDate,
         status: r.statusKey ? statusRef(content, r.statusKey) : null,
+        model: r.modelKey ? { key: r.modelKey, name: content.models.find((m) => m.key === r.modelKey)?.name ?? r.modelKey } : null,
         ensembles: this.ensembleRefs(access, ensemblesByMember.get(r.id) ?? []),
       }),
     );
@@ -82,19 +89,24 @@ export class MembersService {
     return {
       ensembles: await this.repo.ensembleOptions(access.ensemblesWith('member.read')),
       statuses: content.statuses.map((s) => ({ key: s.key, name: s.name })),
+      models: content.models.map((m) => ({ key: m.key, name: m.name })),
     };
   }
 
   async createForm(access: AccessContext): Promise<MemberCreateFormResponse> {
     this.assertAny(access, 'member.write');
     const today = this.scope.today();
-    const statuses = selectableStatuses(await this.statute.at(today), EXITED_STATUS_KEY);
+    const content = await this.statute.at(today);
+    const statuses = selectableStatuses(content, EXITED_STATUS_KEY);
+    const models = modelRefs(content);
     return {
       ensembles: await this.repo.ensembleOptions(access.ensemblesWith('member.write')),
       statuses,
       defaultStatusKey: statuses.find((s) => s.key === 'active')?.key ?? statuses[0]?.key ?? '',
       nextMemberNumber: await this.numbers.next(),
       today,
+      models,
+      defaultModelKey: models.find((m) => m.key === 'active')?.key ?? models.find((m) => !m.isGroup)?.key ?? null,
     };
   }
 
@@ -132,10 +144,24 @@ export class MembersService {
         });
     });
     if (new Set(guardianIds).size !== guardianIds.length) errors.push({ path: '/body/guardians', code: 'custom' });
+    const choice = body.membership;
+    if (choice?.kind === 'new' && !content.models.some((m) => m.key === choice.modelKey)) errors.push({ path: '/body/membership/modelKey', code: 'invalid_value' });
+    if (choice?.kind === 'join') {
+      const visible = await this.memberships.visibleRecord(access, choice.membershipId).then(
+        () => true,
+        () => false,
+      );
+      if (!visible) errors.push({ path: '/body/membership/membershipId', code: 'invalid_value' });
+    }
     if (errors.length) throw ProblemException.validation(errors);
 
-    const { ensembleIds, statusKey, guardians, ...fields } = body;
-    const created = await this.repo.create({
+    const { ensembleIds, statusKey, guardians } = body;
+    const fields = memberMasterFieldsSchema.parse(body);
+    let breaches: LimitBreach[] = [];
+    const membership: NewMembership =
+      choice?.kind === 'join' ? { kind: 'join', membershipId: choice.membershipId, check: this.memberships.limitCheck(statusFrom, content, false, (b) => (breaches = b)) } : choice;
+    const created = await this.repo
+      .create({
       fields,
       ensembleIds: [...new Set(ensembleIds)],
       statusKey,
@@ -150,8 +176,14 @@ export class MembersService {
               email: g.email,
             },
       ),
+      membership,
       createdBy: userId,
-    });
+    })
+      .catch((error: unknown) => {
+        if (!isJoinFailure(error)) throw error;
+        this.memberships.throwJoinProblem(error.joinStatus, breaches);
+        throw error;
+      });
     this.audit.diff(
       null,
       {
@@ -160,6 +192,7 @@ export class MembersService {
         status: statusKey,
         ensembles: ensembleIds.map((id) => access.ensembleName(id) ?? id),
         guardians: guardians.length || null,
+        membership: choice ? (choice.kind === 'new' ? choice.modelKey : choice.membershipId) : null,
       },
       { memberId: created.id },
     );

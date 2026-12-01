@@ -89,7 +89,7 @@ export class StatuteModels {
 
   protected add(): void {
     const key = nextKey('model', this.models().map((m) => m.key));
-    this.models.update((list) => [...list, { key, name: '', annualFeeCents: null, feeIsMinimum: false, dueOn: '01-01', group: null }]);
+    this.models.update((list) => [...list, { key, name: '', annualFeeCents: null, feeIsMinimum: false, dueOn: '01-01', group: null, untilAge: null, successorKey: null }]);
   }
 
   protected remove(index: number): void {

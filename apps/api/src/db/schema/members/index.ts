@@ -3,3 +3,4 @@ export * from './statute';
 export * from './consents';
 export * from './audit';
 export * from './relations';
+export * from './club-memberships';
