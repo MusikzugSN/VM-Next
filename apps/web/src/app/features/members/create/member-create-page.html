@@ -58,6 +58,48 @@
         </fieldset>
       </section>
 
+      <section vm-card aria-labelledby="h-membership" class="flex flex-col gap-4 p-4 md:p-6">
+        <h2 id="h-membership" class="text-title-large">{{ 'members.create.membership' | transloco }}</h2>
+        <fieldset class="flex flex-wrap gap-2">
+          <legend class="sr-only">{{ 'members.create.membership' | transloco }}</legend>
+          <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="membershipMode() === 'new'">
+            <input type="radio" name="membership-mode" [checked]="membershipMode() === 'new'" (change)="setMode('new')" />{{ 'members.create.newMembership' | transloco }}
+          </label>
+          <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="membershipMode() === 'join'">
+            <input type="radio" name="membership-mode" [checked]="membershipMode() === 'join'" (change)="setMode('join')" />{{ 'members.membership.join' | transloco }}
+          </label>
+        </fieldset>
+        @if (membershipMode() === 'new') {
+          <label vm-field>
+            <span vm-field-label>{{ 'members.membership.model' | transloco }}</span>
+            <select vm-select [value]="modelKey()" (change)="modelKey.set($any($event.target).value)" aria-describedby="new-model-fee" [attr.aria-invalid]="errors()['membership'] ? 'true' : null">
+              <option value="">{{ 'members.create.noMembership' | transloco }}</option>
+              @for (m of form.value().models; track m.key) {
+                <option [value]="m.key" [selected]="m.key === modelKey()">{{ m.name }}</option>
+              }
+            </select>
+            <span id="new-model-fee" class="text-body-small text-muted-foreground">
+              @if (chosenModel(); as c) {
+                <vm-model-fee [model]="c" />
+              }
+            </span>
+          </label>
+        } @else {
+          @if (joinChoice(); as c) {
+            <p>{{ 'members.create.chosen' | transloco: { names: c.model.name + ' · ' + c.names.join(', ') } }}</p>
+          }
+          <button vm-button variant="outlined" type="button" class="self-start" (click)="choosingMembership.set(true)">
+            {{ (joinChoice() ? 'members.create.changeMembership' : 'members.create.chooseMembership') | transloco }}
+          </button>
+        }
+        @if (membershipFull()) {
+          <div role="alert" class="flex flex-col gap-2 rounded-medium bg-error-container p-3 text-on-error-container">
+            <span>{{ 'members.create.limitHint' | transloco }}</span>
+            <button vm-button variant="outlined" size="sm" type="button" class="self-start" (click)="useNew()">{{ 'members.create.useNew' | transloco }}</button>
+          </div>
+        }
+      </section>
+
       <section vm-card aria-labelledby="h-guardians" class="flex flex-col gap-4 p-4 md:p-6">
         <h2 id="h-guardians" class="text-title-large">{{ 'members.guardians.title' | transloco }}</h2>
         @if (isMinor()) {
@@ -88,3 +130,12 @@
 </form>
 
 <vm-guardian-dialog [(open)]="addingGuardian" [excludeIds]="guardianIds()" [save]="addGuardian" />
+@if (form.hasValue()) {
+  <vm-join-membership-dialog
+    [(open)]="choosingMembership"
+    [birthDate]="draft().birthDate || null"
+    [date]="draft().entryDate || form.value().today"
+    (picked)="pickMembership($event)"
+    (newInstead)="useNew()"
+  />
+}

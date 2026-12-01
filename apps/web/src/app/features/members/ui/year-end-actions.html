@@ -1,0 +1,5 @@
+@for (a of item().actions; track a.action) {
+  <button vm-button variant="outlined" size="sm" type="button" [zLoading]="busy() === a.action" [zDisabled]="busy() !== null" (click)="run(a.action)">
+    {{ 'members.checks.yearEnd.actions.' + a.action | transloco: { model: a.modelName } }}
+  </button>
+}

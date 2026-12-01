@@ -16,12 +16,15 @@ import { debounced } from '../../../core/util/debounced';
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { GuardianDialog, type GuardianChoice } from '../ui/guardian-dialog';
+import { JoinMembershipDialog, type GroupChoice } from '../ui/join-membership-dialog';
+import { limitBreachesOf } from '../ui/limit-problem';
+import { ModelFee } from '../ui/model-fee';
 import { emptyDraft, fieldsOf, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
 
 @Component({
   selector: 'vm-member-create-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, GuardianDialog],
+  imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, GuardianDialog, JoinMembershipDialog, ModelFee],
   viewProviders: [provideIcons({ lucideTriangleAlert, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-create-page.html',
@@ -43,6 +46,12 @@ export class MemberCreatePage {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly busy = signal(false);
   protected readonly addingGuardian = signal(false);
+  protected readonly membershipMode = signal<'new' | 'join'>('new');
+  protected readonly modelKey = signal('');
+  protected readonly joinChoice = signal<GroupChoice | null>(null);
+  protected readonly choosingMembership = signal(false);
+  protected readonly membershipFull = signal(false);
+  protected readonly chosenModel = computed(() => (this.form.hasValue() ? (this.form.value().models.find((m) => m.key === this.modelKey()) ?? null) : null));
 
   protected readonly today = computed(() => (this.form.hasValue() ? this.form.value().today : ''));
   protected readonly isMinor = computed(() => !!this.today() && isMinorOn(this.draft().birthDate || null, this.today()));
@@ -64,6 +73,7 @@ export class MemberCreatePage {
       untracked(() => {
         this.draft.update((d) => (d.entryDate ? d : { ...d, entryDate: form.today }));
         if (!this.statusKey()) this.statusKey.set(form.defaultStatusKey);
+        if (!this.modelKey()) this.modelKey.set(form.defaultModelKey ?? '');
         if (form.ensembles.length === 1 && this.ensembleIds().size === 0) this.ensembleIds.set(new Set([form.ensembles[0].id]));
       });
     });
@@ -92,19 +102,53 @@ export class MemberCreatePage {
     this.guardians.update((list) => list.filter((_, i) => i !== index));
   }
 
+  protected setMode(mode: 'new' | 'join'): void {
+    this.membershipMode.set(mode);
+    this.membershipFull.set(false);
+    if (mode === 'join' && !this.joinChoice()) this.choosingMembership.set(true);
+  }
+
+  protected pickMembership(choice: GroupChoice): void {
+    this.joinChoice.set(choice);
+    this.membershipFull.set(false);
+  }
+
+  protected useNew(): void {
+    this.membershipMode.set('new');
+    this.membershipFull.set(false);
+  }
+
+  private membershipBody(): CreateMemberBody['membership'] {
+    const choice = this.joinChoice();
+    if (this.membershipMode() === 'join') return choice ? { kind: 'join', membershipId: choice.membershipId } : null;
+    return this.modelKey() ? { kind: 'new', modelKey: this.modelKey() } : null;
+  }
+
+  private onProblem(error: unknown): boolean {
+    if (limitBreachesOf(error)) {
+      this.membershipFull.set(true);
+      return true;
+    }
+    return this.fieldErrors(error) === true;
+  }
+
+  private readonly fieldErrors = fieldProblemHandler(this.errors, () => this.focusInvalid(this.host.nativeElement));
+
   protected async submit(): Promise<void> {
     if (this.busy()) return;
     this.errors.set({});
+    this.membershipFull.set(false);
     const body: CreateMemberBody = {
       ...fieldsOf(this.draft()),
       ensembleIds: [...this.ensembleIds()],
       statusKey: this.statusKey(),
       guardians: this.guardians().map((g) => g.input),
+      membership: this.membershipBody(),
     };
     const done = await this.actions.runOnce(() => this.api.post(apiUrl('members', 'create'), body, createdResponseSchema), {
       busy: this.busy,
       success: { key: 'members.create.created', params: { name: `${body.firstName} ${body.lastName}` } },
-      onProblem: fieldProblemHandler(this.errors, () => this.focusInvalid(this.host.nativeElement)),
+      onProblem: (error) => this.onProblem(error),
     });
     if (done) void this.router.navigateByUrl(this.memberLink(done.value.id));
   }

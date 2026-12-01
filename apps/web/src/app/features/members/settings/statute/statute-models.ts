@@ -5,14 +5,14 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
 import { SHORT_NAME_MAX, STATUTE_LIMITS, type MembershipModel } from '@vm-web/shared';
 
-import { VmBadge, VmButton, VmCheckbox, VmIconButton, VmInput, VmTable } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCheckbox, VmIconButton, VmInput, VmSelect, VmTable } from '@vm-web/ui';
 
 import { dayMonthInput, euroInput, nextKey, parseDayMonth, parseEuroCents } from './statute-format';
 import { withError } from './statute-errors';
 
 @Component({
   selector: 'vm-statute-models',
-  imports: [TranslocoPipe, NgIcon, VmBadge, VmButton, VmCheckbox, VmIconButton, VmInput, VmTable],
+  imports: [TranslocoPipe, NgIcon, VmBadge, VmButton, VmCheckbox, VmIconButton, VmInput, VmSelect, VmTable],
   viewProviders: [provideIcons({ lucidePlus, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
@@ -87,13 +87,25 @@ export class StatuteModels {
     if (!bad) this.patch(index, { group: { ...group, [field]: value } });
   }
 
+  protected setUntilAge(index: number, text: string): void {
+    const value = Number(text);
+    const bad = text.trim() !== '' && (!Number.isInteger(value) || value < 1 || value > STATUTE_LIMITS.age);
+    this.textErrors.update((errors) => withError(errors, `models.${index}.untilAge`, bad));
+    if (!bad) this.patch(index, { untilAge: text.trim() === '' ? null : value });
+  }
+
+  protected successorName(key: string | null): string {
+    return this.models().find((m) => m.key === key)?.name ?? '';
+  }
+
   protected add(): void {
     const key = nextKey('model', this.models().map((m) => m.key));
     this.models.update((list) => [...list, { key, name: '', annualFeeCents: null, feeIsMinimum: false, dueOn: '01-01', group: null, untilAge: null, successorKey: null }]);
   }
 
   protected remove(index: number): void {
-    this.models.update((list) => list.filter((_, i) => i !== index));
+    const removed = this.models()[index]?.key;
+    this.models.update((list) => list.filter((_, i) => i !== index).map((m) => (m.successorKey === removed ? { ...m, successorKey: null } : m)));
     this.textErrors.update((errors) => new Set([...errors].filter((path) => !path.startsWith('models.'))));
   }
 }

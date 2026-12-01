@@ -1,0 +1,14 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.membership.overrideTitle"
+  descriptionKey="members.membership.overrideDescription"
+  submitKey="members.membership.override"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.membership.overrideReason' | transloco }} *</span>
+    <textarea vm-textarea rows="3" cdkFocusInitial [maxLength]="max" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+  </label>
+</vm-form-dialog>

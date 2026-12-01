@@ -1,0 +1,85 @@
+import { registerLocaleData } from '@angular/common';
+import localeDe from '@angular/common/locales/de';
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import type { MemberCreateFormResponse } from '@vm-web/shared';
+import { of, throwError } from 'rxjs';
+
+import global from '../../../../../public/translate/de-DE/global.json';
+import members from '../../../../../public/translate/de-DE/members.scope.json';
+import { setViewportWidth } from '../../../../test-setup';
+import { ApiClient } from '../../../core/api/api-client';
+import { ApiProblem } from '../../../core/api/api-problem';
+import { familyMembership } from '../membership/membership-fixture';
+import { MemberCreatePage } from './member-create-page';
+
+registerLocaleData(localeDe);
+
+const form: MemberCreateFormResponse = {
+  ensembles: [],
+  statuses: [{ key: 'active', name: 'Aktiv' }],
+  defaultStatusKey: 'active',
+  nextMemberNumber: '0013',
+  today: '2026-12-01',
+  models: familyMembership().models,
+  defaultModelKey: 'active',
+};
+
+async function render(full = false) {
+  setViewportWidth(1440);
+  const posts: Array<{ url: string; body: unknown }> = [];
+  const api = {
+    get: (url: string) => of(url.endsWith('/create-form') ? form : { items: [] }),
+    post: (url: string, body: unknown) => {
+      posts.push({ url, body });
+      return full ? throwError(() => new ApiProblem(409, 'membership-limit-exceeded', [{ path: '/occupancy/adults', code: 'too_big' }])) : of({ id: '01900000-0000-7000-8000-000000000201' });
+    },
+  };
+  await TestBed.configureTestingModule({
+    imports: [
+      MemberCreatePage,
+      TranslocoTestingModule.forRoot({
+        langs: { 'de-DE': global, 'members/de-DE': members },
+        translocoConfig: { availableLangs: ['de-DE'], defaultLang: 'de-DE' },
+        preloadLangs: true,
+      }),
+    ],
+    providers: [provideRouter([{ path: '**', canActivate: [() => false], children: [] }]), { provide: ApiClient, useValue: api }, { provide: LOCALE_ID, useValue: 'de-DE' }],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(MemberCreatePage);
+  await fixture.whenStable();
+  const el = fixture.nativeElement as HTMLElement;
+  const [first, last] = [...el.querySelectorAll<HTMLInputElement>('input[type="text"]')];
+  for (const [input, value] of [
+    [first, 'Clara'],
+    [last, 'Brandt'],
+  ] as const) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+  await fixture.whenStable();
+  const submit = async () => {
+    el.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  };
+  return { el, posts, submit };
+}
+
+describe('MemberCreatePage – Mitgliedschaft (V-11)', () => {
+  it('creates the member with a new membership of the suggested model', async () => {
+    const { el, posts, submit } = await render();
+    expect(el.textContent).toContain('Neue Mitgliedschaft');
+    await submit();
+    expect(posts[0]?.body).toMatchObject({ firstName: 'Clara', lastName: 'Brandt', membership: { kind: 'new', modelKey: 'active' } });
+  });
+
+  it('suggests an own membership when the chosen group is full', async () => {
+    const { el, submit } = await render(true);
+    await submit();
+    expect(el.textContent).toContain('Die gewählte Mitgliedschaft ist voll.');
+  });
+});

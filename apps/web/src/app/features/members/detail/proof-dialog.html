@@ -1,0 +1,13 @@
+<vm-form-dialog [(open)]="open" titleKey="members.membership.recordProofTitle" submitKey="members.membership.recordProof" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'members.membership.provedOn' | transloco }} *</span>
+      <input vm-input type="date" cdkFocusInitial [value]="provedOn()" (change)="setProvedOn($any($event.target).value)" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.membership.proofUntil' | transloco }} *</span>
+      <input vm-input type="date" [min]="provedOn()" [value]="until()" (change)="until.set($any($event.target).value)" aria-describedby="proof-hint" />
+    </label>
+  </div>
+  <p id="proof-hint" class="text-body-small text-muted-foreground">{{ 'members.membership.proofHint' | transloco: { months: proofMonths() } }}</p>
+</vm-form-dialog>
