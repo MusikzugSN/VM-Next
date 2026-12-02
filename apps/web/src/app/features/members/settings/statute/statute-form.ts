@@ -3,6 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideX } from '@ng-icons/lucide';
 import {
+  ageGroupsFrom,
   FEDERATION_FIELDS,
   NOTICE_UNITS,
   NOTICE_UNTIL,
@@ -15,6 +16,7 @@ import {
 import { VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
 
 import { ToggleField } from '../../../../shared/ui/toggle-field';
+import { AgeGroupLabel } from '../../ui/age-group-label';
 import { withError } from './statute-errors';
 import { changedSections, dayMonthInput, nextKey, parseDayMonth, type StatuteSection } from './statute-format';
 import { StatuteModels } from './statute-models';
@@ -37,6 +39,7 @@ import { StatuteStatuses } from './statute-statuses';
     ToggleField,
     StatuteModels,
     StatuteStatuses,
+    AgeGroupLabel,
   ],
   viewProviders: [provideIcons({ lucidePlus, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +129,17 @@ export class StatuteForm {
 
   protected setFederation(patch: Partial<StatuteContent['federation']>): void {
     this.patch('federation', { ...this.content().federation, ...patch });
+  }
+
+  protected readonly ageGroups = computed(() => ageGroupsFrom(this.content().federation.ageGroups));
+
+  protected setAgeGroups(text: string): void {
+    const limits = text
+      .split(/[^0-9]+/)
+      .filter(Boolean)
+      .map(Number)
+      .filter((n) => n <= STATUTE_LIMITS.age);
+    this.setFederation({ ageGroups: [...new Set(limits)].sort((a, b) => a - b).slice(0, STATUTE_LIMITS.ageGroups) });
   }
 
   protected toggleField(field: FederationField, on: boolean): void {

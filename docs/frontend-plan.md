@@ -321,6 +321,16 @@ Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
 - Darunter „Bisherige Importe“ mit Fortsetzen und Zurücknehmen.
 - Einstellungen › Datenschutz: Frist für die Rücknahme.
 
+## Mitgliederverwaltung – Berichte & Verteiler (Scheibe 9)
+
+Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45).
+
+- Seitenleiste: „Berichte“ und „Verteiler & E-Mail“ mit `member.reports`.
+- `/members/reports/:report?year=&date=`: links die Berichte nach Jahreshauptversammlung, Verband (mit Link auf die Ehrungsliste) und Verwaltung, rechts Jahr bzw. Stichtag, XLSX und PDF. Mitgliederentwicklung mit Kennzahlen und Balken, Altersstruktur mit Balken und Tabelle, übrige als Tabellen. Hinweis „Unvollständig“ bei `complete: false`.
+- `/members/mailing`: Karte „Empfänger“ mit gespeicherter Liste, Filtern, „notwendig“, „Empfänger ermitteln“ (Anzahl, Ausgenommene mit Grund, Adressen kopieren, XLSX, als Liste speichern). Karte „Nachricht“ (nur `member.mail`) mit Vorlage, Betreff, Text, Platzhaltern, Testmail und „An N senden“ mit Bestätigung. Darunter der Verlauf.
+- `/abbestellen/:token` (öffentlich, Scope `unsubscribe`): erklärt die Folge, erst der Knopf meldet ab.
+- Einstellungen › Satzung › Verband: Altersgruppen der Verbandsstatistik als Obergrenzen.
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

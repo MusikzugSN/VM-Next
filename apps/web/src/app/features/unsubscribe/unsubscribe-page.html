@@ -1,0 +1,31 @@
+<div class="flex min-h-dvh flex-col bg-background">
+  <header class="flex h-header shrink-0 items-center gap-3 border-b px-4 md:px-8">
+    <a [routerLink]="homePath" class="flex min-w-0 items-center gap-3 text-foreground no-underline">
+      <vm-club-logo [size]="32" />
+      <span class="truncate font-semibold">{{ branding.clubName() ?? 'VM-Web' }}</span>
+    </a>
+  </header>
+  <main class="flex flex-1 justify-center px-4 py-10">
+    <div class="flex w-full max-w-md flex-col gap-3">
+      @switch (state()) {
+        @case ('done') {
+          <h1 class="text-headline-small">{{ 'unsubscribe.doneTitle' | transloco }}</h1>
+          <p class="text-muted-foreground" role="status">{{ 'unsubscribe.doneText' | transloco: { date: (unsubscribedOn() | date: 'dd.MM.yyyy') } }}</p>
+        }
+        @case ('invalid') {
+          <h1 class="text-headline-small">{{ 'unsubscribe.invalidTitle' | transloco }}</h1>
+          <p class="text-muted-foreground" role="status">{{ 'unsubscribe.invalidText' | transloco }}</p>
+        }
+        @default {
+          <h1 class="text-headline-small">{{ 'unsubscribe.title' | transloco }}</h1>
+          <p class="text-muted-foreground">{{ 'unsubscribe.text' | transloco: { club: branding.clubName() ?? 'VM-Web' } }}</p>
+          @if (state() === 'failed') {
+            <p class="text-destructive" role="alert">{{ (problemCode() ? 'errors.' + problemCode() : 'errors.unknown') | transloco }}</p>
+          }
+          <button vm-button type="button" class="self-start" [zDisabled]="state() === 'busy'" (click)="unsubscribe()">{{ 'unsubscribe.button' | transloco }}</button>
+        }
+      }
+    </div>
+  </main>
+  <vm-legal-links class="border-t" />
+</div>

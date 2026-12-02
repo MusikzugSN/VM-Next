@@ -141,7 +141,9 @@
         "instrument": "Instrument"
       },
       "hint": "Steht so in den Datenschutzhinweisen. Was darüber hinausgeht (z. B. Ehrungen), braucht weiter die Einwilligung „Weitergabe an den Verband“.",
-      "hintOff": "Ohne automatische Mitgliedschaft gehen nur Bestandszahlen ohne Namen an den Verband."
+      "hintOff": "Ohne automatische Mitgliedschaft gehen nur Bestandszahlen ohne Namen an den Verband.",
+      "ageGroups": "Altersgruppen für die Verbandsstatistik",
+      "ageGroupsHint": "Obergrenzen mit Komma getrennt, z. B. „18, 27, 40, 60“. Daraus werden:"
     },
     "links": {
       "title": "Satzung & Beitragsordnung",
@@ -1331,6 +1333,213 @@
       "rollbackText": "Alle Änderungen aus {{ file }} werden rückgängig gemacht; angelegte Mitglieder werden gelöscht.",
       "rolledBack": "Import zurückgenommen.",
       "none": "Noch keine Importe."
+    }
+  },
+  "ageGroups": {
+    "upTo": "bis {{ max }}",
+    "range": "{{ min }}–{{ max }}",
+    "from": "ab {{ min }}"
+  },
+  "reports": {
+    "navLabel": "Berichte",
+    "groups": {
+      "agm": "Jahreshauptversammlung",
+      "federation": "Verband",
+      "admin": "Verwaltung"
+    },
+    "names": {
+      "development": "Mitgliederentwicklung",
+      "age-structure": "Altersstruktur",
+      "voting-list": "Stimmrechtsliste",
+      "birthdays-anniversaries": "Geburtstage & Jubiläen",
+      "association-stats": "Verbandsstatistik",
+      "qualifications": "Qualifikationsübersicht",
+      "data-quality": "Datenqualität"
+    },
+    "intros": {
+      "development": "Bestand am Jahresanfang und -ende mit Eintritten, Austritten und Todesfällen.",
+      "age-structure": "Verteilung der Mitglieder nach Alter und Geschlecht.",
+      "voting-list": "Alle Stimmberechtigten zum Versammlungstag, alphabetisch. Das PDF hat Spalten zum Abhaken und Unterschreiben.",
+      "birthdays-anniversaries": "Runde Geburtstage und Vereinsjubiläen im Jahr – nur von Mitgliedern mit Einwilligung in die Geburtstagsliste.",
+      "association-stats": "Bestand zum Stichtag für die jährliche Meldung an den Verband.",
+      "qualifications": "Gültige und ablaufende Qualifikationen der Mitglieder.",
+      "data-quality": "Fehlende Angaben, offene Einwilligungen und abgelaufene Nachweise."
+    },
+    "dates": {
+      "age-structure": "Stand am",
+      "voting-list": "Versammlung am",
+      "association-stats": "Stichtag",
+      "qualifications": "Stand am"
+    },
+    "year": "Jahr",
+    "xlsx": "XLSX",
+    "pdf": "PDF",
+    "incomplete": "Unvollständig: Du siehst nur die Mitglieder der Ensembles, für die du Berichte erstellen darfst.",
+    "honorsLink": "Ehrungsliste",
+    "member": "Mitglied",
+    "total": "Gesamt",
+    "ageGroup": "Altersgruppe",
+    "noBirthDate": "ohne Geburtsdatum",
+    "withoutBirthDate": "{{ count }} ohne Geburtsdatum.",
+    "empty": "Keine Einträge.",
+    "genders": {
+      "female": "w",
+      "male": "m",
+      "diverse": "d",
+      "unknown": "o. A."
+    },
+    "states": {
+      "valid": "gültig",
+      "expiring": "läuft ab",
+      "expired": "abgelaufen"
+    },
+    "development": {
+      "start": "Bestand 01.01.",
+      "entries": "Eintritte",
+      "exits": "Austritte",
+      "deaths": "Todesfälle",
+      "end": "Bestand 31.12.",
+      "net": "Veränderung {{ net }}",
+      "chart": "Von {{ start }} auf {{ end }} Mitglieder",
+      "reasons": "Austritte nach Grund",
+      "noReason": "ohne Angabe"
+    },
+    "age": {
+      "summary": "Durchschnittsalter {{ average }} Jahre · jüngstes Mitglied {{ youngest }}, ältestes {{ oldest }}."
+    },
+    "association": {
+      "total": "Mitglieder gesamt",
+      "active": "Aktiv",
+      "passive": "Passiv",
+      "hint": "„Aktiv“ sind alle Status mit „zählt als aktiv“. Die Altersgruppen stellst du unter Einstellungen › Satzung ein."
+    },
+    "birthdays": {
+      "date": "Datum",
+      "occasion": "Anlass",
+      "kinds": {
+        "birthday": "{{ years }}. Geburtstag",
+        "anniversary": "{{ years }} Jahre im Verein"
+      },
+      "withoutConsent": "{{ count }} weitere Personen haben ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste."
+    },
+    "voting": {
+      "summary": "{{ count }} stimmberechtigt (ab {{ minAge }} Jahren)",
+      "number": "Nr.",
+      "status": "Status",
+      "born": "Geboren",
+      "notListed": {
+        "status": "{{ count }} mit Status ohne Stimmrecht",
+        "age": "{{ count }} zu jung",
+        "no-birth-date": "{{ count }} ohne Geburtsdatum"
+      }
+    },
+    "qualifications": {
+      "name": "Qualifikation",
+      "acquired": "Erworben",
+      "validUntil": "Gültig bis",
+      "state": "Stand",
+      "criminal": "Führungszeugnisse",
+      "inspected": "Eingesehen",
+      "resubmit": "Wiedervorlage"
+    },
+    "quality": {
+      "expired": "{{ label }} abgelaufen am {{ date }}",
+      "deadlines": {
+        "training-proof": "Ausbildungsnachweis",
+        "qualification": "Qualifikation",
+        "criminal-record": "Führungszeugnis"
+      }
+    }
+  },
+  "mailing": {
+    "intro": "Liste filtern, exportieren oder direkt eine E-Mail an alle schicken.",
+    "logged": "Jede Sendung steht im Protokoll: wer, wann, an welche Liste und mit welchem Betreff.",
+    "filter": {
+      "target": "Empfänger",
+      "targets": {
+        "members": "Mitglieder selbst",
+        "guardians": "Erziehungsberechtigte",
+        "both": "Mitglieder und Erziehungsberechtigte"
+      },
+      "ensembles": "Ensembles",
+      "statuses": "Status",
+      "models": "Mitgliedschaft",
+      "minAge": "Alter ab",
+      "maxAge": "Alter bis",
+      "votingOnly": "Nur Stimmberechtigte",
+      "qualification": "Qualifikation läuft ab",
+      "anyQualification": "egal"
+    },
+    "necessary": {
+      "label": "Notwendige Mitteilung",
+      "hint": "Zum Beispiel die Einladung zur Jahreshauptversammlung: geht auch an Mitglieder ohne Einwilligung „E-Mail-Versand“ und hat keinen Abmeldelink."
+    },
+    "recipients": {
+      "title": "1 · Empfänger",
+      "resolve": "Empfänger ermitteln",
+      "count": "{{ count }} Empfänger:innen",
+      "incomplete": "Nur aus den Ensembles, für die du das Recht hast.",
+      "excluded": "{{ count }} ausgenommen – ansehen",
+      "show": "Empfänger:innen anzeigen",
+      "for": "für {{ names }}",
+      "reasons": {
+        "no-email": "keine E-Mail-Adresse",
+        "no-consent": "keine Einwilligung „E-Mail-Versand“"
+      },
+      "copy": "Adressen kopieren",
+      "copied": "{{ count }} Adressen kopiert.",
+      "xlsx": "XLSX"
+    },
+    "lists": {
+      "label": "Gespeicherte Liste",
+      "none": "Keine – eigener Filter",
+      "save": "Als Liste speichern",
+      "saveTitle": "Liste speichern",
+      "name": "Name der Liste",
+      "saved": "Liste gespeichert.",
+      "deleteTitle": "Liste „{{ name }}“ löschen?",
+      "deleteText": "Der Filter wird gelöscht. Gesendete E-Mails bleiben im Verlauf."
+    },
+    "templates": {
+      "label": "Vorlage",
+      "none": "Keine Vorlage",
+      "save": "Als Vorlage speichern",
+      "saveTitle": "Vorlage speichern",
+      "name": "Name der Vorlage",
+      "saved": "Vorlage gespeichert.",
+      "deleteTitle": "Vorlage „{{ name }}“ löschen?",
+      "deleteText": "Die Vorlage wird gelöscht."
+    },
+    "message": {
+      "title": "2 · Nachricht",
+      "subject": "Betreff",
+      "body": "Text",
+      "placeholders": "Platzhalter: {{ placeholders }}. Bei Rundmails wird ein Abmeldelink angehängt.",
+      "test": "Testmail an mich",
+      "testSent": "Testmail an {{ email }} geschickt.",
+      "sendTo": "An {{ count }} senden",
+      "send": "Senden",
+      "resolveFirst": "Ermittle zuerst die Empfänger:innen.",
+      "confirmTitle": "E-Mail an {{ count }} Empfänger:innen senden?",
+      "confirmText": "„{{ subject }}“ wird jetzt verschickt. Das lässt sich nicht zurücknehmen.",
+      "queued": "Die E-Mail an {{ count }} Empfänger:innen wird verschickt."
+    },
+    "history": {
+      "title": "Verlauf",
+      "empty": "Noch keine Sendungen.",
+      "when": "Wann",
+      "by": "Von",
+      "list": "Liste",
+      "ownFilter": "eigener Filter",
+      "recipients": "Gesendet",
+      "sentOf": "{{ sent }} von {{ total }}",
+      "state": "Stand",
+      "states": {
+        "queued": "wartet",
+        "sending": "wird verschickt",
+        "done": "fertig"
+      },
+      "failed": "{{ count }} fehlgeschlagen"
     }
   }
 }

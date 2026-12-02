@@ -34,7 +34,9 @@
       "archive": "Archiv",
       "audit": "Protokoll",
       "forms": "Formulare",
-      "import": "Import"
+      "import": "Import",
+      "reports": "Berichte",
+      "mailing": "Verteiler & E-Mail"
     },
     "print": {
       "section": "Drucken",
@@ -239,7 +241,10 @@
     "memberForms": "Formulare & Rücklauf",
     "consentCode": "Einwilligungen",
     "join": "Aufnahmeantrag",
-    "memberImport": "Import"
+    "memberImport": "Import",
+    "memberReports": "Berichte",
+    "memberMailing": "Empfängerlisten & E-Mail",
+    "unsubscribe": "E-Mails abbestellen"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

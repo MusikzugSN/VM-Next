@@ -1,0 +1,9 @@
+{
+  "title": "E-Mails abbestellen",
+  "text": "Wenn du hier bestätigst, bekommst du keine Rundmails mehr vom {{ club }}. Wichtige Nachrichten zur Mitgliedschaft, etwa die Einladung zur Jahreshauptversammlung, bekommst du weiter.",
+  "button": "E-Mails abbestellen",
+  "doneTitle": "Abbestellt",
+  "doneText": "Seit dem {{ date }} bekommst du keine Rundmails mehr. Wenn du sie wieder möchtest, sag dem Verein Bescheid.",
+  "invalidTitle": "Link ungültig",
+  "invalidText": "Dieser Abmeldelink stimmt nicht. Nimm bitte den Link aus der E-Mail, ohne ihn zu verändern."
+}

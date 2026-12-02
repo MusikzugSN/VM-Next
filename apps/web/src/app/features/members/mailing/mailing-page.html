@@ -1,0 +1,171 @@
+<div>
+  <h1 class="text-headline-small">{{ 'pages.memberMailing' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'members.mailing.intro' | transloco }}</p>
+</div>
+
+@if (options.error()) {
+  <vm-page-problem [error]="options.error()" />
+} @else if (options.value(); as o) {
+  <div class="grid items-start gap-4 xl:grid-cols-2">
+    <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="mailing-recipients">
+      <h2 id="mailing-recipients" class="text-title-large">{{ 'members.mailing.recipients.title' | transloco }}</h2>
+      <div class="flex flex-wrap items-end gap-2">
+        <label vm-field class="min-w-48 flex-1">
+          <span vm-field-label>{{ 'members.mailing.lists.label' | transloco }}</span>
+          <select vm-select (change)="chooseList($any($event.target).value)">
+            <option value="" [selected]="listId() === null">{{ 'members.mailing.lists.none' | transloco }}</option>
+            @for (l of lists().items; track l.id) {
+              <option [value]="l.id" [selected]="listId() === l.id">{{ l.name }}</option>
+            }
+          </select>
+        </label>
+        <button vm-button type="button" variant="outlined" (click)="savingList.set(true)">{{ 'members.mailing.lists.save' | transloco }}</button>
+        @if (selectedList()) {
+          <button vm-button type="button" variant="text" (click)="deleteList()">{{ 'common.delete' | transloco }}</button>
+        }
+      </div>
+
+      <vm-recipient-filter [options]="o" [(filter)]="filter" />
+
+      <label class="flex min-h-target items-start gap-2">
+        <input vm-checkbox type="checkbox" class="mt-1" [checked]="necessary()" (change)="necessary.set($any($event.target).checked)" />
+        <span>
+          {{ 'members.mailing.necessary.label' | transloco }}
+          <span class="block text-body-small text-muted-foreground">{{ 'members.mailing.necessary.hint' | transloco }}</span>
+        </span>
+      </label>
+
+      <div class="flex flex-col gap-3 border-t pt-4">
+        @if (resolved(); as r) {
+          <div>
+            <div class="text-title-large">{{ 'members.mailing.recipients.count' | transloco: { count: r.recipients.length } }}</div>
+            @if (!r.complete) {
+              <p class="text-body-small text-muted-foreground">{{ 'members.mailing.recipients.incomplete' | transloco }}</p>
+            }
+            @if (r.excluded.length) {
+              <details class="mt-1">
+                <summary class="cursor-pointer text-body-medium text-muted-foreground">{{ 'members.mailing.recipients.excluded' | transloco: { count: r.excluded.length } }}</summary>
+                <ul class="mt-2 flex flex-col gap-1 text-body-medium">
+                  @for (e of r.excluded; track e.member.id) {
+                    <li>{{ e.member.name }} – {{ 'members.mailing.recipients.reasons.' + e.reason | transloco }}</li>
+                  }
+                </ul>
+              </details>
+            }
+            @if (r.recipients.length) {
+              <details class="mt-1">
+                <summary class="cursor-pointer text-body-medium">{{ 'members.mailing.recipients.show' | transloco }}</summary>
+                <ul class="mt-2 flex flex-col gap-1 text-body-medium">
+                  @for (p of r.recipients; track p.email) {
+                    <li>
+                      {{ p.name }} &lt;{{ p.email }}&gt;
+                      @if (p.forNames.length) {
+                        <span class="text-muted-foreground">· {{ 'members.mailing.recipients.for' | transloco: { names: p.forNames.join(', ') } }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button vm-button type="button" variant="outlined" [zDisabled]="!r.recipients.length" (click)="copyAddresses()">{{ 'members.mailing.recipients.copy' | transloco }}</button>
+            <button vm-button type="button" variant="outlined" [zDisabled]="exporting()" (click)="exportXlsx()">{{ 'members.mailing.recipients.xlsx' | transloco }}</button>
+          </div>
+        } @else {
+          <button vm-button type="button" class="self-start" [zDisabled]="resolving()" (click)="resolve()">{{ 'members.mailing.recipients.resolve' | transloco }}</button>
+        }
+      </div>
+    </section>
+
+    @if (canSend()) {
+      <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="mailing-message">
+        <h2 id="mailing-message" class="text-title-large">{{ 'members.mailing.message.title' | transloco }}</h2>
+        @if (!o.mailConfigured) {
+          <p class="rounded-md bg-warning/10 p-3" role="note">{{ 'errors.mail-not-configured' | transloco }}</p>
+        }
+        <div class="flex flex-wrap items-end gap-2">
+          <label vm-field class="min-w-48 flex-1">
+            <span vm-field-label>{{ 'members.mailing.templates.label' | transloco }}</span>
+            <select vm-select (change)="chooseTemplate($any($event.target).value)">
+              <option value="" [selected]="templateId() === null">{{ 'members.mailing.templates.none' | transloco }}</option>
+              @for (t of templates().items; track t.id) {
+                <option [value]="t.id" [selected]="templateId() === t.id">{{ t.name }}</option>
+              }
+            </select>
+          </label>
+          <button vm-button type="button" variant="outlined" [zDisabled]="!canCompose()" (click)="savingTemplate.set(true)">{{ 'members.mailing.templates.save' | transloco }}</button>
+          @if (selectedTemplate()) {
+            <button vm-button type="button" variant="text" (click)="deleteTemplate()">{{ 'common.delete' | transloco }}</button>
+          }
+        </div>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.mailing.message.subject' | transloco }}</span>
+          <input vm-input type="text" [maxLength]="max.subject" [value]="subject()" (input)="subject.set($any($event.target).value)" />
+        </label>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.mailing.message.body' | transloco }}</span>
+          <textarea vm-textarea rows="10" [maxLength]="max.body" [value]="body()" (input)="body.set($any($event.target).value)"></textarea>
+          <span class="text-body-small text-muted-foreground">{{ 'members.mailing.message.placeholders' | transloco: { placeholders } }}</span>
+        </label>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button vm-button type="button" variant="text" [zDisabled]="!canCompose() || testing()" (click)="sendTest()">{{ 'members.mailing.message.test' | transloco }}</button>
+          <button vm-button type="button" [zDisabled]="!canCompose() || !resolved()?.recipients?.length || sending()" (click)="send()">
+            {{ 'members.mailing.message.sendTo' | transloco: { count: resolved()?.recipients?.length ?? 0 } }}
+          </button>
+        </div>
+        @if (!resolved()) {
+          <p class="text-body-small text-muted-foreground">{{ 'members.mailing.message.resolveFirst' | transloco }}</p>
+        }
+      </section>
+    }
+  </div>
+
+  @if (canSend()) {
+    <section class="flex flex-col gap-3" aria-labelledby="mailing-history">
+      <h2 id="mailing-history" class="text-title-large">{{ 'members.mailing.history.title' | transloco }}</h2>
+      @if (history.error()) {
+        <vm-page-problem [error]="history.error()" />
+      } @else if (history.value(); as h) {
+        @if (h.items.length) {
+          <div vm-card class="overflow-x-auto">
+            <table vm-table>
+              <thead>
+                <tr>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.mailing.history.when' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.mailing.history.by' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.mailing.history.list' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.mailing.message.subject' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-end">{{ 'members.mailing.history.recipients' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.mailing.history.state' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of h.items; track s.id) {
+                  <tr>
+                    <td class="px-4 py-3 tabular-nums">{{ s.createdAt | date: 'dd.MM.yyyy HH:mm' }}</td>
+                    <td class="px-4 py-3">{{ s.by }}</td>
+                    <td class="px-4 py-3">{{ s.listName ?? ('members.mailing.history.ownFilter' | transloco) }}</td>
+                    <td class="px-4 py-3">{{ s.subject }}</td>
+                    <td class="px-4 py-3 text-end tabular-nums">{{ 'members.mailing.history.sentOf' | transloco: { sent: s.sent, total: s.recipients } }}</td>
+                    <td class="px-4 py-3">
+                      <span vm-badge [tone]="s.failed ? 'error' : s.state === 'done' ? 'success' : 'neutral'">
+                        {{ (s.failed ? 'members.mailing.history.failed' : 'members.mailing.history.states.' + s.state) | transloco: { count: s.failed } }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-muted-foreground">{{ 'members.mailing.history.empty' | transloco }}</p>
+        }
+      }
+    </section>
+  }
+  <p class="text-body-small text-muted-foreground">{{ 'members.mailing.logged' | transloco }}</p>
+}
+
+<vm-name-dialog [(open)]="savingList" titleKey="members.mailing.lists.saveTitle" labelKey="members.mailing.lists.name" submitKey="common.save" [initial]="selectedList()?.name ?? ''" [save]="saveList" />
+<vm-name-dialog [(open)]="savingTemplate" titleKey="members.mailing.templates.saveTitle" labelKey="members.mailing.templates.name" submitKey="common.save" [initial]="selectedTemplate()?.name ?? ''" [save]="saveTemplate" />

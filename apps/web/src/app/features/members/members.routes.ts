@@ -8,7 +8,8 @@ import { guardedPageFactory, type Crumb } from '../../core/layout/page';
 const r = APP_ROUTES.members;
 const section = { key: 'nav.members.section', path: r.root };
 const list: Crumb = { key: 'nav.members.list', path: r.root };
-const parents: Partial<Record<AppPath, Crumb>> = { [r.create]: list, [r.member]: list, [r.membership]: list };
+const reports: Crumb = { key: 'nav.members.reports', path: r.reports };
+const parents: Partial<Record<AppPath, Crumb>> = { [r.create]: list, [r.member]: list, [r.membership]: list, [r.report]: reports };
 const membersPage = guardedPageFactory(r.root, section, parents);
 
 export const MEMBERS_ROUTES: Routes = [
@@ -27,6 +28,9 @@ export const MEMBERS_ROUTES: Routes = [
       membersPage(r.archive, 'pages.memberArchive', requirePermission('member.read'), () => import('./archive/archive-page').then((m) => m.ArchivePage)),
       membersPage(r.audit, 'pages.memberAudit', adminGuard, () => import('./audit/audit-page').then((m) => m.AuditPage)),
       membersPage(r.forms, 'pages.memberForms', requirePermission('member.write'), () => import('./forms/forms-page').then((m) => m.FormsPage)),
+      membersPage(r.reports, 'pages.memberReports', requirePermission('member.reports'), () => import('./reports/reports-page').then((m) => m.ReportsPage)),
+      membersPage(r.report, 'pages.memberReports', requirePermission('member.reports'), () => import('./reports/reports-page').then((m) => m.ReportsPage)),
+      membersPage(r.mailing, 'pages.memberMailing', requirePermission('member.reports'), () => import('./mailing/mailing-page').then((m) => m.MailingPage)),
       membersPage(r.import, 'pages.memberImport', requirePermission('member.write'), () => import('./import/import-page').then((m) => m.ImportPage)),
       membersPage(r.membership, 'pages.membership', requirePermission('member.read'), () => import('./membership/membership-page').then((m) => m.MembershipPage)),
       membersPage(r.member, 'pages.member', requirePermission('member.read'), () => import('./detail/member-page').then((m) => m.MemberPage)),
