@@ -14,11 +14,11 @@ export class MemberScopeService {
     return todayIn(this.config.get('APP_TIMEZONE'));
   }
 
-  scope(access: AccessContext, permission: Permission): MemberScope {
-    return memberScopeOf(access, permission);
+  scope(access: AccessContext, permission: Permission, ...also: readonly Permission[]): MemberScope {
+    return memberScopeOf(access, permission, ...also);
   }
 
-  condition(access: AccessContext, permission: Permission, memberId: AnyColumn): SQL {
-    return visibleMemberCondition(this.scope(access, permission), memberId, this.today());
+  condition(access: AccessContext, permission: Permission, memberId: AnyColumn, ...also: readonly Permission[]): SQL {
+    return visibleMemberCondition(this.scope(access, permission, ...also), memberId, this.today());
   }
 }

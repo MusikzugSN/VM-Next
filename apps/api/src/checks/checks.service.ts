@@ -16,7 +16,9 @@ import {
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import type { SQL } from 'drizzle-orm';
 import { members } from '../db/schema';
+import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { StatuteService } from '../member-settings/statute.service';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { MembershipsService } from '../memberships/memberships.service';
@@ -32,6 +34,7 @@ export class ChecksService {
     @Inject(MembershipsService) private readonly memberships: MembershipsService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(StatuteService) private readonly statute: StatuteService,
+    @Inject(ConsentRepository) private readonly consents: ConsentRepository,
   ) {}
 
   async summary(access: AccessContext): Promise<ChecksSummaryResponse> {
@@ -52,8 +55,14 @@ export class ChecksService {
 
   async dataQuality(access: AccessContext): Promise<DataQualityResponse> {
     this.assertWrite(access);
+    return { items: await this.qualityItems(this.scope.condition(access, 'member.write', members.id)) };
+  }
+
+  async qualityItems(condition: SQL): Promise<DataQualityResponse['items']> {
     const today = this.scope.today();
-    const rows = await this.repo.qualityRows(this.scope.condition(access, 'member.write', members.id), today, EXITED_STATUS_KEY);
+    const rows = await this.repo.qualityRows(condition, today, EXITED_STATUS_KEY);
+    const typeIds = (await this.consents.types()).filter((t) => t.archivedAt === null).map((t) => t.id);
+    const decided = new Set((await this.consents.latestDecisions(rows.map((r) => r.id), typeIds)).map((d) => `${d.memberId}/${d.consentTypeId}`));
     const items: DataQualityResponse['items'] = [];
     for (const row of rows) {
       const member = { id: row.id, name: `${row.firstName} ${row.lastName}` };
@@ -62,16 +71,20 @@ export class ChecksService {
       if (row.email && !emailSchema.safeParse(row.email).success) items.push({ id: `invalid-email.${row.id}`, kind: 'invalid-email', member, fields: [], target: 'master-data' });
       if (isMinorOn(row.birthDate, today) && Number(row.guardians) === 0) items.push({ id: `minor-without-guardian.${row.id}`, kind: 'minor-without-guardian', member, fields: [], target: 'master-data' });
       if (!Number(row.hasMembership)) items.push({ id: `no-membership.${row.id}`, kind: 'no-membership', member, fields: [], target: 'membership' });
+      if (typeIds.some((typeId) => !decided.has(`${row.id}/${typeId}`))) items.push({ id: `open-consents.${row.id}`, kind: 'open-consents', member, fields: [], target: 'privacy' });
     }
-    return { items };
+    return items;
   }
 
   async deadlines(access: AccessContext): Promise<DeadlinesResponse> {
     this.assertWrite(access);
+    return { items: await this.deadlineItems(access, this.scope.condition(access, 'member.write', members.id)) };
+  }
+
+  async deadlineItems(access: AccessContext, writable: SQL): Promise<DeadlinesResponse['items']> {
     const today = this.scope.today();
     const content = await this.statute.at(today);
-    const rows = await this.repo.proofRows(this.scope.condition(access, 'member.write', members.id), today, addDays(today, DEADLINE_WINDOW_DAYS), EXITED_STATUS_KEY);
-    const writable = this.scope.condition(access, 'member.write', members.id);
+    const rows = await this.repo.proofRows(writable, today, addDays(today, DEADLINE_WINDOW_DAYS), EXITED_STATUS_KEY);
     const qualifications = latestPerType(await this.repo.qualificationRows(writable, today, EXITED_STATUS_KEY), (r) => `${r.memberId}.${r.typeId}`).flatMap((row) => {
       const state = qualificationStateOn(row.validUntil, row.reminderMonths ?? DEFAULT_REMINDER_MONTHS, today);
       if (state === 'valid' || !row.validUntil) return [];
@@ -113,7 +126,7 @@ export class ChecksService {
           },
         ];
       });
-    return { items: [...proofs, ...qualifications, ...criminal].sort((a, b) => a.dueOn.localeCompare(b.dueOn)) };
+    return [...proofs, ...qualifications, ...criminal].sort((a, b) => a.dueOn.localeCompare(b.dueOn));
   }
 
   private assertWrite(access: AccessContext): void {

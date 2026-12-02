@@ -519,7 +519,8 @@
         "missing-fields": "Fehlende Angaben",
         "invalid-email": "Ungültige E-Mail-Adresse",
         "minor-without-guardian": "Minderjährig ohne erziehungsberechtigte Person",
-        "no-membership": "Keine Mitgliedschaft"
+        "no-membership": "Keine Mitgliedschaft",
+        "open-consents": "Einwilligungen nicht erfasst"
       },
       "fields": {
         "birthDate": "Geburtsdatum",

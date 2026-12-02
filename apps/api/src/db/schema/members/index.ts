@@ -9,3 +9,4 @@ export * from './change-requests';
 export * from './consent-forms';
 export * from './applications';
 export * from './imports';
+export * from './mailing';

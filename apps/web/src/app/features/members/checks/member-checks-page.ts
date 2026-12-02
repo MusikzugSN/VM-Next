@@ -13,6 +13,7 @@ import {
   deadlinesResponseSchema,
   yearEndResponseSchema,
   type YearEndCase,
+  type CheckTarget,
   type YearEndResponse,
 } from '@vm-web/shared';
 import { VmBadge, VmCard, VmTable } from '@vm-web/ui';
@@ -106,7 +107,7 @@ export class MemberChecksPage {
     return { tab: t === this.tabs[0] ? null : t };
   }
 
-  protected targetQuery(target: 'master-data' | 'membership' | 'honors'): Record<string, string | null> {
+  protected targetQuery(target: CheckTarget): Record<string, string | null> {
     return { tab: target === 'master-data' ? null : target };
   }
 }
