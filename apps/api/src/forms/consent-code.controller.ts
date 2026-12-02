@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Ip, Param, Post, Req } from '@nestjs/common';
 import {
   API_ROUTES,
   consentCodeResponseSchema,
@@ -31,20 +31,25 @@ export class ConsentCodeController {
 
   @Get(R.resolve.path)
   @ResponseSchema(consentCodeResponseSchema)
-  resolve(@Req() req: AuthenticatedRequest, @Param(new Zod(formCodeParamsSchema)) p: FormCodeParams) {
-    return this.codes.resolve(p.code, req.vmweb);
+  resolve(@Req() req: AuthenticatedRequest, @Ip() ip: string, @Param(new Zod(formCodeParamsSchema)) p: FormCodeParams) {
+    return this.codes.resolve(p.code, req.vmweb, ip);
   }
 
   @Post(R.verify.path)
   @HttpCode(200)
   @ResponseSchema(verifyConsentCodeResponseSchema)
-  verify(@Param(new Zod(formCodeParamsSchema)) p: FormCodeParams, @Body(new Zod(verifyConsentCodeBodySchema)) body: VerifyConsentCodeBody) {
-    return this.codes.verify(p.code, body.birthDate);
+  verify(@Ip() ip: string, @Param(new Zod(formCodeParamsSchema)) p: FormCodeParams, @Body(new Zod(verifyConsentCodeBodySchema)) body: VerifyConsentCodeBody) {
+    return this.codes.verify(p.code, body.birthDate, ip);
   }
 
   @Post(R.submit.path)
   @HttpCode(204)
-  async submit(@Req() req: AuthenticatedRequest, @Param(new Zod(formCodeParamsSchema)) p: FormCodeParams, @Body(new Zod(submitConsentCodeBodySchema)) body: SubmitConsentCodeBody): Promise<void> {
-    await this.codes.submit(p.code, body, req.vmweb, csrfValid(req));
+  async submit(
+    @Req() req: AuthenticatedRequest,
+    @Ip() ip: string,
+    @Param(new Zod(formCodeParamsSchema)) p: FormCodeParams,
+    @Body(new Zod(submitConsentCodeBodySchema)) body: SubmitConsentCodeBody,
+  ): Promise<void> {
+    await this.codes.submit(p.code, body, req.vmweb, csrfValid(req), ip);
   }
 }

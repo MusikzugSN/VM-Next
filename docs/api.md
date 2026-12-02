@@ -2383,7 +2383,7 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 ## 14j. consent-code – Einwilligung per Formular-Code (öffentlich)
 
-`@Public()`; eine Sitzung wird mitgelesen, wenn es eine gibt (V-48).
+`@Public()`; eine Sitzung wird mitgelesen, wenn es eine gibt (V-48). Unbekannte Codes zählen je IP-Adresse; nach 20 in einer Stunde antworten alle drei Endpunkte `429 rate-limited`.
 
 #### `GET /internal/v1/consent-code/{code}`
 
