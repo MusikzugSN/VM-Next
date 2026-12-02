@@ -44,6 +44,8 @@ const TITLES: Record<ProblemCode, string> = {
   'form-code-mismatch': 'Birth date does not match',
   'form-code-invalid': 'Form code not usable',
   'privacy-notice-unavailable': 'Privacy notice not available',
+  'mail-not-configured': 'E-mail sending not configured',
+  'rate-limited': 'Too many requests',
   'internal-error': 'Internal error',
 };
 

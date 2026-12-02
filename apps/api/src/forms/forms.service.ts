@@ -20,6 +20,7 @@ import { ProblemException } from '../common/problem-details/problem.exception';
 import { AppConfig } from '../config/app-config.service';
 import { members } from '../db/schema';
 import { LegalService } from '../legal/legal.service';
+import { JoinSettingsService } from '../member-settings/join-settings.service';
 import { StatuteService } from '../member-settings/statute.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
@@ -59,6 +60,7 @@ export class FormsService implements OnModuleInit {
     @Inject(DocumentService) private readonly documents: DocumentService,
     @Inject(LegalService) private readonly legal: LegalService,
     @Inject(StatuteService) private readonly statute: StatuteService,
+    @Inject(JoinSettingsService) private readonly join: JoinSettingsService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(MaintenanceService) private readonly maintenance: MaintenanceService,
@@ -193,6 +195,7 @@ export class FormsService implements OnModuleInit {
     const types = await this.currentTypes(today);
     const { doc, fonts } = await createFormDocument(FORM_TEXTS.application.title);
     drawApplication(doc, fonts, { ...(await this.documents.branding(doc)), address: null }, {
+      onlineUrl: (await this.join.enabled()) ? this.join.publicUrl() : null,
       statuteFrom: current?.validFrom ?? null,
       models: content.models.map((m) => ({ name: m.name, annualFeeCents: m.annualFeeCents, feeIsMinimum: m.feeIsMinimum })),
       consents: types.map((t) => ({ name: t.name, text: t.text })),

@@ -5,6 +5,9 @@ import {
   consentTypesResponseSchema,
   newConsentTextBodySchema,
   retentionSchema,
+  joinSettingsResponseSchema,
+  joinSettingsSchema,
+  type JoinSettings,
   saveConsentTypeBodySchema,
   type ConsentTypeParams,
   type NewConsentTextBody,
@@ -51,6 +54,7 @@ import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pi
 import { Audit } from '../members-core/audit/audit.decorator';
 import { CONSENT_TYPES_AUDIT_BLOCK, ConsentTypesService } from './consent-types.service';
 import { RETENTION_AUDIT_BLOCK, RetentionService } from './retention.service';
+import { JOIN_SETTINGS_AUDIT_BLOCK, JoinSettingsService } from './join-settings.service';
 import { HONOR_RULES_AUDIT_BLOCK, HonorRulesService } from './honor-rules.service';
 import { QUALIFICATION_TYPES_AUDIT_BLOCK, QualificationTypesService } from './qualification-types.service';
 import { CHECK_SETTINGS_AUDIT_BLOCK, CheckSettingsService } from './check-settings.service';
@@ -70,6 +74,7 @@ export class MemberSettingsController {
     @Inject(HonorRulesService) private readonly honorRules: HonorRulesService,
     @Inject(ConsentTypesService) private readonly consentTypes: ConsentTypesService,
     @Inject(RetentionService) private readonly retention: RetentionService,
+    @Inject(JoinSettingsService) private readonly join: JoinSettingsService,
   ) {}
 
   @Get(R.statuteVersions.path)
@@ -241,5 +246,19 @@ export class MemberSettingsController {
   @ResponseSchema(retentionSchema)
   saveRetention(@Body(new Zod(retentionSchema)) body: Retention) {
     return this.retention.save(body);
+  }
+
+  @Get(R.joinSettings.path)
+  @ResponseSchema(joinSettingsResponseSchema)
+  joinSettings() {
+    return this.join.view();
+  }
+
+  @Post(R.saveJoinSettings.path)
+  @HttpCode(200)
+  @Audit('change', JOIN_SETTINGS_AUDIT_BLOCK)
+  @ResponseSchema(joinSettingsResponseSchema)
+  saveJoinSettings(@Body(new Zod(joinSettingsSchema)) body: JoinSettings) {
+    return this.join.save(body);
   }
 }

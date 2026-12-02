@@ -243,6 +243,8 @@ export const API_ROUTES = {
     newConsentText: post('consent-types/:typeId/new-text-version'),
     retention: get('retention'),
     saveRetention: post('retention/save'),
+    joinSettings: get('join-settings'),
+    saveJoinSettings: post('join-settings/save'),
   },
 
   members: {
@@ -298,6 +300,10 @@ export const API_ROUTES = {
   requests: {
     base: 'requests',
     inbox: get('inbox'),
+    application: get('applications/:applicationId'),
+    acceptApplication: post('applications/:applicationId/accept'),
+    rejectApplication: post('applications/:applicationId/reject'),
+    resendConfirmation: post('applications/:applicationId/resend-confirmation'),
     change: get('changes/:requestId'),
     applyChange: post('changes/:requestId/apply'),
     rejectChange: post('changes/:requestId/reject'),
@@ -319,6 +325,13 @@ export const API_ROUTES = {
     lookup: get('lookup'),
     recordPaper: post(':code/record-paper'),
     invalidate: post(':code/invalidate'),
+  },
+
+  join: {
+    base: 'join',
+    form: pub(get('form')),
+    submit: pub(post('submit')),
+    confirm: pub(post('confirm')),
   },
 
   consentCode: {
