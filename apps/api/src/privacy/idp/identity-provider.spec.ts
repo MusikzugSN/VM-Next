@@ -42,6 +42,29 @@ describe('identity server admins (V-28)', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('looks the Keycloak user up by name when the answer has no location', async () => {
+    const { calls, fetcher } = recordingFetch([
+      () => new Response(null, { status: 201 }),
+      () => Response.json([{ id: 'abc-123', username: 'anna.daten' }]),
+      () => new Response(null, { status: 204 }),
+    ]);
+    const created = await new KeycloakAdmin('https://sso.example.org/admin/realms/verein', fetcher).createUser('tok', user, 'email');
+    expect(created.subject).toBe('abc-123');
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ['POST', 'https://sso.example.org/admin/realms/verein/users'],
+      ['GET', 'https://sso.example.org/admin/realms/verein/users?exact=true&username=anna.daten'],
+      ['PUT', 'https://sso.example.org/admin/realms/verein/users/abc-123/execute-actions-email?lifespan=259200'],
+    ]);
+  });
+
+  it('fails when Keycloak gives neither a location nor a user to find', async () => {
+    const { calls, fetcher } = recordingFetch([() => new Response(null, { status: 201 }), () => Response.json([])]);
+    const error = await new KeycloakAdmin('https://sso.example.org/admin/realms/verein', fetcher).createUser('tok', user, 'email').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(IdpRequestError);
+    expect((error as IdpRequestError).status).toBe(502);
+    expect(calls).toHaveLength(2);
+  });
+
   it('creates an Authentik user and returns its recovery link', async () => {
     const { calls, fetcher } = recordingFetch([
       () => Response.json({ pk: 42 }, { status: 201 }),

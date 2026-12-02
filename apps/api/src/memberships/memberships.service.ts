@@ -403,7 +403,9 @@ export class MembershipsService {
 
   private auditPersons(record: MembershipRecord): string[] {
     const today = this.scope.today();
-    return [...new Set(record.persons.filter((p) => p.readable && (p.validTo === null || p.validTo >= today)).map((p) => p.memberId))];
+    const readable = record.persons.filter((p) => p.readable);
+    const active = readable.filter((p) => p.validTo === null || p.validTo >= today);
+    return [...new Set((active.length ? active : readable).map((p) => p.memberId))];
   }
 
   private async detailAfterChange(access: AccessContext, membershipId: string): Promise<MembershipDetail> {

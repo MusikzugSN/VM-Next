@@ -13,7 +13,8 @@ import { privacyTestProviders, registerMemberResolver } from '../testing/member-
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { ConsentCodeController } from './consent-code.controller';
-import { ConsentCodeService } from './consent-code.service';
+import { CODE_MISS_LIMIT, ConsentCodeService } from './consent-code.service';
+import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { FormsController } from './forms.controller';
 import { FormsRepository } from './forms.repository';
 import { FormsService } from './forms.service';
@@ -250,6 +251,20 @@ describe.skipIf(!TEST_DATABASE_URL)('Formulare und Formular-Code (TEST_DATABASE_
       expect((await api(null, `consent-code/${lost}`)).body).toEqual({ state: 'invalid' });
       expect((await api(null, `consent-code/${codes[codes.length - 1]}`)).body).toMatchObject({ state: 'anonymous' });
       expect((await api('wanda', `forms/${lost}/invalidate`, { reissue: false })).body.code).toBe('form-code-invalid');
+    });
+
+    it('slows down an address that tries many unknown codes', async () => {
+      const cache = t.app.get<ICacheService>(CACHE_SERVICE);
+      const known = codes[codes.length - 1];
+      const forget = async () => {
+        for (const ip of ['127.0.0.1', '::1', '::ffff:127.0.0.1']) await cache.delete(`consent-code:miss:${ip}`);
+      };
+      await forget();
+      for (let i = 0; i < CODE_MISS_LIMIT.misses; i++) expect((await api(null, `consent-code/EW-2222-${String(2222 + i).slice(-4).replace(/[01]/g, '3')}`)).body).toEqual({ state: 'invalid' });
+      expect(await api(null, `consent-code/${known}`)).toMatchObject({ status: 429, body: { code: 'rate-limited' } });
+      expect((await api(null, `consent-code/${known}/verify`, { birthDate: '1970-01-30' })).status).toBe(429);
+      await forget();
+      expect((await api(null, `consent-code/${known}`)).status).toBe(200);
     });
   });
 

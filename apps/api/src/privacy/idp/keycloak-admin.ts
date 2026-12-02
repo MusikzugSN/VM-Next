@@ -1,5 +1,5 @@
 import type { IdpInvite } from '@vm-web/shared';
-import { idpRequest, type CreatedIdpUser, type FetchLike, type IdentityProviderAdmin, type NewIdpUser } from './identity-provider';
+import { idpRequest, IdpRequestError, type CreatedIdpUser, type FetchLike, type IdentityProviderAdmin, type NewIdpUser } from './identity-provider';
 
 const INVITE_LIFESPAN_SECONDS = 72 * 3600;
 
@@ -25,10 +25,18 @@ export class KeycloakAdmin implements IdentityProviderAdmin {
       enabled: true,
       emailVerified: false,
     });
-    const subject = created.headers.get('location')?.split('/').pop() ?? null;
-    if (subject && invite === 'email' && user.email) {
+    const subject = created.headers.get('location')?.split('/').pop() || (await this.subjectOf(token, user.username));
+    if (invite === 'email' && user.email) {
       await idpRequest(this.fetcher, `${this.adminBase}/users/${encodeURIComponent(subject)}/execute-actions-email?lifespan=${INVITE_LIFESPAN_SECONDS}`, token, 'PUT', ['UPDATE_PASSWORD', 'VERIFY_EMAIL']);
     }
     return { subject, inviteLink: null };
+  }
+
+  private async subjectOf(token: string, username: string): Promise<string> {
+    const found = await idpRequest(this.fetcher, `${this.adminBase}/users?exact=true&username=${encodeURIComponent(username)}`, token, 'GET');
+    const users = (await found.json().catch(() => [])) as unknown;
+    const id = Array.isArray(users) ? (users as Array<{ id?: unknown; username?: unknown }>).find((u) => u.username === username)?.id : undefined;
+    if (typeof id !== 'string' || !id) throw new IdpRequestError(502, 'Keycloak created the user but returned no id');
+    return id;
   }
 }
