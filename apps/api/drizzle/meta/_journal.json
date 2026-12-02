@@ -85,6 +85,13 @@
       "when": 1796232379095,
       "tag": "0011_mailing",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1796242183044,
+      "tag": "0012_member_fields",
+      "breakpoints": true
     }
   ]
 }

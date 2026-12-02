@@ -29,6 +29,7 @@ import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { ageOrNull, exitReasonRef, fullName, selectableStatuses, statusRef } from './member-display';
 import { modelRefs } from '../memberships/membership-evaluation';
+import { MemberFieldsService } from '../member-fields/member-fields.service';
 import { MembershipsService } from '../memberships/memberships.service';
 import { isJoinFailure, MembersRepository, type NewMembership } from './members.repository';
 
@@ -41,6 +42,7 @@ export class MembersService {
     @Inject(MemberNumberService) private readonly numbers: MemberNumberService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(MembershipsService) private readonly memberships: MembershipsService,
+    @Inject(MemberFieldsService) private readonly fields: MemberFieldsService,
   ) {}
 
   async list(access: AccessContext, query: MemberListQuery): Promise<MemberListResponse> {
@@ -129,7 +131,12 @@ export class MembersService {
     };
   }
 
-  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireWrite?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string } = {}): Promise<CreatedResponse> {
+  async create(
+    access: AccessContext,
+    userId: string,
+    body: Omit<CreateMemberBody, 'customFields'> & { customFields?: CreateMemberBody['customFields'] },
+    options: { requireWrite?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string; customFieldsOptional?: boolean } = {},
+  ): Promise<CreatedResponse> {
     if (options.requireWrite !== false) this.assertAny(access, 'member.write');
     const today = this.scope.today();
     const statusFrom = options.statusFrom ?? body.entryDate ?? today;
@@ -150,6 +157,9 @@ export class MembersService {
         });
     });
     if (new Set(guardianIds).size !== guardianIds.length) errors.push({ path: '/body/guardians', code: 'custom' });
+    const customFields = await this.fields.fields();
+    const custom = this.fields.validate(customFields, body.customFields ?? {}, '/body/customFields');
+    errors.push(...custom.errors.filter((e) => !options.customFieldsOptional || e.code !== 'required'));
     const choice = body.membership;
     if (choice?.kind === 'new' && !content.models.some((m) => m.key === choice.modelKey)) errors.push({ path: '/body/membership/modelKey', code: 'invalid_value' });
     if (choice?.kind === 'join') {
@@ -204,6 +214,7 @@ export class MembersService {
       },
       { memberId: created.id },
     );
+    await this.fields.storeNew(created.id, customFields, custom.values);
     return { id: created.id };
   }
 

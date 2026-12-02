@@ -14,6 +14,7 @@ import { DataExportRepository } from './data-export.repository';
 import { DataExportService } from './data-export.service';
 import { IDP_FETCH, IdentityProviderService } from './idp/identity-provider.service';
 import { MaintenanceService } from './maintenance.service';
+import { MemberFieldsModule } from '../member-fields/member-fields.module';
 import { MeMemberService } from './me-member.service';
 import { MePrivacyController } from './me-privacy.controller';
 import { MemberArchiveController } from './member-archive.controller';
@@ -24,7 +25,7 @@ import { RequestsController } from './requests.controller';
 import { VisibilityRepository } from './visibility.repository';
 
 @Module({
-  imports: [AuthModule, MemberSettingsModule],
+  imports: [AuthModule, MemberSettingsModule, MemberFieldsModule],
   controllers: [MemberPrivacyController, MePrivacyController, RequestsController, MemberArchiveController, AuditController],
   providers: [
     { provide: IDP_FETCH, useValue: (input: string, init?: RequestInit) => fetch(input, init) },

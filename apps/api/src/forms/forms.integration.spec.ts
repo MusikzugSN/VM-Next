@@ -60,7 +60,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Formulare und Formular-Code (TEST_DATABASE_
   let testDb: TestDatabase;
   let t: TestApp;
   const storage = new MemoryStorage();
-  const legal = { privacyMarkdown: vi.fn(async (): Promise<string | null> => null) };
+  const legal = { privacyMarkdown: vi.fn(async (): Promise<string | null> => null), setPrivacyAppendix: () => undefined };
   const today = todayIn(TIMEZONE);
   const ens = {} as Record<'root' | 'orchestra' | 'youth', string>;
   const ids = {} as Record<Who, string>;

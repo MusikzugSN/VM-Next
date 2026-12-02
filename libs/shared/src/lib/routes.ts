@@ -245,6 +245,10 @@ export const API_ROUTES = {
     saveRetention: post('retention/save'),
     joinSettings: get('join-settings'),
     saveJoinSettings: post('join-settings/save'),
+    fields: get('fields'),
+    saveField: post('fields/save'),
+    deleteField: post('fields/:fieldId/delete'),
+    reorderFields: post('fields/reorder'),
   },
 
   members: {
@@ -257,6 +261,8 @@ export const API_ROUTES = {
     header: get(':memberId/header'),
     masterData: get(':memberId/master-data'),
     updateMasterData: post(':memberId/update-master-data'),
+    customFields: get(':memberId/custom-fields'),
+    saveCustomFields: post(':memberId/save-custom-fields'),
     addGuardian: post(':memberId/add-guardian'),
     removeGuardian: post(':memberId/remove-guardian'),
     updateEmergencyContacts: post(':memberId/update-emergency-contacts'),

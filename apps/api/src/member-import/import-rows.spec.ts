@@ -1,4 +1,5 @@
-import { evaluateRows, type ImportContext, type StoredRow } from './import-rows';
+import type { MemberField } from '@vm-web/shared';
+import { evaluateRows, parseFieldValue, type ImportContext, type StoredRow } from './import-rows';
 
 const TYPE = '01900000-0000-7000-8000-000000001201';
 const ENSEMBLE = '01900000-0000-7000-8000-000000001202';
@@ -85,5 +86,21 @@ describe('evaluateRows (V-53)', () => {
     const [edited, skipped] = evaluateRows([row(['', 'Bert', '', '', '', '', '', '', '', '', '', '', '', ''], { edits: { lastName: 'Neu' } }), row(['', 'X', 'Y', '', '', '', '', '', '', '', '', '', '', ''], { skipped: true })], context());
     expect(edited.state).toBe('ok');
     expect(skipped.state).toBe('skipped');
+  });
+
+  it('reads custom fields of every type and reports wrong values (V-52)', () => {
+    const field = (id: string, type: MemberField['type'], options: MemberField['options'] = []): MemberField => ({ id, name: id, type, required: true, purpose: 'x', position: 0, options });
+    const size = field('01900000-0000-7000-8000-000000001301', 'select', [{ id: '01900000-0000-7000-8000-000000001302', label: 'M' }]);
+    expect(parseFieldValue(field('a', 'number'), '1.250,5')).toBe(1250.5);
+    expect(parseFieldValue(field('a', 'boolean'), 'Ja')).toBe(true);
+    expect(parseFieldValue(field('a', 'boolean'), 'vielleicht')).toBeUndefined();
+    expect(parseFieldValue(field('a', 'date'), '09.05.1990')).toBe('1990-05-09');
+    expect(parseFieldValue(size, 'm')).toBe('01900000-0000-7000-8000-000000001302');
+    expect(parseFieldValue(size, 'XL')).toBeUndefined();
+    const ctx = context({ customFields: [size], mapping: { columns: { 0: 'firstName', 1: 'lastName', 2: `field:${size.id}` }, valueMapping: {} } });
+    const [ok, wrong, empty] = evaluateRows([row(['A', 'B', 'M']), row(['C', 'D', 'XL']), row(['E', 'F', ''])], ctx);
+    expect(ok.data?.customFields).toEqual({ [size.id]: '01900000-0000-7000-8000-000000001302' });
+    expect(wrong.errors).toEqual([{ field: `field:${size.id}`, code: 'unknown_value' }]);
+    expect([empty.state, empty.data?.customFields]).toEqual(['ok', {}]);
   });
 });

@@ -7,9 +7,12 @@ import {
   type ImportField,
   type ImportMode,
   type ImportRowState,
+  memberFieldTarget,
+  type MemberField,
   type MemberGender,
 } from '@vm-web/shared';
 import type { ImportMappingData } from '../db/schema';
+import { validateCustomValues } from '../scores/custom-fields';
 import { parseImportDate } from './import-parser';
 
 export interface ExistingMember {
@@ -39,6 +42,7 @@ export interface ImportContext {
   consentTypeIds: readonly string[];
   existing: readonly ExistingMember[];
   acceptedFamilies: Readonly<Record<string, boolean>>;
+  customFields?: readonly MemberField[];
 }
 
 export interface StoredRow {
@@ -60,6 +64,7 @@ export interface CreateData {
   guardian: { firstName: string; lastName: string; phone: string | null; email: string | null } | null;
   consents: { consentTypeId: string; decision: 'granted' | 'revoked' }[];
   consentDate: string | null;
+  customFields: Record<string, unknown>;
 }
 
 export interface EvaluatedRow {
@@ -81,6 +86,51 @@ const LIMITS: Partial<Record<ImportField, number>> = { memberNumber: 32, firstNa
 const MASTER: readonly (keyof CreateData['fields'])[] = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate'];
 
 const norm = (value: string | null | undefined) => (value ?? '').trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
+const YES = new Set(['ja', 'j', 'yes', 'y', 'x', '1', 'true', 'wahr']);
+const NO = new Set(['nein', 'n', 'no', '0', 'false', 'falsch']);
+
+export function parseFieldValue(field: MemberField, raw: string): unknown | undefined {
+  const text = raw.trim();
+  if (!text) return null;
+  const option = (label: string) => field.options.find((o) => o.label.toLocaleLowerCase('de') === label.trim().toLocaleLowerCase('de'))?.id;
+  switch (field.type) {
+    case 'number': {
+      const value = Number(text.replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+      return Number.isFinite(value) ? value : undefined;
+    }
+    case 'date': {
+      const value = parseImportDate(text);
+      return value === 'invalid' ? undefined : value;
+    }
+    case 'boolean': {
+      const lower = text.toLocaleLowerCase('de');
+      return YES.has(lower) ? true : NO.has(lower) ? false : undefined;
+    }
+    case 'select':
+      return option(text);
+    case 'multiselect': {
+      const ids = text.split(/[,;]/).filter((p) => p.trim()).map(option);
+      return ids.some((id) => id === undefined) ? undefined : ids;
+    }
+    default:
+      return text;
+  }
+}
+
+function customFieldsOf(fields: readonly MemberField[], values: Record<string, string | null>, errors: { field: string; code: string }[]): Record<string, unknown> {
+  const mapped = fields.filter((f) => memberFieldTarget(f.id) in values);
+  const input: Record<string, unknown> = {};
+  for (const field of mapped) {
+    const target = memberFieldTarget(field.id);
+    const value = parseFieldValue(field, values[target] ?? '');
+    if (value === undefined) errors.push({ field: target, code: field.type === 'select' || field.type === 'multiselect' ? 'unknown_value' : 'invalid_value' });
+    else input[field.id] = value;
+  }
+  const result = validateCustomValues(mapped, input, '');
+  for (const error of result.errors) if (error.code !== 'required') errors.push({ field: memberFieldTarget(error.path.slice(1)), code: 'invalid_value' });
+  return result.values;
+}
+
 const nameKey = (first: string, last: string, birth: string | null) => `${norm(first)}|${norm(last)}|${birth ?? ''}`;
 const personKey = (first: string, last: string) => `${norm(first)}|${norm(last)}`;
 
@@ -211,7 +261,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
       if (after !== before) changes.push({ field, before, after });
     }
     for (const consent of consents) changes.push({ field: `${CONSENT_TARGET_PREFIX}${consent.consentTypeId}`, before: null, after: consent.decision });
-    const data: CreateData = { memberNumber: matched.memberNumber, fields, statusKey: '', statusFrom: context.today, modelKey: null, ensembleIds: [], guardian: null, consents, consentDate };
+    const data: CreateData = { memberNumber: matched.memberNumber, fields, statusKey: '', statusFrom: context.today, modelKey: null, ensembleIds: [], guardian: null, consents, consentDate, customFields: {} };
     const state: ImportRowState = errors.length ? 'error' : changes.length ? 'ok' : 'unchanged';
     return { ...base, name: name || `${matched.firstName} ${matched.lastName}`, matched, state, errors, changes, data };
   }
@@ -234,6 +284,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   if (guardian && (!guardian.firstName || !guardian.lastName)) errors.push({ field: 'guardianLastName', code: 'required' });
   if (isMinorOn(birthDate, context.today) && !guardian) errors.push({ field: 'guardianLastName', code: 'guardian_required' });
   if (memberNumber && !/^[\p{L}\p{N}._/-]+$/u.test(memberNumber)) errors.push({ field: 'memberNumber', code: 'invalid_value' });
+  const customFields = customFieldsOf(context.customFields ?? [], values, errors);
 
   const data: CreateData = {
     memberNumber,
@@ -245,6 +296,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
     guardian,
     consents,
     consentDate,
+    customFields,
   };
   const key = nameKey(firstName, lastName, birthDate);
   const inFile = !!firstName && !!lastName && seen.has(key);

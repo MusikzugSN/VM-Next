@@ -17,6 +17,9 @@ import {
   type ImportUploadResponse,
   type ResolveImportRowBody,
   type SetImportMappingBody,
+  memberFieldTarget,
+  type CustomFieldValues,
+  type MemberField,
 } from '@vm-web/shared';
 import { readFile, rm } from 'node:fs/promises';
 import type { AccessContext } from '../access/access-context';
@@ -34,6 +37,7 @@ import { MemberScopeService } from '../members-core/member-scope.service';
 import { ImportFileError, parseImportFile } from './import-parser';
 import { evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
 import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, IMPORT_TEMPLATE } from './import-texts';
+import { MemberFieldsService } from '../member-fields/member-fields.service';
 import { MaintenanceService } from '../privacy/maintenance.service';
 import { MemberImportRepository, type ImportRunRow } from './member-import.repository';
 
@@ -52,6 +56,7 @@ export class MemberImportService implements OnModuleInit {
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(MaintenanceService) private readonly maintenance: MaintenanceService,
+    @Inject(MemberFieldsService) private readonly fields: MemberFieldsService,
   ) {}
 
   onModuleInit(): void {
@@ -87,10 +92,10 @@ export class MemberImportService implements OnModuleInit {
     const rows = await this.repo.rows(runId);
     const options = await this.options(access);
     const saved = await this.repo.savedMapping();
-    const targets = this.targets(run.mode as ImportMode, options.consentTypes);
+    const targets = this.targets(run.mode as ImportMode, options.consentTypes, options.customFields);
     const mapping: ImportMappingData = run.mapping ?? { columns: {}, valueMapping: {} };
     const columns = run.columns.map((header, index) => {
-      const target = run.mapping ? (mapping.columns[index] ?? null) : this.suggest(header, saved?.columns[norm(header)], targets.map((t) => t.key), options.consentTypes);
+      const target = run.mapping ? (mapping.columns[index] ?? null) : this.suggest(header, saved?.columns[norm(header)], targets.map((t) => t.key), options.consentTypes, options.customFields);
       const values = rows.map((r) => (r.raw[index] ?? '').trim()).filter(Boolean);
       const distinct = [...new Set(values.flatMap((v) => (target === 'ensembles' ? v.split(/[,;/]/).map((p) => p.trim()).filter(Boolean) : [v])))].slice(0, IMPORT_LIMITS.distinctValues);
       return { index, header, target, samples: values.slice(0, 3), distinct };
@@ -127,7 +132,7 @@ export class MemberImportService implements OnModuleInit {
     const run = await this.ownRun(access, user, runId);
     if (run.state !== 'uploaded' && run.state !== 'validated') throw ProblemException.conflict('import-not-ready', 'Run already committed');
     const options = await this.options(access);
-    const allowed = new Set(this.targets(run.mode as ImportMode, options.consentTypes).map((t) => t.key));
+    const allowed = new Set(this.targets(run.mode as ImportMode, options.consentTypes, options.customFields).map((t) => t.key));
     const errors: { path: string; code: string }[] = [];
     const used = new Set<string>();
     body.columns.forEach((c, i) => {
@@ -192,7 +197,7 @@ export class MemberImportService implements OnModuleInit {
     if (body.action === 'skip') await this.repo.updateRow(runId, body.rowId, { skipped: true });
     else if (body.action === 'include') await this.repo.updateRow(runId, body.rowId, { skipped: false, included: true });
     else {
-      const targets = new Set(this.targets(run.mode as ImportMode, (await this.options(access)).consentTypes).map((t) => t.key as string));
+      const targets = new Set(this.targets(run.mode as ImportMode, (await this.options(access)).consentTypes, (await this.options(access)).customFields).map((t) => t.key as string));
       if (Object.keys(body.values).some((k) => !targets.has(k))) throw ProblemException.validation([{ path: '/body/values', code: 'invalid_value' }]);
       await this.repo.updateRow(runId, body.rowId, { edits: { ...(row.edits ?? {}), ...body.values }, skipped: false });
     }
@@ -304,8 +309,9 @@ export class MemberImportService implements OnModuleInit {
             statusKey: d.statusKey,
             guardians: d.guardian ? [{ kind: 'person', ...d.guardian }] : [],
             membership,
+            customFields: d.customFields as CustomFieldValues,
           },
-          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom },
+          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom, customFieldsOptional: true },
         )
         .catch((error: unknown) => {
           if (error instanceof ProblemException) throw new ProblemException(409, 'import-not-ready', `Row ${row.rowNumber}: ${error.message}`, error.errors?.map((e) => ({ path: `/rows/${row.rowNumber}${e.path.replace(/^\/body/, '')}`, code: e.code })));
@@ -357,6 +363,7 @@ export class MemberImportService implements OnModuleInit {
       consentTypeIds: options.consentTypes.map((t) => t.id),
       existing: await this.repo.existing(this.scope.condition(access, run.mode === 'update' ? 'member.write' : 'member.read', members.id)),
       acceptedFamilies: run.families ?? {},
+      customFields: options.customFields,
     };
     return { rows: evaluateRows(await this.repo.rows(run.id), context), context };
   }
@@ -369,10 +376,11 @@ export class MemberImportService implements OnModuleInit {
       models: content.models,
       ensembles,
       consentTypes: (await this.consents.types()).filter((t) => t.archivedAt === null).map((t) => ({ id: t.id, name: t.name })),
+      customFields: await this.fields.fields(),
     };
   }
 
-  private targets(mode: ImportMode, consentTypes: readonly { id: string; name: string }[]): ImportMappingResponse['targets'] {
+  private targets(mode: ImportMode, consentTypes: readonly { id: string; name: string }[], customFields: readonly MemberField[]): ImportMappingResponse['targets'] {
     const fields = mode === 'update' ? IMPORT_FIELDS.filter((f) => ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate', 'consentDate'].includes(f)) : IMPORT_FIELDS;
     return [
       ...fields.map((key) => ({
@@ -382,16 +390,19 @@ export class MemberImportService implements OnModuleInit {
         label: null,
       })),
       ...consentTypes.map((t) => ({ key: `${CONSENT_TARGET_PREFIX}${t.id}`, kind: 'consent' as const, required: false, label: t.name })),
+      ...(mode === 'create' ? customFields.map((f) => ({ key: memberFieldTarget(f.id), kind: 'field' as const, required: false, label: f.name })) : []),
     ];
   }
 
-  private suggest(header: string, saved: string | null | undefined, allowed: readonly string[], consentTypes: readonly { id: string; name: string }[]): string | null {
+  private suggest(header: string, saved: string | null | undefined, allowed: readonly string[], consentTypes: readonly { id: string; name: string }[], customFields: readonly MemberField[]): string | null {
     if (saved !== undefined) return saved && allowed.includes(saved) ? saved : null;
     const h = norm(header);
     const field = (Object.entries(IMPORT_HEADER_ALIASES) as [ImportField, readonly string[]][]).find(([key, aliases]) => norm(IMPORT_FIELD_LABELS[key]) === h || aliases.includes(h))?.[0];
     if (field && allowed.includes(field)) return field;
     const consent = consentTypes.find((t) => h === norm(t.name) || h === norm(IMPORT_TEMPLATE.consent(t.name)));
-    return consent ? `${CONSENT_TARGET_PREFIX}${consent.id}` : null;
+    if (consent) return `${CONSENT_TARGET_PREFIX}${consent.id}`;
+    const custom = customFields.find((f) => h === norm(f.name));
+    return custom && allowed.includes(memberFieldTarget(custom.id)) ? memberFieldTarget(custom.id) : null;
   }
 
   private suggestValue(field: string, value: string, options: Awaited<ReturnType<MemberImportService['options']>>): string | null {

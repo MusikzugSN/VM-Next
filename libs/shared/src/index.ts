@@ -26,3 +26,4 @@ export * from './lib/join';
 export * from './lib/member-import';
 export * from './lib/reports';
 export * from './lib/mailing';
+export * from './lib/member-fields';

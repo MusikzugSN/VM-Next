@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { customFieldValuesSchema } from '../scores/score-fields.schema';
 import { ensembleOptionSchema } from '../common/ensemble-options.schema';
 import { idSchema, isoDateSchema } from '../common/ids.schema';
 import { statuteKeySchema } from '../member-settings/statute.schema';
@@ -40,5 +41,6 @@ export const createMemberBodySchema = memberMasterFieldsSchema.extend({
   statusKey: statuteKeySchema,
   guardians: z.array(guardianInputSchema).max(MEMBER_LIMITS.guardians),
   membership: membershipChoiceSchema.default(null),
+  customFields: customFieldValuesSchema.default({}),
 });
 export type CreateMemberBody = z.infer<typeof createMemberBodySchema>;
