@@ -2509,6 +2509,21 @@ Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge
 | `GET mailing/history` | – | `{ "items": [{ "id", "createdAt", "by", "listName", "subject", "necessary", "recipients", "sent", "failed", "state": "queued" \| "sending" \| "done" }] }` |
 | `POST mailing/unsubscribe` 🌐 | `{ "token" }` | `{ "unsubscribedOn" }` · `404` (unbekanntes Token), `429 rate-limited`. Ein zweiter Aufruf mit demselben Token antwortet wieder `200` |
 
+## 14o. member-fields – Eigene Felder
+
+V-2, V-24, V-26, V-52. Feld: `{ "id", "name", "type", "required", "purpose", "position", "options": [{ "id", "label" }] }`.
+
+| Endpunkt | Recht | Body | Response / Fehler |
+|---|---|---|---|
+| `GET member-settings/fields` | `member.settings` oder `member.read` | – | `{ "items": [Feld] }` |
+| `POST member-settings/fields/save` | `member.settings` | `{ "id" \| null, "name", "type", "required", "purpose", "options": [{ "id"?, "label" }] }` | wie oben · `409 name-taken`, `400` (`/body/type` beim Ändern des Typs, `/body/options` fehlend oder überflüssig, `unknown_option`) |
+| `POST member-settings/fields/{fieldId}/delete` | `member.settings` | – | wie oben; Werte werden mitgelöscht |
+| `POST member-settings/fields/reorder` | `member.settings` | `{ "fieldIds" }` | wie oben · `409 conflict`, wenn die Liste nicht passt |
+| `GET members/{memberId}/custom-fields` | `member.read` | – | `{ "fields": [Feld], "values": { "<fieldId>": Wert }, "canWrite" }`; Protokoll `read` |
+| `POST members/{memberId}/save-custom-fields` | `member.write` | `{ "values" }` | wie GET · `400` (`/body/values/<id>`: `required`, `invalid_type`, `invalid_option`, `unknown_field`) |
+
+`POST members/create` nimmt zusätzlich `customFields` (wie `values`; Pflichtangaben gelten).
+
 ## 15. Übersicht
 
 | Feature | GET | POST | gesamt | davon 📄 / 📤 |

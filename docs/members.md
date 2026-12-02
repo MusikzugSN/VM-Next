@@ -310,7 +310,7 @@ Gefunden wird über die Mitgliedsnummer, sonst über Name und Geburtsdatum, nur 
 
 ### Historie
 
-Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Startdatum: „Status seit“, sonst „Eintritt“, sonst heute. Ab diesem Tag gelten Status, Ensembles und Mitgliedschaft; daraus rechnen Ehrungen (V-18) die Jahre. Mehrere Historienzeilen je Person und eigene Felder (V-52) sind noch nicht möglich.
+Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Startdatum: „Status seit“, sonst „Eintritt“, sonst heute. Ab diesem Tag gelten Status, Ensembles und Mitgliedschaft; daraus rechnen Ehrungen (V-18) die Jahre. Mehrere Historienzeilen je Person sind noch nicht möglich; eigene Felder siehe unten (Scheibe 10).
 
 ### Rücknahme
 
@@ -356,4 +356,14 @@ Das Ermitteln protokolliert je Person einen Lesezugriff, der XLSX-Export einen E
 - Rundmails bekommen einen Abmeldelink `/abbestellen/<token>`. Das Token (192 Bit) steht als SHA-256 in der Datenbank; der Klartext nur, bis die E-Mail verschickt ist. Erst der Knopf auf der Seite ruft `POST mailing/unsubscribe` auf (Mail-Scanner öffnen Links vorab). Das widerruft für alle Mitglieder der E-Mail die Einwilligungen mit Wirkung `email` (Form `online`, Person „Abmeldelink“). Höchstens 30 Versuche je Adresse und Stunde.
 - Protokoll: je Mitglied ein Eintrag Art `mail`, Baustein `mailing`, mit Liste (alt) und Betreff (neu). Der Verlauf zeigt wer, wann, Liste, Betreff, gesendet und fehlgeschlagen.
 - Testmail an die eigene Adresse des Kontos, Betreff mit „[Test]“.
+
+## Eigene Felder (Scheibe 10: V-2, V-24, V-26, V-47, V-52)
+
+Code: `apps/api/src/member-fields/`. Endpunkte: [api.md › 14o](api.md#14o-member-fields--eigene-felder).
+
+- Felder nach demselben System wie bei Stücken (N-2): Name (eindeutig ohne Groß-/Kleinschreibung), Typ (Text, Zahl, Datum, Auswahl, Mehrfachauswahl, Link, Ja/Nein), Reihenfolge, Pflichtangabe oder freiwillig – dazu ein **Zweck** als Pflicht. Der Typ bleibt nach dem Anlegen fest; gelöschte Auswahlwerte verschwinden aus den Mitgliedern, ein gelöschtes Feld nimmt seine Werte mit. Verwalten mit `member.settings` (Einstellungen › Eigene Felder), lesen mit `member.read`.
+- Werte stehen in `member_field_values` (eine Zeile je Mitglied und Feld, leere Werte werden nicht gespeichert). Am Mitglied als Karte „Weitere Angaben“ im Reiter Stammdaten; Speichern prüft Typ, Auswahlwerte und Pflicht. Protokoll: Baustein `custom-fields`, Feld `field.<Name>`, alt/neu als Anzeigetext; Änderungen an den Feldern selbst unter `member-fields`.
+- **Anlegen** nimmt die Felder mit und verlangt Pflichtangaben. Aufnahmeanträge und Import legen Mitglieder auch ohne Pflichtangaben an (die Felder sind dort nicht abgefragt bzw. nicht zugeordnet); die Lücke zeigt sich beim nächsten Speichern.
+- **Datenschutz (V-26, V-47):** Die generierte Datenschutzerklärung bekommt am Ende den Abschnitt „Weitere Angaben zu Mitgliedern“ mit Feld, „Pflichtangabe“/„freiwillig“ und Zweck; die Datenschutzhinweise (PDF) nutzen denselben Text. Ändert sich ein Feld, ändert sich der Stand der Erklärung. Die Datenauskunft (V-24) enthält die Werte mit Zweck.
+- **Import (V-52):** Im Erstimport sind eigene Felder Ziel einer Spalte; Werte werden je Typ gelesen (Zahl mit Komma, Datum wie die festen Felder, Ja/Nein, Auswahl über die Bezeichnung, Mehrfachauswahl durch Komma getrennt). Mit `member.settings` lässt sich aus einer nicht zugeordneten Spalte direkt ein neues Feld anlegen; der Dialog weist darauf hin, dass Feld und Zweck in den Datenschutzhinweisen stehen und die Mitglieder zu informieren sind. Im Ergänzen-Modus gibt es eigene Felder nicht, weil die Rücknahme sie nicht zurückschreiben könnte.
 

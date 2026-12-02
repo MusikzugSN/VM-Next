@@ -331,6 +331,15 @@ Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)
 - `/abbestellen/:token` (öffentlich, Scope `unsubscribe`): erklärt die Folge, erst der Knopf meldet ab.
 - Einstellungen › Satzung › Verband: Altersgruppen der Verbandsstatistik als Obergrenzen.
 
+## Mitgliederverwaltung – Eigene Felder (Scheibe 10)
+
+Regeln: [members.md](members.md#eigene-felder-scheibe-10-v-2-v-24-v-26-v-47-v-52).
+
+- Einstellungen › Eigene Felder: Liste mit Typ, Pflicht/freiwillig, Zweck, Sortieren, Bearbeiten, Löschen; Dialog wie bei Stücken plus Pflichtfeld „Zweck“.
+- Mitglied › Stammdaten: Karte „Weitere Angaben“ (nur wenn es Felder gibt) mit Dialog zum Bearbeiten.
+- Mitglied anlegen: Abschnitt „Weitere Angaben“; freiwillige Felder sind als „freiwillig“ markiert.
+- Import › Zuordnen: eigene Felder als Ziel, „Als neues Feld anlegen“ je nicht zugeordneter Spalte (mit `member.settings`).
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

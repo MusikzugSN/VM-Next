@@ -21,12 +21,21 @@
             <td class="px-3 py-2">
               <select vm-select [attr.aria-label]="'members.import.mapping.fieldFor' | transloco: { column: c.header }" [value]="targets()[c.index] ?? ''" (change)="setTarget(c.index, $any($event.target).value)">
                 <option value="">{{ 'members.import.mapping.ignore' | transloco }}</option>
-                @for (t of m.targets; track t.key) {
+                @for (t of allTargets(); track t.key) {
                   <option [value]="t.key" [selected]="t.key === targets()[c.index]" [disabled]="taken(t.key, c.index)">
-                    {{ t.kind === 'consent' ? ('members.import.mapping.consent' | transloco: { name: targetLabel(t) }) : ('members.import.fields.' + t.key | transloco) }}{{ t.required ? ' *' : '' }}
+                    {{
+                      t.kind === 'consent'
+                        ? ('members.import.mapping.consent' | transloco: { name: targetLabel(t) })
+                        : t.kind === 'field'
+                          ? ('members.import.mapping.customField' | transloco: { name: targetLabel(t) })
+                          : ('members.import.fields.' + t.key | transloco)
+                    }}{{ t.required ? ' *' : '' }}
                   </option>
                 }
               </select>
+              @if (canCreateField() && !targets()[c.index]) {
+                <button vm-button variant="text" type="button" class="mt-1" (click)="createFieldFor(c.index, c.header)">{{ 'members.import.mapping.newField' | transloco }}</button>
+              }
             </td>
           </tr>
         }
@@ -71,3 +80,5 @@
   </label>
   <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="submit()">{{ 'members.import.mapping.check' | transloco }}</button>
 </div>
+
+<vm-field-dialog [(open)]="fieldDialogOpen" [save]="createField" [withPurpose]="true" [initialName]="creatingFor()?.header ?? ''" requiredHintKey="members.fieldSettings.requiredHint" />

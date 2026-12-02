@@ -1,18 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, CONSENT_TARGET_PREFIX, importPreviewResponseSchema, type ImportMappingResponse, type ImportPreviewResponse } from '@vm-web/shared';
+import { apiUrl, CONSENT_TARGET_PREFIX, importPreviewResponseSchema, memberFieldsResponseSchema, memberFieldTarget, type ImportMappingResponse, type ImportPreviewResponse } from '@vm-web/shared';
 import { VmButton, VmCard, VmCheckbox, VmSelect, VmTable } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
+import { SessionStore } from '../../../core/auth/session.store';
+import { FieldDialog, type FieldDialogValue } from '../../library/ui/field-dialog';
 
 type ValueField = 'gender' | 'status' | 'model' | 'ensembles' | 'consent';
 const VALUE_FIELDS: readonly string[] = ['gender', 'status', 'model', 'ensembles'];
 
 @Component({
   selector: 'vm-import-mapping',
-  imports: [TranslocoPipe, VmButton, VmCard, VmCheckbox, VmSelect, VmTable],
+  imports: [TranslocoPipe, VmButton, VmCard, VmCheckbox, VmSelect, VmTable, FieldDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './import-mapping.html',
@@ -20,6 +22,7 @@ const VALUE_FIELDS: readonly string[] = ['gender', 'status', 'model', 'ensembles
 export class ImportMapping {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
+  private readonly session = inject(SessionStore);
 
   readonly mapping = input.required<ImportMappingResponse>();
   readonly checked = output<ImportPreviewResponse>();
@@ -29,6 +32,11 @@ export class ImportMapping {
   protected readonly save = signal(true);
   protected readonly busy = signal(false);
   protected readonly errors = signal<string[]>([]);
+  protected readonly createdTargets = signal<ImportMappingResponse['targets']>([]);
+  protected readonly allTargets = computed(() => [...this.mapping().targets, ...this.createdTargets().filter((c) => !this.mapping().targets.some((t) => t.key === c.key))]);
+  protected readonly canCreateField = computed(() => this.mapping().mode === 'create' && this.session.can('member.settings'));
+  protected readonly creatingFor = signal<{ index: number; header: string } | null>(null);
+  protected readonly fieldDialogOpen = signal(false);
   protected readonly valueGroups = computed(() => {
     const m = this.mapping();
     const groups = new Map<ValueField, Set<string>>();
@@ -56,6 +64,24 @@ export class ImportMapping {
   protected targetLabel(target: ImportMappingResponse['targets'][number]): string {
     return target.label ?? '';
   }
+
+  protected createFieldFor(index: number, header: string): void {
+    this.creatingFor.set({ index, header });
+    this.fieldDialogOpen.set(true);
+  }
+
+  protected readonly createField = async (value: FieldDialogValue): Promise<boolean> => {
+    const column = this.creatingFor();
+    const done = await this.actions.runOnce(
+      () => this.api.post(apiUrl('memberSettings', 'saveField'), { id: null, name: value.name, type: value.type, required: value.required, purpose: value.purpose ?? '', options: value.options }, memberFieldsResponseSchema),
+      { success: { key: 'members.import.mapping.fieldCreated', params: { name: value.name } } },
+    );
+    const field = done?.value.items.find((f) => f.name.toLowerCase() === value.name.toLowerCase());
+    if (!field) return false;
+    this.createdTargets.update((list) => [...list, { key: memberFieldTarget(field.id), kind: 'field', required: false, label: field.name }]);
+    if (column) this.setTarget(column.index, memberFieldTarget(field.id));
+    return true;
+  };
 
   protected setTarget(index: number, target: string): void {
     this.targets.update((t) => ({ ...t, [index]: target || null }));

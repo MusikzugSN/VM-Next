@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
-import { APP_ROUTES, apiUrl, appPath, createdResponseSchema, duplicateCheckResponseSchema, isMinorOn, memberCreateFormResponseSchema, type CreateMemberBody } from '@vm-web/shared';
+import { APP_ROUTES, apiUrl, appPath, createdResponseSchema, duplicateCheckResponseSchema, isMinorOn, memberCreateFormResponseSchema, memberFieldsResponseSchema, type CreateMemberBody } from '@vm-web/shared';
 import { VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect } from '@vm-web/ui';
 import { of } from 'rxjs';
 
@@ -21,10 +21,12 @@ import { limitBreachesOf } from '../ui/limit-problem';
 import { ModelFee } from '../ui/model-fee';
 import { emptyDraft, fieldsOf, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
+import { valuesFromRaw, type CustomFieldRaw } from '../ui/custom-field-draft';
+import { CustomFieldInputs } from '../ui/custom-field-inputs';
 
 @Component({
   selector: 'vm-member-create-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, GuardianDialog, JoinMembershipDialog, ModelFee],
+  imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, CustomFieldInputs, GuardianDialog, JoinMembershipDialog, ModelFee],
   viewProviders: [provideIcons({ lucideTriangleAlert, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-create-page.html',
@@ -40,6 +42,16 @@ export class MemberCreatePage {
   protected readonly form = rxResource({ stream: () => this.api.get(apiUrl('members', 'createForm'), memberCreateFormResponseSchema) });
 
   protected readonly draft = signal<MemberDraft>(emptyDraft());
+  protected readonly customFieldDefs = rxResource({ stream: () => this.api.get(apiUrl('memberSettings', 'fields'), memberFieldsResponseSchema) });
+  protected readonly customFields = computed(() => (this.customFieldDefs.hasValue() ? this.customFieldDefs.value().items : []));
+  protected readonly customRaw = signal<CustomFieldRaw>({});
+  protected readonly customErrors = computed(() =>
+    Object.fromEntries(
+      Object.entries(this.errors())
+        .filter(([key]) => key.startsWith('customFields/'))
+        .map(([key, code]) => [key.slice('customFields/'.length), code]),
+    ),
+  );
   protected readonly ensembleIds = signal<ReadonlySet<string>>(new Set());
   protected readonly statusKey = signal('');
   protected readonly guardians = signal<readonly GuardianChoice[]>([]);
@@ -138,12 +150,18 @@ export class MemberCreatePage {
     if (this.busy()) return;
     this.errors.set({});
     this.membershipFull.set(false);
+    const custom = valuesFromRaw(this.customFields(), this.customRaw());
+    if (Object.keys(custom.errors).length) {
+      this.errors.set(Object.fromEntries(Object.entries(custom.errors).map(([id, code]) => [`customFields/${id}`, code])));
+      return;
+    }
     const body: CreateMemberBody = {
       ...fieldsOf(this.draft()),
       ensembleIds: [...this.ensembleIds()],
       statusKey: this.statusKey(),
       guardians: this.guardians().map((g) => g.input),
       membership: this.membershipBody(),
+      customFields: custom.values,
     };
     const done = await this.actions.runOnce(() => this.api.post(apiUrl('members', 'create'), body, createdResponseSchema), {
       busy: this.busy,

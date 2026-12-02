@@ -1,7 +1,7 @@
 import { SHORT_NAME_MAX } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, computed, effect, input, model, signal, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { customFieldTypeSchema, type CustomFieldType, type FieldDefinition } from '@vm-web/shared';
+import { customFieldTypeSchema, MEMBER_FIELD_LIMITS, type CustomFieldType, type FieldDefinition } from '@vm-web/shared';
 import { VmField, VmFieldLabel, VmInput, VmSelect, VmTextarea } from '@vm-web/ui';
 
 
@@ -15,6 +15,7 @@ export interface FieldDialogValue {
   type: CustomFieldType;
   required: boolean;
   options: { id?: string; label: string }[];
+  purpose?: string;
 }
 
 /**
@@ -32,7 +33,10 @@ export interface FieldDialogValue {
 export class FieldDialog {
   readonly open = model(false);
   /** Field being edited, `null` for a new one. */
-  readonly field = input<FieldDefinition | null>(null);
+  readonly field = input<(FieldDefinition & { purpose?: string }) | null>(null);
+  readonly withPurpose = input(false);
+  readonly initialName = input('');
+  readonly requiredHintKey = input('fields.requiredHint');
   readonly save = input.required<(value: FieldDialogValue) => Promise<boolean>>();
 
   protected readonly max = SHORT_NAME_MAX;
@@ -40,13 +44,16 @@ export class FieldDialog {
   protected readonly draft = signal<FieldDraft>(emptyDraft());
   protected readonly busy = signal(false);
   protected readonly needsOptions = computed(() => this.draft().type === 'select' || this.draft().type === 'multiselect');
-  protected readonly valid = computed(() => !!this.draft().name.trim() && (!this.needsOptions() || optionsFromText(this.draft().options, []).length > 0));
+  protected readonly purposeMax = MEMBER_FIELD_LIMITS.purpose;
+  protected readonly valid = computed(
+    () => !!this.draft().name.trim() && (!this.needsOptions() || optionsFromText(this.draft().options, []).length > 0) && (!this.withPurpose() || !!this.draft().purpose.trim()),
+  );
 
   constructor() {
     effect(() => {
       if (!this.open()) return;
       const field = this.field();
-      untracked(() => this.draft.set(field ? draftFromField(field) : emptyDraft()));
+      untracked(() => this.draft.set(field ? draftFromField(field) : { ...emptyDraft(), name: this.initialName() }));
     });
   }
 
@@ -58,6 +65,6 @@ export class FieldDialog {
     if (!this.valid() || this.busy()) return;
     const d = this.draft();
     const options = this.needsOptions() ? optionsFromText(d.options, this.field()?.options ?? []) : [];
-    void runDialogSave({ busy: this.busy, open: this.open }, () => this.save()({ name: d.name.trim(), type: d.type, required: d.required, options }));
+    void runDialogSave({ busy: this.busy, open: this.open }, () => this.save()({ name: d.name.trim(), type: d.type, required: d.required, options, ...(this.withPurpose() ? { purpose: d.purpose.trim() } : {}) }));
   }
 }

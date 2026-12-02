@@ -100,6 +100,13 @@
         }
       </section>
 
+      @if (customFields().length) {
+        <section vm-card aria-labelledby="h-custom-fields" class="flex flex-col gap-4 p-4 md:p-6">
+          <h2 id="h-custom-fields" class="text-title-large">{{ 'members.customFields.title' | transloco }}</h2>
+          <vm-custom-field-inputs [fields]="customFields()" [(raw)]="customRaw" [errors]="customErrors()" />
+        </section>
+      }
+
       <section vm-card aria-labelledby="h-guardians" class="flex flex-col gap-4 p-4 md:p-6">
         <h2 id="h-guardians" class="text-title-large">{{ 'members.guardians.title' | transloco }}</h2>
         @if (isMinor()) {

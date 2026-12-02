@@ -6,14 +6,15 @@ export interface FieldDraft {
   type: CustomFieldType;
   required: boolean;
   options: string;
+  purpose: string;
 }
 
 export function emptyDraft(): FieldDraft {
-  return { name: '', type: 'text', required: false, options: '' };
+  return { name: '', type: 'text', required: false, options: '', purpose: '' };
 }
 
-export function draftFromField(field: FieldDefinition): FieldDraft {
-  return { name: field.name, type: field.type, required: field.required, options: field.options.map((o) => o.label).join('\n') };
+export function draftFromField(field: FieldDefinition & { purpose?: string }): FieldDraft {
+  return { name: field.name, type: field.type, required: field.required, options: field.options.map((o) => o.label).join('\n'), purpose: field.purpose ?? '' };
 }
 
 /**

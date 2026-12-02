@@ -6,7 +6,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import {
   APP_ROUTES,
   apiUrl,
-  CONSENT_TARGET_PREFIX,
   IMPORT_LIMITS,
   importHistoryResponseSchema,
   importMappingResponseSchema,
@@ -58,7 +57,7 @@ export class ImportPage {
   protected readonly batchId = signal<string | null>(null);
   protected readonly history = rxResource({ stream: () => this.api.get(apiUrl('memberImport', 'history'), importHistoryResponseSchema) });
   protected readonly consentNames = computed(() =>
-    Object.fromEntries((this.mapping()?.targets ?? []).filter((t) => t.kind === 'consent').map((t) => [t.key.slice(CONSENT_TARGET_PREFIX.length), t.label ?? ''])),
+    Object.fromEntries((this.mapping()?.targets ?? []).filter((t) => t.kind === 'consent' || t.kind === 'field').map((t) => [t.key, t.label ?? ''])),
   );
 
   constructor() {
