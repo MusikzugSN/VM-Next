@@ -291,3 +291,29 @@ Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](a
 ### Protokoll
 
 Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baustein `applications`; das angelegte Mitglied zusätzlich mit allen Feldern wie beim Anlegen und `consent.<Art>`.
+
+## Import (Scheibe 8: V-51 bis V-55)
+
+Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über `exceljs`, CSV selbst).
+
+### Ablauf
+
+1. **Hochladen** (XLSX oder CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
+2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen.
+3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei. Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Name und Geburtsdatum (sichtbare Mitglieder). Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
+4. **Übernehmen:** nur ohne offene Fehler und Doppelte. Jede Zeile läuft durch dasselbe Anlegen wie das Formular (Herkunft `import:<Lauf>`, Mitgliedsnummer aus der Datei oder die nächste freie, Ensembles, Status, Mitgliedschaft, erziehungsberechtigte Person). Angenommene Familien bekommen eine gemeinsame Mitgliedschaft im Gruppenmodell. Einwilligungen nur mit Datum, mit der Textfassung zu diesem Datum und Form `import`; ohne Datum bleiben sie offen und wirken wie „Nein“. Es entstehen keine Konten (V-27).
+5. **Abschluss:** Serien-PDF für alle neu angelegten Mitglieder (V-55).
+
+### Ergänzen
+
+Gefunden wird über die Mitgliedsnummer, sonst über Name und Geburtsdatum, nur unter Mitgliedern, die die Person ändern darf. Geändert werden nur zugeordnete Stammdaten-Spalten, die sich unterscheiden (leere Vor- und Nachnamen werden nie übernommen); die Vorschau zeigt alt → neu. Nicht zuordenbare und unveränderte Zeilen werden nicht übernommen.
+
+### Historie
+
+Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Startdatum: „Status seit“, sonst „Eintritt“, sonst heute. Ab diesem Tag gelten Status, Ensembles und Mitgliedschaft; daraus rechnen Ehrungen (V-18) die Jahre. Mehrere Historienzeilen je Person und eigene Felder (V-52) sind noch nicht möglich.
+
+### Rücknahme
+
+Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollback_days`, Standard 7 Tage, Einstellungen › Datenschutz) läuft und keines der Mitglieder danach geändert wurde (Protokolleinträge Art `change` außerhalb des Bausteins `member-import`). Beim Erstimport werden die Mitglieder samt leer gewordener Mitgliedschaften gelöscht, beim Ergänzen die alten Werte zurückgeschrieben und die importierten Einwilligungen entfernt.
+
+Schlägt das Anlegen mitten im Lauf fehl (z. B. Grenze einer Familien-Mitgliedschaft), entfernt der Import die bis dahin angelegten Mitglieder wieder und meldet die Zeile. Eine einzige Datenbank-Transaktion über alle Zeilen ist es nicht, weil jede Zeile das normale Anlegen nutzt.

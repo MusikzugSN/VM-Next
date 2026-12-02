@@ -1965,7 +1965,7 @@ Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **
 
 #### `GET /internal/v1/member-settings/retention` · `POST …/retention/save`
 
-- **Body/Response:** `{ "archiveYears" (1–30), "auditMonths" (1–120), "keepOffices" }`. Standard 10 Jahre, 24 Monate, Ämter nicht behalten.
+- **Body/Response:** `{ "archiveYears" (1–30), "auditMonths" (1–120), "keepOffices", "importRollbackDays" (1–60) }`. Standard 10 Jahre, 24 Monate, Ämter nicht behalten, 7 Tage für die Rücknahme eines Imports.
 
 ---
 
@@ -2430,6 +2430,48 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 - **Body:** `{ "token" }` · **Response:** `{ "state": "confirmed" | "already-confirmed" }` · **Fehler:** `404`. Die Frontend-Seite ruft das erst auf, nachdem sie geöffnet wurde; ein Link-Scanner bestätigt nichts.
 
+## 14l. member-import – Import
+
+Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Service verlangt `member.write` in einem Ensemble. Ein Lauf gehört der Person, die ihn hochgeladen hat (Admins sehen alle; sonst `404`). Code: `apps/api/src/member-import/`, Schemas `libs/shared/src/lib/member-import/`. Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
+
+#### `GET /internal/v1/member-import/template` 📄
+
+- XLSX mit einer Kopfzeile: alle Felder und je aktive Einwilligungsart eine Spalte „Einwilligung: <Name>“.
+
+#### `POST /internal/v1/member-import/upload?mode=create|update` (multipart, Feld `file`)
+
+- **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 import-invalid-file` (nicht XLSX/CSV, keine Datenzeile, mehr als 2000 Zeilen oder 60 Spalten), `413` (über 2 MB). CSV mit `;`, `,` oder Tab, UTF-8 oder Latin-1.
+
+#### `GET /internal/v1/member-import/{runId}/mapping`
+
+- **Response:** `{ "runId", "mode", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent", "required", "label" }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }] }, "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`.
+
+#### `POST /internal/v1/member-import/{runId}/set-mapping`
+
+- **Body:** `{ "columns": [{ "index", "target" | null }], "valueMapping": { "<Feld>": { "<Wert>": "<Schlüssel>" | null } }, "saveMapping" }` · **Response:** wie `preview` · **Fehler:** `400` (`missing_firstName`, `missing_lastName`, im Modus `update` `missing_match`; Feld doppelt), `409 import-not-ready` (schon übernommen)
+
+#### `GET /internal/v1/member-import/{runId}/preview?filter=all|error|duplicate|family|unmatched|ok`
+
+- **Response:** `{ "runId", "mode", "state", "counts": { "ok", "error", "duplicate", "unmatched", "unchanged", "skipped", "families" }, "families": [{ "key", "address", "names", "accepted" }], "familyModel", "rows": [{ "id", "rowNumber", "state", "name", "values", "errors": [{ "field", "code" }], "duplicateOf", "matched", "changes": [{ "field", "before", "after" }], "familyKey" }] }`. Wird bei jedem Aufruf aus den Rohdaten neu berechnet.
+
+#### `POST …/{runId}/resolve-row` · `POST …/{runId}/accept-family`
+
+- **resolve-row:** `{ "action": "skip" | "include", "rowId" }` oder `{ "action": "edit", "rowId", "values": { "<Feld>": "<Wert>" | null } }` · **accept-family:** `{ "familyKey", "accept" }` · beide antworten wie `preview`.
+
+#### `POST /internal/v1/member-import/{runId}/commit`
+
+- **Response:** `{ "created", "updated", "skipped", "memberIds", "rollbackUntil" }` · **Fehler:** `409 import-not-ready` (Fehler oder Doppelte offen, schon übernommen; bei einem Fehler beim Anlegen mit der Zeilennummer, bereits angelegte werden wieder entfernt). Protokoll: Baustein `member-import`.
+
+#### `POST /internal/v1/member-import/{runId}/rollback`
+
+- **Response:** `204` · **Fehler:** `409 import-rollback-blocked` (Frist vorbei, oder Mitglieder danach bearbeitet: `errors` mit `/members/<id>`, Code `edited`).
+
+#### `GET /internal/v1/member-import/history`
+
+- **Response:** `{ "items": [{ "id", "mode", "fileName", "state", "createdAt", "createdBy", "committedAt", "rollbackUntil", "counts": { "created", "updated" }, "canRollback" }] }` (die letzten 30).
+
+`POST forms/issue-batch` nimmt zusätzlich `{ "kind": "import", "importRunId" }` und erzeugt das Serien-PDF für alle Mitglieder eines übernommenen Erstimports (V-55).
+
 ---
 
 ## 15. Übersicht
@@ -2459,7 +2501,8 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 | `forms` | 5 | 3 | 8 | 3 / 0 |
 | `consent-code` | 1 | 2 | 3 | 0 / 0 |
 | `join` | 1 | 2 | 3 | 0 / 0 |
-| **Summe** | **128** | **136** | **264** | **16 / 2** |
+| `member-import` | 4 | 7 | 11 | 1 / 1 |
+| **Summe** | **132** | **143** | **275** | **17 / 3** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 
