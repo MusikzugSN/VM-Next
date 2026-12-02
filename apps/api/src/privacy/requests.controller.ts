@@ -40,7 +40,7 @@ export class RequestsController {
 
   @Post(R.applyChange.path)
   @HttpCode(200)
-  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK)
   @ResponseSchema(changeRequestSchema)
   applyChange(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(changeRequestParamsSchema)) p: ChangeRequestParams) {
     return this.changes.apply(access, user, p.requestId);
@@ -48,7 +48,7 @@ export class RequestsController {
 
   @Post(R.rejectChange.path)
   @HttpCode(200)
-  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK)
   @ResponseSchema(changeRequestSchema)
   rejectChange(
     @CurrentAccess() access: AccessContext,

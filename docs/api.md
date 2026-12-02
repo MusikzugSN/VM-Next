@@ -2148,12 +2148,13 @@ Lesen braucht `member.read`, Ändern `member.write` für das Mitglied; das Proto
 #### `POST /internal/v1/members/{memberId}/create-idp-account`
 
 - **Body:** `{ "username" (`[a-z0-9._-]`), "invite": "email" | "link" }` · **Response:** `{ "account", "inviteLink" | null }` · **Fehler:** `409 account-permission-missing`, `409 already-linked`, `409 idp-rejected` (der Identity-Server lehnt ab, z. B. Name vergeben), `409 idp-unavailable` (kein Token in der Sitzung), `502 idp-unavailable` (Server antwortet nicht)
-- Mit `IDP_KIND=keycloak` oder `authentik` legt VM-Web das Konto mit dem **Access-Token der angemeldeten Person** an (Admin-REST-API; die Person braucht dort die Rechte dazu). Keycloak schickt die Einladung per E-Mail (`execute-actions-email`, 72 h), Authentik liefert einen Wiederherstellungs-Link. Sonst (`pocket-id`, `other`) markiert der Endpunkt das Mitglied nur als eingeladen; die Oberfläche zeigt Kopierfelder und `IDP_ADMIN_URL`.
+- Mit `IDP_KIND=keycloak` oder `authentik` legt VM-Web das Konto mit dem **Access-Token der angemeldeten Person** an (Admin-REST-API; die Person braucht dort die Rechte dazu). Keycloak schickt die Einladung per E-Mail (`execute-actions-email`, 72 h); fehlt in der Antwort der `Location`-Header, sucht VM-Web das Konto über den Benutzernamen und antwortet `502 idp-unavailable`, wenn es keines findet, Authentik liefert einen Wiederherstellungs-Link. Sonst (`pocket-id`, `other`) markiert der Endpunkt das Mitglied nur als eingeladen; die Oberfläche zeigt Kopierfelder und `IDP_ADMIN_URL`.
 - Verknüpft wird bei der ersten Anmeldung: über das Subjekt des angelegten Kontos oder über die bestätigte E-Mail-Adresse, wenn genau ein eingeladenes Mitglied passt.
 
 #### `GET …/{memberId}/linkable-accounts` · `POST …/link-account` · `…/unlink-account` · `…/lock-account`
 
-- **link:** `{ "userId" }` · **Fehler:** `409 already-linked`. **lock** sperrt das Konto (`users.status = blocked`); das letzte aktive Admin-Konto nicht (`409 last-admin`). Alle antworten wie `account`; Protokoll Baustein `account`.
+- **linkable-accounts:** aktive Konten ohne verknüpftes Mitglied, nur aus Ensembles, in denen die aufrufende Person `member.write` hat (Admins: alle), höchstens 200.
+- **link:** `{ "userId" }` · **Fehler:** `400` (`/body/userId`, Konto nicht in dieser Auswahl), `409 already-linked`. **lock** sperrt das Konto (`users.status = blocked`); das letzte aktive Admin-Konto nicht (`409 last-admin`). Alle antworten wie `account`; Protokoll Baustein `account`.
 
 #### `GET /internal/v1/members/{memberId}/change-requests`
 

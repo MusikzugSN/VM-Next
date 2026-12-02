@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, notExists, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, notExists, sql, type SQL } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
 import { isUniqueViolation } from '../db/db-errors';
-import { members, users } from '../db/schema';
+import { members, memberships, users } from '../db/schema';
 import { blockUserAccount } from '../members-core/account-lock';
 
 @Injectable()
@@ -39,22 +39,33 @@ export class AccountRepository {
       .where(eq(members.id, memberId));
   }
 
-  linkableUsers() {
+  linkableUsers(ensembleIds: readonly string[] | null) {
     return this.db
       .select({ id: users.id, name: users.name, email: users.email })
       .from(users)
-      .where(and(eq(users.status, 'active'), notExists(this.db.select({ id: members.id }).from(members).where(eq(members.accountUserId, users.id)))))
+      .where(and(eq(users.status, 'active'), notExists(this.db.select({ id: members.id }).from(members).where(eq(members.accountUserId, users.id))), this.inEnsembles(ensembleIds)))
       .orderBy(asc(sql`lower(${users.name})`))
       .limit(200);
   }
 
-  async link(memberId: string, userId: string): Promise<'linked' | 'not-found' | 'already-linked'> {
+  private inEnsembles(ensembleIds: readonly string[] | null): SQL | undefined {
+    if (ensembleIds === null) return undefined;
+    if (!ensembleIds.length) return sql`false`;
+    return exists(
+      this.db
+        .select({ userId: memberships.userId })
+        .from(memberships)
+        .where(and(eq(memberships.userId, users.id), inArray(memberships.ensembleId, [...ensembleIds]))),
+    );
+  }
+
+  async link(memberId: string, userId: string, ensembleIds: readonly string[] | null): Promise<'linked' | 'not-found' | 'already-linked'> {
     try {
       return await this.db.transaction(async (tx) => {
         const [member] = await tx.select({ accountUserId: members.accountUserId }).from(members).where(eq(members.id, memberId)).for('update');
         if (!member) return 'not-found';
         if (member.accountUserId) return 'already-linked';
-        const [user] = await tx.select({ id: users.id, sub: users.oidcSub }).from(users).where(eq(users.id, userId));
+        const [user] = await tx.select({ id: users.id }).from(users).where(and(eq(users.id, userId), this.inEnsembles(ensembleIds)));
         if (!user) return 'not-found';
         await tx.update(members).set({ accountUserId: userId, idpSubject: null, accountLinkedAt: new Date(), updatedAt: new Date() }).where(eq(members.id, memberId));
         return 'linked';
