@@ -106,8 +106,8 @@ export class MemberPrivacyController {
   @Get(R.linkableAccounts.path)
   @Write()
   @ResponseSchema(linkableAccountsResponseSchema)
-  linkableAccounts() {
-    return this.accounts.linkable();
+  linkableAccounts(@CurrentAccess() access: AccessContext) {
+    return this.accounts.linkable(access);
   }
 
   @Post(R.linkAccount.path)

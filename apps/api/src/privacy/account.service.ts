@@ -85,16 +85,20 @@ export class AccountService {
     return { account: await this.account(access, memberId), inviteLink };
   }
 
-  async linkable(): Promise<LinkableAccountsResponse> {
-    return { items: await this.repo.linkableUsers() };
+  async linkable(access: AccessContext): Promise<LinkableAccountsResponse> {
+    return { items: await this.repo.linkableUsers(this.linkScope(access)) };
   }
 
   async link(access: AccessContext, memberId: string, userId: string): Promise<MemberAccountResponse> {
-    const result = await this.repo.link(memberId, userId);
+    const result = await this.repo.link(memberId, userId, this.linkScope(access));
     if (result === 'not-found') throw ProblemException.validation([{ path: '/body/userId', code: 'invalid_value' }]);
     if (result === 'already-linked') throw ProblemException.conflict('already-linked');
     this.audit.change({ field: 'account.user', oldValue: null, newValue: userId });
     return this.account(access, memberId);
+  }
+
+  private linkScope(access: AccessContext): string[] | null {
+    return access.isAdmin ? null : access.ensemblesWith('member.write');
   }
 
   async unlink(access: AccessContext, memberId: string): Promise<MemberAccountResponse> {

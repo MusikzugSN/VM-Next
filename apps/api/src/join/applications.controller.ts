@@ -37,7 +37,7 @@ export class ApplicationsController {
 
   @Get(R.application.path)
   @RequirePermission('member.applications')
-  @Audit('read', APPLICATIONS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('read', APPLICATIONS_AUDIT_BLOCK)
   @ResponseSchema(applicationSchema)
   application(@CurrentAccess() access: AccessContext, @Param(new Zod(applicationParamsSchema)) p: ApplicationParams) {
     return this.applications.detail(access, p.applicationId);
@@ -46,7 +46,7 @@ export class ApplicationsController {
   @Post(R.acceptApplication.path)
   @HttpCode(200)
   @RequirePermission('member.applications')
-  @Audit('change', APPLICATIONS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', APPLICATIONS_AUDIT_BLOCK)
   @ResponseSchema(acceptApplicationResponseSchema)
   accept(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(applicationParamsSchema)) p: ApplicationParams, @Body(new Zod(acceptApplicationBodySchema)) body: AcceptApplicationBody) {
     return this.applications.accept(access, user, p.applicationId, body);
@@ -55,7 +55,7 @@ export class ApplicationsController {
   @Post(R.rejectApplication.path)
   @HttpCode(204)
   @RequirePermission('member.applications')
-  @Audit('change', APPLICATIONS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', APPLICATIONS_AUDIT_BLOCK)
   async reject(@CurrentUser() user: AccessUser, @Param(new Zod(applicationParamsSchema)) p: ApplicationParams, @Body(new Zod(rejectApplicationBodySchema)) body: RejectApplicationBody): Promise<void> {
     await this.applications.reject(user, p.applicationId, body.reason);
   }

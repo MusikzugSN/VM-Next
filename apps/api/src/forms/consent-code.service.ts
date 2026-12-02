@@ -8,6 +8,7 @@ import {
   type VerifyConsentCodeResponse,
 } from '@vm-web/shared';
 import type { RequestAuth } from '../access/decorators';
+import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { members } from '../db/schema';
 import { AuditRepository } from '../members-core/audit/audit.repository';
@@ -21,6 +22,7 @@ import { FormsRepository } from './forms.repository';
 import { formState, FormsService } from './forms.service';
 
 const TOKEN_MINUTES = 30;
+export const CODE_MISS_LIMIT = { misses: 20, windowSeconds: 3600 };
 export const CONSENT_CODE_AUDIT_BLOCK = 'consents';
 
 type FormRow = NonNullable<Awaited<ReturnType<FormsRepository['byCodeHash']>>>;
@@ -35,10 +37,11 @@ export class ConsentCodeService {
     @Inject(AuditRepository) private readonly audit: AuditRepository,
     @Inject(ClubSettingsRepository) private readonly club: ClubSettingsRepository,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
+    @Inject(CACHE_SERVICE) private readonly cache: ICacheService,
   ) {}
 
-  async resolve(code: string, auth: RequestAuth | undefined): Promise<ConsentCodeResponse> {
-    const row = await this.repo.byCodeHash(hashSecret(code));
+  async resolve(code: string, auth: RequestAuth | undefined, ip: string): Promise<ConsentCodeResponse> {
+    const row = await this.find(code, ip);
     if (!row) return { state: 'invalid' };
     const today = this.scope.today();
     if (auth && (await this.canWrite(auth, row.member.id))) return { state: 'quick-entry', code };
@@ -63,8 +66,8 @@ export class ConsentCodeService {
     return { state: 'anonymous', code, clubName, initials: `${row.member.firstName.charAt(0)}. ${row.member.lastName.charAt(0)}.`, validUntil: row.form.validUntil, types };
   }
 
-  async verify(code: string, birthDate: string): Promise<VerifyConsentCodeResponse> {
-    const row = await this.usableForm(code);
+  async verify(code: string, birthDate: string, ip: string): Promise<VerifyConsentCodeResponse> {
+    const row = await this.usableForm(code, ip);
     if (!row.member.birthDate || row.member.birthDate !== birthDate) {
       const failures = await this.repo.registerFailure(row.form.id);
       if (failures >= FORM_CODE_LIMITS.maxAttempts) throw new ProblemException(423, 'form-code-locked', 'Too many failed attempts');
@@ -81,8 +84,8 @@ export class ConsentCodeService {
     };
   }
 
-  async submit(code: string, body: SubmitConsentCodeBody, auth: RequestAuth | undefined, csrfValid: boolean): Promise<void> {
-    const row = await this.usableForm(code);
+  async submit(code: string, body: SubmitConsentCodeBody, auth: RequestAuth | undefined, csrfValid: boolean, ip: string): Promise<void> {
+    const row = await this.usableForm(code, ip);
     const today = this.scope.today();
     let recordedBy: string | null = null;
     if (body.token) {
@@ -115,8 +118,17 @@ export class ConsentCodeService {
     await this.audit.insert(entries);
   }
 
-  private async usableForm(code: string): Promise<FormRow> {
+  private async find(code: string, ip: string): Promise<FormRow | null> {
+    const key = `consent-code:miss:${ip}`;
+    const misses = (await this.cache.get<number>(key)) ?? 0;
+    if (misses >= CODE_MISS_LIMIT.misses) throw new ProblemException(429, 'rate-limited', 'Too many unknown form codes from this address');
     const row = await this.repo.byCodeHash(hashSecret(code));
+    if (!row) await this.cache.set(key, misses + 1, CODE_MISS_LIMIT.windowSeconds);
+    return row ?? null;
+  }
+
+  private async usableForm(code: string, ip: string): Promise<FormRow> {
+    const row = await this.find(code, ip);
     if (!row) throw ProblemException.notFound();
     const state = formState(row.form, this.scope.today());
     if (state === 'locked') throw new ProblemException(423, 'form-code-locked', 'Too many failed attempts');
