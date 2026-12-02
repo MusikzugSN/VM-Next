@@ -44,7 +44,7 @@ export class ChecksController {
 
   @Post(R.resolveYearEnd.path)
   @HttpCode(200)
-  @Audit('change', MEMBERSHIP_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', MEMBERSHIP_AUDIT_BLOCK)
   @ResponseSchema(yearEndResponseSchema)
   resolve(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(yearEndCaseParamsSchema)) p: YearEndCaseParams, @Body(new Zod(resolveYearEndBodySchema)) body: ResolveYearEndBody) {
     return this.memberships.resolve(access, user.id, p.caseId, body.action);

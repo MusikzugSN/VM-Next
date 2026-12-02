@@ -41,7 +41,7 @@ export class MembershipsController {
   }
 
   @Get(R.detail.path)
-  @Audit('read', MEMBERSHIP_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('read', MEMBERSHIP_AUDIT_BLOCK)
   @ResponseSchema(membershipDetailSchema)
   detail(@CurrentAccess() access: AccessContext, @Param(new Zod(membershipParamsSchema)) p: MembershipParams) {
     return this.memberships.detail(access, p.membershipId);
@@ -49,7 +49,7 @@ export class MembershipsController {
 
   @Post(R.addPerson.path)
   @HttpCode(200)
-  @Audit('change', MEMBERSHIP_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', MEMBERSHIP_AUDIT_BLOCK)
   @ResponseSchema(membershipDetailSchema)
   addPerson(@CurrentAccess() access: AccessContext, @Param(new Zod(membershipParamsSchema)) p: MembershipParams, @Body(new Zod(addPersonBodySchema)) body: AddPersonBody) {
     return this.memberships.addPerson(access, p.membershipId, body);
@@ -57,7 +57,7 @@ export class MembershipsController {
 
   @Post(R.removePerson.path)
   @HttpCode(200)
-  @Audit('change', MEMBERSHIP_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', MEMBERSHIP_AUDIT_BLOCK)
   @ResponseSchema(membershipDetailSchema)
   removePerson(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(membershipParamsSchema)) p: MembershipParams, @Body(new Zod(removePersonBodySchema)) body: RemovePersonBody) {
     return this.memberships.removePerson(access, user.id, p.membershipId, body);
@@ -65,7 +65,7 @@ export class MembershipsController {
 
   @Post(R.changeModel.path)
   @HttpCode(200)
-  @Audit('change', MEMBERSHIP_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', MEMBERSHIP_AUDIT_BLOCK)
   @ResponseSchema(membershipDetailSchema)
   changeModel(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(membershipParamsSchema)) p: MembershipParams, @Body(new Zod(changeModelBodySchema)) body: ChangeModelBody) {
     return this.memberships.changeModel(access, user.id, p.membershipId, body);
@@ -73,7 +73,7 @@ export class MembershipsController {
 
   @Post(R.setPayer.path)
   @HttpCode(200)
-  @Audit('change', MEMBERSHIP_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', MEMBERSHIP_AUDIT_BLOCK)
   @ResponseSchema(membershipDetailSchema)
   setPayer(@CurrentAccess() access: AccessContext, @Param(new Zod(membershipParamsSchema)) p: MembershipParams, @Body(new Zod(setPayerBodySchema)) body: SetPayerBody) {
     return this.memberships.setPayer(access, p.membershipId, body);
@@ -81,7 +81,7 @@ export class MembershipsController {
 
   @Post(R.overrideLimit.path)
   @HttpCode(200)
-  @Audit('change', MEMBERSHIP_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', MEMBERSHIP_AUDIT_BLOCK)
   @ResponseSchema(membershipDetailSchema)
   overrideLimit(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(membershipParamsSchema)) p: MembershipParams, @Body(new Zod(overrideLimitBodySchema)) body: OverrideLimitBody) {
     return this.memberships.overrideLimit(access, user.id, p.membershipId, body);
