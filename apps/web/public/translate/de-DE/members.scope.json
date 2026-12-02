@@ -1016,7 +1016,9 @@
     "auditMonths": "Monate im Protokoll",
     "auditHint": "Ältere Einträge werden gelöscht.",
     "keepOffices": "Ämter nach der Reduzierung behalten (Vereinschronik)",
-    "saved": "Aufbewahrung gespeichert."
+    "saved": "Aufbewahrung gespeichert.",
+    "importRollbackDays": "Tage für die Rücknahme eines Imports",
+    "importHint": "So lange lässt sich ein Import als Ganzes zurücknehmen."
   },
   "forms": {
     "intro": "Einwilligungen auf Papier verteilen und zurücknehmen. Mitglieder können den Code auch selbst online einlösen.",
@@ -1048,7 +1050,8 @@
     "pdf": "PDF",
     "kinds": {
       "open-consents": "Offene Einwilligungen",
-      "members": "Einzelne Mitglieder"
+      "members": "Einzelne Mitglieder",
+      "import": "Import"
     },
     "noBatches": "Noch keine Formulare erzeugt.",
     "recentTitle": "Letzte Eingänge",
@@ -1162,5 +1165,171 @@
     "statusFirst": "Erster Status der Satzung",
     "confirmDays": "Tage für die Bestätigung per E-Mail",
     "statuteHint": "Satzung und Beitragsordnung werden aus dem Reiter „Satzung“ verlinkt und müssen bestätigt werden. Unbestätigte Anträge werden nach der Frist gelöscht."
+  },
+  "import": {
+    "intro": "Mitglieder aus einer Tabelle übernehmen oder bestehende Mitglieder um Spalten ergänzen.",
+    "steps": {
+      "label": "Schritte des Imports",
+      "start": "Datei",
+      "mapping": "Zuordnen",
+      "preview": "Prüfen",
+      "done": "Fertig"
+    },
+    "modes": {
+      "create": {
+        "title": "Neue Mitglieder importieren",
+        "text": "Erstimport: Jede Zeile wird ein neues Mitglied."
+      },
+      "update": {
+        "title": "Bestehende Mitglieder ergänzen",
+        "text": "Nachimport: Gefunden wird über die Mitgliedsnummer, sonst über Name und Geburtsdatum. Geändert werden nur die zugeordneten Spalten."
+      }
+    },
+    "upload": {
+      "title": "Datei hochladen",
+      "mode": "Was willst du tun?",
+      "file": "Datei (XLSX oder CSV)",
+      "hint": "Höchstens {{ mb }} MB und {{ rows }} Zeilen, erste Zeile mit Spaltennamen.",
+      "template": "Vorlage mit allen Feldern herunterladen",
+      "submit": "Hochladen"
+    },
+    "fields": {
+      "memberNumber": "Mitgliedsnummer",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "street": "Straße",
+      "postalCode": "PLZ",
+      "city": "Ort",
+      "guardianFirstName": "Erziehungsberechtigte Person: Vorname",
+      "guardianLastName": "Erziehungsberechtigte Person: Nachname",
+      "guardianPhone": "Erziehungsberechtigte Person: Telefon",
+      "guardianEmail": "Erziehungsberechtigte Person: E-Mail",
+      "birthDate": "Geburtsdatum",
+      "entryDate": "Eintritt",
+      "statusSince": "Status seit",
+      "consentDate": "Einwilligungen vom",
+      "gender": "Geschlecht",
+      "status": "Status",
+      "model": "Mitgliedschaft",
+      "ensembles": "Ensembles"
+    },
+    "mapping": {
+      "title": "Spalten zuordnen",
+      "intro": "{{ file }} · {{ rows }} Zeilen. Ordne jeder Spalte ein Feld zu.",
+      "column": "Spalte",
+      "samples": "Beispiele",
+      "field": "Feld",
+      "fieldFor": "Feld für Spalte {{ column }}",
+      "ignore": "Nicht übernehmen",
+      "consent": "Einwilligung: {{ name }}",
+      "consentShort": "Einwilligung {{ name }}",
+      "unmapped": "Nicht zugeordnete Spalten werden verworfen. Eigene Felder für Mitglieder gibt es noch nicht.",
+      "save": "Zuordnung für den nächsten Import merken",
+      "check": "Prüfen",
+      "errors": {
+        "missing_firstName": "Ordne eine Spalte dem Vornamen zu.",
+        "missing_lastName": "Ordne eine Spalte dem Nachnamen zu.",
+        "missing_match": "Zum Ergänzen braucht es die Mitgliedsnummer oder Vorname, Nachname und Geburtsdatum.",
+        "invalid_value": "Ein Feld ist doppelt oder ungültig zugeordnet."
+      }
+    },
+    "values": {
+      "gender": "Werte für Geschlecht",
+      "status": "Werte für Status",
+      "model": "Werte für Mitgliedschaft",
+      "ensembles": "Werte für Ensembles",
+      "consent": "Werte für Einwilligungen",
+      "none": "Nicht übernehmen",
+      "consentOptions": {
+        "yes": "Erteilt",
+        "no": "Nicht erteilt"
+      }
+    },
+    "filters": {
+      "all": "Alle",
+      "error": "Fehler",
+      "duplicate": "Doppelt",
+      "family": "Familien",
+      "unmatched": "Nicht zuordenbar",
+      "ok": "Bereit"
+    },
+    "states": {
+      "ok": "Bereit",
+      "error": "Fehler",
+      "duplicate": "Doppelt?",
+      "unmatched": "Nicht zuordenbar",
+      "unchanged": "Unverändert",
+      "skipped": "Übersprungen"
+    },
+    "errors": {
+      "required": "fehlt",
+      "invalid_date": "Datum ungültig",
+      "invalid_email": "E-Mail ungültig",
+      "unknown_value": "Wert nicht zugeordnet",
+      "guardian_required": "unter 18 Pflicht",
+      "too_long": "zu lang",
+      "duplicate_in_file": "steht doppelt in der Datei",
+      "invalid_value": "ungültig"
+    },
+    "preview": {
+      "title": "Prüfen",
+      "introCreate": "Prüfe die Zeilen. Fehler und mögliche Doppelte musst du korrigieren oder überspringen.",
+      "introUpdate": "Je Person siehst du alt → neu. Nicht zuordenbare Zeilen werden nicht angelegt.",
+      "row": "Zeile",
+      "name": "Name",
+      "state": "Status",
+      "details": "Hinweise",
+      "duplicateOf": "Gibt es schon:",
+      "matched": "Gefunden: {{ name }} ({{ number }})",
+      "family": "Gleiche Anschrift wie andere Zeilen",
+      "edit": "Korrigieren",
+      "include": "Trotzdem anlegen",
+      "skip": "Überspringen",
+      "unskip": "Doch übernehmen",
+      "none": "Keine Zeilen.",
+      "back": "Zuordnung ändern",
+      "blocked": "Erst alle Fehler und Doppelten klären.",
+      "commitCreate": "{{ count }} Mitglieder anlegen",
+      "commitUpdate": "{{ count }} Mitglieder ergänzen",
+      "editTitle": "Zeile {{ row }} korrigieren"
+    },
+    "families": {
+      "title": "Familien-Mitgliedschaften",
+      "intro": "Diese Personen wohnen zusammen. Übernommen werden sie gemeinsam als „{{ model }}“.",
+      "accept": "Familie {{ names }} übernehmen"
+    },
+    "done": {
+      "title": "Import übernommen",
+      "summary": "{{ created }} angelegt, {{ updated }} ergänzt, {{ skipped }} nicht übernommen.",
+      "rollbackUntil": "Rücknahme möglich bis {{ date }}, solange niemand die Mitglieder bearbeitet.",
+      "formsHint": "Gib den neuen Mitgliedern die Einwilligungserklärung mit QR-Code und die Datenschutzhinweise. So sind Information und Einwilligung ein Schritt.",
+      "forms": "Serien-PDF für {{ count }} Mitglieder erzeugen",
+      "formsIssued": "Formulare erzeugt.",
+      "download": "Serien-PDF herunterladen",
+      "toMembers": "Zur Mitgliederliste",
+      "again": "Weitere Datei importieren"
+    },
+    "history": {
+      "title": "Bisherige Importe",
+      "when": "Wann",
+      "file": "Datei",
+      "result": "Ergebnis",
+      "states": {
+        "uploaded": "Hochgeladen",
+        "validated": "In Prüfung",
+        "committed": "Übernommen",
+        "rolled-back": "Zurückgenommen"
+      },
+      "counts": "{{ created }} angelegt, {{ updated }} ergänzt",
+      "continue": "Fortsetzen",
+      "rollback": "Zurücknehmen",
+      "until": "bis {{ date }}",
+      "rollbackTitle": "Import zurücknehmen?",
+      "rollbackText": "Alle Änderungen aus {{ file }} werden rückgängig gemacht; angelegte Mitglieder werden gelöscht.",
+      "rolledBack": "Import zurückgenommen.",
+      "none": "Noch keine Importe."
+    }
   }
 }
