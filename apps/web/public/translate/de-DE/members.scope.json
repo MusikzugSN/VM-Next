@@ -7,7 +7,8 @@
       "numbers": "Mitgliedsnummern",
       "checks": "Prüfungen",
       "honors": "Ehrungen & Qualifikationen",
-      "privacy": "Datenschutz"
+      "privacy": "Datenschutz",
+      "join": "Aufnahmeantrag"
     }
   },
   "statute": {
@@ -1091,5 +1092,75 @@
       "invalidateText": "Das Formular von {{ name }} lässt sich dann nicht mehr verwenden. VM-Web stellt gleich ein neues aus.",
       "reissued": "Neues Formular erzeugt."
     }
+  },
+  "applications": {
+    "title": "Aufnahmeantrag von {{ name }}",
+    "created": "Gestellt am {{ date }}",
+    "confirmed": "E-Mail bestätigt am {{ date }}",
+    "states": {
+      "unconfirmed": "Wartet auf Bestätigung",
+      "confirmed": "Bestätigt",
+      "accepted": "Angenommen",
+      "rejected": "Abgelehnt"
+    },
+    "age": "{{ age }} Jahre",
+    "address": "Anschrift",
+    "instrument": "Instrument",
+    "model": "Mitgliedschaft",
+    "guardian": "Erziehungsberechtigte Person",
+    "guardianAgreed": "Zustimmung im Antrag erteilt",
+    "notGranted": "Nicht erteilt",
+    "statute": "Satzung und Beitragsordnung bestätigt (Fassung vom {{ date }})",
+    "unconfirmedHint": "Die E-Mail-Adresse ist noch nicht bestätigt. Erst danach lässt sich der Antrag annehmen.",
+    "resend": "Bestätigung erneut senden",
+    "resent": "Bestätigung erneut gesendet.",
+    "startStatus": "Start-Status",
+    "ensembles": "Ensembles",
+    "noEnsembles": "Du darfst keinem Ensemble Mitglieder zuordnen. Das Mitglied wird ohne Ensemble angelegt.",
+    "preview": "Beim Annehmen wird {{ name }} als Mitglied angelegt.",
+    "previewGuardian": "{{ name }} wird als erziehungsberechtigte Person verknüpft.",
+    "previewAccount": "Die Erlaubnis „Zugang zu VM-Web“ liegt vor; danach kannst du ein Konto anlegen.",
+    "accept": "Annehmen",
+    "accepted": "{{ name }} ist jetzt Mitglied.",
+    "reason": "Grund bei Ablehnung",
+    "reject": "Ablehnen",
+    "rejected": "Antrag abgelehnt. Die antragstellende Person bekommt eine E-Mail."
+  },
+  "joinSettings": {
+    "title": "Online-Aufnahmeantrag",
+    "on": "Eingeschaltet",
+    "off": "Ausgeschaltet",
+    "address": "Öffentlich unter",
+    "switchOn": "Einschalten",
+    "switchOff": "Ausschalten",
+    "switchedOn": "Online-Aufnahmeantrag eingeschaltet.",
+    "switchedOff": "Online-Aufnahmeantrag ausgeschaltet.",
+    "saved": "Einstellungen gespeichert.",
+    "fields": "Felder",
+    "field": "Feld",
+    "inForm": "Im Antrag",
+    "always": "immer Pflicht",
+    "fieldNames": {
+      "base": "Name, Geburtsdatum, E-Mail",
+      "address": "Anschrift",
+      "phone": "Telefon",
+      "gender": "Geschlecht",
+      "instrument": "Instrument / gewünschtes Ensemble"
+    },
+    "modes": {
+      "required": "Pflicht",
+      "optional": "Optional",
+      "hidden": "Ausgeblendet"
+    },
+    "guardianHint": "Unter 18 werden Daten und Zustimmung einer erziehungsberechtigten Person immer verlangt.",
+    "models": "Wählbare Mitgliedschaftsmodelle",
+    "from": "ab",
+    "consents": "Abgefragte Einwilligungen",
+    "noConsents": "Lege zuerst Einwilligungen im Reiter „Datenschutz“ an.",
+    "after": "Nach dem Annehmen",
+    "startStatus": "Start-Status",
+    "statusFirst": "Erster Status der Satzung",
+    "confirmDays": "Tage für die Bestätigung per E-Mail",
+    "statuteHint": "Satzung und Beitragsordnung werden aus dem Reiter „Satzung“ verlinkt und müssen bestätigt werden. Unbestätigte Anträge werden nach der Frist gelöscht."
   }
 }

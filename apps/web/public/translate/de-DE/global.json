@@ -232,7 +232,8 @@
     "memberArchive": "Archiv",
     "memberAudit": "Protokoll",
     "memberForms": "Formulare & Rücklauf",
-    "consentCode": "Einwilligungen"
+    "consentCode": "Einwilligungen",
+    "join": "Aufnahmeantrag"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",
