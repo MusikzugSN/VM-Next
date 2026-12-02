@@ -45,7 +45,7 @@ export class HonorsController {
 
   @Post(R.decide.path)
   @HttpCode(200)
-  @Audit('change', HONORS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', HONORS_AUDIT_BLOCK)
   @ResponseSchema(honorsProposalsResponseSchema)
   decide(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(proposalParamsSchema)) p: ProposalParams, @Body(new Zod(decideProposalBodySchema)) body: DecideProposalBody) {
     return this.honors.decide(access, user, p.proposalId, body);
@@ -53,7 +53,7 @@ export class HonorsController {
 
   @Post(R.award.path)
   @HttpCode(200)
-  @Audit('change', HONORS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', HONORS_AUDIT_BLOCK)
   @ResponseSchema(honorsAwardedResponseSchema)
   award(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Body(new Zod(awardHonorsBodySchema)) body: AwardHonorsBody) {
     return this.honors.award(access, user.id, body);
@@ -66,7 +66,7 @@ export class HonorsController {
   }
 
   @Get(R.export.path)
-  @Audit('export', HONORS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('export', HONORS_AUDIT_BLOCK)
   export(@CurrentAccess() access: AccessContext, @Query(new Zod(honorsExportQuerySchema)) query: HonorsExportQuery): Promise<StreamableFile> {
     return this.honors.export(access, query);
   }
