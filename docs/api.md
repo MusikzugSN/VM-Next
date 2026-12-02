@@ -1955,6 +1955,12 @@ Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **
 
 - **Body:** `{ "validFrom" (ab heute), "text" }` · **Response:** `200` wie GET · **Fehler:** `400` (`/body/validFrom` vor heute), `409 version-date-taken` (eine Fassung am oder nach dem Tag gibt es schon). Bisherige Zustimmungen gelten für ihre Fassung weiter (`newerText` am Mitglied).
 
+### Aufnahmeantrag (V-31, V-32)
+
+#### `GET /internal/v1/member-settings/join-settings` · `POST …/join-settings/save`
+
+- **Body:** `{ "enabled", "fields": { "address" | "phone" | "gender" | "instrument": "required" | "optional" | "hidden" }, "modelKeys", "consentTypeIds", "startStatusKey" | null, "confirmDays" (1–60) }` · **Response:** `{ "settings", "mailConfigured", "publicUrl", "models", "consentTypes", "statuses" }` · **Fehler:** `409 mail-not-configured` (einschalten ohne `SMTP_HOST`/`MAIL_FROM`), `400` (unbekanntes Modell, Einwilligung, Status). Name, Geburtsdatum und E-Mail sind immer Pflicht. Gespeichert als JSON in `member_settings.join_settings`; Änderungen im Protokoll (Baustein `join-settings`).
+
 ### Aufbewahrung (V-23, V-25)
 
 #### `GET /internal/v1/member-settings/retention` · `POST …/retention/save`
@@ -2318,11 +2324,21 @@ Seite „Ehrungen“ (V-18, V-19). Schema: `libs/shared/src/lib/honors/`. Alle E
 
 ## 14f. requests – Anträge
 
-Seite „Anträge“ (V-30). Alle Endpunkte `@RequireMember()`; der Service verlangt `member.write` in einem Ensemble oder `member.applications`, sonst `403`. Aufnahmeanträge (V-31 ff.) kommen mit Scheibe 7 in dieselbe Liste.
+Seite „Anträge“ (V-30, V-57). Änderungsanträge brauchen `member.write` für das Mitglied, Aufnahmeanträge `member.applications` (Verein). Die Liste trägt `@RequireMember()` und zeigt je Recht nur die eine oder andere Art; ohne beide Rechte `403`. Code der Aufnahmeanträge: `apps/api/src/join/`.
 
 #### `GET /internal/v1/requests/inbox?type=all|application|change&state=open|done`
 
-- **Response:** `{ "items": [{ "id", "type": "change", "name", "memberId", "fields", "state", "createdAt", "validFrom" }], "counts": { "open" } }` – nur Mitglieder, die die Person ändern darf. `open` umfasst `open` und `scheduled`.
+- **Response:** `{ "items": [{ "id", "type": "change" | "application", "name", "memberId", "fields", "state", "createdAt", "validFrom", "application": { "modelName", "age" } | null }], "counts": { "open" } }`, neueste zuerst. Änderungen nur für Mitglieder, die die Person ändern darf; `open` umfasst `open` und `scheduled`. Aufnahmeanträge: `open` = `unconfirmed` und `confirmed`, `done` = `accepted` und `rejected`.
+
+#### `GET /internal/v1/requests/applications/{applicationId}` (`member.applications`)
+
+- **Response:** `{ "id", "state", "createdAt", "confirmedAt", "decidedAt", "decidedBy", "reason", "memberId", "person": { …, "age", "instrument" }, "model", "guardian", "consents": [{ "id", "name", "granted" }], "statuteFrom", "startStatus", "statuses", "ensembles" (eigene mit `member.write`), "accountPermission" }`
+
+#### `POST …/applications/{applicationId}/accept` · `…/reject` · `…/resend-confirmation` (`member.applications`)
+
+- **accept:** `{ "ensembleIds", "statusKey" }` → `{ "memberId", "canCreateAccount" }`. Nur bestätigte Anträge (`409 conflict` sonst). Legt das Mitglied an wie `members/create` (Herkunft `application`, Eintritt heute, Modell aus dem Antrag, unter 18 die erziehungsberechtigte Person als verknüpfte Person); Ensembles nur aus den eigenen `member.write`-Ensembles (`403`). Danach die Einwilligungen mit Form `online`, der Textfassung des Antrags und dem Bestätigungsdatum, unter 16 mit der erziehungsberechtigten Person. Ein Konto entsteht nicht (V-34, V-27).
+- **reject:** `{ "reason" }` → `204`, Mail mit Grund an die antragstellende Person · `409 conflict` (schon entschieden).
+- **resend-confirmation:** neuer Link, solange unbestätigt · `409 conflict`, `409 mail-not-configured`.
 
 #### `GET /internal/v1/requests/changes/{requestId}` · `POST …/apply` · `POST …/reject`
 
@@ -2396,6 +2412,24 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 - **Body:** `{ "token" | null, "decisions": [{ "consentTypeId", "decision": "granted" | "revoked" }], "grantedBy" | null }` · **Response:** `204` · **Fehler:** `401` (Token fehlt oder abgelaufen; ohne Token nur angemeldet als das Mitglied), `403 csrf-invalid` (angemeldet ohne CSRF-Header), `400` (`/body/grantedBy` unter 16), `409 form-code-invalid`. Gespeichert mit Form `form-code`; Protokoll mit Person „Formular-Code“ bzw. dem Mitglied.
 
+## 14k. join – Online-Aufnahmeantrag (öffentlich)
+
+`@Public()`; ausgeschaltet oder ohne E-Mail-Versand antworten alle mit `404` (V-31, V-32).
+
+#### `GET /internal/v1/join/form`
+
+- **Response:** `{ "clubName", "fields", "models": [{ "key", "name", "annualFeeCents", "feeIsMinimum" }], "consents": [{ "id", "name", "text" }], "links": { "statuteUrl", "feeRulesUrl" }, "guardianAge": 18, "today" }`
+
+#### `POST /internal/v1/join/submit`
+
+- **Body:** `{ "firstName", "lastName", "birthDate", "email", "gender", "phone", "street", "postalCode", "city", "instrument", "modelKey", "consents": [{ "consentTypeId", "granted" }], "guardian": { "firstName", "lastName", "phone", "email", "agrees": true } | null, "statuteAccepted": true, "website": "" }` · **Response:** `204`
+- **Fehler:** `400` (Pflichtfelder nach Einstellung, Modell nicht wählbar, Einwilligung nicht abgefragt, unter 18 ohne `guardian`), `429 rate-limited` (mehr als 5 Anträge je IP und Stunde).
+- Legt den Antrag als `unconfirmed` an (mit den aktuellen Textfassungen der Einwilligungen und der gültigen Satzungsfassung) und schickt die Mail mit dem Link `<PUBLIC_BASE_URL>/aufnahme/bestaetigen/<Token>`. Ist `website` (Honeypot) gefüllt, antwortet der Endpunkt `204`, ohne etwas zu speichern.
+
+#### `POST /internal/v1/join/confirm`
+
+- **Body:** `{ "token" }` · **Response:** `{ "state": "confirmed" | "already-confirmed" }` · **Fehler:** `404`. Die Frontend-Seite ruft das erst auf, nachdem sie geöffnet wurde; ein Link-Scanner bestätigt nichts.
+
 ---
 
 ## 15. Übersicht
@@ -2414,17 +2448,18 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 | `print` | 2 | 0 | 2 | 1 / 0 |
 | `system` | 14 | 28 | 42 | 0 / 1 |
 | `public/legal` | 2 | 0 | 2 | 0 / 0 |
-| `member-settings` | 8 | 16 | 24 | 0 / 0 |
+| `member-settings` | 9 | 17 | 26 | 0 / 0 |
 | `members` | 21 | 25 | 46 | 1 / 0 |
 | `memberships` | 2 | 5 | 7 | 0 / 0 |
 | `checks` | 4 | 1 | 5 | 0 / 0 |
 | `honors` | 4 | 2 | 6 | 1 / 0 |
-| `requests` | 2 | 2 | 4 | 0 / 0 |
+| `requests` | 3 | 5 | 8 | 0 / 0 |
 | `member-archive` | 1 | 1 | 2 | 0 / 0 |
 | `audit` | 3 | 0 | 3 | 1 / 0 |
 | `forms` | 5 | 3 | 8 | 3 / 0 |
 | `consent-code` | 1 | 2 | 3 | 0 / 0 |
-| **Summe** | **125** | **130** | **255** | **16 / 2** |
+| `join` | 1 | 2 | 3 | 0 / 0 |
+| **Summe** | **128** | **136** | **264** | **16 / 2** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 
