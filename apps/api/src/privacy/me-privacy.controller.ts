@@ -42,7 +42,7 @@ export class MePrivacyController {
 
   @Post(R.decideConsent.path)
   @HttpCode(200)
-  @Audit('change', CONSENTS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', CONSENTS_AUDIT_BLOCK)
   @ResponseSchema(myConsentsResponseSchema)
   decideConsent(@CurrentUser() user: AccessUser, @Body(new Zod(decideMyConsentBodySchema)) body: DecideMyConsentBody) {
     return this.me.decide(user.id, body);
@@ -56,7 +56,7 @@ export class MePrivacyController {
 
   @Post(R.createChangeRequest.path)
   @HttpCode(200)
-  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK)
   @ResponseSchema(changeRequestListSchema)
   createChangeRequest(@CurrentUser() user: AccessUser, @Body(new Zod(createChangeRequestBodySchema)) body: CreateChangeRequestBody) {
     return this.me.createChangeRequest(user.id, body);
@@ -64,14 +64,14 @@ export class MePrivacyController {
 
   @Post(R.withdrawChangeRequest.path)
   @HttpCode(200)
-  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', CHANGE_REQUESTS_AUDIT_BLOCK)
   @ResponseSchema(changeRequestListSchema)
   withdrawChangeRequest(@CurrentUser() user: AccessUser, @Param(new Zod(changeRequestParamsSchema)) p: ChangeRequestParams) {
     return this.me.withdraw(user.id, p.requestId);
   }
 
   @Get(R.dataExport.path)
-  @Audit('export', DATA_EXPORT_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('export', DATA_EXPORT_AUDIT_BLOCK)
   dataExport(@CurrentUser() user: AccessUser, @Query(new Zod(dataExportQuerySchema)) query: DataExportQuery): Promise<StreamableFile> {
     return this.me.dataExport(user.id, query);
   }

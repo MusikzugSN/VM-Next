@@ -190,7 +190,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect(await links.linkOnLogin(ids.newbie, { sub: 'sub-bert.daten', email: null, emailVerified: false })).toBe(m.bert);
       const view = await api('oskar', `members/${m.bert}/account`);
       expect(view.body).toMatchObject({ state: 'active', account: { userId: ids.newbie, name: 'Neu' } });
-      expect((await api('oskar', `members/${m.kid}/link-account`, { userId: ids.newbie })).body.code).toBe('already-linked');
+      expect((await api('ada', `members/${m.kid}/link-account`, { userId: ids.newbie })).body.code).toBe('already-linked');
     });
 
     it('blocks the account when the permission is revoked and links manually', async () => {
@@ -204,8 +204,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect((await api('oskar', `members/${m.bert}/unlink-account`, {})).body.state).toBe('none');
       expect((await api('yuna', `members/${m.bert}/linkable-accounts`)).status).toBe(403);
       const linkable = await api('oskar', `members/${m.bert}/linkable-accounts`);
-      expect(linkable.body.items.map((u: { id: string }) => u.id)).toContain(ids.stranger);
-      expect(linkable.body.items.map((u: { id: string }) => u.id)).not.toContain(ids.anna);
+      const linkableIds = linkable.body.items.map((u: { id: string }) => u.id);
+      expect(linkableIds).toContain(ids.dora);
+      expect(linkableIds).not.toContain(ids.anna);
+      expect(linkableIds).not.toContain(ids.stranger);
+      expect((await api('oskar', `members/${m.bert}/link-account`, { userId: ids.stranger })).status).toBe(400);
+      expect((await api('ada', `members/${m.bert}/linkable-accounts`)).body.items.map((u: { id: string }) => u.id)).toContain(ids.stranger);
     });
   });
 
