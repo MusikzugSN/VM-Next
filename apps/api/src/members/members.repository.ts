@@ -71,7 +71,8 @@ export interface NewMember {
   guardians: readonly GuardianToCreate[];
   membership: NewMembership;
   createdBy: string;
-  origin?: 'manual' | 'application';
+  origin?: string;
+  memberNumber?: string | null;
 }
 
 export function relationValues(memberId: string, guardian: GuardianToCreate) {
@@ -195,7 +196,7 @@ export class MembersRepository {
   create(input: NewMember): Promise<{ id: string; memberNumber: string }> {
     return this.db.transaction(async (tx) => {
       const id = uuidv7();
-      const memberNumber = await allocateMemberNumber(tx);
+      const memberNumber = input.memberNumber || (await allocateMemberNumber(tx));
       await tx.insert(members).values({ id, memberNumber, ...input.fields, origin: input.origin ?? 'manual' });
       if (input.ensembleIds.length) {
         await tx.insert(memberEnsembles).values(

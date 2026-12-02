@@ -164,7 +164,10 @@
     "form-code-invalid": "Dieser Code ist nicht mehr gültig.",
     "privacy-notice-unavailable": "Die Datenschutzhinweise lassen sich erst erzeugen, wenn die Datenschutzerklärung in den Einstellungen vollständig ist.",
     "mail-not-configured": "Für den Online-Antrag braucht VM-Web einen eingerichteten E-Mail-Versand. Wende dich an die Person, die VM-Web betreibt.",
-    "rate-limited": "Zu viele Anfragen in kurzer Zeit. Bitte versuche es später noch einmal."
+    "rate-limited": "Zu viele Anfragen in kurzer Zeit. Bitte versuche es später noch einmal.",
+    "import-invalid-file": "Die Datei lässt sich nicht lesen. Nutze eine XLSX- oder CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
+    "import-not-ready": "Der Import ist noch nicht bereit. Prüfe die Zuordnung und die Vorschau.",
+    "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet."
   },
   "validation": {
     "required": "Pflichtfeld",

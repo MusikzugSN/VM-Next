@@ -11,14 +11,14 @@ export class RetentionRepository {
 
   async get(): Promise<Retention> {
     const [row] = await this.db.select().from(memberSettings).where(eq(memberSettings.id, SETTINGS_ID));
-    return row ? { archiveYears: row.archiveYears, auditMonths: row.auditMonths, keepOffices: row.keepOffices } : { ...DEFAULT_RETENTION };
+    return row ? { archiveYears: row.archiveYears, auditMonths: row.auditMonths, keepOffices: row.keepOffices, importRollbackDays: row.importRollbackDays } : { ...DEFAULT_RETENTION };
   }
 
   save(retention: Retention): Promise<Retention> {
     return this.db.transaction(async (tx) => {
       const before = await lockSettings(tx);
       await tx.update(memberSettings).set({ ...retention, updatedAt: new Date() }).where(eq(memberSettings.id, SETTINGS_ID));
-      return { archiveYears: before.archiveYears, auditMonths: before.auditMonths, keepOffices: before.keepOffices };
+      return { archiveYears: before.archiveYears, auditMonths: before.auditMonths, keepOffices: before.keepOffices, importRollbackDays: before.importRollbackDays };
     });
   }
 }

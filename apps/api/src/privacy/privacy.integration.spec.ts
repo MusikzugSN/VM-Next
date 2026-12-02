@@ -344,7 +344,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect((await api('oskar', 'member-settings/retention')).status).toBe(403);
       expect((await api('set', 'member-settings/retention/save', { archiveYears: 0, auditMonths: 24, keepOffices: false })).status).toBe(400);
       const saved = await api('set', 'member-settings/retention/save', { archiveYears: 5, auditMonths: 1, keepOffices: true });
-      expect(saved.body).toEqual({ archiveYears: 5, auditMonths: 1, keepOffices: true });
+      expect(saved.body).toEqual({ archiveYears: 5, auditMonths: 1, keepOffices: true, importRollbackDays: 7 });
       await testDb.db.insert(auditEntries).values({ id: uuidv7(), at: new Date(Date.now() - 90 * 86_400_000), kind: 'read', userId: null, userName: 'Alt', memberId: null, block: 'old', field: null, oldValue: null, newValue: null });
       expect((await t.app.get(MaintenanceService).run(today)).pruned).toBe(1);
       expect(await testDb.db.select().from(changeRequests).where(eq(changeRequests.memberId, m.exited))).toEqual([]);
