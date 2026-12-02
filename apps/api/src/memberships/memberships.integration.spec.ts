@@ -209,6 +209,24 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       expect(res.body.nextOccupancy.breaches).toEqual([]);
     });
 
+    it('logs a model change for the former persons when everyone has left', async () => {
+      const former = await insertMember('Frieda', [ens.orchestra], { lastName: 'Alt' });
+      const membershipId = uuidv7();
+      await testDb.db.insert(clubMemberships).values({ id: membershipId });
+      await testDb.db.insert(clubMembershipModels).values({ id: uuidv7(), membershipId, modelKey: 'active', validFrom: '2020-01-01' });
+      await testDb.db.insert(clubMembershipMembers).values({ id: uuidv7(), membershipId, memberId: former, validFrom: '2020-01-01', validTo: '2021-12-31' });
+      await testDb.db.delete(auditEntries);
+      expect((await api('oskar', `memberships/${membershipId}/change-model`, { modelKey: 'passive', from: today })).status).toBe(200);
+      const log = await testDb.db.select().from(auditEntries).where(eq(auditEntries.block, 'membership'));
+      expect(log.map((e) => [e.memberId, e.field])).toEqual(
+        expect.arrayContaining([
+          [former, 'membership.model'],
+          [former, 'membership.modelFrom'],
+        ]),
+      );
+      expect(log.every((e) => e.memberId === former)).toBe(true);
+    });
+
     it('checks the limits of a new model, ignoring the override', async () => {
       expect((await api('oskar', `memberships/${family}/change-model`, { modelKey: 'active', from: today })).body.code).toBe('membership-limit-exceeded');
       expect((await api('oskar', `memberships/${family}/change-model`, { modelKey: 'unknown', from: today })).status).toBe(400);
