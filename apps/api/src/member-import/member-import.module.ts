@@ -4,6 +4,7 @@ import { IMPORT_LIMITS } from '@vm-web/shared';
 import { ensureUploadTempDir } from '../common/files/upload-temp';
 import { MemberSettingsModule } from '../member-settings/member-settings.module';
 import { MembersModule } from '../members/members.module';
+import { PrivacyModule } from '../privacy/privacy.module';
 import { MemberImportController } from './member-import.controller';
 import { MemberImportRepository } from './member-import.repository';
 import { MemberImportService } from './member-import.service';
@@ -11,7 +12,7 @@ import { MemberImportService } from './member-import.service';
 export const importMulterOptions = () => ({ dest: ensureUploadTempDir(), limits: { fileSize: IMPORT_LIMITS.fileBytes, files: 1, fields: 2 } });
 
 @Module({
-  imports: [MulterModule.registerAsync({ useFactory: importMulterOptions }), MemberSettingsModule, MembersModule],
+  imports: [MulterModule.registerAsync({ useFactory: importMulterOptions }), MemberSettingsModule, MembersModule, PrivacyModule],
   controllers: [MemberImportController],
   providers: [MemberImportRepository, MemberImportService],
 })

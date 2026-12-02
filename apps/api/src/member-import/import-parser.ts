@@ -62,9 +62,9 @@ export function parseCsv(text: string): string[][] {
 function toTable(matrix: string[][], limits: { rows: number; columns: number }): ParsedTable {
   const rows = matrix.map((r) => r.map((c) => c.trim())).filter((r) => r.some((c) => c !== ''));
   if (rows.length < 2) throw new ImportFileError('File needs a header row and at least one data row');
-  const width = Math.max(...rows.map((r) => r.length));
-  if (width > limits.columns) throw new ImportFileError(`More than ${limits.columns} columns`);
   if (rows.length - 1 > limits.rows) throw new ImportFileError(`More than ${limits.rows} rows`);
+  const width = rows.reduce((max, r) => Math.max(max, r.length), 0);
+  if (width > limits.columns) throw new ImportFileError(`More than ${limits.columns} columns`);
   const header = rows[0];
   const columns = Array.from({ length: width }, (_, i) => header[i] || `Spalte ${i + 1}`);
   return { columns, rows: rows.slice(1).map((r) => Array.from({ length: width }, (_, i) => r[i] ?? '')) };
@@ -84,9 +84,11 @@ export async function parseImportFile(buffer: Buffer, fileName: string, limits: 
   if (!sheet) throw new ImportFileError('Workbook has no sheet');
   const matrix: string[][] = [];
   sheet.eachRow({ includeEmpty: false }, (row) => {
+    if (row.cellCount > limits.columns) throw new ImportFileError(`More than ${limits.columns} columns`);
     const values: string[] = [];
     row.eachCell({ includeEmpty: true }, (cell, col) => (values[col - 1] = cellText(cell.value)));
-    matrix.push(Array.from(values, (v) => v ?? ''));
+    if (values.some((v) => v && v.trim() !== '')) matrix.push(Array.from(values, (v) => v ?? ''));
+    if (matrix.length - 1 > limits.rows) throw new ImportFileError(`More than ${limits.rows} rows`);
   });
   return toTable(matrix, limits);
 }

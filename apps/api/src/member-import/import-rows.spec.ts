@@ -54,6 +54,18 @@ describe('evaluateRows (V-53)', () => {
     expect(included.state).toBe('ok');
   });
 
+  it('flags a name without birth date as possible duplicate, but not a different birth date', () => {
+    const existing = [
+      ...context().existing,
+      { id: 'm2', memberNumber: '0002', firstName: 'Ole', lastName: 'Ohne', birthDate: null, gender: null, email: null, phone: null, street: null, postalCode: null, city: null, entryDate: null },
+    ];
+    const names = context({ existing, mapping: { columns: { 0: 'firstName', 1: 'lastName' }, valueMapping: {} } });
+    const [anna, ole, neu] = evaluateRows([row(['Anna', 'Alt']), row(['ole', 'OHNE']), row(['Neu', 'Person'])], names);
+    expect([anna.state, anna.duplicateOf?.id, ole.state, ole.duplicateOf?.id, neu.state]).toEqual(['duplicate', 'm1', 'duplicate', 'm2', 'ok']);
+    const [other, withDate] = evaluateRows([row(['', 'Anna', 'Alt', '1990-01-01', '', '', '', '', '', '', '', '', '', '']), row(['', 'Ole', 'Ohne', '1990-01-01', '', '', '', '', '', '', '', '', '', ''])], context({ existing }));
+    expect([other.state, withDate.state, withDate.duplicateOf?.id]).toEqual(['ok', 'duplicate', 'm2']);
+  });
+
   it('suggests families for two rows at the same address', () => {
     const rows = evaluateRows(
       [row(['', 'Paul', 'Fam', '1980-01-01', 'Bergstraße 3', '74388', 'Talheim', '', '', '', '', '', '', '']), row(['', 'Paula', 'Fam', '1982-01-01', ' bergstraße  3', '74388', 'TALHEIM', '', '', '', '', '', '', '']), row(['', 'Solo', 'X', '1982-01-01', 'Weg 9', '74388', 'Talheim', '', '', '', '', '', '', ''])],

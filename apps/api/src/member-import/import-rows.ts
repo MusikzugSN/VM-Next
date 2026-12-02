@@ -82,6 +82,17 @@ const MASTER: readonly (keyof CreateData['fields'])[] = ['firstName', 'lastName'
 
 const norm = (value: string | null | undefined) => (value ?? '').trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 const nameKey = (first: string, last: string, birth: string | null) => `${norm(first)}|${norm(last)}|${birth ?? ''}`;
+const personKey = (first: string, last: string) => `${norm(first)}|${norm(last)}`;
+
+interface Lookup {
+  byNumber: Map<string, ExistingMember>;
+  byName: Map<string, ExistingMember>;
+  byPerson: Map<string, ExistingMember[]>;
+}
+
+function samePerson(lookup: Lookup, first: string, last: string, birth: string | null): ExistingMember | undefined {
+  return lookup.byPerson.get(personKey(first, last))?.find((m) => !birth || !m.birthDate || m.birthDate === birth);
+}
 
 export function rowValues(row: StoredRow, mapping: ImportMappingData): Record<string, string | null> {
   const values: Record<string, string | null> = {};
@@ -101,10 +112,15 @@ function mapValue(field: string, raw: string | null, mapping: ImportMappingData)
 }
 
 export function evaluateRows(rows: readonly StoredRow[], context: ImportContext): EvaluatedRow[] {
-  const byNumber = new Map(context.existing.map((m) => [m.memberNumber.toLowerCase(), m]));
-  const byName = new Map(context.existing.map((m) => [nameKey(m.firstName, m.lastName, m.birthDate), m]));
+  const byPerson = new Map<string, ExistingMember[]>();
+  for (const m of context.existing) byPerson.set(personKey(m.firstName, m.lastName), [...(byPerson.get(personKey(m.firstName, m.lastName)) ?? []), m]);
+  const lookup: Lookup = {
+    byNumber: new Map(context.existing.map((m) => [m.memberNumber.toLowerCase(), m])),
+    byName: new Map(context.existing.map((m) => [nameKey(m.firstName, m.lastName, m.birthDate), m])),
+    byPerson,
+  };
   const seen = new Set<string>();
-  const evaluated = rows.map((row) => evaluateRow(row, context, byNumber, byName, seen));
+  const evaluated = rows.map((row) => evaluateRow(row, context, lookup, seen));
   if (context.mode === 'create' && context.familyModelKey) {
     const groups = new Map<string, EvaluatedRow[]>();
     for (const row of evaluated) {
@@ -120,7 +136,8 @@ export function evaluateRows(rows: readonly StoredRow[], context: ImportContext)
   return evaluated;
 }
 
-function evaluateRow(row: StoredRow, context: ImportContext, byNumber: Map<string, ExistingMember>, byName: Map<string, ExistingMember>, seen: Set<string>): EvaluatedRow {
+function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, seen: Set<string>): EvaluatedRow {
+  const { byNumber, byName } = lookup;
   const values = rowValues(row, context.mapping);
   const errors: { field: string; code: string }[] = [];
   const text = (field: ImportField) => {
@@ -234,7 +251,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, byNumber: Map<strin
   if (firstName && lastName) seen.add(key);
   if (inFile) errors.push({ field: 'lastName', code: 'duplicate_in_file' });
   if (errors.length) return { ...base, state: 'error', errors, data };
-  const duplicateOf = (memberNumber && byNumber.get(memberNumber.toLowerCase())) || (birthDate ? byName.get(key) : undefined) || null;
+  const duplicateOf = (memberNumber && byNumber.get(memberNumber.toLowerCase())) || samePerson(lookup, firstName, lastName, birthDate) || null;
   if (duplicateOf && (!row.included || (memberNumber && byNumber.has(memberNumber.toLowerCase())))) return { ...base, state: 'duplicate', errors, duplicateOf, data };
   return { ...base, state: 'ok', errors, duplicateOf, data };
 }

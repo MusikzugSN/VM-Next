@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database } from '../db/database';
 import { auditEntries, clubMembershipMembers, clubMemberships, ensembles, importRows, importRuns, memberConsents, memberRelations, members, memberSettings, type ImportMappingData } from '../db/schema';
@@ -117,13 +117,40 @@ export class MemberImportRepository {
     return row?.id ?? null;
   }
 
-  async claimCommit(runId: string): Promise<boolean> {
-    const [result] = await this.db.update(importRuns).set({ state: 'committing' }).where(and(eq(importRuns.id, runId), eq(importRuns.state, 'validated')));
+  async claimCommit(runId: string, at: Date): Promise<boolean> {
+    const [result] = await this.db.update(importRuns).set({ state: 'committing', committedAt: at }).where(and(eq(importRuns.id, runId), eq(importRuns.state, 'validated')));
     return result.affectedRows > 0;
   }
 
-  async releaseCommit(runId: string): Promise<void> {
-    await this.db.update(importRuns).set({ state: 'validated' }).where(and(eq(importRuns.id, runId), eq(importRuns.state, 'committing')));
+  async recordRow(rowId: string, memberId: string, previous: Record<string, string | null> | null): Promise<void> {
+    await this.db.update(importRows).set({ memberId, previous }).where(eq(importRows.id, rowId));
+  }
+
+  async createdByRun(runId: string): Promise<string[]> {
+    const rows = await this.db.select({ id: members.id }).from(members).where(eq(members.origin, `import:${runId}`));
+    return rows.map((r) => r.id);
+  }
+
+  async stalledRuns(before: Date): Promise<string[]> {
+    const rows = await this.db.select({ id: importRuns.id }).from(importRuns).where(and(eq(importRuns.state, 'committing'), lt(importRuns.committedAt, before)));
+    return rows.map((r) => r.id);
+  }
+
+  async claimStalled(runId: string, before: Date): Promise<Date | null> {
+    const [run] = await this.db.select({ committedAt: importRuns.committedAt }).from(importRuns).where(and(eq(importRuns.id, runId), eq(importRuns.state, 'committing'), lt(importRuns.committedAt, before)));
+    if (!run?.committedAt) return null;
+    const [result] = await this.db
+      .update(importRuns)
+      .set({ committedAt: new Date() })
+      .where(and(eq(importRuns.id, runId), eq(importRuns.state, 'committing'), eq(importRuns.committedAt, run.committedAt)));
+    return result.affectedRows > 0 ? run.committedAt : null;
+  }
+
+  releaseCommit(runId: string): Promise<void> {
+    return this.db.transaction(async (tx) => {
+      await tx.update(importRows).set({ memberId: null, previous: null }).where(eq(importRows.runId, runId));
+      await tx.update(importRuns).set({ state: 'validated', committedAt: null }).where(and(eq(importRuns.id, runId), eq(importRuns.state, 'committing')));
+    });
   }
 
   finishCommit(runId: string, results: readonly { rowId: string; memberId: string; previous: Record<string, string | null> | null }[], counts: { created: number; updated: number }, rollbackUntil: Date): Promise<void> {
@@ -150,7 +177,11 @@ export class MemberImportRepository {
       .selectDistinct({ memberId: auditEntries.memberId })
       .from(auditEntries)
       .where(and(inArray(auditEntries.memberId, [...memberIds]), eq(auditEntries.kind, 'change'), gt(auditEntries.at, since), ne(auditEntries.block, IMPORT_AUDIT_BLOCK)));
-    return rows.map((r) => r.memberId as string);
+    const touched = await this.db
+      .select({ memberId: members.id })
+      .from(members)
+      .where(and(inArray(members.id, [...memberIds]), gt(members.updatedAt, since)));
+    return [...new Set([...rows.map((r) => r.memberId as string), ...touched.map((r) => r.memberId)])];
   }
 
   deleteCreated(memberIds: readonly string[]): Promise<void> {

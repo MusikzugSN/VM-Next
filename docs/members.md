@@ -294,13 +294,13 @@ Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baust
 
 ## Import (Scheibe 8: V-51 bis V-55)
 
-Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über `exceljs`, CSV selbst).
+Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über `exceljs`, CSV selbst; das Lesen bricht ab, sobald die Zeilen- oder Spaltengrenze überschritten ist).
 
 ### Ablauf
 
 1. **Hochladen** (XLSX oder CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
 2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen.
-3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei. Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Name und Geburtsdatum (sichtbare Mitglieder). Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
+3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei. Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
 4. **Übernehmen:** nur ohne offene Fehler und Doppelte. Jede Zeile läuft durch dasselbe Anlegen wie das Formular (Herkunft `import:<Lauf>`, Mitgliedsnummer aus der Datei oder die nächste freie, Ensembles, Status, Mitgliedschaft, erziehungsberechtigte Person). Angenommene Familien bekommen eine gemeinsame Mitgliedschaft im Gruppenmodell. Einwilligungen nur mit Datum, mit der Textfassung zu diesem Datum und Form `import`; ohne Datum bleiben sie offen und wirken wie „Nein“. Es entstehen keine Konten (V-27).
 5. **Abschluss:** Serien-PDF für alle neu angelegten Mitglieder (V-55).
 
@@ -314,6 +314,8 @@ Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Start
 
 ### Rücknahme
 
-Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollback_days`, Standard 7 Tage, Einstellungen › Datenschutz) läuft und keines der Mitglieder danach geändert wurde (Protokolleinträge Art `change` außerhalb des Bausteins `member-import`). Beim Erstimport werden die Mitglieder samt leer gewordener Mitgliedschaften gelöscht, beim Ergänzen die alten Werte zurückgeschrieben und die importierten Einwilligungen entfernt.
+Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollback_days`, Standard 7 Tage, Einstellungen › Datenschutz) läuft und keines der Mitglieder danach geändert wurde (Protokolleinträge Art `change` außerhalb des Bausteins `member-import` oder ein jüngeres `members.updated_at`). Beim Erstimport werden die Mitglieder samt leer gewordener Mitgliedschaften gelöscht, beim Ergänzen die alten Werte zurückgeschrieben und die importierten Einwilligungen entfernt.
 
 Schlägt das Anlegen mitten im Lauf fehl (z. B. Grenze einer Familien-Mitgliedschaft), entfernt der Import die bis dahin angelegten Mitglieder wieder und meldet die Zeile. Eine einzige Datenbank-Transaktion über alle Zeilen ist es nicht, weil jede Zeile das normale Anlegen nutzt.
+
+Während der Übernahme steht der Lauf auf `committing`; jede übernommene Zeile wird sofort mit ihrem Mitglied (und beim Ergänzen den alten Werten) gespeichert. Bricht der Prozess ab (Neustart, Speicher), gilt ein Lauf nach 30 Minuten in `committing` als hängengeblieben: beim nächsten Aufruf des Laufs oder im täglichen Wartungslauf (`stalledImportsReleased`) werden die angelegten Mitglieder (Herkunft `import:<Lauf>`) gelöscht bzw. die alten Werte zurückgeschrieben, und der Lauf steht wieder in der Vorschau.

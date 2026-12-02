@@ -96,7 +96,7 @@ export class MemberImportController {
 
   @Post(R.commit.path)
   @HttpCode(200)
-  @Audit('change', IMPORT_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', IMPORT_AUDIT_BLOCK)
   @ResponseSchema(importCommitResponseSchema)
   commit(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams) {
     return this.imports.commit(access, user, p.runId);
@@ -104,7 +104,7 @@ export class MemberImportController {
 
   @Post(R.rollback.path)
   @HttpCode(204)
-  @Audit('change', IMPORT_AUDIT_BLOCK, { memberParam: 'memberId' })
+  @Audit('change', IMPORT_AUDIT_BLOCK)
   async rollback(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams): Promise<void> {
     await this.imports.rollback(access, user, p.runId);
   }

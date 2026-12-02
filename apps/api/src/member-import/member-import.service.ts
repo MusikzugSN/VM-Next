@@ -1,4 +1,4 @@
-import { Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit, StreamableFile } from '@nestjs/common';
 import {
   CONSENT_TARGET_PREFIX,
   EXITED_STATUS_KEY,
@@ -34,12 +34,14 @@ import { MemberScopeService } from '../members-core/member-scope.service';
 import { ImportFileError, parseImportFile } from './import-parser';
 import { evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
 import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, IMPORT_TEMPLATE } from './import-texts';
+import { MaintenanceService } from '../privacy/maintenance.service';
 import { MemberImportRepository, type ImportRunRow } from './member-import.repository';
 
+export const STALLED_COMMIT_MINUTES = 30;
 const norm = (value: string) => value.trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 
 @Injectable()
-export class MemberImportService {
+export class MemberImportService implements OnModuleInit {
   constructor(
     @Inject(MemberImportRepository) private readonly repo: MemberImportRepository,
     @Inject(MembersService) private readonly members: MembersService,
@@ -49,7 +51,12 @@ export class MemberImportService {
     @Inject(DocumentService) private readonly documents: DocumentService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(MaintenanceService) private readonly maintenance: MaintenanceService,
   ) {}
+
+  onModuleInit(): void {
+    this.maintenance.register('stalledImportsReleased', () => this.releaseStalled());
+  }
 
   async template(access: AccessContext): Promise<StreamableFile> {
     this.assertWriter(access);
@@ -203,15 +210,14 @@ export class MemberImportService {
     const run = await this.ownRun(access, user, runId);
     const { rows, context } = await this.evaluate(access, run);
     if (rows.some((r) => r.state === 'error' || r.state === 'duplicate')) throw ProblemException.conflict('import-not-ready', 'Rows with errors or duplicates left');
-    if (!(await this.repo.claimCommit(runId))) throw ProblemException.conflict('import-not-ready', 'Run not in preview');
+    const claimedAt = new Date();
+    if (!(await this.repo.claimCommit(runId, claimedAt))) throw ProblemException.conflict('import-not-ready', 'Run not in preview');
     const results: { rowId: string; memberId: string; previous: Record<string, string | null> | null }[] = [];
-    const created: string[] = [];
     try {
-      if (run.mode === 'create') await this.commitCreate(access, user, run, rows, context, results, created);
+      if (run.mode === 'create') await this.commitCreate(access, user, run, rows, context, results);
       else await this.commitUpdate(user, rows, results);
     } catch (error) {
-      await this.repo.deleteCreated(created);
-      await this.repo.releaseCommit(runId);
+      await this.abandonCommit(run, claimedAt);
       throw error;
     }
     const { importRollbackDays } = await this.retention.get();
@@ -258,7 +264,29 @@ export class MemberImportService {
     };
   }
 
-  private async commitCreate(access: AccessContext, user: AccessUser, run: ImportRunRow, rows: EvaluatedRow[], context: ImportContext, results: { rowId: string; memberId: string; previous: Record<string, string | null> | null }[], created: string[]): Promise<void> {
+  async releaseStalled(runIds?: readonly string[]): Promise<number> {
+    const before = new Date(Date.now() - STALLED_COMMIT_MINUTES * 60_000);
+    let released = 0;
+    for (const runId of runIds ?? (await this.repo.stalledRuns(before))) {
+      const since = await this.repo.claimStalled(runId, before);
+      const run = since ? await this.repo.run(runId) : null;
+      if (!since || !run) continue;
+      await this.abandonCommit(run, since);
+      released++;
+    }
+    return released;
+  }
+
+  private async abandonCommit(run: ImportRunRow, since: Date): Promise<void> {
+    if (run.mode === 'create') await this.repo.deleteCreated(await this.repo.createdByRun(run.id));
+    else {
+      const rows = (await this.repo.rowsWithMembers(run.id)).filter((r): r is typeof r & { memberId: string } => !!r.memberId);
+      await this.repo.restoreUpdated(rows.map((r) => ({ memberId: r.memberId, previous: r.previous ?? {} })), since);
+    }
+    await this.repo.releaseCommit(run.id);
+  }
+
+  private async commitCreate(access: AccessContext, user: AccessUser, run: ImportRunRow, rows: EvaluatedRow[], context: ImportContext, results: { rowId: string; memberId: string; previous: Record<string, string | null> | null }[]): Promise<void> {
     const familyMemberships = new Map<string, string>();
     for (const row of rows) {
       if (row.state !== 'ok' || !row.data) continue;
@@ -283,7 +311,7 @@ export class MemberImportService {
           if (error instanceof ProblemException) throw new ProblemException(409, 'import-not-ready', `Row ${row.rowNumber}: ${error.message}`, error.errors?.map((e) => ({ path: `/rows/${row.rowNumber}${e.path.replace(/^\/body/, '')}`, code: e.code })));
           throw error;
         });
-      created.push(result.id);
+      await this.repo.recordRow(row.id, result.id, null);
       if (family && !joinId) {
         const membershipId = await this.repo.membershipOf(result.id);
         if (membershipId) familyMemberships.set(family, membershipId);
@@ -299,6 +327,7 @@ export class MemberImportService {
       const changes = Object.fromEntries(row.changes.filter((c) => !c.field.startsWith(CONSENT_TARGET_PREFIX)).map((c) => [c.field, c.after]));
       const previous = Object.keys(changes).length ? await this.repo.updateMember(row.matched.id, changes) : {};
       if (previous === null) continue;
+      await this.repo.recordRow(row.id, row.matched.id, previous);
       this.audit.diff(previous, changes, { memberId: row.matched.id });
       await this.recordConsents(row.matched.id, user.id, row.data.consents, row.data.consentDate);
       results.push({ rowId: row.id, memberId: row.matched.id, previous });
@@ -377,9 +406,10 @@ export class MemberImportService {
 
   private async ownRun(access: AccessContext, user: AccessUser, runId: string): Promise<ImportRunRow> {
     this.assertWriter(access);
-    const run = await this.repo.run(runId);
-    if (!run || (!access.isAdmin && run.createdBy !== user.id)) throw ProblemException.notFound();
-    return run;
+    const found = await this.repo.run(runId);
+    if (!found || (!access.isAdmin && found.createdBy !== user.id)) throw ProblemException.notFound();
+    if (found.state !== 'committing' || !(await this.releaseStalled([runId]))) return found;
+    return (await this.repo.run(runId)) ?? found;
   }
 
   private assertWriter(access: AccessContext): void {

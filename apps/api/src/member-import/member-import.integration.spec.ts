@@ -2,12 +2,13 @@ import { MulterModule } from '@nestjs/platform-express';
 import { eq, like } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, clubMembershipMembers, clubMemberships, clubSettings, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
+import { auditEntries, clubMembershipMembers, clubMemberships, clubSettings, importRows, importRuns, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
 import { FormsController } from '../forms/forms.controller';
 import { FormsRepository } from '../forms/forms.repository';
 import { FormsService } from '../forms/forms.service';
 import { LegalService } from '../legal/legal.service';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
+import { MaintenanceService } from '../privacy/maintenance.service';
 import { FILE_STORAGE } from '../storage/file-storage';
 import { LibraryBuilder } from '../testing/library-builder';
 import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
@@ -16,7 +17,7 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { MemberImportController } from './member-import.controller';
 import { MemberImportRepository } from './member-import.repository';
 import { importMulterOptions } from './member-import.module';
-import { MemberImportService } from './member-import.service';
+import { MemberImportService, STALLED_COMMIT_MINUTES } from './member-import.service';
 
 const TIMEZONE = 'Europe/Berlin';
 type Who = 'oskar' | 'yuna' | 'wanda' | 'ada';
@@ -235,6 +236,32 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       const uploaded = await upload('oskar', 'update', 'x.csv', 'E-Mail\nx@example.org');
       const result = await api('oskar', `member-import/${uploaded.body.runId}/set-mapping`, { columns: [{ index: 0, target: 'email' }], valueMapping: {}, saveMapping: false });
       expect(result.body.errors).toEqual([{ path: '/body/columns', code: 'missing_match' }]);
+    });
+
+    it('blocks the rollback after a change without log entry and releases a stalled commit', async () => {
+      const uploaded = await upload('oskar', 'update', 'ort.csv', 'Mitgliedsnummer;Ort\nA-0007;Heilbronn');
+      const run = uploaded.body.runId;
+      await api('oskar', `member-import/${run}/set-mapping`, { columns: [{ index: 0, target: 'memberNumber' }, { index: 1, target: 'city' }], valueMapping: {}, saveMapping: false });
+      expect((await api('oskar', `member-import/${run}/commit`, {})).body).toMatchObject({ updated: 1 });
+      await testDb.db.update(members).set({ updatedAt: new Date(Date.now() + 60_000) }).where(eq(members.id, existing));
+      expect((await api('oskar', `member-import/${run}/rollback`, {})).body).toMatchObject({ code: 'import-rollback-blocked', errors: [{ path: `/members/${existing}`, code: 'edited' }] });
+
+      await testDb.db.update(importRuns).set({ state: 'committing', committedAt: new Date(Date.now() - (STALLED_COMMIT_MINUTES + 1) * 60_000) }).where(eq(importRuns.id, run));
+      expect((await api('oskar', `member-import/${run}/preview`)).body).toMatchObject({ state: 'validated' });
+      expect((await testDb.db.select().from(members).where(eq(members.id, existing)))[0].city).toBe('Talheim');
+      expect((await testDb.db.select().from(importRows).where(eq(importRows.runId, run))).map((r) => r.memberId)).toEqual([null]);
+      expect((await api('oskar', `member-import/${run}/commit`, {})).body).toMatchObject({ updated: 1 });
+    });
+
+    it('removes members of a stalled create run in the daily job', async () => {
+      const uploaded = await upload('oskar', 'create', 'haengt.csv', 'Vorname;Nachname;Ensembles\nHanna;Haengt;HO');
+      const run = uploaded.body.runId;
+      await api('oskar', `member-import/${run}/set-mapping`, { columns: [{ index: 0, target: 'firstName' }, { index: 1, target: 'lastName' }, { index: 2, target: 'ensembles' }], valueMapping: { ensembles: { HO: ens.orchestra } }, saveMapping: false });
+      expect((await api('oskar', `member-import/${run}/commit`, {})).body).toMatchObject({ created: 1 });
+      await testDb.db.update(importRuns).set({ state: 'committing', committedAt: new Date(Date.now() - (STALLED_COMMIT_MINUTES + 1) * 60_000) }).where(eq(importRuns.id, run));
+      expect((await t.app.get(MaintenanceService).run(today)).extra['stalledImportsReleased']).toBe(1);
+      expect(await testDb.db.select().from(members).where(eq(members.origin, `import:${run}`))).toEqual([]);
+      expect((await api('oskar', 'member-import/history')).body.items.find((i: { id: string }) => i.id === run)).toMatchObject({ state: 'validated' });
     });
   });
 });
