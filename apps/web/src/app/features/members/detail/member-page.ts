@@ -14,6 +14,7 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { DeleteMemberDialog } from './delete-member-dialog';
 import { ExitDialog } from './exit-dialog';
 import { MemberEnsembles } from './member-ensembles';
+import { MemberCustomFields } from './member-custom-fields';
 import { MemberHead } from './member-head';
 import { MemberMasterData } from './member-master-data';
 import { MemberAchievements } from '../achievements/member-achievements';
@@ -27,7 +28,7 @@ export type MemberTab = (typeof MEMBER_TABS)[number];
 
 @Component({
   selector: 'vm-member-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, MemberPrivacy, AuditLog, ExitDialog, DeleteMemberDialog],
+  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberCustomFields, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, MemberPrivacy, AuditLog, ExitDialog, DeleteMemberDialog],
   viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-page.html',

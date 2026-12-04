@@ -63,9 +63,13 @@ import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { ApplicationsRepository } from '../join/applications.repository';
 import { ApplicationsService } from '../join/applications.service';
 import { JoinService } from '../join/join.service';
+import { MemberFieldsRepository } from '../member-fields/member-fields.repository';
+import { MemberFieldsService } from '../member-fields/member-fields.service';
 import type { TestApp } from './test-app';
 
 export const MEMBER_TEST_PROVIDERS = [
+  MemberFieldsService,
+  MemberFieldsRepository,
   MembersService,
   MembersRepository,
   MemberRecordsService,

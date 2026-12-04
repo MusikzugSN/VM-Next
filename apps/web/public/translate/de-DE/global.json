@@ -52,6 +52,8 @@
   },
   "common": {
     "save": "Speichern",
+    "yes": "Ja",
+    "no": "Nein",
     "cancel": "Abbrechen",
     "close": "Schließen",
     "back": "Zurück",
@@ -189,7 +191,8 @@
     "po_box": "Bitte die Anschrift des Vereinssitzes angeben, kein Postfach.",
     "too_short": "Zu kurz",
     "too_many_pages": "Die PDF hat zu viele Seiten.",
-    "not_eea": "Nur Standorte in der EU oder im EWR sind möglich."
+    "not_eea": "Nur Standorte in der EU oder im EWR sind möglich.",
+    "invalid_option": "Dieser Wert ist nicht mehr auswählbar"
   },
   "shell": {
     "breadcrumbs": "Brotkrumen",
@@ -340,7 +343,9 @@
     "options": "Auswahlwerte",
     "optionsHint": "Ein Wert pro Zeile. Umbenannte Werte gelten als neu.",
     "required": "Pflichtfeld",
-    "requiredHint": "Ein Stück lässt sich dann nur mit einem Wert in diesem Feld speichern."
+    "requiredHint": "Ein Stück lässt sich dann nur mit einem Wert in diesem Feld speichern.",
+    "purpose": "Zweck",
+    "purposeHint": "Wofür der Verein die Angabe braucht. Feld und Zweck stehen in den Datenschutzhinweisen – informiere die Mitglieder über neue Felder."
   },
   "print": {
     "title": {

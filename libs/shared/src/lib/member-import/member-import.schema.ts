@@ -14,7 +14,7 @@ export type ImportValueField = (typeof IMPORT_VALUE_FIELDS)[number];
 export const IMPORT_UPDATE_FIELDS: readonly ImportField[] = ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate', 'consentDate'];
 export const CONSENT_TARGET_PREFIX = 'consent:';
 
-export const importTargetSchema = z.union([z.enum(IMPORT_FIELDS), z.string().regex(/^consent:[0-9a-f-]{36}$/)]);
+export const importTargetSchema = z.union([z.enum(IMPORT_FIELDS), z.string().regex(/^(consent|field):[0-9a-f-]{36}$/)]);
 export type ImportTarget = z.infer<typeof importTargetSchema>;
 
 export const importRunParamsSchema = z.object({ runId: idSchema });
@@ -34,7 +34,7 @@ export const importMappingResponseSchema = z.object({
   fileName: z.string(),
   rowCount: z.number().int(),
   columns: z.array(z.object({ index: z.number().int(), header: z.string(), target: importTargetSchema.nullable(), samples: z.array(z.string()), distinct: z.array(z.string()) })),
-  targets: z.array(z.object({ key: importTargetSchema, kind: z.enum(['text', 'date', 'value', 'consent']), required: z.boolean(), label: z.string().nullable() })),
+  targets: z.array(z.object({ key: importTargetSchema, kind: z.enum(['text', 'date', 'value', 'consent', 'field']), required: z.boolean(), label: z.string().nullable() })),
   values: z.object({ gender: z.array(option), status: z.array(option), model: z.array(option), ensembles: z.array(option), consent: z.array(option) }),
   valueMapping: z.record(z.string(), z.record(z.string(), z.string().nullable())),
 });

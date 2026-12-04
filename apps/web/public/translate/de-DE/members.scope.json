@@ -8,7 +8,8 @@
       "checks": "Prüfungen",
       "honors": "Ehrungen & Qualifikationen",
       "privacy": "Datenschutz",
-      "join": "Aufnahmeantrag"
+      "join": "Aufnahmeantrag",
+      "fields": "Eigene Felder"
     }
   },
   "statute": {
@@ -1240,7 +1241,11 @@
         "missing_lastName": "Ordne eine Spalte dem Nachnamen zu.",
         "missing_match": "Zum Ergänzen braucht es die Mitgliedsnummer oder Vorname, Nachname und Geburtsdatum.",
         "invalid_value": "Ein Feld ist doppelt oder ungültig zugeordnet."
-      }
+      },
+      "customField": "Eigenes Feld: {{ name }}",
+      "customFieldShort": "Feld {{ name }}",
+      "newField": "Als neues Feld anlegen",
+      "fieldCreated": "Feld „{{ name }}“ angelegt."
     },
     "values": {
       "gender": "Werte für Geschlecht",
@@ -1547,5 +1552,24 @@
       },
       "failed": "{{ count }} fehlgeschlagen"
     }
+  },
+  "customFields": {
+    "title": "Weitere Angaben",
+    "optional": "freiwillig",
+    "saved": "Weitere Angaben gespeichert."
+  },
+  "fieldSettings": {
+    "hint": "Zusätzliche Angaben zu Mitgliedern, z. B. Instrument oder T-Shirt-Größe. Jedes Feld braucht einen Zweck.",
+    "empty": "Noch keine eigenen Felder.",
+    "required": "Pflichtangabe",
+    "optional": "freiwillig",
+    "purpose": "Zweck: {{ purpose }}",
+    "requiredHint": "Mitglieder lassen sich dann nur mit einem Wert anlegen und speichern. Bei Aufnahmeanträgen und im Import bleibt das Feld leer, wenn es fehlt.",
+    "privacyHint": "Alle Felder stehen mit Zweck und „Pflichtangabe“ oder „freiwillig“ in der Datenschutzerklärung und den Datenschutzhinweisen. Verlinkst du statt der erzeugten eine eigene Datenschutzerklärung, nimm die Felder dort selbst auf.",
+    "saved": "Feld „{{ name }}“ gespeichert.",
+    "editLabel": "Feld „{{ name }}“ bearbeiten",
+    "deleteLabel": "Feld „{{ name }}“ löschen",
+    "deleteTitle": "Feld „{{ name }}“ löschen?",
+    "deleteText": "Die Werte aller Mitglieder in diesem Feld werden ebenfalls gelöscht."
   }
 }

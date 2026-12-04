@@ -27,5 +27,12 @@
       <span id="field-options-hint" class="text-body-small text-muted-foreground">{{ 'fields.optionsHint' | transloco }}</span>
     </label>
   }
-  <vm-toggle-field [label]="'fields.required' | transloco" [hint]="'fields.requiredHint' | transloco" [checked]="draft().required" (toggled)="patch({ required: $event })" />
+  @if (withPurpose()) {
+    <label vm-field>
+      <span vm-field-label>{{ 'fields.purpose' | transloco }} *</span>
+      <textarea vm-textarea rows="3" required [maxLength]="purposeMax" [value]="draft().purpose" (input)="patch({ purpose: $any($event.target).value })" aria-describedby="field-purpose-hint"></textarea>
+      <span id="field-purpose-hint" class="text-body-small text-muted-foreground">{{ 'fields.purposeHint' | transloco }}</span>
+    </label>
+  }
+  <vm-toggle-field [label]="'fields.required' | transloco" [hint]="requiredHintKey() | transloco" [checked]="draft().required" (toggled)="patch({ required: $event })" />
 </vm-form-dialog>

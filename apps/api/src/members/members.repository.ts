@@ -7,7 +7,7 @@ import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { likePattern } from '../common/sql';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { memberEnsembles, memberQualifications, memberRelations, members, memberStatusHistory, qualificationTypes, users } from '../db/schema';
+import { memberEnsembles, memberFieldValues, memberQualifications, memberRelations, members, memberStatusHistory, qualificationTypes, users } from '../db/schema';
 import { allocateMemberNumber } from '../member-settings/member-number.repository';
 import { activeAssignment } from '../members-core/member-scope';
 import { createMembershipInTx, joinInTx, type CountCheck } from '../memberships/memberships.repository';
@@ -74,6 +74,7 @@ export interface NewMember {
   createdBy: string;
   origin?: string;
   memberNumber?: string | null;
+  customValues?: Readonly<Record<string, unknown>>;
 }
 
 export function relationValues(memberId: string, guardian: GuardianToCreate) {
@@ -199,6 +200,8 @@ export class MembersRepository {
       const id = uuidv7();
       const memberNumber = input.memberNumber || (await allocateMemberNumber(tx));
       await tx.insert(members).values({ id, memberNumber, ...input.fields, origin: input.origin ?? 'manual' });
+      const custom = Object.entries(input.customValues ?? {});
+      if (custom.length) await tx.insert(memberFieldValues).values(custom.map(([fieldId, value]) => ({ memberId: id, fieldId, value })));
       if (input.ensembleIds.length) {
         await tx.insert(memberEnsembles).values(
           input.ensembleIds.map((ensembleId) => ({

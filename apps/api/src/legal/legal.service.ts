@@ -39,11 +39,13 @@ interface RenderInput {
   active: readonly LegalModuleKey[];
   asOf: string;
   preview: boolean;
+  appendix: string;
 }
 
 @Injectable()
 export class LegalService {
   private readonly logger = new Logger('Legal');
+  private appendixSource: (() => Promise<string>) | null = null;
 
   constructor(
     @Inject(LEGAL_STORE) private readonly store: ILegalStore,
@@ -51,6 +53,10 @@ export class LegalService {
     @Inject(ClubSettingsRepository) private readonly club: ClubSettingsRepository,
     @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
+
+  setPrivacyAppendix(source: () => Promise<string>): void {
+    this.appendixSource = source;
+  }
 
   async publicDocument(document: LegalDocument): Promise<PublicLegalDocumentResponse> {
     const state = await this.store.get();
@@ -60,7 +66,8 @@ export class LegalService {
     const active = await this.activeModules();
     if (this.missing(document, state).length) return { mode: 'unavailable' };
 
-    const asOf = await this.ensureAsOf(document, state, active);
+    const appendix = document === 'privacy' ? await this.privacyAppendix() : '';
+    const asOf = await this.ensureAsOf(document, state, active, appendix);
     let rendered: { html: string; missing: string[] };
     try {
       rendered = this.render({
@@ -71,6 +78,7 @@ export class LegalService {
         active,
         asOf,
         preview: false,
+        appendix,
       });
     } catch (error) {
       if (!(error instanceof TemplateError)) throw error;
@@ -90,9 +98,10 @@ export class LegalService {
     const row = state.documents.privacy;
     if (row.mode !== 'generated' || !row.acceptedTemplate || this.missing('privacy', state).length) return null;
     const active = await this.activeModules();
-    const asOf = await this.ensureAsOf('privacy', state, active);
+    const appendix = await this.privacyAppendix();
+    const asOf = await this.ensureAsOf('privacy', state, active, appendix);
     try {
-      const { markdown, missing } = this.renderMarkdown({ document: 'privacy', template: row.acceptedTemplate, imprint: state.imprintData, privacy: state.privacyData, active, asOf, preview: false });
+      const { markdown, missing } = this.renderMarkdown({ document: 'privacy', template: row.acceptedTemplate, imprint: state.imprintData, privacy: state.privacyData, active, asOf, preview: false, appendix });
       return missing.length ? null : markdown;
     } catch (error) {
       if (error instanceof TemplateError) return null;
@@ -173,6 +182,7 @@ export class LegalService {
       active,
       asOf: this.today(),
       preview: true,
+      appendix: body.document === 'privacy' ? await this.privacyAppendix() : '',
     });
     const missingFields = this.generatedMissing(body.document, body.imprintData, body.privacyData);
     return { html, templateVersion: template.version, templateDate: template.date, missingFields };
@@ -222,6 +232,10 @@ export class LegalService {
     };
   }
 
+  private async privacyAppendix(): Promise<string> {
+    return this.appendixSource ? await this.appendixSource() : '';
+  }
+
   private render(input: RenderInput): { html: string; missing: string[] } {
     const { markdown, missing } = this.renderMarkdown(input);
     return { html: markdownToHtml(markdown), missing };
@@ -239,12 +253,13 @@ export class LegalService {
       asOf: input.asOf,
       templateVersion: input.template.version,
     });
-    return renderTemplate(parseTemplate(source), context, {
+    const rendered = renderTemplate(parseTemplate(source), context, {
       missing: input.preview ? (path) => `**${escapeMarkdownInline(`[fehlt: ${path}]`)}**` : undefined,
     });
+    return input.appendix ? { ...rendered, markdown: `${rendered.markdown.trimEnd()}\n\n${input.appendix}\n` } : rendered;
   }
 
-  private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[]): Promise<string> {
+  private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[], appendix: string): Promise<string> {
     const row = state.documents[document];
     const hash = createHash('sha256')
       .update(
@@ -255,6 +270,7 @@ export class LegalService {
           authority: document === 'privacy' && state.privacyData.state ? this.templates.authorities()[state.privacyData.state] : null,
           active: document === 'privacy' ? active : null,
           session: document === 'privacy' ? [this.config.get('SESSION_IDLE_TTL_DAYS'), this.config.get('SESSION_ABSOLUTE_TTL_DAYS')] : null,
+          ...(document === 'privacy' && appendix ? { appendix } : {}),
         }),
       )
       .digest('hex');
@@ -270,7 +286,7 @@ export class LegalService {
     for (const document of LEGAL_DOCUMENTS) {
       const row = state.documents[document];
       if (row.mode === 'generated' && row.acceptedTemplate && !this.missing(document, state).length) {
-        await this.ensureAsOf(document, state, active);
+        await this.ensureAsOf(document, state, active, document === 'privacy' ? await this.privacyAppendix() : '');
       }
     }
   }

@@ -87,7 +87,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
         database: testDb.db,
         config: { APP_TIMEZONE: TIMEZONE, PUBLIC_BASE_URL: 'https://vm.example.org' },
         providers: [
-          { provide: LegalService, useValue: { privacyMarkdown: async () => null } },
+          { provide: LegalService, useValue: { privacyMarkdown: async () => null, setPrivacyAppendix: () => undefined } },
           { provide: FILE_STORAGE, useValue: { write: async (k: string, d: Buffer) => (files.set(k, d), { size: d.length }), read: async () => null, stat: async () => null, delete: async (k: string) => void files.delete(k) } },
         ],
       },

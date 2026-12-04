@@ -11,6 +11,7 @@ export const PRIVACY_EXPORT_TEXTS = {
     file: (number: string, extension: string) => `datenauskunft-${number}.${extension}`,
     sections: {
       master: 'Stammdaten',
+      customFields: 'Weitere Angaben',
       status: 'Status',
       ensembles: 'Ensembles',
       membership: 'Mitgliedschaft',
@@ -26,6 +27,7 @@ export const PRIVACY_EXPORT_TEXTS = {
     },
     columns: {
       field: ['Angabe', 'Wert'],
+      customField: ['Angabe', 'Wert', 'Zweck'],
       period: ['Was', 'Von', 'Bis'],
       qualification: ['Qualifikation', 'Erworben', 'Gültig bis'],
       criminal: ['Eingesehen am', 'Von', 'Ausgestellt am', 'Wiedervorlage'],
@@ -49,6 +51,7 @@ export const PRIVACY_EXPORT_TEXTS = {
       trainingProof: 'Nachweis in Ausbildung bis',
     },
     decisions: { granted: 'erteilt', revoked: 'widerrufen' },
+    yesNo: { true: 'ja', false: 'nein' },
     account: { name: 'Name', email: 'E-Mail', lastLogin: 'Letzte Anmeldung' },
     empty: 'Keine Einträge.',
   },

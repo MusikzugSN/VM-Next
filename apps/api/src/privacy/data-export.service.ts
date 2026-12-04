@@ -4,6 +4,7 @@ import { ProblemException } from '../common/problem-details/problem.exception';
 import { StatuteService } from '../member-settings/statute.service';
 import type { DocumentBlock } from '../members-core/documents/document.service';
 import { DocumentService } from '../members-core/documents/document.service';
+import { MemberFieldsService } from '../member-fields/member-fields.service';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { DataExportRepository } from './data-export.repository';
 import { MemberConsentsService } from './member-consents.service';
@@ -20,6 +21,7 @@ export class DataExportService {
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(DocumentService) private readonly documents: DocumentService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
+    @Inject(MemberFieldsService) private readonly fields: MemberFieldsService,
   ) {}
 
   async raw(memberId: string) {
@@ -32,9 +34,14 @@ export class DataExportService {
     const content = await this.statute.at(this.scope.today());
     const consents = await this.consents.items(memberId, { includeArchived: true });
     const m = raw.member;
+    const [fields, values] = await Promise.all([this.fields.fields(), this.fields.valuesOf([memberId])]);
+    const own = values.get(memberId) ?? {};
     return {
       createdOn: this.scope.today(),
       member: Object.fromEntries([...MASTER_FIELDS.map((f) => [f, m[f]]), ['trainingProofUntil', m.trainingProofUntil]]),
+      customFields: fields
+        .filter((f) => f.id in own)
+        .map((f) => ({ name: f.name, value: typeof own[f.id] === 'boolean' ? t.yesNo[String(own[f.id]) as 'true' | 'false'] : this.fields.display(f, own[f.id]), purpose: f.purpose })),
       statuses: raw.statuses.map((s) => ({ status: content.statuses.find((x) => x.key === s.statusKey)?.name ?? s.statusKey, validFrom: s.validFrom, validTo: s.validTo })),
       ensembles: raw.assignments,
       memberships: raw.memberships.map((x) => ({ model: content.models.find((mm) => mm.key === x.modelKey)?.name ?? x.modelKey, validFrom: x.modelFrom > x.from ? x.modelFrom : x.from, validTo: x.modelTo ?? x.to })),
@@ -71,6 +78,7 @@ export class DataExportService {
     ];
     return [
       ...section(s.master, c.field, [...MASTER_FIELDS.map((f) => [t.fields[f], data.member[f]]), [t.fields.trainingProof, data.member['trainingProofUntil']]]),
+      ...section(s.customFields, c.customField, data.customFields.map((x) => [x.name, x.value, x.purpose])),
       ...section(s.status, c.period, data.statuses.map((x) => [x.status, x.validFrom, x.validTo])),
       ...section(s.ensembles, c.period, data.ensembles.map((x) => [x.name, x.validFrom, x.validTo])),
       ...section(s.membership, c.period, data.memberships.map((x) => [x.model, x.validFrom, x.validTo])),

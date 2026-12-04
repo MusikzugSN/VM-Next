@@ -1,0 +1,32 @@
+@if (data(); as d) {
+  @if (d.fields.length) {
+    <section vm-card aria-labelledby="h-custom-fields" class="flex flex-col gap-4 p-4 md:p-6">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="h-custom-fields" class="text-title-large">{{ 'members.customFields.title' | transloco }}</h2>
+        @if (d.canWrite) {
+          <button vm-button variant="outlined" type="button" (click)="edit()">{{ 'common.edit' | transloco }}</button>
+        }
+      </div>
+      <dl class="grid gap-3 sm:grid-cols-2">
+        @for (field of d.fields; track field.id) {
+          <div>
+            <dt class="text-label-medium text-muted-foreground">{{ field.name }}</dt>
+            <dd>
+              @if (d.values[field.id] !== undefined) {
+                <vm-field-value [field]="field" [value]="d.values[field.id]" />
+              } @else {
+                <span class="text-muted-foreground">–</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <vm-form-dialog [(open)]="open" titleKey="members.customFields.title" [canSubmit]="true" [busy]="busy()" width="44rem" (submitted)="save()">
+      <vm-custom-field-inputs [fields]="d.fields" [(raw)]="raw" [errors]="errors()" />
+    </vm-form-dialog>
+  }
+} @else if (resource.error()) {
+  <p class="text-destructive" role="alert">{{ 'errors.unknown' | transloco }}</p>
+}

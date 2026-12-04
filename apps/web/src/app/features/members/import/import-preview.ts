@@ -2,7 +2,7 @@ import { KeyValuePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ROUTES, apiUrl, appPath, CONSENT_TARGET_PREFIX, IMPORT_FILTERS, importCommitResponseSchema, importPreviewResponseSchema, type ImportCommitResponse, type ImportPreviewResponse, type ImportRow } from '@vm-web/shared';
+import { APP_ROUTES, apiUrl, appPath, CONSENT_TARGET_PREFIX, IMPORT_FILTERS, MEMBER_FIELD_TARGET_PREFIX, importCommitResponseSchema, importPreviewResponseSchema, type ImportCommitResponse, type ImportPreviewResponse, type ImportRow } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTable } from '@vm-web/ui';
 import { firstValueFrom } from 'rxjs';
 
@@ -52,11 +52,13 @@ export class ImportPreview {
   }
 
   protected fieldLabelKey(field: string): string {
-    return field.startsWith(CONSENT_TARGET_PREFIX) ? 'members.import.mapping.consentShort' : `members.import.fields.${field}`;
+    if (field.startsWith(CONSENT_TARGET_PREFIX)) return 'members.import.mapping.consentShort';
+    if (field.startsWith(MEMBER_FIELD_TARGET_PREFIX)) return 'members.import.mapping.customFieldShort';
+    return `members.import.fields.${field}`;
   }
 
   protected consentName(field: string): string {
-    return this.consentNames()[field.slice(CONSENT_TARGET_PREFIX.length)] ?? '';
+    return this.consentNames()[field] ?? '';
   }
 
   protected count(f: Filter): number | null {
