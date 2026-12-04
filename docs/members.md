@@ -294,6 +294,10 @@ Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](a
 - Beim Annehmen entsteht nur das Mitglied (Herkunft `application`), mit Mitgliedschaft im gewählten Modell und den Einwilligungen; ein Konto folgt über V-27/V-28. Liegt „Zugang zu VM-Web“ vor, öffnet die Oberfläche danach den Reiter „Einwilligungen & Zugang“.
 - Ablehnen braucht einen Grund, der per Mail an die antragstellende Person geht.
 
+- Annehmen läuft in Schritten: Antrag sperren (`accepting`), Mitglied anlegen und sofort am Antrag vermerken, Einwilligungen erfassen, Antrag abschließen. Scheitert ein Schritt nach dem Anlegen, bleibt der Antrag in der offenen Liste (als „bestätigt“) und ein erneutes „Annehmen“ setzt beim vorhandenen Mitglied fort; schon erfasste Einwilligungen werden nicht doppelt erfasst. Ein Lauf, der länger als 5 Minuten in `accepting` steht, gilt als abgebrochen und lässt sich ebenso fortsetzen.
+- Die Ablehnung geht nur per E-Mail an Anträge mit bestätigter Adresse. „Bestätigung erneut senden“ erneuert das Token erst, wenn die E-Mail rausging, und startet die Frist für unbestätigte Anträge neu.
+- Die Zählung je Adresse hat ein festes Zeitfenster von einer Stunde ab dem ersten Versuch.
+
 ### Protokoll
 
 Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baustein `applications`; das angelegte Mitglied zusätzlich mit allen Feldern wie beim Anlegen und `consent.<Art>`.
