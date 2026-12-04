@@ -1,8 +1,13 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
+import { MEMBER_FIELD_LIMITS } from '@vm-web/shared';
+import { AccessContext } from '../access/access-context';
+import { AccessRepository } from '../access/access.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, clubSettings, memberEnsembles, memberFieldValues, members, memberStatusHistory } from '../db/schema';
+import { auditEntries, clubSettings, memberEnsembles, memberFieldDefinitions, memberFieldValues, members, memberStatusHistory } from '../db/schema';
 import { MembersController } from '../members/members.controller';
+import { MembersService } from '../members/members.service';
+import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { DataExportService } from '../privacy/data-export.service';
 import { LibraryBuilder } from '../testing/library-builder';
 import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
@@ -121,9 +126,25 @@ describe.skipIf(!TEST_DATABASE_URL)('Eigene Felder für Mitglieder (TEST_DATABAS
     ]);
   });
 
-  it('removes values of deleted options and fields', async () => {
+  it('rejects unknown options and writes without member.settings (V-2)', async () => {
+    expect((await api('set', 'member-settings/fields/save', { id: shirt, name: 'T-Shirt', type: 'select', required: false, purpose: 'x', options: [...sizes, { id: uuidv7(), label: 'XL' }] })).body).toMatchObject({ errors: [{ path: '/body/options', code: 'unknown_option' }] });
+    expect((await api('oskar', `member-settings/fields/${shirt}/delete`, {})).status).toBe(403);
+    expect((await api('oskar', 'member-settings/fields/reorder', { fieldIds: [instrument, shirt] })).status).toBe(403);
+  });
+
+  it('removes values of deleted options and fields and logs it per member (V-2, V-52)', async () => {
+    await testDb.db.delete(auditEntries);
     await api('set', 'member-settings/fields/save', { id: shirt, name: 'T-Shirt', type: 'select', required: false, purpose: 'Vereinskleidung bestellen', options: [sizes[0]] });
     expect((await api('oskar', `members/${anna}/custom-fields`)).body.values).toEqual({ [instrument]: 'Tuba' });
+    const log = await testDb.db.select().from(auditEntries).where(and(eq(auditEntries.memberId, anna), eq(auditEntries.field, 'field.T-Shirt')));
+    expect(log.map((e) => [e.oldValue, e.newValue])).toEqual([['L', null]]);
+  });
+
+  it('stops at the field limit (V-2)', async () => {
+    const extra = Array.from({ length: MEMBER_FIELD_LIMITS.fields - 2 }, (_, i) => ({ id: uuidv7(), name: `Extra ${i}`, type: 'text', required: false, purpose: 'x', position: 10 + i }));
+    await testDb.db.insert(memberFieldDefinitions).values(extra);
+    expect((await api('set', 'member-settings/fields/save', { id: null, name: 'Zu viel', type: 'text', required: false, purpose: 'x', options: [] })).body).toMatchObject({ errors: [{ path: '/body', code: 'too_big' }] });
+    await testDb.db.delete(memberFieldDefinitions).where(inArray(memberFieldDefinitions.id, extra.map((f) => f.id)));
   });
 
   it('needs required fields when creating a member (V-2)', async () => {
@@ -132,6 +153,18 @@ describe.skipIf(!TEST_DATABASE_URL)('Eigene Felder für Mitglieder (TEST_DATABAS
     expect(created.status).toBe(201);
     const [value] = await testDb.db.select().from(memberFieldValues).where(eq(memberFieldValues.memberId, created.body.id));
     expect(value).toMatchObject({ fieldId: instrument, value: 'Horn' });
+  });
+
+  it('lets applications and imports skip required fields (V-2)', async () => {
+    const accessRepo = t.app.get(AccessRepository);
+    const access = new AccessContext(await accessRepo.loadAccessInput((await accessRepo.loadUser(ids.oskar))!));
+    const service = t.app.get(MembersService);
+    const create = (firstName: string, values: Record<string, unknown>, customFieldsOptional?: boolean) =>
+      t.app.get(AuditRecorder).run([], () => service.create(access, ids.oskar, person(firstName, values), { customFieldsOptional }));
+    await expect(create('Strikt', {})).rejects.toMatchObject({ errors: [{ code: 'required' }] });
+    const created = await create('Antrag', {}, true);
+    expect(await testDb.db.select().from(memberFieldValues).where(eq(memberFieldValues.memberId, created.id))).toEqual([]);
+    await expect(create('Falsch', { [instrument]: 3 }, true)).rejects.toMatchObject({ errors: [{ code: 'invalid_type' }] });
   });
 
   it('lists the fields with purpose in the privacy text and the data export (V-24, V-26)', async () => {

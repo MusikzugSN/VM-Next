@@ -4,7 +4,7 @@ import { AccountRepository } from './account.repository';
 import { MemberLinkRepository } from '../auth/member-link.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, changeRequests, clubSettings, memberEnsembles, members, memberStatusHistory, users } from '../db/schema';
+import { auditEntries, changeRequests, clubSettings, memberEnsembles, memberFieldDefinitions, memberFieldValues, members, memberStatusHistory, users } from '../db/schema';
 import { MemberSettingsController } from '../member-settings/member-settings.controller';
 import { LibraryBuilder } from '../testing/library-builder';
 import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
@@ -364,12 +364,16 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
 
     it('reduces on demand with member.delete and by the daily job', async () => {
       expect((await api('oskar', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(403);
+      const fieldId = uuidv7();
+      await testDb.db.insert(memberFieldDefinitions).values({ id: fieldId, name: 'Instrument', type: 'text', required: false, purpose: 'Register', position: 0 });
+      await testDb.db.insert(memberFieldValues).values({ memberId: m.exited, fieldId, value: 'Tuba' });
       expect((await api('dora', `member-archive/${m.anna}/reduce-now`, {})).status).toBe(409);
       expect((await api('dora', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(204);
       const [ex] = await testDb.db.select({ email: members.email, city: members.city, reducedAt: members.reducedAt }).from(members).where(eq(members.id, m.exited));
       expect(ex.email).toBeNull();
       expect(ex.city).toBeNull();
       expect(ex.reducedAt).not.toBeNull();
+      expect(await testDb.db.select().from(memberFieldValues).where(eq(memberFieldValues.memberId, m.exited))).toEqual([]);
       expect((await api('dora', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(409);
 
       expect((await t.app.get(MaintenanceService).run(today)).reduced).toBe(0);

@@ -2,22 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EXITED_STATUS_KEY } from '@vm-web/shared';
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
-import {
-  changeRequests,
-  clubMembershipMembers,
-  criminalRecordNotes,
-  ensembles,
-  honorProposals,
-  memberConsents,
-  memberEmergencyContacts,
-  memberEnsembles,
-  memberOffices,
-  memberQualifications,
-  memberRelations,
-  members,
-  memberStatusHistory,
-  consentForms,
-} from '../db/schema';
+import { changeRequests, clubMembershipMembers, consentForms, criminalRecordNotes, ensembles, honorProposals, memberConsents, memberEmergencyContacts, memberEnsembles, memberFieldValues, memberOffices, memberQualifications, memberRelations, members, memberStatusHistory } from '../db/schema';
 
 const latestStatus = sql<string | null>`(select h.status_key from member_status_history h where h.member_id = members.id order by h.valid_from desc limit 1)`;
 
@@ -57,7 +42,7 @@ export class ArchiveRepository {
     return this.db.transaction(async (tx) => {
       const [member] = await tx.select({ id: members.id, reducedAt: members.reducedAt }).from(members).where(eq(members.id, memberId)).for('update');
       if (!member || member.reducedAt) return false;
-      for (const table of [memberRelations, memberEmergencyContacts, memberQualifications, criminalRecordNotes, memberConsents, changeRequests, honorProposals, clubMembershipMembers, consentForms]) {
+      for (const table of [memberRelations, memberEmergencyContacts, memberQualifications, criminalRecordNotes, memberConsents, changeRequests, honorProposals, clubMembershipMembers, consentForms, memberFieldValues]) {
         await tx.delete(table).where(eq(table.memberId, memberId));
       }
       if (!keepOffices) await tx.delete(memberOffices).where(eq(memberOffices.memberId, memberId));

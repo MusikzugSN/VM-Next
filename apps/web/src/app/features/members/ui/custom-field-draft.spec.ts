@@ -8,11 +8,18 @@ const fields = [field('a', 'text', true), field('b', 'number'), field('c', 'bool
 describe('custom field draft (V-2)', () => {
   it('turns stored values into inputs and back', () => {
     const raw = rawFromValues(fields, { a: 'Tuba', b: 2.5, c: true, d: ['x'] });
-    expect(raw).toEqual({ a: 'Tuba', b: '2.5', c: true, d: ['x'] });
+    expect(raw).toEqual({ a: 'Tuba', b: '2.5', c: 'yes', d: ['x'] });
     expect(valuesFromRaw(fields, { ...raw, b: '3,5' })).toEqual({ values: { a: 'Tuba', b: 3.5, c: true, d: ['x'] }, errors: {} });
   });
 
+  it('keeps an optional yes/no empty and a required one false (V-2)', () => {
+    const withRequired = [...fields, field('e', 'boolean', true)];
+    expect(rawFromValues(withRequired, {})).toMatchObject({ c: '', e: 'no' });
+    expect(valuesFromRaw(withRequired, { a: 'x', c: '', e: '' }).values).toMatchObject({ c: null, e: false });
+    expect(valuesFromRaw(withRequired, { a: 'x', c: 'no', e: 'yes' }).values).toMatchObject({ c: false, e: true });
+  });
+
   it('reports missing required values and wrong numbers', () => {
-    expect(valuesFromRaw(fields, { a: ' ', b: 'viel', c: false, d: [] }).errors).toEqual({ a: 'required', b: 'invalid_type' });
+    expect(valuesFromRaw(fields, { a: ' ', b: 'viel', c: '', d: [] }).errors).toEqual({ a: 'required', b: 'invalid_type' });
   });
 });

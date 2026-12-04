@@ -2,10 +2,22 @@
   @let error = errors()[field.id];
   @switch (field.type) {
     @case ('boolean') {
-      <label class="inline-flex min-h-target items-center gap-2 self-end">
-        <input vm-checkbox type="checkbox" [disabled]="disabled()" [checked]="raw()[field.id] === true" (change)="set(field.id, $any($event.target).checked)" />
-        <span class="font-medium">{{ field.name }}</span>
-      </label>
+      @if (field.required) {
+        <label class="inline-flex min-h-target items-center gap-2 self-end">
+          <input vm-checkbox type="checkbox" [disabled]="disabled()" [checked]="raw()[field.id] === 'yes'" (change)="set(field.id, $any($event.target).checked ? 'yes' : 'no')" />
+          <span class="font-medium">{{ field.name }}</span>
+        </label>
+      } @else {
+        <div class="flex flex-col gap-1.5">
+          <label class="font-medium" [for]="'mf-' + field.id">{{ field.name }}</label>
+          <select [id]="'mf-' + field.id" vm-select [disabled]="disabled()" (change)="set(field.id, $any($event.target).value)">
+            <option value="" [selected]="!text(field.id)">–</option>
+            <option value="yes" [selected]="text(field.id) === 'yes'">{{ 'common.yes' | transloco }}</option>
+            <option value="no" [selected]="text(field.id) === 'no'">{{ 'common.no' | transloco }}</option>
+          </select>
+          <span class="text-body-small text-muted-foreground">{{ 'members.customFields.optional' | transloco }}</span>
+        </div>
+      }
     }
     @case ('multiselect') {
       <fieldset class="flex flex-col gap-1.5" [attr.aria-invalid]="error ? 'true' : null">

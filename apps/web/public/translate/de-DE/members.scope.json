@@ -1565,7 +1565,7 @@
     "optional": "freiwillig",
     "purpose": "Zweck: {{ purpose }}",
     "requiredHint": "Mitglieder lassen sich dann nur mit einem Wert anlegen und speichern. Bei Aufnahmeanträgen und im Import bleibt das Feld leer, wenn es fehlt.",
-    "privacyHint": "Alle Felder stehen mit Zweck und „Pflichtangabe“ oder „freiwillig“ in der Datenschutzerklärung und den Datenschutzhinweisen.",
+    "privacyHint": "Alle Felder stehen mit Zweck und „Pflichtangabe“ oder „freiwillig“ in der Datenschutzerklärung und den Datenschutzhinweisen. Verlinkst du statt der erzeugten eine eigene Datenschutzerklärung, nimm die Felder dort selbst auf.",
     "saved": "Feld „{{ name }}“ gespeichert.",
     "editLabel": "Feld „{{ name }}“ bearbeiten",
     "deleteLabel": "Feld „{{ name }}“ löschen",

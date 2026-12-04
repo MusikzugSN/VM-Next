@@ -18,7 +18,7 @@ export class CustomFieldInputs {
   readonly errors = input<Record<string, string>>({});
   readonly disabled = input(false);
 
-  protected set(fieldId: string, value: string | string[] | boolean): void {
+  protected set(fieldId: string, value: string | string[]): void {
     this.raw.update((r) => ({ ...r, [fieldId]: value }));
   }
 

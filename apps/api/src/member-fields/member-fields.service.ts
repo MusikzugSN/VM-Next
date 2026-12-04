@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common';
-import type { MemberCustomFieldsResponse, MemberField, MemberFieldsResponse, SaveMemberFieldBody, ValidationError } from '@vm-web/shared';
+import { MEMBER_FIELD_LIMITS, type MemberCustomFieldsResponse, type MemberField, type MemberFieldsResponse, type SaveMemberFieldBody, type ValidationError } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import { mayOnMember } from '../access/member-visibility';
 import { ProblemException } from '../common/problem-details/problem.exception';
@@ -51,12 +51,14 @@ export class MemberFieldsService implements OnModuleInit {
     if (WITH_OPTIONS.has(body.type) && !body.options.length) throw ProblemException.validation([{ path: '/body/options', code: 'too_small' }]);
     const before = body.id ? (await this.repo.fields()).find((f) => f.id === body.id) : undefined;
     if (!body.id) {
-      await this.repo.create(body);
+      if ((await this.repo.create(body, MEMBER_FIELD_LIMITS.fields)) === 'too-many') throw ProblemException.validation([{ path: '/body', code: 'too_big' }], 'Too many fields');
     } else {
       const result = await this.repo.update(body.id, body);
-      if (result === 'not-found') throw ProblemException.notFound();
-      if (result === 'type-changed') throw ProblemException.validation([{ path: '/body/type', code: 'invalid_value' }]);
-      if (result === 'unknown-option') throw ProblemException.validation([{ path: '/body/options', code: 'unknown_option' }]);
+      if (result.status === 'not-found') throw ProblemException.notFound();
+      if (result.status === 'type-changed') throw ProblemException.validation([{ path: '/body/type', code: 'invalid_value' }]);
+      if (result.status !== 'updated') throw ProblemException.validation([{ path: '/body/options', code: 'unknown_option' }]);
+      const field = { ...(before as MemberField), options: result.options };
+      for (const change of result.changed) this.audit.change({ field: `field.${body.name}`, oldValue: displayValue(before as MemberField, change.before), newValue: change.after === null ? null : displayValue(field, change.after), memberId: change.memberId });
     }
     this.audit.diff(before ? { name: before.name, required: before.required, purpose: before.purpose } : null, { name: body.name, required: body.required, purpose: body.purpose }, { prefix: `field.${body.name}`, memberId: null });
     return { items: await this.repo.fields() };
@@ -65,8 +67,11 @@ export class MemberFieldsService implements OnModuleInit {
   async delete(access: AccessContext, fieldId: string): Promise<MemberFieldsResponse> {
     this.assertSettings(access);
     const field = (await this.repo.fields()).find((f) => f.id === fieldId);
-    if (!field || !(await this.repo.delete(fieldId))) throw ProblemException.notFound();
+    if (!field) throw ProblemException.notFound();
+    const removed = await this.repo.delete(fieldId);
+    if (!removed) throw ProblemException.notFound();
     this.audit.change({ field: `field.${field.name}`, oldValue: field.purpose, newValue: null, memberId: null });
+    for (const value of removed.values) this.audit.change({ field: `field.${field.name}`, oldValue: displayValue(field, value.value), newValue: null, memberId: value.memberId });
     return { items: await this.repo.fields() };
   }
 
@@ -83,10 +88,8 @@ export class MemberFieldsService implements OnModuleInit {
   }
 
   async saveMemberValues(access: AccessContext, memberId: string, input: Record<string, unknown>): Promise<MemberCustomFieldsResponse> {
-    const fields = await this.repo.fields();
-    const values = this.check(fields, input, '/body/values');
-    const before = await this.repo.replaceValues(memberId, values);
-    this.recordDiff(fields, memberId, before, values);
+    const result = await this.repo.replaceValues(memberId, (fields) => this.check(fields, input, '/body/values'));
+    this.recordDiff(result.fields, memberId, result.before, result.values);
     return this.memberValues(access, memberId);
   }
 
@@ -100,9 +103,7 @@ export class MemberFieldsService implements OnModuleInit {
     return validateCustomValues(fields, input, pathPrefix);
   }
 
-  async storeNew(memberId: string, fields: readonly MemberField[], values: Record<string, unknown>): Promise<void> {
-    if (!Object.keys(values).length) return;
-    await this.repo.replaceValues(memberId, values);
+  recordNew(memberId: string, fields: readonly MemberField[], values: Record<string, unknown>): void {
     this.recordDiff(fields, memberId, {}, values);
   }
 

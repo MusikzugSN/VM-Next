@@ -197,6 +197,7 @@ export class MembersService {
       createdBy: userId,
       origin: options.origin ?? 'manual',
       memberNumber: options.memberNumber ?? null,
+      customValues: custom.values,
     })
       .catch((error: unknown) => {
         if (!isJoinFailure(error)) throw error;
@@ -215,7 +216,7 @@ export class MembersService {
       },
       { memberId: created.id },
     );
-    await this.fields.storeNew(created.id, customFields, custom.values);
+    this.fields.recordNew(created.id, customFields, custom.values);
     return { id: created.id };
   }
 

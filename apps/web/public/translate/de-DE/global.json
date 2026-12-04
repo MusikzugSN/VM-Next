@@ -52,6 +52,8 @@
   },
   "common": {
     "save": "Speichern",
+    "yes": "Ja",
+    "no": "Nein",
     "cancel": "Abbrechen",
     "close": "Schließen",
     "back": "Zurück",
