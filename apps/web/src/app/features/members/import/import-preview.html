@@ -1,0 +1,122 @@
+@let p = preview();
+<section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-preview">
+  <h2 id="h-preview" class="text-title-large">{{ 'members.import.preview.title' | transloco }}</h2>
+  <p class="text-muted-foreground">{{ (p.mode === 'create' ? 'members.import.preview.introCreate' : 'members.import.preview.introUpdate') | transloco }}</p>
+  <nav class="flex flex-wrap gap-1" [attr.aria-label]="'common.filter' | transloco">
+    @for (f of filters; track f) {
+      @if (f === 'all' || count(f)) {
+        <button
+          type="button"
+          class="inline-flex min-h-target items-center gap-2 rounded-full border px-3 text-body-medium"
+          [class]="filter() === f ? 'border-primary bg-primary-soft text-primary' : 'text-muted-foreground'"
+          [attr.aria-pressed]="filter() === f"
+          (click)="filter.set(f)"
+        >
+          {{ 'members.import.filters.' + f | transloco }} <span class="tabular-nums">{{ count(f) }}</span>
+        </button>
+      }
+    }
+  </nav>
+</section>
+
+@if (p.families.length && p.familyModel; as model) {
+  <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-families">
+    <h2 id="h-families" class="text-title-large">{{ 'members.import.families.title' | transloco }}</h2>
+    <p class="text-body-medium text-muted-foreground">{{ 'members.import.families.intro' | transloco: { model: model.name } }}</p>
+    <ul class="flex flex-col gap-2">
+      @for (f of p.families; track f.key) {
+        <li class="flex items-center justify-between gap-3 rounded-small border px-3 py-2">
+          <span>
+            <span class="font-medium">{{ f.names.join(', ') }}</span>
+            <span class="block text-body-small text-muted-foreground">{{ f.address }}</span>
+          </span>
+          <vm-switch [checked]="f.accepted" [label]="'members.import.families.accept' | transloco: { names: f.names.join(', ') }" [disabled]="busy()" (toggled)="family(f.key, $event)" />
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<div vm-card class="overflow-x-auto">
+  <table vm-table>
+    <thead>
+      <tr>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.preview.row' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.preview.name' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.preview.state' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.preview.details' | transloco }}</th>
+        <th scope="col" class="px-3 py-2"><span class="sr-only">{{ 'members.membership.actions' | transloco }}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.id) {
+        <tr>
+          <td class="px-3 py-2 tabular-nums text-muted-foreground">{{ r.rowNumber }}</td>
+          <td class="px-3 py-2 font-medium">{{ r.name || '–' }}</td>
+          <td class="px-3 py-2"><span vm-badge [tone]="tone(r.state)">{{ 'members.import.states.' + r.state | transloco }}</span></td>
+          <td class="px-3 py-2 text-body-small">
+            @for (e of r.errors; track e.field + e.code) {
+              <span class="block text-destructive-ink">{{ fieldLabelKey(e.field) | transloco: { name: consentName(e.field) } }}: {{ 'members.import.errors.' + e.code | transloco }}</span>
+            }
+            @if (r.duplicateOf; as d) {
+              <span class="block">{{ 'members.import.preview.duplicateOf' | transloco }} <a [routerLink]="memberPath(d.id)">{{ d.name }} ({{ d.memberNumber }})</a></span>
+            }
+            @if (r.matched; as mm) {
+              <span class="block text-muted-foreground">{{ 'members.import.preview.matched' | transloco: { name: mm.name, number: mm.memberNumber } }}</span>
+            }
+            @for (c of r.changes; track c.field) {
+              <span class="block">{{ fieldLabelKey(c.field) | transloco: { name: consentName(c.field) } }}: <span class="text-muted-foreground line-through">{{ c.before ?? '–' }}</span> → <span class="font-medium">{{ c.after ?? '–' }}</span></span>
+            }
+            @if (r.familyKey) {
+              <span class="block text-muted-foreground">{{ 'members.import.preview.family' | transloco }}</span>
+            }
+          </td>
+          <td class="px-3 py-2 text-end whitespace-nowrap">
+            @if (p.state === 'validated') {
+              @if (r.state === 'error' || r.state === 'duplicate') {
+                <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="edit(r)">{{ 'members.import.preview.edit' | transloco }}</button>
+              }
+              @if (r.state === 'duplicate' && p.mode === 'create') {
+                <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="include(r)">{{ 'members.import.preview.include' | transloco }}</button>
+              }
+              @if (r.state === 'skipped') {
+                <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="include(r)">{{ 'members.import.preview.unskip' | transloco }}</button>
+              } @else if (r.state !== 'unchanged' && r.state !== 'unmatched') {
+                <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="skip(r)">{{ 'members.import.preview.skip' | transloco }}</button>
+              }
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="px-3 py-4 text-muted-foreground">{{ 'members.import.preview.none' | transloco }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <button vm-button variant="outlined" type="button" (click)="back.emit()">{{ 'members.import.preview.back' | transloco }}</button>
+  <span class="flex flex-wrap items-center gap-3">
+    @if (blocked()) {
+      <span class="text-body-medium text-warning-ink">{{ 'members.import.preview.blocked' | transloco }}</span>
+    }
+    <button vm-button variant="filled" type="button" [zDisabled]="blocked() || nothing()" [zLoading]="busy()" (click)="commit()">
+      {{ (p.mode === 'create' ? 'members.import.preview.commitCreate' : 'members.import.preview.commitUpdate') | transloco: { count: p.counts.ok } }}
+    </button>
+  </span>
+</div>
+
+@if (editRow(); as row) {
+  <vm-form-dialog [(open)]="editOpen" titleKey="members.import.preview.editTitle" [titleParams]="{ row: row.rowNumber }" [busy]="busy()" (submitted)="saveEdit()">
+    <div class="grid gap-3 sm:grid-cols-2">
+      @for (entry of editValues() | keyvalue; track entry.key) {
+        <label vm-field>
+          <span vm-field-label>{{ fieldLabelKey(entry.key) | transloco: { name: consentName(entry.key) } }}</span>
+          <input vm-input type="text" [value]="entry.value" (input)="setEdit(entry.key, $any($event.target).value)" />
+        </label>
+      }
+    </div>
+  </vm-form-dialog>
+}

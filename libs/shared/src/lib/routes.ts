@@ -327,6 +327,20 @@ export const API_ROUTES = {
     invalidate: post(':code/invalidate'),
   },
 
+  memberImport: {
+    base: 'member-import',
+    template: binary(get('template')),
+    upload: multipart(post('upload')),
+    history: get('history'),
+    mapping: get(':runId/mapping'),
+    setMapping: post(':runId/set-mapping'),
+    preview: get(':runId/preview'),
+    resolveRow: post(':runId/resolve-row'),
+    acceptFamily: post(':runId/accept-family'),
+    commit: post(':runId/commit'),
+    rollback: post(':runId/rollback'),
+  },
+
   join: {
     base: 'join',
     form: pub(get('form')),

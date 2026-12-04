@@ -18,6 +18,11 @@
           <input vm-input type="number" [min]="limits.auditMonths.min" [max]="limits.auditMonths.max" [value]="auditMonths()" (input)="auditMonths.set(+$any($event.target).value)" />
           <span class="text-body-small text-muted-foreground">{{ 'members.retention.auditHint' | transloco }}</span>
         </label>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.retention.importRollbackDays' | transloco }} *</span>
+          <input vm-input type="number" min="1" max="60" [value]="importRollbackDays()" (input)="importRollbackDays.set(+$any($event.target).value)" />
+          <span class="text-body-small text-muted-foreground">{{ 'members.retention.importHint' | transloco }}</span>
+        </label>
       </div>
       <label class="flex items-center gap-2">
         <input vm-checkbox type="checkbox" [checked]="keepOffices()" (change)="keepOffices.set($any($event.target).checked)" />

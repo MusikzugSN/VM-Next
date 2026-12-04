@@ -86,7 +86,7 @@ export class FormsService implements OnModuleInit {
       batches: batches.map(({ batch, returned, expired }) => ({
         id: batch.id,
         createdAt: batch.createdAt.toISOString(),
-        kind: batch.kind === 'reissue' ? 'members' : (batch.kind as 'open-consents' | 'ensemble' | 'members'),
+        kind: batch.kind === 'reissue' ? 'members' : (batch.kind as 'open-consents' | 'ensemble' | 'members' | 'import'),
         ensembleName: batch.ensembleName,
         createdBy: batch.createdByName,
         count: batch.count,
@@ -119,6 +119,10 @@ export class FormsService implements OnModuleInit {
       if (!access.isAdmin && !access.ensemblesWith('member.write').includes(body.ensembleId)) throw ProblemException.forbidden();
       chosen = await this.repo.candidates(this.writable(access), today, { ensembleId: body.ensembleId });
       ensembleName = (await this.repo.ensembleNames([body.ensembleId]))[0]?.name ?? null;
+    } else if (body.kind === 'import') {
+      const memberIds = await this.repo.importedMemberIds(body.importRunId);
+      if (!memberIds.length) throw ProblemException.notFound();
+      chosen = await this.repo.candidates(this.writable(access), today, { memberIds });
     } else {
       chosen = await this.repo.candidates(this.writable(access), today, { memberIds: body.memberIds });
       if (chosen.length !== new Set(body.memberIds).size) throw ProblemException.notFound();

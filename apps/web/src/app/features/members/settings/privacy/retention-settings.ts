@@ -23,6 +23,7 @@ export class RetentionSettings {
   protected readonly archiveYears = signal(0);
   protected readonly auditMonths = signal(0);
   protected readonly keepOffices = signal(false);
+  protected readonly importRollbackDays = signal(7);
   protected readonly busy = signal(false);
   protected readonly valid = computed(() => retentionSchema.safeParse(this.body()).success);
 
@@ -33,6 +34,7 @@ export class RetentionSettings {
       this.archiveYears.set(value.archiveYears);
       this.auditMonths.set(value.auditMonths);
       this.keepOffices.set(value.keepOffices);
+      this.importRollbackDays.set(value.importRollbackDays);
     });
   }
 
@@ -45,6 +47,6 @@ export class RetentionSettings {
   }
 
   private body() {
-    return { archiveYears: this.archiveYears(), auditMonths: this.auditMonths(), keepOffices: this.keepOffices() };
+    return { archiveYears: this.archiveYears(), auditMonths: this.auditMonths(), keepOffices: this.keepOffices(), importRollbackDays: this.importRollbackDays() };
   }
 }

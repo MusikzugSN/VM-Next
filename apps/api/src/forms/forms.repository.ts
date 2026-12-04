@@ -3,10 +3,10 @@ import { EXITED_STATUS_KEY, FORM_CODE_LIMITS } from '@vm-web/shared';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, not, notExists, sql, type SQL } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database } from '../db/database';
-import { consentForms, consentTextVersions, consentTypes, ensembles, formBatches, memberConsents, memberEnsembles, members, users } from '../db/schema';
+import { consentForms, consentTextVersions, consentTypes, ensembles, formBatches, importRows, importRuns, memberConsents, memberEnsembles, members, users } from '../db/schema';
 import { activeAssignment } from '../members-core/member-scope';
 
-export type BatchKind = 'open-consents' | 'ensemble' | 'members' | 'reissue';
+export type BatchKind = 'open-consents' | 'ensemble' | 'members' | 'reissue' | 'import';
 
 export interface NewForm {
   id: string;
@@ -209,6 +209,15 @@ export class FormsRepository {
 
   async clearPdf(batchId: string): Promise<void> {
     await this.db.update(formBatches).set({ pdfKey: null }).where(eq(formBatches.id, batchId));
+  }
+
+  async importedMemberIds(runId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ memberId: importRows.memberId })
+      .from(importRows)
+      .innerJoin(importRuns, eq(importRuns.id, importRows.runId))
+      .where(and(eq(importRows.runId, runId), eq(importRuns.mode, 'create'), eq(importRuns.state, 'committed'), isNotNull(importRows.memberId)));
+    return rows.map((r) => r.memberId as string);
   }
 
   async userName(userId: string): Promise<string | null> {

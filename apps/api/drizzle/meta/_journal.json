@@ -71,6 +71,13 @@
       "when": 1796211662897,
       "tag": "0009_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1796219276939,
+      "tag": "0010_member_import",
+      "breakpoints": true
     }
   ]
 }

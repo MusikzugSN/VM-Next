@@ -1,0 +1,118 @@
+<div>
+  <h1 class="text-headline-small">{{ 'nav.members.import' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'members.import.intro' | transloco }}</p>
+</div>
+
+<ol class="flex flex-wrap gap-2 text-body-medium" [attr.aria-label]="'members.import.steps.label' | transloco">
+  @for (s of ['start', 'mapping', 'preview', 'done']; track s; let i = $index) {
+    <li class="rounded-full border px-3 py-1" [class]="step() === s ? 'border-primary bg-primary-soft font-medium text-primary' : 'text-muted-foreground'" [attr.aria-current]="step() === s ? 'step' : null">
+      {{ i + 1 }}. {{ 'members.import.steps.' + s | transloco }}
+    </li>
+  }
+</ol>
+
+@switch (step()) {
+  @case ('mapping') {
+    @if (mapping(); as m) {
+      <vm-import-mapping [mapping]="m" (checked)="checked($event)" />
+    }
+  }
+  @case ('preview') {
+    @if (preview(); as p) {
+      <vm-import-preview [preview]="p" [consentNames]="consentNames()" (changed)="preview.set($event)" (back)="backToMapping()" (committed)="committed($event)" />
+    }
+  }
+  @case ('done') {
+    @if (result(); as r) {
+      <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-done">
+        <h2 id="h-done" class="text-title-large">{{ 'members.import.done.title' | transloco }}</h2>
+        <p>{{ 'members.import.done.summary' | transloco: { created: r.created, updated: r.updated, skipped: r.skipped } }}</p>
+        <p class="text-body-medium text-muted-foreground">{{ 'members.import.done.rollbackUntil' | transloco: { date: (r.rollbackUntil | date: 'dd.MM.yyyy HH:mm') } }}</p>
+        @if (r.created) {
+          <p class="rounded-small bg-primary-soft p-3 text-body-medium">{{ 'members.import.done.formsHint' | transloco }}</p>
+          <div class="flex flex-wrap gap-2">
+            @if (batchId(); as b) {
+              <a vm-button variant="filled" class="no-underline" [href]="batchUrl(b)" download>{{ 'members.import.done.download' | transloco }}</a>
+            } @else {
+              <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="issueForms()">{{ 'members.import.done.forms' | transloco: { count: r.created } }}</button>
+            }
+            <a vm-button variant="outlined" class="no-underline" [routerLink]="membersPath">{{ 'members.import.done.toMembers' | transloco }}</a>
+          </div>
+        }
+        <a [routerLink]="path" class="self-start">{{ 'members.import.done.again' | transloco }}</a>
+      </section>
+    }
+  }
+  @default {
+    <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="h-upload">
+      <h2 id="h-upload" class="text-title-large">{{ 'members.import.upload.title' | transloco }}</h2>
+      <fieldset class="flex flex-col gap-2">
+        <legend class="mb-1 text-label-large">{{ 'members.import.upload.mode' | transloco }}</legend>
+        @for (m of ['create', 'update']; track m) {
+          <label class="flex items-start gap-2">
+            <input type="radio" name="mode" class="mt-1 accent-primary" [checked]="mode() === m" (change)="mode.set($any(m))" />
+            <span>
+              <span class="font-medium">{{ 'members.import.modes.' + m + '.title' | transloco }}</span>
+              <span class="block text-body-small text-muted-foreground">{{ 'members.import.modes.' + m + '.text' | transloco }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+      <label class="flex flex-col gap-1">
+        <span class="text-label-large">{{ 'members.import.upload.file' | transloco }}</span>
+        <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="pick($event)" />
+        <span class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { mb: maxMb, rows: maxRows } }}</span>
+      </label>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <a [href]="templateUrl" download>{{ 'members.import.upload.template' | transloco }}</a>
+        <button vm-button variant="filled" type="button" [zDisabled]="!file()" [zLoading]="busy()" (click)="upload()">{{ 'members.import.upload.submit' | transloco }}</button>
+      </div>
+    </section>
+  }
+}
+
+<section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-history">
+  <h2 id="h-history" class="text-title-large">{{ 'members.import.history.title' | transloco }}</h2>
+  @if (history.hasValue() && history.value().items.length) {
+    <div class="overflow-x-auto">
+      <table vm-table>
+        <thead>
+          <tr>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.history.when' | transloco }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.history.file' | transloco }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.history.result' | transloco }}</th>
+            <th scope="col" class="px-3 py-2"><span class="sr-only">{{ 'members.membership.actions' | transloco }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of history.value().items; track h.id) {
+            <tr>
+              <td class="px-3 py-2 whitespace-nowrap tabular-nums">{{ h.createdAt | date: 'dd.MM.yyyy HH:mm' }}</td>
+              <td class="px-3 py-2">
+                {{ h.fileName }}
+                <span class="block text-body-small text-muted-foreground">{{ 'members.import.modes.' + h.mode + '.title' | transloco }}@if (h.createdBy) { · {{ h.createdBy }} }</span>
+              </td>
+              <td class="px-3 py-2">
+                <span vm-badge [tone]="h.state === 'committed' ? 'success' : h.state === 'rolled-back' ? 'neutral' : 'warning'">{{ 'members.import.history.states.' + h.state | transloco }}</span>
+                @if (h.state === 'committed' || h.state === 'rolled-back') {
+                  <span class="block text-body-small text-muted-foreground">{{ 'members.import.history.counts' | transloco: h.counts }}</span>
+                }
+              </td>
+              <td class="px-3 py-2 text-end whitespace-nowrap">
+                @if (h.state === 'uploaded' || h.state === 'validated') {
+                  <a vm-button variant="text" size="sm" class="no-underline" [routerLink]="path" [queryParams]="{ run: h.id }">{{ 'members.import.history.continue' | transloco }}</a>
+                }
+                @if (h.canRollback) {
+                  <button vm-button variant="text" size="sm" type="button" (click)="rollback(h.id, h.fileName)">{{ 'members.import.history.rollback' | transloco }}</button>
+                  <span class="block text-body-small text-muted-foreground">{{ 'members.import.history.until' | transloco: { date: (h.rollbackUntil | date: 'dd.MM.yyyy') } }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="text-muted-foreground">{{ 'members.import.history.none' | transloco }}</p>
+  }
+</section>

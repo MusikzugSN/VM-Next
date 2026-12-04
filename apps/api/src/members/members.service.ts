@@ -129,10 +129,10 @@ export class MembersService {
     };
   }
 
-  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireWrite?: boolean; origin?: 'manual' | 'application' } = {}): Promise<CreatedResponse> {
+  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireWrite?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string } = {}): Promise<CreatedResponse> {
     if (options.requireWrite !== false) this.assertAny(access, 'member.write');
     const today = this.scope.today();
-    const statusFrom = body.entryDate ?? today;
+    const statusFrom = options.statusFrom ?? body.entryDate ?? today;
     const own = new Set((await this.repo.ensembleOptions(access.ensemblesWith('member.write'))).map((e) => e.id));
     if (body.ensembleIds.some((id) => !own.has(id))) throw ProblemException.forbidden('Ensembles outside of own member.write ensembles');
 
@@ -186,6 +186,7 @@ export class MembersService {
       membership,
       createdBy: userId,
       origin: options.origin ?? 'manual',
+      memberNumber: options.memberNumber ?? null,
     })
       .catch((error: unknown) => {
         if (!isJoinFailure(error)) throw error;
