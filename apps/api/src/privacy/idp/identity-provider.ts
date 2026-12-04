@@ -10,6 +10,7 @@ export interface NewIdpUser {
 export interface CreatedIdpUser {
   subject: string | null;
   inviteLink: string | null;
+  inviteSent: boolean;
 }
 
 export interface IdentityProviderAdmin {

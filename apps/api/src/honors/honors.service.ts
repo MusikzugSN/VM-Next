@@ -80,7 +80,7 @@ export class HonorsService {
       for (const rule of evaluation.rules.rules) {
         if (row.honors.some((h) => h.ruleKey === rule.key)) continue;
         const result = ruleReachedOn(rule, facts);
-        const fromProposal = rule.kind === 'proposal' && approved.has(`${row.id}.${rule.key}`);
+        const fromProposal = rule.kind === 'proposal' && approved.has(`${row.id}.${rule.key}`) && !isExitedOn(row, this.scope.today());
         const reached = rule.kind === 'mandatory' && result.reachedOn !== null && yearOf(result.reachedOn) === year && !isExitedOn(row, result.reachedOn);
         if (!reached && !fromProposal) continue;
         items.push({
@@ -192,10 +192,12 @@ export class HonorsService {
     if (!access.anyEnsemble.has('member.reports')) throw ProblemException.forbidden();
     const [due, awarded] = await Promise.all([this.due(access, query.year), this.awarded(access, query.year)]);
     const t = HONOR_EXPORT_TEXTS;
-    const rows = [
+    const all = [
       ...due.items.map((i) => ({ memberId: i.member.id, cells: [i.member.name, i.rule.name, t.awarders[i.rule.awardedBy], i.reachedOn, t.states.due, t.consent[i.consent]], awardedBy: i.rule.awardedBy, consent: i.consent })),
       ...awarded.items.map((i) => ({ memberId: i.member.id, cells: [i.member.name, i.name, t.awarders[i.awardedBy], i.awardedOn, t.states.awarded, t.consent[i.consent]], awardedBy: i.awardedBy, consent: i.consent })),
     ].filter((r) => query.target === 'all' || (r.awardedBy === 'federation' && r.consent !== 'missing'));
+    const reportable = await this.repo.matchingIds(this.scope.condition(access, 'member.reports', members.id), [...new Set(all.map((r) => r.memberId))]);
+    const rows = all.filter((r) => reportable.has(r.memberId));
     this.audit.subjects(rows.map((r) => r.memberId));
     const title = t.title(query.year);
     if (query.format === 'xlsx') {
