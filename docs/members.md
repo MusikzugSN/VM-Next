@@ -125,7 +125,9 @@ Einzelmitgliedschaften erscheinen in der Oberfläche nur als „Aktuelles Modell
 
 ### Grenzen überschreiben (V-11)
 
-`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt, bis das Modell wechselt; ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt für die ganze Mitgliedschaft, bis das Modell wechselt – also auch für weitere Personen, die danach hinzukommen; die Gruppensuche meldet solche Gruppen deshalb als „passt“. Ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+
+Hinzufügen verlangt `member.write` für mindestens eine aktive Person der Gruppe (wie Modellwechsel und Zahlende) und für die hinzukommende Person. Die zahlende Person gilt nur, solange sie der Mitgliedschaft angehört: Wechselt oder scheidet sie aus, zeigt die Mitgliedschaft ab diesem Tag keine Zahlende mehr (auch bei einem Austritt in der Zukunft erst ab dann).
 
 ### Beitragszahlende Person (V-14)
 

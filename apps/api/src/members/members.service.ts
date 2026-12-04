@@ -152,6 +152,7 @@ export class MembersService {
         () => false,
       );
       if (!visible) errors.push({ path: '/body/membership/membershipId', code: 'invalid_value' });
+      else await this.memberships.writableRecord(access, choice.membershipId);
     }
     if (errors.length) throw ProblemException.validation(errors);
 
