@@ -5,7 +5,9 @@ import { applications, ensembles, type ApplicationData } from '../db/schema';
 
 export type ApplicationRow = typeof applications.$inferSelect;
 
-const OPEN = ['unconfirmed', 'confirmed'];
+const OPEN = ['unconfirmed', 'confirmed', 'accepting'];
+const DECIDABLE = ['unconfirmed', 'confirmed'];
+const RESUME_AFTER_MS = 5 * 60_000;
 const DONE = ['accepted', 'rejected'];
 
 @Injectable()
@@ -46,17 +48,31 @@ export class ApplicationsRepository {
   }
 
   async setToken(id: string, tokenHash: string): Promise<boolean> {
-    const [result] = await this.db.update(applications).set({ tokenHash }).where(and(eq(applications.id, id), eq(applications.state, 'unconfirmed')));
+    const [result] = await this.db.update(applications).set({ tokenHash, createdAt: new Date() }).where(and(eq(applications.id, id), eq(applications.state, 'unconfirmed')));
     return result.affectedRows > 0;
   }
 
-  async claim(id: string): Promise<boolean> {
-    const [result] = await this.db.update(applications).set({ state: 'accepting' }).where(and(eq(applications.id, id), eq(applications.state, 'confirmed')));
-    return result.affectedRows > 0;
+  async claim(id: string): Promise<{ memberId: string | null } | null> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx.select().from(applications).where(eq(applications.id, id)).for('update');
+      if (!row) return null;
+      const stale = row.state === 'accepting' && (!row.decidedAt || row.decidedAt.getTime() < Date.now() - RESUME_AFTER_MS);
+      if (row.state !== 'confirmed' && !stale) return null;
+      await tx.update(applications).set({ state: 'accepting', decidedAt: new Date() }).where(eq(applications.id, id));
+      return { memberId: row.state === 'accepting' ? row.memberId : null };
+    });
+  }
+
+  async setMember(id: string, memberId: string): Promise<void> {
+    await this.db.update(applications).set({ memberId }).where(and(eq(applications.id, id), eq(applications.state, 'accepting')));
   }
 
   async release(id: string): Promise<void> {
-    await this.db.update(applications).set({ state: 'confirmed' }).where(and(eq(applications.id, id), eq(applications.state, 'accepting')));
+    await this.db.update(applications).set({ state: 'confirmed', decidedAt: null }).where(and(eq(applications.id, id), eq(applications.state, 'accepting'), isNull(applications.memberId)));
+  }
+
+  async pause(id: string): Promise<void> {
+    await this.db.update(applications).set({ decidedAt: null }).where(and(eq(applications.id, id), eq(applications.state, 'accepting')));
   }
 
   async accepted(id: string, memberId: string, by: { id: string; name: string }): Promise<void> {
@@ -69,7 +85,7 @@ export class ApplicationsRepository {
   async reject(id: string, reason: string, by: { id: string; name: string }): Promise<ApplicationRow | null> {
     return this.db.transaction(async (tx) => {
       const [row] = await tx.select().from(applications).where(eq(applications.id, id)).for('update');
-      if (!row || !OPEN.includes(row.state)) return null;
+      if (!row || !DECIDABLE.includes(row.state)) return null;
       await tx.update(applications).set({ state: 'rejected', reason, decidedAt: new Date(), decidedBy: by.id, decidedByName: by.name }).where(eq(applications.id, id));
       return row;
     });

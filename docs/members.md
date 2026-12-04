@@ -125,7 +125,9 @@ Einzelmitgliedschaften erscheinen in der Oberfläche nur als „Aktuelles Modell
 
 ### Grenzen überschreiben (V-11)
 
-`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt, bis das Modell wechselt; ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt für die ganze Mitgliedschaft, bis das Modell wechselt – also auch für weitere Personen, die danach hinzukommen; die Gruppensuche meldet solche Gruppen deshalb als „passt“. Ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+
+Hinzufügen verlangt `member.write` für mindestens eine aktive Person der Gruppe (wie Modellwechsel und Zahlende) und für die hinzukommende Person. Die zahlende Person gilt nur, solange sie der Mitgliedschaft angehört: Wechselt oder scheidet sie aus, zeigt die Mitgliedschaft ab diesem Tag keine Zahlende mehr (auch bei einem Austritt in der Zukunft erst ab dann).
 
 ### Beitragszahlende Person (V-14)
 
@@ -188,6 +190,10 @@ Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: ange
 - **Einwilligung:** Bei Verbandsehrungen mit „Einwilligung nötig“ prüft der `ConsentGate` die Wirkung `federation-transfer`. Ohne erteilte Einwilligung ist der Eintrag als „Fehlt“ markiert und fehlt im Export für den Verband.
 - **Vorschau** einer Regel zählt über alle nicht ausgetretenen Mitglieder (ohne Namen) je Jahr: Pflicht erreicht im Jahr, Vorschlag erreicht bis Jahresende.
 - Wie bei den Prüfungen rechnen alle Endpunkte beim Aufruf; einen Hintergrundjob „Ehrungen rechnen“ gibt es noch nicht. `honor_proposals` hält nur Entscheidungen, deshalb braucht es keinen Abgleich nach Regeländerungen.
+
+- Entscheidungen über Vorschläge gelten für ihr Jahr. Ein genehmigter Vorschlag erscheint unter „Fällig“ und lässt sich nicht mehr umentscheiden; wird die Ehrung im Jahr nicht verliehen, kommt sie im Folgejahr wieder als offener Vorschlag. Ausgetretene erscheinen auch mit Genehmigung nicht mehr als fällig.
+- Vor der ersten gültigen Fassung der Ehrungsregeln gelten die Standardregeln; eine geplante Fassung wirkt erst ab ihrem Datum.
+- Erinnerungsvorlauf ohne eigene Angabe am Qualifikationstyp: 2 Monate, überall gleich (Liste, Karte, Prüfungen). Archivierte Typen erzeugen keine Hinweise mehr.
 
 ### Protokoll
 
@@ -288,19 +294,23 @@ Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](a
 - Beim Annehmen entsteht nur das Mitglied (Herkunft `application`), mit Mitgliedschaft im gewählten Modell und den Einwilligungen; ein Konto folgt über V-27/V-28. Liegt „Zugang zu VM-Web“ vor, öffnet die Oberfläche danach den Reiter „Einwilligungen & Zugang“.
 - Ablehnen braucht einen Grund, der per Mail an die antragstellende Person geht.
 
+- Annehmen läuft in Schritten: Antrag sperren (`accepting`), Mitglied anlegen und sofort am Antrag vermerken, Einwilligungen erfassen, Antrag abschließen. Scheitert ein Schritt nach dem Anlegen, bleibt der Antrag in der offenen Liste (als „bestätigt“) und ein erneutes „Annehmen“ setzt beim vorhandenen Mitglied fort; schon erfasste Einwilligungen werden nicht doppelt erfasst. Ein Lauf, der länger als 5 Minuten in `accepting` steht, gilt als abgebrochen und lässt sich ebenso fortsetzen.
+- Die Ablehnung geht nur per E-Mail an Anträge mit bestätigter Adresse. „Bestätigung erneut senden“ erneuert das Token erst, wenn die E-Mail rausging, und startet die Frist für unbestätigte Anträge neu.
+- Die Zählung je Adresse hat ein festes Zeitfenster von einer Stunde ab dem ersten Versuch.
+
 ### Protokoll
 
 Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baustein `applications`; das angelegte Mitglied zusätzlich mit allen Feldern wie beim Anlegen und `consent.<Art>`.
 
 ## Import (Scheibe 8: V-51 bis V-55)
 
-Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über `exceljs`, CSV selbst; das Lesen bricht ab, sobald die Zeilen- oder Spaltengrenze überschritten ist).
+Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über den Streaming-Leser von `exceljs`, CSV selbst; das Lesen bricht ab, sobald die Zeilen- oder Spaltengrenze überschritten ist). CSV ohne BOM, das kein gültiges UTF-8 ist, wird als Windows-1252 gelesen. Zahlenzellen mit Nullen-Format (z. B. `00000` für PLZ) behalten führende Nullen. Gespeicherte Zuordnungen bieten nur eigene Ensembles an; der Verlauf zeigt nur eigene Läufe (Admins alle).
 
 ### Ablauf
 
 1. **Hochladen** (XLSX oder CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
 2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen.
-3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei. Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
+3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei (auch dieselbe Mitgliedsnummer oder beim Ergänzen dasselbe Mitglied zweimal), Mitgliedsnummer schon vergeben (auch außerhalb des eigenen Bereichs). Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
 4. **Übernehmen:** nur ohne offene Fehler und Doppelte. Jede Zeile läuft durch dasselbe Anlegen wie das Formular (Herkunft `import:<Lauf>`, Mitgliedsnummer aus der Datei oder die nächste freie, Ensembles, Status, Mitgliedschaft, erziehungsberechtigte Person). Angenommene Familien bekommen eine gemeinsame Mitgliedschaft im Gruppenmodell. Einwilligungen nur mit Datum, mit der Textfassung zu diesem Datum und Form `import`; ohne Datum bleiben sie offen und wirken wie „Nein“. Es entstehen keine Konten (V-27).
 5. **Abschluss:** Serien-PDF für alle neu angelegten Mitglieder (V-55).
 
@@ -314,7 +324,7 @@ Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Start
 
 ### Rücknahme
 
-Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollback_days`, Standard 7 Tage, Einstellungen › Datenschutz) läuft und keines der Mitglieder danach geändert wurde (Protokolleinträge Art `change` außerhalb des Bausteins `member-import` oder ein jüngeres `members.updated_at`). Beim Erstimport werden die Mitglieder samt leer gewordener Mitgliedschaften gelöscht, beim Ergänzen die alten Werte zurückgeschrieben und die importierten Einwilligungen entfernt.
+Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollback_days`, Standard 7 Tage, Einstellungen › Datenschutz) läuft und keines der Mitglieder danach geändert wurde (Protokolleinträge Art `change` außerhalb des Bausteins `member-import` oder ein jüngeres `members.updated_at`). Beim Erstimport werden die Mitglieder samt leer gewordener Mitgliedschaften gelöscht, beim Ergänzen die alten Werte zurückgeschrieben (in umgekehrter Zeilenfolge) und die Einwilligungen mit Form `import` entfernt, die diese Mitglieder zwischen Upload und Abschluss des Laufs bekommen haben. Die Rücknahme läuft in einer Transaktion. Sie ist auch gesperrt, wenn ein anderes Mitglied ein importiertes inzwischen als erziehungsberechtigte Person verknüpft hat.
 
 Schlägt das Anlegen mitten im Lauf fehl (z. B. Grenze einer Familien-Mitgliedschaft), entfernt der Import die bis dahin angelegten Mitglieder wieder und meldet die Zeile. Eine einzige Datenbank-Transaktion über alle Zeilen ist es nicht, weil jede Zeile das normale Anlegen nutzt.
 

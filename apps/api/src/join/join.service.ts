@@ -1,8 +1,9 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
-import { ageOn, JOIN_FIELDS, JOIN_GUARDIAN_AGE, type JoinConfirmResponse, type JoinFormResponse, type JoinSettings, type JoinSubmitBody, type ValidationError } from '@vm-web/shared';
+import { addDays, ageOn, JOIN_FIELDS, JOIN_GUARDIAN_AGE, type JoinConfirmResponse, type JoinFormResponse, type JoinSettings, type JoinSubmitBody, type ValidationError } from '@vm-web/shared';
 import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import { startOfDayIn } from '../common/time/today';
 import { AppConfig } from '../config/app-config.service';
 import { hashSecret, newToken } from '../forms/form-codes';
 import { MailService } from '../mail/mail.service';
@@ -36,7 +37,7 @@ export class JoinService implements OnModuleInit {
   onModuleInit(): void {
     this.maintenance.register('unconfirmedApplicationsRemoved', async (today) => {
       const { confirmDays } = await this.settings.get();
-      return this.repo.deleteUnconfirmed(new Date(new Date(`${today}T00:00:00Z`).getTime() - confirmDays * 86_400_000));
+      return this.repo.deleteUnconfirmed(startOfDayIn(addDays(today, -confirmDays), this.config.get('APP_TIMEZONE')));
     });
   }
 
@@ -59,9 +60,10 @@ export class JoinService implements OnModuleInit {
   async submit(body: JoinSubmitBody, ip: string): Promise<void> {
     const settings = await this.requireEnabled();
     const key = `join:submit:${ip}`;
-    const count = (await this.cache.get<number>(key)) ?? 0;
-    if (count >= RATE_LIMIT.submissions) throw new ProblemException(429, 'rate-limited', 'Too many applications from this address');
-    await this.cache.set(key, count + 1, RATE_LIMIT.windowSeconds);
+    const now = Date.now();
+    const current = (await this.cache.get<{ count: number; resetAt: number }>(key)) ?? { count: 0, resetAt: now + RATE_LIMIT.windowSeconds * 1000 };
+    if (current.count >= RATE_LIMIT.submissions) throw new ProblemException(429, 'rate-limited', 'Too many applications from this address');
+    await this.cache.set(key, { count: current.count + 1, resetAt: current.resetAt }, Math.max(1, Math.ceil((current.resetAt - now) / 1000)));
     if (body.website) return;
 
     const today = this.clock.today();
@@ -129,12 +131,15 @@ export class JoinService implements OnModuleInit {
   }
 
   async resendConfirmation(row: ApplicationRow): Promise<boolean> {
+    if (row.state !== 'unconfirmed') throw ProblemException.conflict('conflict', 'Application is not waiting for confirmation');
     const token = newToken();
+    if (!(await this.sendConfirmation(row, token, await this.settings.get()))) return false;
     if (!(await this.repo.setToken(row.id, hashSecret(token)))) throw ProblemException.conflict('conflict', 'Application is not waiting for confirmation');
-    return this.sendConfirmation(row, token, await this.settings.get());
+    return true;
   }
 
   async sendRejection(row: ApplicationRow, reason: string): Promise<boolean> {
+    if (!row.confirmedAt) return false;
     const clubName = (await this.club.get()).clubName;
     return this.mail.send({ to: row.email, subject: JOIN_TEXTS.rejected.subject(clubName), text: JOIN_TEXTS.rejected.text(row.firstName, clubName, reason) });
   }

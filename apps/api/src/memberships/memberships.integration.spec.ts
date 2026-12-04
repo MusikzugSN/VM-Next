@@ -13,7 +13,7 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { MembershipsController } from './memberships.controller';
 
 const TIMEZONE = 'Europe/Berlin';
-type Who = 'oskar' | 'yuna' | 'wanda' | 'dora' | 'ada' | 'nina';
+type Who = 'oskar' | 'yuna' | 'wanda' | 'dora' | 'ada' | 'nina' | 'mix';
 
 describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
@@ -67,12 +67,15 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     ids.wanda = await b.user('Wanda');
     ids.dora = await b.user('Dora');
     ids.nina = await b.user('Nina');
+    ids.mix = await b.user('Mix');
     ids.ada = await b.user('Ada', { isAdmin: true });
     await b.member(ids.oskar, ens.orchestra, writer);
     await b.member(ids.yuna, ens.youth, reader);
     await b.member(ids.wanda, ens.youth, writer);
     await b.member(ids.dora, ens.orchestra, deleter);
     await b.member(ids.nina, ens.youth, nothing);
+    await b.member(ids.mix, ens.orchestra, reader);
+    await b.member(ids.mix, ens.youth, writer);
 
     m.anna = await insertMember('Anna', [ens.orchestra]);
     m.jan = await insertMember('Jan', [ens.orchestra]);
@@ -150,6 +153,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
         ['oskar', 'checks/deadlines', undefined, 200],
         ['ada', 'checks/summary', undefined, 200],
       ];
+      const orchi = await insertMember('Orchi', [ens.orchestra], { lastName: 'Allein' });
+      const uwes = uuidv7();
+      await testDb.db.insert(clubMemberships).values({ id: uwes });
+      await testDb.db.insert(clubMembershipModels).values({ id: uuidv7(), membershipId: uwes, modelKey: 'active', validFrom: '2020-01-01' });
+      await testDb.db.insert(clubMembershipMembers).values({ id: uuidv7(), membershipId: uwes, memberId: orchi, validFrom: '2020-01-01' });
+      matrix.push(['mix', `memberships/${uwes}/add-person`, { memberId: m.lone, from: today }, 403]);
       const failures: string[] = [];
       for (const [who, path, body, expected] of matrix) {
         const res = await api(who, path, body);

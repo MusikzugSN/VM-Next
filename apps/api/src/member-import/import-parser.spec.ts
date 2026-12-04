@@ -17,6 +17,21 @@ describe('import parser (V-51)', () => {
     ]);
   });
 
+  it('reads CSV without BOM as Windows-1252 with quotes and euro sign', async () => {
+    const bytes = Buffer.from([0x4e, 0x61, 0x6d, 0x65, 0x3b, 0x4f, 0x72, 0x74, 0x0a, 0x84, 0x4d, 0xfc, 0x6c, 0x6c, 0x65, 0x72, 0x93, 0x3b, 0x80]);
+    expect((await parseImportFile(bytes, 'x.csv', limits)).rows).toEqual([['„Müller“', '€']]);
+  });
+
+  it('keeps leading zeros of XLSX numbers with a zero format', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Mitglieder');
+    sheet.addRow(['PLZ', 'Nummer']);
+    sheet.getCell('A2').value = 1069;
+    sheet.getCell('A2').numFmt = '00000';
+    sheet.getCell('B2').value = '0042';
+    expect((await parseImportFile(Buffer.from(await workbook.xlsx.writeBuffer()), 'x.xlsx', limits)).rows).toEqual([['01069', '0042']]);
+  });
+
   it('reads the first sheet of an XLSX with dates', async () => {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Mitglieder');

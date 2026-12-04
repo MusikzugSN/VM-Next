@@ -82,7 +82,10 @@ export type FormLookupResponse = z.infer<typeof formLookupResponseSchema>;
 export const PAPER_DECISIONS = ['yes', 'no'] as const;
 
 export const recordPaperBodySchema = z.object({
-  decisions: z.array(z.object({ consentTypeId: idSchema, decision: z.enum(PAPER_DECISIONS).nullable() })).max(CONSENT_LIMITS.types),
+  decisions: z
+    .array(z.object({ consentTypeId: idSchema, decision: z.enum(PAPER_DECISIONS).nullable() }))
+    .max(CONSENT_LIMITS.types)
+    .refine((d) => new Set(d.map((x) => x.consentTypeId)).size === d.length, 'duplicate consent type'),
   receivedOn: isoDateSchema,
   grantedBy: z.string().trim().min(1).max(CONSENT_LIMITS.grantedBy).nullable(),
 });
@@ -126,7 +129,11 @@ export type VerifyConsentCodeResponse = z.infer<typeof verifyConsentCodeResponse
 
 export const submitConsentCodeBodySchema = z.object({
   token: z.string().min(16).max(200).nullable(),
-  decisions: z.array(z.object({ consentTypeId: idSchema, decision: z.enum(['granted', 'revoked']) })).min(1).max(CONSENT_LIMITS.types),
+  decisions: z
+    .array(z.object({ consentTypeId: idSchema, decision: z.enum(['granted', 'revoked']) }))
+    .min(1)
+    .max(CONSENT_LIMITS.types)
+    .refine((d) => new Set(d.map((x) => x.consentTypeId)).size === d.length, 'duplicate consent type'),
   grantedBy: z.string().trim().min(1).max(CONSENT_LIMITS.grantedBy).nullable(),
 });
 export type SubmitConsentCodeBody = z.infer<typeof submitConsentCodeBodySchema>;

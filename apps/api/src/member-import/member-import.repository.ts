@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, notInArray, sql, type SQL } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
-import { DATABASE, type Database } from '../db/database';
+import { DATABASE, type Database, type Tx } from '../db/database';
 import { auditEntries, clubMembershipMembers, clubMemberships, ensembles, importRows, importRuns, memberConsents, memberRelations, members, memberSettings, type ImportMappingData } from '../db/schema';
 import { lockSettings, SETTINGS_ID } from '../member-settings/member-number.repository';
 import type { ExistingMember, StoredRow } from './import-rows';
@@ -39,7 +39,7 @@ export class MemberImportRepository {
   }
 
   async rowsWithMembers(runId: string) {
-    return this.db.select({ id: importRows.id, memberId: importRows.memberId, previous: importRows.previous }).from(importRows).where(eq(importRows.runId, runId));
+    return this.db.select({ id: importRows.id, memberId: importRows.memberId, previous: importRows.previous }).from(importRows).where(eq(importRows.runId, runId)).orderBy(asc(importRows.rowNumber));
   }
 
   async setMapping(runId: string, mapping: ImportMappingData): Promise<void> {
@@ -68,8 +68,27 @@ export class MemberImportRepository {
     return row;
   }
 
-  history() {
-    return this.db.select().from(importRuns).orderBy(desc(importRuns.createdAt)).limit(30);
+  history(createdBy: string | null) {
+    return this.db
+      .select()
+      .from(importRuns)
+      .where(createdBy ? eq(importRuns.createdBy, createdBy) : undefined)
+      .orderBy(desc(importRuns.createdAt))
+      .limit(30);
+  }
+
+  async takenNumbers(): Promise<Set<string>> {
+    const rows = await this.db.select({ number: members.memberNumber }).from(members);
+    return new Set(rows.map((r) => r.number.toLowerCase()));
+  }
+
+  async referencedByOthers(memberIds: readonly string[]): Promise<string[]> {
+    if (!memberIds.length) return [];
+    const rows = await this.db
+      .selectDistinct({ id: memberRelations.guardianMemberId })
+      .from(memberRelations)
+      .where(and(inArray(memberRelations.guardianMemberId, [...memberIds]), notInArray(memberRelations.memberId, [...memberIds])));
+    return rows.map((r) => r.id as string);
   }
 
   async savedMapping(): Promise<SavedImportMapping | null> {
@@ -186,32 +205,54 @@ export class MemberImportRepository {
 
   deleteCreated(memberIds: readonly string[]): Promise<void> {
     if (!memberIds.length) return Promise.resolve();
-    return this.db.transaction(async (tx) => {
-      const ids = [...memberIds];
-      const memberships = await tx.selectDistinct({ id: clubMembershipMembers.membershipId }).from(clubMembershipMembers).where(inArray(clubMembershipMembers.memberId, ids));
-      await tx.update(memberRelations).set({ guardianMemberId: null }).where(inArray(memberRelations.guardianMemberId, ids));
-      await tx.delete(members).where(inArray(members.id, ids));
-      if (memberships.length) {
-        await tx
-          .delete(clubMemberships)
-          .where(and(inArray(clubMemberships.id, memberships.map((m) => m.id)), sql`not exists (select 1 from club_membership_members cmm where cmm.membership_id = club_memberships.id)`));
-      }
-    });
+    return this.db.transaction((tx) => deleteMembersInTx(tx, memberIds));
   }
 
-  restoreUpdated(rows: readonly { memberId: string; previous: Record<string, string | null> }[], since: Date): Promise<void> {
-    return this.db.transaction(async (tx) => {
-      for (const row of rows) {
-        const restore = Object.fromEntries(Object.entries(row.previous).filter(([field]) => (RESTORABLE as readonly string[]).includes(field)));
-        if (Object.keys(restore).length) await tx.update(members).set({ ...restore, updatedAt: new Date() }).where(eq(members.id, row.memberId));
-      }
-      const ids = rows.map((r) => r.memberId);
-      if (ids.length) await tx.delete(memberConsents).where(and(inArray(memberConsents.memberId, ids), eq(memberConsents.form, 'import'), sql`${memberConsents.recordedAt} >= ${since}`));
-    });
+  restoreUpdated(rows: readonly { memberId: string; previous: Record<string, string | null> }[], window: { from: Date; to: Date }): Promise<void> {
+    return this.db.transaction((tx) => restoreInTx(tx, rows, window));
   }
 
-  async markRolledBack(runId: string): Promise<boolean> {
-    const [result] = await this.db.update(importRuns).set({ state: 'rolled-back', rolledBackAt: new Date() }).where(and(eq(importRuns.id, runId), eq(importRuns.state, 'committed')));
-    return result.affectedRows > 0;
+  rollbackCreated(runId: string, memberIds: readonly string[]): Promise<boolean> {
+    return this.rollback(runId, (tx) => deleteMembersInTx(tx, memberIds));
+  }
+
+  rollbackUpdated(runId: string, rows: readonly { memberId: string; previous: Record<string, string | null> }[], window: { from: Date; to: Date }): Promise<boolean> {
+    return this.rollback(runId, (tx) => restoreInTx(tx, rows, window));
+  }
+
+  private rollback(runId: string, apply: (tx: Tx) => Promise<void>): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const [run] = await tx.select({ state: importRuns.state }).from(importRuns).where(eq(importRuns.id, runId)).for('update');
+      if (run?.state !== 'committed') return false;
+      await apply(tx);
+      await tx.update(importRuns).set({ state: 'rolled-back', rolledBackAt: new Date() }).where(eq(importRuns.id, runId));
+      return true;
+    });
+  }
+}
+
+async function deleteMembersInTx(tx: Tx, memberIds: readonly string[]): Promise<void> {
+  if (!memberIds.length) return;
+  const ids = [...memberIds];
+  const memberships = await tx.selectDistinct({ id: clubMembershipMembers.membershipId }).from(clubMembershipMembers).where(inArray(clubMembershipMembers.memberId, ids));
+  await tx.update(memberRelations).set({ guardianMemberId: null }).where(inArray(memberRelations.guardianMemberId, ids));
+  await tx.delete(members).where(inArray(members.id, ids));
+  if (memberships.length) {
+    await tx
+      .delete(clubMemberships)
+      .where(and(inArray(clubMemberships.id, memberships.map((m) => m.id)), sql`not exists (select 1 from club_membership_members cmm where cmm.membership_id = club_memberships.id)`));
+  }
+}
+
+async function restoreInTx(tx: Tx, rows: readonly { memberId: string; previous: Record<string, string | null> }[], window: { from: Date; to: Date }): Promise<void> {
+  for (const row of [...rows].reverse()) {
+    const restore = Object.fromEntries(Object.entries(row.previous).filter(([field]) => (RESTORABLE as readonly string[]).includes(field)));
+    if (Object.keys(restore).length) await tx.update(members).set({ ...restore, updatedAt: new Date() }).where(eq(members.id, row.memberId));
+  }
+  const ids = [...new Set(rows.map((r) => r.memberId))];
+  if (ids.length) {
+    await tx
+      .delete(memberConsents)
+      .where(and(inArray(memberConsents.memberId, ids), eq(memberConsents.form, 'import'), sql`${memberConsents.recordedAt} >= ${window.from}`, sql`${memberConsents.recordedAt} <= ${window.to}`));
   }
 }

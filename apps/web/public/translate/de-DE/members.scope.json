@@ -891,7 +891,11 @@
     "lock": "Zugang sperren",
     "lockTitle": "Zugang sperren?",
     "lockText": "{{ name }} kann sich danach nicht mehr bei VM-Web anmelden.",
-    "locked": "Zugang gesperrt."
+    "locked": "Zugang gesperrt.",
+    "grantedBy": "Erteilt von",
+    "grantedByHint": "Bei Mitgliedern unter 16: Name der erziehungsberechtigten Person.",
+    "grantedByRequired": "Unter 16 muss eine erziehungsberechtigte Person zustimmen. Trag ihren Namen ein.",
+    "inviteFailed": "Das Konto ist angelegt, aber die Einladung ging nicht raus. Schick sie im Identity-Server erneut."
   },
   "changes": {
     "title": "Änderungsanträge",
@@ -1274,7 +1278,8 @@
       "guardian_required": "unter 18 Pflicht",
       "too_long": "zu lang",
       "duplicate_in_file": "steht doppelt in der Datei",
-      "invalid_value": "ungültig"
+      "invalid_value": "ungültig",
+      "number_taken": "Diese Mitgliedsnummer ist schon vergeben."
     },
     "preview": {
       "title": "Prüfen",

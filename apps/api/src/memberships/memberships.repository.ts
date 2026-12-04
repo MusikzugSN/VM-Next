@@ -295,10 +295,6 @@ export class MembershipsRepository {
         .where(and(eq(clubMembershipMembers.memberId, input.memberId), sql`${clubMembershipMembers.validFrom} > ${input.to}`));
       if (input.own && later.length) return { status: 'invalid-date' };
       for (const entry of entries) await tx.update(clubMembershipMembers).set({ validTo: input.to }).where(eq(clubMembershipMembers.id, entry.id));
-      await tx
-        .update(clubMemberships)
-        .set({ payerMemberId: null, updatedAt: new Date() })
-        .where(and(eq(clubMemberships.id, input.membershipId), eq(clubMemberships.payerMemberId, input.memberId)));
       const ownMembershipId = input.own ? await createMembershipInTx(tx, { memberId: input.memberId, modelKey: input.own.modelKey, from: addDays(input.to, 1), createdBy: input.own.createdBy }) : null;
       return { status: 'removed', ownMembershipId };
     });
