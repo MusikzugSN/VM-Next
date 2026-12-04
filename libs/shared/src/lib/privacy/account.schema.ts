@@ -19,13 +19,17 @@ export const memberAccountResponseSchema = z.object({
 });
 export type MemberAccountResponse = z.infer<typeof memberAccountResponseSchema>;
 
-export const confirmAccountPermissionBodySchema = z.object({ decidedOn: isoDateSchema, form: consentFormSchema.exclude(['form-code', 'import']) });
+export const confirmAccountPermissionBodySchema = z.object({
+  decidedOn: isoDateSchema,
+  form: consentFormSchema.exclude(['form-code', 'import']),
+  grantedBy: z.string().trim().min(1).max(200).nullable().default(null),
+});
 export type ConfirmAccountPermissionBody = z.infer<typeof confirmAccountPermissionBodySchema>;
 
 export const createIdpAccountBodySchema = z.object({ username: z.string().trim().min(2).max(100).regex(/^[a-z0-9._-]+$/), invite: z.enum(IDP_INVITES) });
 export type CreateIdpAccountBody = z.infer<typeof createIdpAccountBodySchema>;
 
-export const createIdpAccountResponseSchema = z.object({ account: memberAccountResponseSchema, inviteLink: z.string().nullable() });
+export const createIdpAccountResponseSchema = z.object({ account: memberAccountResponseSchema, inviteLink: z.string().nullable(), inviteSent: z.boolean() });
 export type CreateIdpAccountResponse = z.infer<typeof createIdpAccountResponseSchema>;
 
 export const linkAccountBodySchema = z.object({ userId: idSchema });

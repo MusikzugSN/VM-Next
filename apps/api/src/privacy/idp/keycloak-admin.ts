@@ -26,10 +26,14 @@ export class KeycloakAdmin implements IdentityProviderAdmin {
       emailVerified: false,
     });
     const subject = created.headers.get('location')?.split('/').pop() || (await this.subjectOf(token, user.username));
-    if (invite === 'email' && user.email) {
+    if (invite !== 'email' || !user.email) return { subject, inviteLink: null, inviteSent: false };
+    try {
       await idpRequest(this.fetcher, `${this.adminBase}/users/${encodeURIComponent(subject)}/execute-actions-email?lifespan=${INVITE_LIFESPAN_SECONDS}`, token, 'PUT', ['UPDATE_PASSWORD', 'VERIFY_EMAIL']);
+      return { subject, inviteLink: null, inviteSent: true };
+    } catch (error) {
+      if (error instanceof IdpRequestError) return { subject, inviteLink: null, inviteSent: false };
+      throw error;
     }
-    return { subject, inviteLink: null };
   }
 
   private async subjectOf(token: string, username: string): Promise<string> {

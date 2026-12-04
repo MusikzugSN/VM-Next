@@ -29,6 +29,9 @@
       }
     </dl>
 
+    @if (inviteFailed()) {
+      <p class="rounded-small bg-warning/10 p-3 text-body-medium" role="alert">{{ 'members.account.inviteFailed' | transloco }}</p>
+    }
     @if (inviteLink(); as link) {
       <div class="flex flex-col gap-2 rounded-small bg-primary-soft p-3">
         <span class="text-body-medium">{{ 'members.account.inviteLink' | transloco }}</span>
@@ -74,6 +77,15 @@
             <input vm-input type="date" [value]="permissionDate()" (change)="permissionDate.set($any($event.target).value)" />
           </label>
         </div>
+        <label vm-field>
+          <span vm-field-label>{{ 'members.account.grantedBy' | transloco }}</span>
+          <input vm-input type="text" maxlength="200" [value]="permissionGrantedBy()" (input)="permissionGrantedBy.set($any($event.target).value)" [attr.aria-invalid]="permissionError() ? 'true' : null" />
+          @if (permissionError()) {
+            <span vm-field-error>{{ 'members.account.grantedByRequired' | transloco }}</span>
+          } @else {
+            <span class="text-body-small text-muted-foreground">{{ 'members.account.grantedByHint' | transloco }}</span>
+          }
+        </label>
       </vm-form-dialog>
 
       <vm-form-dialog

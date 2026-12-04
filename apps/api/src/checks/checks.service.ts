@@ -23,7 +23,6 @@ import { MembershipsService } from '../memberships/memberships.service';
 import { ChecksRepository } from './checks.repository';
 
 const emailSchema = memberMasterFieldsSchema.shape.email;
-const DEFAULT_REMINDER_MONTHS = 2;
 
 @Injectable()
 export class ChecksService {
@@ -73,7 +72,7 @@ export class ChecksService {
     const rows = await this.repo.proofRows(this.scope.condition(access, 'member.write', members.id), today, addDays(today, DEADLINE_WINDOW_DAYS), EXITED_STATUS_KEY);
     const writable = this.scope.condition(access, 'member.write', members.id);
     const qualifications = latestPerType(await this.repo.qualificationRows(writable, today, EXITED_STATUS_KEY), (r) => `${r.memberId}.${r.typeId}`).flatMap((row) => {
-      const state = qualificationStateOn(row.validUntil, row.reminderMonths ?? DEFAULT_REMINDER_MONTHS, today);
+      const state = qualificationStateOn(row.validUntil, row.reminderMonths, today);
       if (state === 'valid' || !row.validUntil) return [];
       return [
         {

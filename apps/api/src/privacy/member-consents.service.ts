@@ -91,12 +91,16 @@ export class MemberConsentsService {
     }
     const before = (await this.items(memberId)).find((i) => i.type.id === body.consentTypeId);
     if (!before) throw ProblemException.validation([{ path: '/body/consentTypeId', code: 'invalid_value' }]);
+    if (body.decidedOn > this.clock.today()) throw ProblemException.validation([{ path: '/body/decidedOn', code: 'too_big' }], 'Decision date in the future');
+    if (before.decidedOn && body.decidedOn < before.decidedOn) throw ProblemException.validation([{ path: '/body/decidedOn', code: 'too_small' }], 'Decision date before the latest decision');
     const result = await this.repo.record({ memberId, consentTypeId: body.consentTypeId, decision: body.decision, form: body.form, decidedOn: body.decidedOn, grantedByName: body.grantedBy, recordedBy: userId });
     if (result === 'unknown-type') throw ProblemException.validation([{ path: '/body/consentTypeId', code: 'invalid_value' }]);
     this.audit.change({ field: `consent.${before.type.name}`, oldValue: before.state, newValue: body.decision, memberId });
     if (body.decision === 'revoked' && before.type.effects.includes('account-access')) {
       const locked = await this.accounts.lock(memberId);
       if (locked === 'locked') this.audit.change({ field: 'account.status', oldValue: 'active', newValue: 'blocked', memberId });
+      const cancelled = await this.accounts.cancelInvite(memberId);
+      if (cancelled !== null) this.audit.change({ field: 'account.pending', oldValue: cancelled || null, newValue: null, memberId });
     }
   }
 }
