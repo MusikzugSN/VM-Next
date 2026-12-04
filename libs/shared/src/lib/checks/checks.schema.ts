@@ -22,7 +22,7 @@ export type ResolveYearEndBody = z.infer<typeof resolveYearEndBodySchema>;
 export const DATA_QUALITY_KINDS = ['missing-fields', 'invalid-email', 'minor-without-guardian', 'no-membership'] as const;
 export type DataQualityKind = (typeof DATA_QUALITY_KINDS)[number];
 export const REQUIRED_MEMBER_FIELDS = ['birthDate', 'entryDate', 'street', 'postalCode', 'city'] as const;
-export const CHECK_TARGETS = ['master-data', 'membership'] as const;
+export const CHECK_TARGETS = ['master-data', 'membership', 'honors'] as const;
 
 export const dataQualityResponseSchema = z.object({
   items: z.array(
@@ -37,7 +37,7 @@ export const dataQualityResponseSchema = z.object({
 });
 export type DataQualityResponse = z.infer<typeof dataQualityResponseSchema>;
 
-export const DEADLINE_KINDS = ['training-proof'] as const;
+export const DEADLINE_KINDS = ['training-proof', 'qualification', 'criminal-record'] as const;
 export const DEADLINE_STATES = ['expired', 'expiring'] as const;
 export const DEADLINE_WINDOW_DAYS = 60;
 
@@ -47,6 +47,7 @@ export const deadlinesResponseSchema = z.object({
       id: z.string(),
       kind: z.enum(DEADLINE_KINDS),
       member: memberRefSchema,
+      label: z.string().nullable(),
       dueOn: isoDateSchema,
       state: z.enum(DEADLINE_STATES),
       target: z.enum(CHECK_TARGETS),

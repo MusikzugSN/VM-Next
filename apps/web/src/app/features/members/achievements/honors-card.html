@@ -1,0 +1,99 @@
+<section vm-card aria-labelledby="h-honors" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="h-honors" class="text-title-large">{{ 'members.honors.title' | transloco }}</h2>
+    @if (canWrite() && data()) {
+      <button vm-button variant="outlined" type="button" (click)="open.set(true)">{{ 'members.honors.add' | transloco }}</button>
+    }
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (data(); as d) {
+    <ul class="flex flex-col gap-2">
+      @for (h of d.received; track h.id) {
+        <li class="flex items-start justify-between gap-3 rounded-medium border px-3 py-2">
+          <span>
+            <span class="font-medium">{{ h.name }} ({{ 'members.honors.awarders.' + h.awardedBy | transloco }})</span>
+            <span class="block text-body-small text-muted-foreground">
+              @if (h.occasion) {
+                {{ 'members.honors.receivedAt' | transloco: { date: (h.awardedOn | date: 'dd.MM.yyyy'), occasion: h.occasion } }}
+              } @else {
+                {{ 'members.honors.receivedOn' | transloco: { date: (h.awardedOn | date: 'dd.MM.yyyy') } }}
+              }
+            </span>
+          </span>
+          <span class="flex items-center gap-1">
+            <span vm-badge tone="success">{{ 'members.honors.received' | transloco }}</span>
+            @if (canWrite()) {
+              <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(h)" [attr.aria-label]="'members.honors.remove' | transloco: { name: h.name }">
+                <ng-icon name="lucideTrash2" aria-hidden="true" />
+              </button>
+            }
+          </span>
+        </li>
+      }
+      @for (u of d.upcoming; track u.ruleKey) {
+        <li class="flex items-start justify-between gap-3 rounded-medium border border-dashed px-3 py-2">
+          <span>
+            <span class="font-medium">{{ u.name }} ({{ 'members.honors.awarders.' + u.awardedBy | transloco }})</span>
+            <span class="block text-body-small text-muted-foreground">
+              {{ (u.due ? 'members.honors.dueNow' : 'members.honors.expected') | transloco: { date: (u.reachedOn | date: 'dd.MM.yyyy') } }}
+            </span>
+          </span>
+          <span vm-badge [tone]="u.due ? 'warning' : 'tertiary'">{{ 'members.honorRules.kinds.' + u.kind | transloco }}</span>
+        </li>
+      }
+      @for (p of d.proposals; track p.ruleKey + p.year) {
+        <li class="flex items-start justify-between gap-3 rounded-medium border px-3 py-2">
+          <span class="font-medium">{{ p.name }} · {{ p.year }}</span>
+          <span vm-badge tone="warning">{{ 'members.honors.proposalStates.' + p.state | transloco }}</span>
+        </li>
+      }
+      @if (!d.received.length && !d.upcoming.length && !d.proposals.length) {
+        <li class="text-muted-foreground">{{ 'members.honors.none' | transloco }}</li>
+      }
+    </ul>
+    @if (canSeeRules()) {
+      <a [routerLink]="rulesPath" [queryParams]="{ tab: 'honors', section: 'rules' }" class="self-start text-body-medium">{{ 'members.honors.rulesLink' | transloco }}</a>
+    }
+
+    @if (canWrite()) {
+      <vm-form-dialog [(open)]="open" titleKey="members.honors.addTitle" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.honors.rule' | transloco }} *</span>
+          <select vm-select cdkFocusInitial [value]="ruleKey()" (change)="ruleKey.set($any($event.target).value)">
+            @for (r of d.rules; track r.key) {
+              <option [value]="r.key" [selected]="r.key === ruleKey()">{{ r.name }}</option>
+            }
+            <option value="" [selected]="ruleKey() === ''">{{ 'members.honors.otherHonor' | transloco }}</option>
+          </select>
+        </label>
+        @if (ruleKey() === '') {
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label vm-field>
+              <span vm-field-label>{{ 'members.honors.name' | transloco }} *</span>
+              <input vm-input type="text" [maxLength]="max" [value]="name()" (input)="name.set($any($event.target).value)" />
+            </label>
+            <label vm-field>
+              <span vm-field-label>{{ 'members.honors.awardedBy' | transloco }}</span>
+              <select vm-select [value]="awardedBy()" (change)="awardedBy.set($any($event.target).value)">
+                @for (a of awarders; track a) {
+                  <option [value]="a" [selected]="a === awardedBy()">{{ 'members.honors.awarders.' + a | transloco }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        }
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label vm-field>
+            <span vm-field-label>{{ 'members.honors.awardedOn' | transloco }} *</span>
+            <input vm-input type="date" [value]="awardedOn()" (change)="awardedOn.set($any($event.target).value)" />
+          </label>
+          <label vm-field>
+            <span vm-field-label>{{ 'members.honors.occasion' | transloco }}</span>
+            <input vm-input type="text" [maxLength]="max" [placeholder]="'members.honors.occasionPlaceholder' | transloco" [value]="occasion()" (input)="occasion.set($any($event.target).value)" />
+          </label>
+        </div>
+      </vm-form-dialog>
+    }
+  }
+</section>

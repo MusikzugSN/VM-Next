@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, isNotNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
-import { clubMembershipMembers, memberRelations, members } from '../db/schema';
+import { clubMembershipMembers, criminalRecordNotes, memberQualifications, memberRelations, members, qualificationTypes } from '../db/schema';
 
 function currentStatus(today: string): SQL<string | null> {
   return sql<string | null>`(select h.status_key from member_status_history h where h.member_id = members.id and h.valid_from <= ${today} order by h.valid_from desc limit 1)`;
@@ -39,5 +39,40 @@ export class ChecksRepository {
       .from(members)
       .where(and(writable, isNotNull(members.trainingProofUntil), lte(members.trainingProofUntil, until), sql`(${status} is null or ${status} <> ${exitedKey})`))
       .orderBy(asc(members.trainingProofUntil), asc(members.lastName));
+  }
+
+  qualificationRows(writable: SQL, today: string, exitedKey: string) {
+    const status = currentStatus(today);
+    return this.db
+      .select({
+        memberId: members.id,
+        firstName: members.firstName,
+        lastName: members.lastName,
+        typeId: memberQualifications.typeId,
+        typeName: qualificationTypes.name,
+        validUntil: memberQualifications.validUntil,
+        reminderMonths: qualificationTypes.reminderMonths,
+      })
+      .from(memberQualifications)
+      .innerJoin(members, eq(members.id, memberQualifications.memberId))
+      .innerJoin(qualificationTypes, eq(qualificationTypes.id, memberQualifications.typeId))
+      .where(and(writable, isNull(qualificationTypes.archivedAt), sql`(${status} is null or ${status} <> ${exitedKey})`));
+  }
+
+  criminalRecordRows(writable: SQL, today: string, until: string, exitedKey: string) {
+    const status = currentStatus(today);
+    return this.db
+      .select({ memberId: members.id, firstName: members.firstName, lastName: members.lastName, resubmitOn: criminalRecordNotes.resubmitOn })
+      .from(criminalRecordNotes)
+      .innerJoin(members, eq(members.id, criminalRecordNotes.memberId))
+      .where(
+        and(
+          writable,
+          lte(criminalRecordNotes.resubmitOn, until),
+          sql`not exists (select 1 from criminal_record_notes n2 where n2.member_id = ${criminalRecordNotes.memberId} and n2.inspected_on > ${criminalRecordNotes.inspectedOn})`,
+          sql`(${status} is null or ${status} <> ${exitedKey})`,
+        ),
+      )
+      .orderBy(asc(criminalRecordNotes.resubmitOn));
   }
 }

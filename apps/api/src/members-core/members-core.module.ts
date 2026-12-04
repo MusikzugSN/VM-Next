@@ -7,6 +7,7 @@ import { AuditRepository } from './audit/audit.repository';
 import { ConsentGate } from './consents/consent-gate.service';
 import { ConsentRepository } from './consents/consent.repository';
 import { DocumentService } from './documents/document.service';
+import { HonorFactsRepository } from './honor-facts.repository';
 import { MemberAccessRepository } from './member-access.repository';
 import { MemberScopeService } from './member-scope.service';
 
@@ -20,9 +21,10 @@ import { MemberScopeService } from './member-scope.service';
     ConsentRepository,
     ConsentGate,
     DocumentService,
+    HonorFactsRepository,
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
-  exports: [MemberScopeService, AuditRecorder, ConsentGate, DocumentService],
+  exports: [MemberScopeService, AuditRecorder, ConsentGate, DocumentService, HonorFactsRepository],
 })
 export class MembersCoreModule implements OnModuleInit {
   constructor(

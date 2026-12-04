@@ -43,6 +43,15 @@
         }
       </select>
     </label>
+    <label vm-field class="md:w-52">
+      <span vm-field-label>{{ 'members.list.hint' | transloco }}</span>
+      <select vm-select [value]="hintFilter()" (change)="hintFilter.set($any($event.target).value)">
+        <option value="">{{ 'members.list.allHints' | transloco }}</option>
+        @for (h of hints; track h) {
+          <option [value]="h" [selected]="h === hintFilter()">{{ 'members.list.hints.' + h | transloco }}</option>
+        }
+      </select>
+    </label>
   }
   <label vm-field class="md:w-44">
     <span vm-field-label>{{ 'members.list.sort' | transloco }}</span>
@@ -96,6 +105,9 @@
             <td class="px-4 py-3 text-muted-foreground tabular-nums">{{ row.memberNumber }}</td>
             <td class="px-4 py-3">
               <a [routerLink]="link(row)" class="font-medium no-underline">{{ row.name }}</a>
+              @for (h of row.hints; track h) {
+                <span vm-badge [tone]="h === 'qualification-expired' ? 'error' : 'warning'" class="ms-2">{{ 'members.list.hints.' + h | transloco }}</span>
+              }
               <div class="text-body-small text-muted-foreground">
                 {{ row.email ?? (row.age !== null ? ('members.list.age' | transloco: { age: row.age }) : '') }}
               </div>

@@ -1,0 +1,221 @@
+<div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'pages.memberHonors' | transloco }}</h1>
+    <p class="mt-2 text-muted-foreground">{{ 'members.honors.intro' | transloco }}</p>
+  </div>
+  @if (canReport()) {
+    <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'members.honors.page.export' | transloco">
+      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('xlsx', 'all')" download>{{ 'members.honors.page.exportXlsx' | transloco }}</a>
+      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf', 'all')" download>{{ 'members.honors.page.exportPdf' | transloco }}</a>
+      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf', 'association')" download>{{ 'members.honors.page.exportAssociation' | transloco }}</a>
+    </div>
+  }
+</div>
+
+<div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  <nav [attr.aria-label]="'members.honors.page.tabs.label' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+    @for (t of tabs; track t) {
+      <a
+        [routerLink]="path"
+        [queryParams]="tabQuery(t)"
+        [attr.aria-current]="current() === t ? 'page' : null"
+        class="-mb-px inline-flex min-h-target items-center border-b-2 px-3 font-medium whitespace-nowrap no-underline"
+        [class]="current() === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+      >
+        @if (t === 'due' && due.hasValue()) {
+          {{ 'members.honors.page.tabCount' | transloco: { label: ('members.honors.page.tabs.due' | transloco: { year: selectedYear() }), count: due.value().items.length } }}
+        } @else if (t === 'proposals' && proposals(); as p) {
+          {{ 'members.honors.page.tabCount' | transloco: { label: ('members.honors.page.tabs.proposals' | transloco), count: p.items.length } }}
+        } @else {
+          {{ 'members.honors.page.tabs.' + t | transloco: { year: selectedYear() } }}
+        }
+      </a>
+    }
+  </nav>
+  <label vm-field class="md:w-32">
+    <span vm-field-label>{{ 'members.honors.page.year' | transloco }}</span>
+    <select vm-select (change)="setYear($any($event.target).value)">
+      @for (y of years; track y) {
+        <option [value]="y" [selected]="y === selectedYear()">{{ y }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@switch (current()) {
+  @case ('due') {
+    @if (due.error()) {
+      <vm-page-problem [error]="due.error()" />
+    } @else if (due.value(); as d) {
+      @if (d.items.length) {
+        @if (selectable().length) {
+          <button vm-button type="button" class="self-start" [zDisabled]="selected().size === 0" (click)="startAward()">{{ 'members.honors.page.award' | transloco }}</button>
+        }
+        <div vm-card class="overflow-x-auto">
+          <table vm-table>
+            <thead>
+              <tr>
+                <th scope="col" class="w-10 px-4 py-3">
+                  <input vm-checkbox type="checkbox" [checked]="allSelected()" [disabled]="!selectable().length" (change)="toggleAll($any($event.target).checked)" [attr.aria-label]="'members.honors.page.selectAll' | transloco" />
+                </th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.member' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.honor' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.basis' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.reachedOn' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.consent' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of d.items; track item.id) {
+                <tr>
+                  <td class="px-4 py-3">
+                    @if (item.canWrite) {
+                      <input vm-checkbox type="checkbox" [checked]="selected().has(item.id)" (change)="toggle(item, $any($event.target).checked)" [attr.aria-label]="'members.honors.page.select' | transloco: { name: item.member.name }" />
+                    }
+                  </td>
+                  <td class="px-4 py-3"><a [routerLink]="memberLink(item.member.id)" [queryParams]="{ tab: 'honors' }" class="font-medium no-underline">{{ item.member.name }}</a></td>
+                  <td class="px-4 py-3">
+                    {{ item.rule.name }} ({{ 'members.honors.awarders.' + item.rule.awardedBy | transloco }})
+                    @if (item.fromProposal) {
+                      <span class="block text-body-small text-muted-foreground">{{ 'members.honors.page.fromProposal' | transloco }}</span>
+                    }
+                  </td>
+                  <td class="px-4 py-3 text-muted-foreground"><vm-honor-conditions [conditions]="item.basis.map(basisCondition)" [ruleNames]="d.names.rules" [typeNames]="d.names.types" /></td>
+                  <td class="px-4 py-3 tabular-nums">{{ item.reachedOn | date: 'dd.MM.yyyy' }}</td>
+                  <td class="px-4 py-3">
+                    <span vm-badge [tone]="item.consent === 'granted' ? 'success' : item.consent === 'missing' ? 'error' : 'neutral'">{{ 'members.honors.page.consents.' + item.consent | transloco }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="text-body-medium text-muted-foreground">{{ 'members.honors.page.consentHint' | transloco }}</p>
+      } @else {
+        <p class="text-muted-foreground">{{ 'members.honors.page.emptyDue' | transloco }}</p>
+      }
+    } @else {
+      <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+    }
+  }
+  @case ('proposals') {
+    @if (proposalsResource.error()) {
+      <vm-page-problem [error]="proposalsResource.error()" />
+    } @else if (proposals(); as p) {
+      @if (p.items.length) {
+        <div vm-card class="overflow-x-auto">
+          <table vm-table>
+            <thead>
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.member' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.honor' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.conditionsMet' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.decision' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of p.items; track item.id) {
+                <tr class="align-top">
+                  <td class="px-4 py-3"><a [routerLink]="memberLink(item.member.id)" [queryParams]="{ tab: 'honors' }" class="font-medium no-underline">{{ item.member.name }}</a></td>
+                  <td class="px-4 py-3">{{ item.rule.name }} ({{ 'members.honors.awarders.' + item.rule.awardedBy | transloco }})</td>
+                  <td class="px-4 py-3 text-muted-foreground"><vm-honor-conditions [conditions]="metConditions(item)" combinator="all" [ruleNames]="p.names.rules" [typeNames]="p.names.types" /></td>
+                  <td class="px-4 py-3">
+                    @if (item.state === 'agm') {
+                      <span vm-badge tone="warning" class="mb-2 inline-block">{{ 'members.honors.page.agmMarked' | transloco: { year: p.year } }}</span>
+                    }
+                    @if (item.canWrite) {
+                      <span class="flex flex-wrap gap-2">
+                        <button vm-button variant="outlined" size="sm" type="button" (click)="startDecision(item, 'approve')">{{ 'members.honors.page.approve' | transloco }}</button>
+                        <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'later')">{{ 'members.honors.page.later' | transloco }}</button>
+                        @if (item.state !== 'agm') {
+                          <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'agm')">{{ 'members.honors.page.agm' | transloco }}</button>
+                        }
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-muted-foreground">{{ 'members.honors.page.emptyProposals' | transloco }}</p>
+      }
+    } @else {
+      <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+    }
+  }
+  @case ('awarded') {
+    @if (awarded.error()) {
+      <vm-page-problem [error]="awarded.error()" />
+    } @else if (awarded.value(); as a) {
+      @if (a.items.length) {
+        <div vm-card class="overflow-x-auto">
+          <table vm-table>
+            <thead>
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.member' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.honor' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.awardedOn' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.occasion' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.honors.page.consent' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of a.items; track item.id) {
+                <tr>
+                  <td class="px-4 py-3"><a [routerLink]="memberLink(item.member.id)" [queryParams]="{ tab: 'honors' }" class="font-medium no-underline">{{ item.member.name }}</a></td>
+                  <td class="px-4 py-3">{{ item.name }} ({{ 'members.honors.awarders.' + item.awardedBy | transloco }})</td>
+                  <td class="px-4 py-3 tabular-nums">{{ item.awardedOn | date: 'dd.MM.yyyy' }}</td>
+                  <td class="px-4 py-3">{{ item.occasion ?? '–' }}</td>
+                  <td class="px-4 py-3">
+                    <span vm-badge [tone]="item.consent === 'granted' ? 'success' : item.consent === 'missing' ? 'error' : 'neutral'">{{ 'members.honors.page.consents.' + item.consent | transloco }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-muted-foreground">{{ 'members.honors.page.emptyAwarded' | transloco }}</p>
+      }
+    } @else {
+      <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+    }
+  }
+}
+
+<vm-form-dialog [(open)]="awarding" titleKey="members.honors.page.awardTitle" [titleParams]="{ count: selected().size }" [canSubmit]="!!awardedOn()" [busy]="busy()" (submitted)="award()">
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'members.honors.awardedOn' | transloco }} *</span>
+      <input vm-input type="date" cdkFocusInitial [value]="awardedOn()" (change)="awardedOn.set($any($event.target).value)" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.honors.occasion' | transloco }}</span>
+      <input vm-input type="text" [maxLength]="max.occasion" [placeholder]="'members.honors.occasionPlaceholder' | transloco" [value]="occasion()" (input)="occasion.set($any($event.target).value)" />
+    </label>
+  </div>
+</vm-form-dialog>
+
+<vm-form-dialog
+  [(open)]="deciding"
+  titleKey="members.honors.page.decideTitle"
+  [titleParams]="{ name: proposal()?.member?.name, honor: proposal()?.rule?.name }"
+  [canSubmit]="decisionValid()"
+  [busy]="busy()"
+  (submitted)="decide()"
+>
+  <fieldset class="flex flex-col gap-2">
+    <legend class="mb-1 text-label-large">{{ 'members.honors.page.decision' | transloco }}</legend>
+    @for (d of ['approve', 'later', 'agm']; track d) {
+      <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="decision() === d">
+        <input type="radio" name="honor-decision" [checked]="decision() === d" (change)="decision.set($any(d))" />{{ 'members.honors.page.decisionLabels.' + d | transloco }}
+      </label>
+    }
+  </fieldset>
+  <label vm-field>
+    <span vm-field-label>{{ (proposal()?.rule?.reason === 'required' ? 'members.honors.page.reasonRequired' : 'members.honors.page.reason') | transloco }}</span>
+    <textarea vm-textarea rows="3" [maxLength]="max.reason" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+  </label>
+</vm-form-dialog>
