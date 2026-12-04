@@ -295,6 +295,15 @@ Regeln: [members.md](members.md#datenschutz--zugang-scheibe-5-v-21-bis-v-30-v-50
 - System › Einstellungen › Rechtliches: Hosting mit drei Optionen; Angaben zum Hoster freiwillig.
 - Texte im Scope `members` (`consents`, `account`, `changes`, `dataExport`, `requests`, `archive`, `audit`, `consentTypes`, `retention`) und `me` (`memberData`, `profile.tabs`).
 
+## Mitgliederverwaltung – Formulare & QR-Code (Scheibe 6)
+
+Regeln: [members.md](members.md#formulare--qr-code-scheibe-6-v-47-v-48). Mockups: `Formulare`, `Schnellerfassung`, `EinwilligungCode`, `PdfEinwilligung`, `PdfDatenschutzhinweise`, `PdfAufnahmeantrag`.
+
+- Seitenleiste: „Formulare“ mit `member.write`.
+- `/members/forms?code=`: Formular zurücknehmen (Code eingeben oder – wo der Browser `BarcodeDetector` kann – mit der Kamera scannen), Formulare erzeugen (offene Einwilligungen oder Ensemble, danach Download des Serien-PDFs), ausgegebene Serien mit Rücklauf, letzte Eingänge. Die Schnellerfassung ist ein Dialog mit Ja/Nein/leer je Art, „Speichern & nächstes“ öffnet wieder den Scanner.
+- `/einwilligung` und `/einwilligung/:code`: öffentlich, ohne Shell (wie Impressum), Scope `consent`, für Telefone gebaut. Geburtsdatum → Schalter je Art → Absenden; angemeldet als das Mitglied direkt; mit Recht Weiterleitung zur Schnellerfassung.
+- Mitglied › Einwilligungen: „Formular drucken“ erzeugt eine Serie für das Mitglied und bietet das PDF an.
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

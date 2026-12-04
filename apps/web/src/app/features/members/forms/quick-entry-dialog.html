@@ -1,0 +1,72 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.forms.entry.title"
+  [titleParams]="{ name: form()?.member?.name ?? '' }"
+  submitKey="members.forms.entry.saveNext"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  width="38rem"
+  (submitted)="submit(true)"
+>
+  @if (form(); as f) {
+    <p class="text-body-small text-muted-foreground">
+      {{ 'members.forms.entry.meta' | transloco: { number: f.member.memberNumber, code: f.code } }}
+      @if (f.member.age !== null) {
+        · {{ 'members.forms.entry.age' | transloco: { age: f.member.age } }}
+      }
+      @if (f.textsFrom) {
+        · {{ 'members.forms.entry.texts' | transloco: { date: (f.textsFrom | date: 'dd.MM.yyyy') } }}
+      }
+    </p>
+    @if (f.state !== 'open') {
+      <p class="rounded-small bg-warning-soft p-3 text-body-medium text-warning-ink" role="status">{{ 'members.forms.states.' + f.state | transloco }}</p>
+    } @else {
+      <p class="text-body-medium text-muted-foreground">{{ 'members.forms.entry.hint' | transloco }}</p>
+      <ul class="flex flex-col gap-2">
+        @for (t of f.types; track t.id) {
+          <li class="flex flex-wrap items-center justify-between gap-2 rounded-small border px-3 py-2">
+            <span class="flex flex-col">
+              <span>{{ t.name }}</span>
+              <span class="text-body-small text-muted-foreground">{{ 'members.forms.entry.current' | transloco: { state: ('members.consents.states.' + t.current | transloco) } }}</span>
+            </span>
+            <span class="inline-flex rounded-small bg-muted p-0.5" role="radiogroup" [attr.aria-label]="t.name">
+              @for (c of choiceValues; track $index) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="min-h-8 rounded-small px-3 text-body-medium"
+                  [class]="choices()[t.id] === c ? 'bg-background font-semibold shadow-sm' : 'text-muted-foreground'"
+                  [attr.aria-checked]="choices()[t.id] === c"
+                  (click)="setChoice(t.id, c)"
+                >
+                  {{ 'members.forms.entry.choices.' + (c ?? 'empty') | transloco }}
+                </button>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <div class="grid gap-3 sm:grid-cols-2">
+        @if (f.member.needsGuardian) {
+          <label vm-field>
+            <span vm-field-label>{{ 'members.forms.entry.grantedBy' | transloco }}@if (anyDecision()) { * }</span>
+            <input vm-input type="text" [maxLength]="maxGuardian" [value]="grantedBy()" (input)="grantedBy.set($any($event.target).value)" />
+          </label>
+        }
+        <label vm-field>
+          <span vm-field-label>{{ 'members.forms.entry.receivedOn' | transloco }} *</span>
+          <input vm-input type="date" [max]="f.today" [value]="receivedOn()" (change)="receivedOn.set($any($event.target).value)" />
+        </label>
+      </div>
+    }
+    <div class="flex flex-wrap justify-between gap-2">
+      @if (f.state === 'open') {
+        <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="invalidate()">{{ 'members.forms.entry.invalidate' | transloco }}</button>
+        <button vm-button variant="outlined" type="button" [zDisabled]="!valid() || busy()" (click)="submit(false)">{{ 'members.forms.entry.saveClose' | transloco }}</button>
+      }
+      <span vm-badge tone="primary" class="self-center">{{ 'members.forms.entry.badge' | transloco }}</span>
+    </div>
+  } @else {
+    <p class="text-muted-foreground" role="status">{{ 'common.loading' | transloco }}</p>
+  }
+</vm-form-dialog>

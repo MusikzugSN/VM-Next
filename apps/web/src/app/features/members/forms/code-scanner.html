@@ -1,0 +1,6 @@
+<vm-form-dialog [(open)]="open" titleKey="members.forms.scanTitle" descriptionKey="members.forms.scanText" [submitKey]="null">
+  @if (failed()) {
+    <p class="text-destructive-ink" role="alert">{{ 'members.forms.scanFailed' | transloco }}</p>
+  }
+  <video #video class="aspect-square w-full rounded-medium bg-black object-cover" playsinline muted></video>
+</vm-form-dialog>

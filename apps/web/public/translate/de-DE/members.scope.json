@@ -831,7 +831,10 @@
     "form": "Form",
     "decidedOn": "Datum",
     "guardian": "Erziehungsberechtigte Person",
-    "guardianHint": "Das Mitglied ist jünger als 16. Einwilligungen erteilt eine erziehungsberechtigte Person."
+    "guardianHint": "Das Mitglied ist jünger als 16. Einwilligungen erteilt eine erziehungsberechtigte Person.",
+    "printForm": "Formular drucken",
+    "downloadForm": "Formular herunterladen",
+    "formIssued": "Formular erzeugt."
   },
   "account": {
     "title": "Zugang zu VM-Web",
@@ -1017,5 +1020,80 @@
     "auditHint": "Ältere Einträge werden gelöscht.",
     "keepOffices": "Ämter nach der Reduzierung behalten (Vereinschronik)",
     "saved": "Aufbewahrung gespeichert."
+  },
+  "forms": {
+    "intro": "Einwilligungen auf Papier verteilen und zurücknehmen. Mitglieder können den Code auch selbst online einlösen.",
+    "returnTitle": "Formular zurücknehmen",
+    "code": "Formular-Code",
+    "openCode": "Öffnen",
+    "scan": "Mit Kamera scannen",
+    "scanTitle": "QR-Code scannen",
+    "scanText": "Halte den QR-Code des Formulars vor die Kamera.",
+    "scanFailed": "Die Kamera ließ sich nicht starten. Gib den Code von Hand ein.",
+    "issueTitle": "Formulare erzeugen",
+    "target": "Für",
+    "targets": {
+      "open-consents": "Alle mit offenen Einwilligungen · {{ count }}",
+      "ensemble": "Ein Ensemble"
+    },
+    "ensemble": "Ensemble",
+    "issueHint": "Jedes Formular bekommt einen eigenen Code, gültig 90 Tage. Vorschau:",
+    "notice": "Datenschutzhinweise",
+    "application": "Aufnahmeantrag (leer)",
+    "issue": "Serien-PDF erzeugen",
+    "issued": "Formulare erzeugt.",
+    "download": "Serien-PDF herunterladen ({{ count }})",
+    "batchesTitle": "Ausgegebene Formulare",
+    "created": "Erzeugt",
+    "for": "Für",
+    "returned": "Rücklauf",
+    "returnedOf": "{{ returned }}/{{ count }}",
+    "pdf": "PDF",
+    "kinds": {
+      "open-consents": "Offene Einwilligungen",
+      "members": "Einzelne Mitglieder"
+    },
+    "noBatches": "Noch keine Formulare erzeugt.",
+    "recentTitle": "Letzte Eingänge",
+    "member": "Mitglied",
+    "via": "Eingang",
+    "vias": {
+      "online": "Online per Code",
+      "paper": "Papier"
+    },
+    "recordedBy": "erfasst von {{ name }}",
+    "granted": "Erteilt",
+    "when": "Wann",
+    "noRecent": "Noch keine Rückläufe.",
+    "states": {
+      "open": "Offen",
+      "used": "Dieses Formular ist schon erfasst.",
+      "expired": "Dieses Formular ist abgelaufen. Stelle ein neues aus.",
+      "locked": "Dieser Code ist nach zu vielen Fehlversuchen gesperrt. Stelle ein neues Formular aus.",
+      "invalidated": "Dieser Code ist ungültig."
+    },
+    "entry": {
+      "title": "Papier erfassen: {{ name }}",
+      "meta": "Nr. {{ number }} · Formular {{ code }}",
+      "age": "{{ age }} Jahre",
+      "texts": "Fassung vom {{ date }}",
+      "hint": "Übertrage, was auf dem Papier angekreuzt ist.",
+      "current": "bisher: {{ state }}",
+      "choices": {
+        "yes": "Ja",
+        "no": "Nein",
+        "empty": "leer"
+      },
+      "grantedBy": "Erteilt von (unter 16)",
+      "receivedOn": "Schriftlich erhalten am",
+      "saveNext": "Speichern & nächstes",
+      "saveClose": "Speichern & schließen",
+      "saved": "Papier von {{ name }} erfasst.",
+      "badge": "Schnellerfassung",
+      "invalidate": "Code ungültig machen",
+      "invalidateTitle": "Code ungültig machen?",
+      "invalidateText": "Das Formular von {{ name }} lässt sich dann nicht mehr verwenden. VM-Web stellt gleich ein neues aus.",
+      "reissued": "Neues Formular erzeugt."
+    }
   }
 }

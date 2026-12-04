@@ -1,0 +1,92 @@
+<div class="flex min-h-dvh flex-col bg-background">
+  <header class="flex h-header shrink-0 items-center gap-3 border-b px-4 md:px-8">
+    <a [routerLink]="homePath" class="flex min-w-0 items-center gap-3 text-foreground no-underline">
+      <vm-club-logo [size]="32" />
+      <span class="truncate font-semibold">{{ clubName() }}</span>
+    </a>
+  </header>
+  <main class="flex flex-1 justify-center px-4 py-6 md:py-12">
+    <div class="flex w-full max-w-md flex-col gap-4">
+      @if (!code()) {
+        <h1 class="text-headline-small">{{ 'consent.enterTitle' | transloco }}</h1>
+        <p class="text-muted-foreground">{{ 'consent.enterText' | transloco }}</p>
+        <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); open()">
+          <label vm-field>
+            <span vm-field-label>{{ 'consent.code' | transloco }}</span>
+            <input vm-input type="text" autocomplete="off" autocapitalize="characters" placeholder="EW-____-____" class="font-mono text-lg tracking-wider" [value]="typed()" (input)="typed.set($any($event.target).value)" />
+          </label>
+          <button vm-button variant="filled" type="submit" [zDisabled]="!typedValid()">{{ 'consent.open' | transloco }}</button>
+        </form>
+      } @else if (resolved.error()) {
+        <vm-page-problem [error]="resolved.error()" />
+      } @else if (done()) {
+        <h1 class="text-headline-small">{{ 'consent.doneTitle' | transloco }}</h1>
+        <p class="text-muted-foreground" role="status">{{ 'consent.doneText' | transloco }}</p>
+      } @else if (decidable(); as d) {
+        <div>
+          <h1 class="text-headline-small">{{ 'consent.title' | transloco }}</h1>
+          <p class="mt-1 text-body-medium text-muted-foreground">
+            {{ (d.state === 'self' ? 'consent.forSelf' : 'consent.forInitials') | transloco: { code: d.code, name: d.state === 'self' ? d.name : d.initials, date: d.validUntil } }}
+          </p>
+        </div>
+        @if (d.state === 'anonymous' && !verified()) {
+          <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); verify()">
+            <label vm-field>
+              <span vm-field-label>{{ 'consent.birthDate' | transloco }}</span>
+              <input vm-input type="date" autocomplete="bday" [attr.aria-invalid]="mismatch() ? 'true' : null" [value]="birthDate()" (change)="birthDate.set($any($event.target).value)" />
+              @if (mismatch()) {
+                <span vm-field-error>{{ 'errors.form-code-mismatch' | transloco }}</span>
+              }
+            </label>
+            <button vm-button variant="filled" type="submit" [zDisabled]="!birthDate()" [zLoading]="busy()">{{ 'consent.verify' | transloco }}</button>
+            <p class="text-body-small text-muted-foreground">{{ 'consent.verifyHint' | transloco }}</p>
+          </form>
+        } @else {
+          @if (verified(); as v) {
+            <p class="font-medium">{{ 'consent.hello' | transloco: { name: v.name } }}</p>
+          }
+          <ul class="flex flex-col">
+            @for (t of d.types; track t.id) {
+              <li class="flex flex-col gap-1 border-b py-3">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="font-medium">{{ t.name }}</span>
+                  <vm-switch [checked]="!!choices()[t.id]" [label]="t.name" (toggled)="toggle(t.id, $event)" />
+                </div>
+                <p class="text-body-small whitespace-pre-line text-muted-foreground">{{ t.text }}</p>
+              </li>
+            }
+          </ul>
+          @if (needsGuardian()) {
+            <label vm-field>
+              <span vm-field-label>{{ 'consent.guardian' | transloco }} *</span>
+              <input vm-input type="text" [maxLength]="maxGuardian" [value]="grantedBy()" (input)="grantedBy.set($any($event.target).value)" />
+              <span class="text-body-small text-muted-foreground">{{ 'consent.guardianHint' | transloco }}</span>
+            </label>
+          }
+          <p class="text-body-small text-muted-foreground">
+            {{ 'consent.voluntary' | transloco }} <a [routerLink]="privacyPath">{{ 'consent.privacyLink' | transloco }}</a>
+          </p>
+          <button vm-button variant="filled" type="button" [zDisabled]="!canSubmit()" [zLoading]="busy()" (click)="submit()">{{ 'consent.submit' | transloco }}</button>
+        }
+      } @else if (data(); as d) {
+        @switch (d.state) {
+          @case ('foreign') {
+            <h1 class="text-headline-small">{{ 'consent.foreignTitle' | transloco }}</h1>
+            <p class="text-muted-foreground">{{ 'consent.foreignText' | transloco }}</p>
+            <button vm-button variant="outlined" type="button" class="self-start" (click)="logout()">{{ 'common.logout' | transloco }}</button>
+          }
+          @case ('quick-entry') {
+            <p class="text-muted-foreground" role="status">{{ 'common.loading' | transloco }}</p>
+          }
+          @default {
+            <h1 class="text-headline-small">{{ 'consent.states.' + d.state + '.title' | transloco }}</h1>
+            <p class="text-muted-foreground">{{ 'consent.states.' + d.state + '.text' | transloco }}</p>
+          }
+        }
+      } @else {
+        <p class="text-muted-foreground" role="status">{{ 'common.loading' | transloco }}</p>
+      }
+    </div>
+  </main>
+  <vm-legal-links class="border-t" />
+</div>

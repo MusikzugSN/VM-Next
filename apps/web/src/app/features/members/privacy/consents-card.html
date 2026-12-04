@@ -2,7 +2,14 @@
   <div class="flex items-center justify-between gap-2">
     <h2 id="h-consents" class="text-title-large">{{ 'members.consents.title' | transloco }}</h2>
     @if (canWrite() && data()?.items?.length) {
-      <button vm-button variant="outlined" type="button" (click)="record(null)">{{ 'members.consents.record' | transloco }}</button>
+      <span class="flex flex-wrap justify-end gap-2">
+        @if (printedBatch(); as batch) {
+          <a vm-button variant="text" class="no-underline" [href]="batchUrl(batch)" download>{{ 'members.consents.downloadForm' | transloco }}</a>
+        } @else {
+          <button vm-button variant="text" type="button" [zLoading]="printing()" (click)="printForm()">{{ 'members.consents.printForm' | transloco }}</button>
+        }
+        <button vm-button variant="outlined" type="button" (click)="record(null)">{{ 'members.consents.record' | transloco }}</button>
+      </span>
     }
   </div>
   @if (resource.error()) {

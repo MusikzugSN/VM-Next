@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, date, index, int, json, mysqlTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import type { ConsentEffect } from '@vm-web/shared';
 import { users } from '../users';
+import { consentForms } from './consent-forms';
 import { members } from './members';
 
 export const consentTypes = mysqlTable(
@@ -50,10 +51,12 @@ export const memberConsents = mysqlTable(
     decidedOn: date('decided_on', { mode: 'string' }).notNull(),
     grantedByName: varchar('granted_by_name', { length: 200 }),
     recordedBy: varchar('recorded_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    formId: varchar('form_id', { length: 36 }).references(() => consentForms.id, { onDelete: 'set null' }),
     recordedAt: timestamp('recorded_at', { fsp: 6 }).notNull().defaultNow(),
   },
   (t) => [
     index('member_consents_member_type_idx').on(t.memberId, t.consentTypeId, t.recordedAt),
+    index('member_consents_form_idx').on(t.formId),
     check('member_consents_decision_check', sql`${t.decision} in ('granted', 'revoked')`),
     check('member_consents_form_check', sql`${t.form} in ('online', 'paper', 'form-code', 'import')`),
   ],

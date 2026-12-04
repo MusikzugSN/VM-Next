@@ -6,3 +6,4 @@ export * from './relations';
 export * from './club-memberships';
 export * from './achievements';
 export * from './change-requests';
+export * from './consent-forms';
