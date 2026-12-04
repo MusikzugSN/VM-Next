@@ -156,7 +156,7 @@ export class MembershipsService {
 
   async addPerson(access: AccessContext, membershipId: string, body: AddPersonBody): Promise<MembershipDetail> {
     this.assertAny(access, 'member.write');
-    await this.visibleRecord(access, membershipId);
+    await this.writableRecord(access, membershipId);
     await this.assertPerson(access, body.memberId, '/body/memberId');
     await this.join(membershipId, body.memberId, body.from);
     return this.detailAfterChange(access, membershipId);
@@ -311,8 +311,10 @@ export class MembershipsService {
       await this.switchModel(record, chosen.modelKey, ctx.referenceDay, userId);
     } else if (action === 'own-membership' && chosen.modelKey && person) {
       await this.leave(record.id, person.memberId, addDays(ctx.referenceDay, -1), chosen.modelKey, userId);
-    } else if (person) {
+    } else if ((action === 'training-exception' || action === 'proof-recorded') && person) {
       await this.storeProof(person.memberId, ctx.today, suggestedProofUntil(ctx.today, ctx.now.ageLimits.trainingProofMonths));
+    } else {
+      throw ProblemException.validation([{ path: '/body/action', code: 'invalid_value' }]);
     }
     return this.yearEnd(access);
   }
@@ -348,7 +350,7 @@ export class MembershipsService {
       id: record.id,
       model: modelRef(now, modelKey),
       modelSince: model?.validFrom ?? today,
-      payer: await this.payer(record),
+      payer: await this.payer(record, today),
       persons,
       occupancy: occupancyAt(personsAt(record, today, EXITED_STATUS_KEY), today, now, modelKey, overridden),
       nextOccupancy: occupancyAt(personsAt(record, referenceDay, EXITED_STATUS_KEY), referenceDay, next, modelAt(record, referenceDay)?.modelKey, overridden),
@@ -378,15 +380,18 @@ export class MembershipsService {
     return items.sort((a, b) => b.date.localeCompare(a.date));
   }
 
-  private async payer(record: MembershipRecord): Promise<Payer | null> {
+  private async payer(record: MembershipRecord, today: string): Promise<Payer | null> {
+    const present = current(record.persons, today);
     if (record.payerMemberId) {
-      const person = record.persons.find((p) => p.memberId === record.payerMemberId);
-      return person?.readable ? { kind: 'member', id: person.memberId, name: fullName(person) } : { kind: 'member', id: null, name: null };
+      const person = present.find((p) => p.memberId === record.payerMemberId);
+      if (!person) return null;
+      return person.readable ? { kind: 'member', id: person.memberId, name: fullName(person) } : { kind: 'member', id: null, name: null };
     }
     if (record.payerRelationId) {
       const relation = await this.repo.relation(record.payerRelationId);
       if (!relation) return null;
-      const ward = record.persons.find((p) => p.memberId === relation.memberId);
+      const ward = present.find((p) => p.memberId === relation.memberId);
+      if (!ward) return null;
       return ward?.readable ? { kind: 'guardian', id: relation.id, name: `${relation.firstName ?? ''} ${relation.lastName ?? ''}`.trim() } : { kind: 'guardian', id: null, name: null };
     }
     return null;
@@ -420,7 +425,7 @@ export class MembershipsService {
     return record;
   }
 
-  private async writableRecord(access: AccessContext, membershipId: string): Promise<MembershipRecord> {
+  async writableRecord(access: AccessContext, membershipId: string): Promise<MembershipRecord> {
     const record = await this.visibleRecord(access, membershipId);
     const today = this.scope.today();
     const active = current(record.persons, today);

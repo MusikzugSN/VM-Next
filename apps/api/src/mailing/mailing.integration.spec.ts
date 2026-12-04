@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { EMPTY_RECIPIENT_FILTER, type RecipientFilter } from '@vm-web/shared';
 import { and, eq } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -196,6 +197,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Empfängerlisten und E-Mail (TEST_DATABASE_
     expect((await api(null, 'mailing/unsubscribe', { token: 'x'.repeat(32) })).status).toBe(404);
     expect((await api(null, 'mailing/unsubscribe', { token })).body).toEqual({ unsubscribedOn: today });
     expect((await api(null, 'mailing/unsubscribe', { token })).status).toBe(200);
+    expect(await testDb.db.select().from(mailSendRecipients).where(eq(mailSendRecipients.tokenHash, createHash('sha256').update(token).digest('hex')))).toMatchObject([{ unsubscribedAt: expect.any(Date) }]);
     const decisions = await testDb.db.select().from(memberConsents).where(and(eq(memberConsents.memberId, m.yvo), eq(memberConsents.decision, 'revoked')));
     expect(decisions).toHaveLength(1);
     const log = await testDb.db.select().from(auditEntries).where(and(eq(auditEntries.memberId, m.yvo), eq(auditEntries.userName, 'Abmeldelink')));
@@ -203,5 +205,31 @@ describe.skipIf(!TEST_DATABASE_URL)('Empfängerlisten und E-Mail (TEST_DATABASE_
     expect((await api('mia', 'mailing/recipients/resolve', { filter: filter({ ensembleIds: [ens.youth], maxAge: 17, target: 'guardians' }), necessary: false })).body.excluded).toEqual([
       { member: { id: m.yvo, name: 'Yvo Verteiler' }, reason: 'no-consent' },
     ]);
+  });
+
+  it('leaves out invalid addresses and keeps the rest of a batch after a failure (V-44, V-45)', async () => {
+    const kai = await insertMember('Kai', [ens.youth], { email: 'kai(at)example' });
+    await grant(kai);
+    const resolved = (await api('mia', 'mailing/recipients/resolve', { filter: filter({ ensembleIds: [ens.youth] }), necessary: true })).body;
+    expect(resolved.excluded).toContainEqual({ member: { id: kai, name: 'Kai Verteiler' }, reason: 'invalid-email' });
+
+    await insertMember('Lia', [ens.youth]);
+    mails.length = 0;
+    await testDb.db.delete(mailSendRecipients);
+    failNext = 1;
+    await api('mia', 'mailing/send', { filter: filter({ ensembleIds: [ens.youth], target: 'both' }), listId: null, subject: 'Zwei', body: 'Text', necessary: true });
+    const service = t.app.get(MailingService);
+    await service.processQueue();
+    const afterFailure = await testDb.db.select().from(mailSendRecipients);
+    expect(afterFailure.map((r) => [r.state, r.attempts]).sort()).toEqual([['pending', 0], ['pending', 1]].sort());
+    await service.processQueue();
+    expect((await testDb.db.select().from(mailSendRecipients)).every((r) => r.state === 'sent')).toBe(true);
+  });
+
+  it('anonymizes old recipients but keeps the counts (V-45)', async () => {
+    expect(await t.app.get(MailingRepository).anonymizeBefore(new Date(Date.now() + 60_000))).toBeGreaterThan(0);
+    const rows = await testDb.db.select().from(mailSendRecipients);
+    expect(rows.every((r) => r.email === '' && r.memberIds.length === 0 && r.tokenHash === null)).toBe(true);
+    expect((await api('mia', 'mailing/history')).body.items.find((h: { subject: string }) => h.subject === 'Zwei')).toMatchObject({ sent: 2, failed: 0 });
   });
 });

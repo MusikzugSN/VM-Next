@@ -21,6 +21,7 @@ describe('report math (V-35 to V-38)', () => {
     expect(dayInYear('2000-02-29', 2027)).toBe('2027-02-28');
     expect(dayInYear('2000-02-29', 2028)).toBe('2028-02-29');
     expect(yearsReached('1976-05-09', 2026)).toBe(50);
+    expect(yearsReached('1956-02-29', 2026)).toBe(70);
   });
 
   it('averages ages to one decimal', () => {

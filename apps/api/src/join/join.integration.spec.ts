@@ -236,17 +236,50 @@ describe.skipIf(!TEST_DATABASE_URL)('Online-Aufnahme (TEST_DATABASE_URL)', () =>
       mails.length = 0;
       await api(null, 'join/submit', { ...adult(), firstName: 'Jana', email: 'jana@example.org' });
       const [jana] = await testDb.db.select().from(applications).where(eq(applications.email, 'jana@example.org'));
+      expect((await api('clerk', `requests/applications/${jana.id}/accept`, { ensembleIds: [ens.youth], statusKey: 'active' })).status).toBe(409);
       mails.length = 0;
-      expect((await api('clerk', `requests/applications/${jana.id}/reject`, { reason: 'Bitte melde dich persönlich.' })).status).toBe(204);
-      expect(mails[0]).toMatchObject({ to: 'jana@example.org' });
+      expect((await api('clerk', `requests/applications/${jana.id}/reject`, { reason: 'unbestätigt' })).status).toBe(204);
+      expect(mails).toEqual([]);
+
+      await api(null, 'join/submit', { ...adult(), firstName: 'Jo', email: 'jo@example.org' });
+      await api(null, 'join/confirm', { token: tokenOf(mails[0]) });
+      const [jo] = await testDb.db.select().from(applications).where(eq(applications.email, 'jo@example.org'));
+      mails.length = 0;
+      expect((await api('clerk', `requests/applications/${jo.id}/reject`, { reason: 'Bitte melde dich persönlich.' })).status).toBe(204);
+      expect(mails[0]).toMatchObject({ to: 'jo@example.org' });
       expect(mails[0].text).toContain('Grund: Bitte melde dich persönlich.');
-      expect((await api('clerk', `requests/applications/${jana.id}/reject`, { reason: 'x' })).status).toBe(409);
+      expect((await api('clerk', `requests/applications/${jo.id}/reject`, { reason: 'x' })).status).toBe(409);
+    });
+
+    it('resumes an acceptance that failed after the member was created', async () => {
+      mails.length = 0;
+      await api(null, 'join/submit', { ...adult(), firstName: 'Rita', email: 'rita@example.org' });
+      await api(null, 'join/confirm', { token: tokenOf(mails[0]) });
+      const [rita] = await testDb.db.select().from(applications).where(eq(applications.email, 'rita@example.org'));
+      const consents = t.app.get(ConsentRepository);
+      const spy = vi.spyOn(consents, 'record').mockRejectedValueOnce(new Error('database gone'));
+      expect((await api('clerk', `requests/applications/${rita.id}/accept`, { ensembleIds: [ens.youth], statusKey: 'active' })).status).toBe(500);
+      spy.mockRestore();
+      const [stuck] = await testDb.db.select().from(applications).where(eq(applications.id, rita.id));
+      expect(stuck.state).toBe('accepting');
+      expect((await api('clerk', 'requests/inbox')).body.items.some((i: { id: string }) => i.id === rita.id)).toBe(true);
+      const resumed = await api('clerk', `requests/applications/${rita.id}/accept`, { ensembleIds: [ens.youth], statusKey: 'active' });
+      expect(resumed.body.memberId).toBe(stuck.memberId);
+      expect(await testDb.db.select().from(members).where(eq(members.email, 'rita@example.org'))).toHaveLength(1);
+      expect(await testDb.db.select().from(memberConsents).where(eq(memberConsents.memberId, resumed.body.memberId))).toHaveLength(2);
+    });
+
+    it('resends the confirmation only with member.applications', async () => {
+      await api(null, 'join/submit', { ...adult(), firstName: 'Udo', email: 'udo@example.org' });
+      const [udo] = await testDb.db.select().from(applications).where(eq(applications.email, 'udo@example.org'));
+      expect((await api('writer', `requests/applications/${udo.id}/resend-confirmation`, {})).status).toBe(403);
+      expect((await api('clerk', `requests/applications/${udo.id}/resend-confirmation`, {})).status).toBe(204);
     });
 
     it('deletes unconfirmed applications after the deadline', async () => {
       await api(null, 'join/submit', { ...adult(), firstName: 'Ole', email: 'ole@example.org' });
       expect((await t.app.get(MaintenanceService).run(addDays(today, 3))).extra['unconfirmedApplicationsRemoved']).toBe(0);
-      expect((await t.app.get(MaintenanceService).run(addDays(today, 9))).extra['unconfirmedApplicationsRemoved']).toBe(1);
+      expect((await t.app.get(MaintenanceService).run(addDays(today, 9))).extra['unconfirmedApplicationsRemoved']).toBe(2);
       expect(await testDb.db.select().from(applications).where(eq(applications.email, 'ole@example.org'))).toEqual([]);
     });
   });

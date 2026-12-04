@@ -63,6 +63,19 @@ describe('report engine', () => {
     ]);
   });
 
+  it('counts a re-entry as entry so the balance adds up (V-36)', () => {
+    const back = member({
+      statuses: [
+        { statusKey: 'active', validFrom: '2010-01-01', validTo: '2026-01-31', exitReasonKey: null },
+        { statusKey: EXITED, validFrom: '2026-02-01', validTo: '2026-05-31', exitReasonKey: 'time' },
+        { statusKey: 'active', validFrom: '2026-06-01', validTo: null, exitReasonKey: null },
+      ],
+    });
+    const result = development([back], 2026, DEFAULT_STATUTE_CONTENT, EXITED);
+    expect(result).toMatchObject({ startCount: 1, entries: 1, exits: 1, endCount: 1 });
+    expect(result.startCount + result.entries - result.exits - result.deaths).toBe(result.endCount);
+  });
+
   it('groups the age structure and reports average, youngest and oldest (V-37)', () => {
     const result = ageStructure([member({ birthDate: '2016-01-01' }), member({ birthDate: '1956-01-01', gender: 'male' }), member({ birthDate: null })], '2026-12-31', EXITED);
     expect(result).toMatchObject({ withoutBirthDate: 1, averageAge: 40, youngest: 10, oldest: 70 });

@@ -150,6 +150,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Formulare und Formular-Code (TEST_DATABASE_
       const overview = await api('oskar', 'forms/overview');
       expect(overview.body.openConsents).toBe(0);
       expect(overview.body.batches[0]).toMatchObject({ kind: 'open-consents', count: 2, returned: 0, createdBy: 'Oskar', pdfAvailable: true });
+      expect((await api('wanda', 'forms/overview')).body.batches).toEqual([]);
+      expect((await api('wanda', `forms/batches/${issued.body.batchId}/pdf`)).status).toBe(404);
+      expect((await api('ada', 'forms/overview')).body.batches).toHaveLength(1);
       expect((await api('oskar', 'forms/issue-batch', { kind: 'ensemble', ensembleId: ens.youth })).status).toBe(403);
       expect((await api('oskar', 'forms/issue-batch', { kind: 'members', memberIds: [m.bert] })).status).toBe(404);
       const audit = await testDb.db.select().from(auditEntries).where(eq(auditEntries.block, 'forms'));
@@ -241,6 +244,16 @@ describe.skipIf(!TEST_DATABASE_URL)('Formulare und Formular-Code (TEST_DATABASE_
       expect((await api(null, `consent-code/${lockCode}/verify`, { birthDate: '2000-01-01' })).status).toBe(423);
       expect((await api(null, `consent-code/${lockCode}/verify`, { birthDate: '1970-01-30' })).status).toBe(423);
       expect((await api(null, `consent-code/${lockCode}`)).body).toEqual({ state: 'locked' });
+    });
+
+    it('counts parallel wrong birth dates without letting more than five through', async () => {
+      await api('ada', 'forms/issue-batch', { kind: 'members', memberIds: [m.bert] });
+      const code = codes[codes.length - 1];
+      const answers = await Promise.all(Array.from({ length: 12 }, (_, i) => api(null, `consent-code/${code}/verify`, { birthDate: `2000-01-${String(i + 1).padStart(2, '0')}` })));
+      const statuses = answers.map((a) => a.status);
+      expect(statuses.filter((x) => x === 400).length).toBeLessThanOrEqual(4);
+      expect(statuses.filter((x) => x === 200)).toEqual([]);
+      expect((await api(null, `consent-code/${code}/verify`, { birthDate: '1970-01-30' })).status).toBe(423);
     });
 
     it('invalidates a code and issues a new form', async () => {

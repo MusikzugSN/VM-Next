@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { ChecksController } from '../checks/checks.controller';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, clubSettings, memberEnsembles, members, memberStatusHistory } from '../db/schema';
+import { auditEntries, clubSettings, honorRuleVersions, memberEnsembles, members, memberStatusHistory } from '../db/schema';
 import { MemberSettingsController } from '../member-settings/member-settings.controller';
 import { MemberAchievementsController } from '../members/member-achievements.controller';
 import { MembersController } from '../members/members.controller';
@@ -213,6 +213,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
       expect((await api('set', `member-settings/honor-rules/${versionId}/save-rule`, { previousKey: 'merit', rule: { ...proposalRule, key: 'other' } })).status).toBe(400);
       const preview = await api('set', 'member-settings/honor-rules/preview', { rule: proposalRule });
       expect(preview.body.years[0]).toEqual({ year, count: 1 });
+    });
+
+    it('applies a planned version only from its start (V-18)', async () => {
+      expect((await api('oskar', `honors/proposals?year=${year}`)).body.items).toEqual([]);
+      await testDb.db.update(honorRuleVersions).set({ validFrom: '2000-01-01' }).where(eq(honorRuleVersions.id, versionId));
     });
 
     it('proposes candidates with the fulfilled conditions and records decisions with reason', async () => {

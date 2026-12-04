@@ -106,7 +106,7 @@ Endpunkte: [api.md › 14c](api.md#14c-memberships--mitgliedschaften) und [14d](
 
 ### Belegung und Stichtag (V-10)
 
-- Das Alter gilt zum Stichtag `referenceDate` der Fassung (Standard 01.01.). Für ein Datum ist das der letzte Stichtag bis zu diesem Datum (`referenceDayFor`), für den Jahreswechsel der nächste nach heute (`nextReferenceDay`). Ein Stichtag 29.02. fällt in anderen Jahren auf den 28.02.
+- Das Alter gilt zum Stichtag `referenceDate` der Fassung (Standard 01.01.). Für ein Datum ist das der letzte Stichtag bis zu diesem Datum (`referenceDayFor`), für den Jahreswechsel der nächste nach heute (`nextReferenceDay`). Ein Stichtag 29.02. fällt in anderen Jahren auf den 28.02. und zählt dort schon als erreicht.
 - **Kind** ist, wer am Stichtag jünger als `childUntil` ist. Genau 18 am Stichtag heißt erwachsen.
 - **In Ausbildung** ist, wer am Stichtag mindestens `childUntil`, aber jünger als `trainingUntil` ist und einen Nachweis hat, der den Stichtag einschließt (`provedOn` ≤ Stichtag ≤ `until`). Ein Nachweis, der genau am Stichtag abläuft, zählt noch. In Ausbildung zählt als Kind.
 - Ohne Geburtsdatum zählt eine Person als erwachsen.
@@ -125,7 +125,9 @@ Einzelmitgliedschaften erscheinen in der Oberfläche nur als „Aktuelles Modell
 
 ### Grenzen überschreiben (V-11)
 
-`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt, bis das Modell wechselt; ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt für die ganze Mitgliedschaft, bis das Modell wechselt – also auch für weitere Personen, die danach hinzukommen; die Gruppensuche meldet solche Gruppen deshalb als „passt“. Ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+
+Hinzufügen verlangt `member.write` für mindestens eine aktive Person der Gruppe (wie Modellwechsel und Zahlende) und für die hinzukommende Person. Die zahlende Person gilt nur, solange sie der Mitgliedschaft angehört: Wechselt oder scheidet sie aus, zeigt die Mitgliedschaft ab diesem Tag keine Zahlende mehr (auch bei einem Austritt in der Zukunft erst ab dann).
 
 ### Beitragszahlende Person (V-14)
 
@@ -188,6 +190,10 @@ Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: ange
 - **Einwilligung:** Bei Verbandsehrungen mit „Einwilligung nötig“ prüft der `ConsentGate` die Wirkung `federation-transfer`. Ohne erteilte Einwilligung ist der Eintrag als „Fehlt“ markiert und fehlt im Export für den Verband.
 - **Vorschau** einer Regel zählt über alle nicht ausgetretenen Mitglieder (ohne Namen) je Jahr: Pflicht erreicht im Jahr, Vorschlag erreicht bis Jahresende.
 - Wie bei den Prüfungen rechnen alle Endpunkte beim Aufruf; einen Hintergrundjob „Ehrungen rechnen“ gibt es noch nicht. `honor_proposals` hält nur Entscheidungen, deshalb braucht es keinen Abgleich nach Regeländerungen.
+
+- Entscheidungen über Vorschläge gelten für ihr Jahr. Ein genehmigter Vorschlag erscheint unter „Fällig“ und lässt sich nicht mehr umentscheiden; wird die Ehrung im Jahr nicht verliehen, kommt sie im Folgejahr wieder als offener Vorschlag. Ausgetretene erscheinen auch mit Genehmigung nicht mehr als fällig.
+- Vor der ersten gültigen Fassung der Ehrungsregeln gelten die Standardregeln; eine geplante Fassung wirkt erst ab ihrem Datum.
+- Erinnerungsvorlauf ohne eigene Angabe am Qualifikationstyp: 2 Monate, überall gleich (Liste, Karte, Prüfungen). Archivierte Typen erzeugen keine Hinweise mehr.
 
 ### Protokoll
 
@@ -288,19 +294,23 @@ Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](a
 - Beim Annehmen entsteht nur das Mitglied (Herkunft `application`), mit Mitgliedschaft im gewählten Modell und den Einwilligungen; ein Konto folgt über V-27/V-28. Liegt „Zugang zu VM-Web“ vor, öffnet die Oberfläche danach den Reiter „Einwilligungen & Zugang“.
 - Ablehnen braucht einen Grund, der per Mail an die antragstellende Person geht.
 
+- Annehmen läuft in Schritten: Antrag sperren (`accepting`), Mitglied anlegen und sofort am Antrag vermerken, Einwilligungen erfassen, Antrag abschließen. Scheitert ein Schritt nach dem Anlegen, bleibt der Antrag in der offenen Liste (als „bestätigt“) und ein erneutes „Annehmen“ setzt beim vorhandenen Mitglied fort; schon erfasste Einwilligungen werden nicht doppelt erfasst. Ein Lauf, der länger als 5 Minuten in `accepting` steht, gilt als abgebrochen und lässt sich ebenso fortsetzen.
+- Die Ablehnung geht nur per E-Mail an Anträge mit bestätigter Adresse. „Bestätigung erneut senden“ erneuert das Token erst, wenn die E-Mail rausging, und startet die Frist für unbestätigte Anträge neu.
+- Die Zählung je Adresse hat ein festes Zeitfenster von einer Stunde ab dem ersten Versuch.
+
 ### Protokoll
 
 Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baustein `applications`; das angelegte Mitglied zusätzlich mit allen Feldern wie beim Anlegen und `consent.<Art>`.
 
 ## Import (Scheibe 8: V-51 bis V-55)
 
-Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über `exceljs`, CSV selbst; das Lesen bricht ab, sobald die Zeilen- oder Spaltengrenze überschritten ist).
+Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über den Streaming-Leser von `exceljs`, CSV selbst; das Lesen bricht ab, sobald die Zeilen- oder Spaltengrenze überschritten ist). CSV ohne BOM, das kein gültiges UTF-8 ist, wird als Windows-1252 gelesen. Zahlenzellen mit Nullen-Format (z. B. `00000` für PLZ) behalten führende Nullen. Gespeicherte Zuordnungen bieten nur eigene Ensembles an; der Verlauf zeigt nur eigene Läufe (Admins alle).
 
 ### Ablauf
 
 1. **Hochladen** (XLSX oder CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
 2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen.
-3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei. Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
+3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei (auch dieselbe Mitgliedsnummer oder beim Ergänzen dasselbe Mitglied zweimal), Mitgliedsnummer schon vergeben (auch außerhalb des eigenen Bereichs). Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
 4. **Übernehmen:** nur ohne offene Fehler und Doppelte. Jede Zeile läuft durch dasselbe Anlegen wie das Formular (Herkunft `import:<Lauf>`, Mitgliedsnummer aus der Datei oder die nächste freie, Ensembles, Status, Mitgliedschaft, erziehungsberechtigte Person). Angenommene Familien bekommen eine gemeinsame Mitgliedschaft im Gruppenmodell. Einwilligungen nur mit Datum, mit der Textfassung zu diesem Datum und Form `import`; ohne Datum bleiben sie offen und wirken wie „Nein“. Es entstehen keine Konten (V-27).
 5. **Abschluss:** Serien-PDF für alle neu angelegten Mitglieder (V-55).
 
@@ -314,7 +324,7 @@ Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Start
 
 ### Rücknahme
 
-Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollback_days`, Standard 7 Tage, Einstellungen › Datenschutz) läuft und keines der Mitglieder danach geändert wurde (Protokolleinträge Art `change` außerhalb des Bausteins `member-import` oder ein jüngeres `members.updated_at`). Beim Erstimport werden die Mitglieder samt leer gewordener Mitgliedschaften gelöscht, beim Ergänzen die alten Werte zurückgeschrieben und die importierten Einwilligungen entfernt.
+Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollback_days`, Standard 7 Tage, Einstellungen › Datenschutz) läuft und keines der Mitglieder danach geändert wurde (Protokolleinträge Art `change` außerhalb des Bausteins `member-import` oder ein jüngeres `members.updated_at`). Beim Erstimport werden die Mitglieder samt leer gewordener Mitgliedschaften gelöscht, beim Ergänzen die alten Werte zurückgeschrieben (in umgekehrter Zeilenfolge) und die Einwilligungen mit Form `import` entfernt, die diese Mitglieder zwischen Upload und Abschluss des Laufs bekommen haben. Die Rücknahme läuft in einer Transaktion. Sie ist auch gesperrt, wenn ein anderes Mitglied ein importiertes inzwischen als erziehungsberechtigte Person verknüpft hat.
 
 Schlägt das Anlegen mitten im Lauf fehl (z. B. Grenze einer Familien-Mitgliedschaft), entfernt der Import die bis dahin angelegten Mitglieder wieder und meldet die Zeile. Eine einzige Datenbank-Transaktion über alle Zeilen ist es nicht, weil jede Zeile das normale Anlegen nutzt.
 
@@ -333,7 +343,7 @@ Berichte und Empfängerlisten brauchen `member.reports`, Versand und Vorlagen `m
 | Bericht | Stichtag | Regel |
 |---|---|---|
 | Verbandsstatistik (V-35) | Datum | Bestand (Status am Tag, nicht `exited`) nach Altersgruppe, Geschlecht (w/m/d/ohne Angabe) und aktiv/passiv (`countsAsActive` des Status). Die Altersgruppen sind Obergrenzen in der Satzung (`federation.ageGroups`, Standard 18, 27, 40, 60); die letzte Gruppe ist offen. Ohne Geburtsdatum eigene Zeile. |
-| Mitgliederentwicklung (V-36) | Jahr | Bestand am 31.12. des Vorjahres („01.01.“) und am 31.12.; Eintritte = Eintrittsdatum im Jahr (sonst erster Status); Austritte = Austrittstag (Tag vor dem Status `exited`) im Jahr, Grund `deceased` zählt als Todesfall. Gründe mit Namen aus der Fassung zum Jahresende. |
+| Mitgliederentwicklung (V-36) | Jahr | Bestand am 31.12. des Vorjahres („01.01.“) und am 31.12.; Eintritte = Wechsel von „kein Status“ oder `exited` in einen anderen Status im Jahr (auch Wiedereintritte, damit die Bilanz aufgeht); Austritte = Austrittstag (Tag vor dem Status `exited`) im Jahr, Grund `deceased` zählt als Todesfall. Gründe mit Namen aus der Fassung zum Jahresende. |
 | Altersstruktur (V-37) | Datum | Bestand in festen Gruppen bis 15, 16–25 … ab 66; Durchschnittsalter auf eine Stelle, jüngstes und ältestes Mitglied. |
 | Geburtstage & Jubiläen (V-38) | Jahr | Runde Geburtstage (ab 10 alle Zehner, ab 65 auch Fünfer) und Vereinsjahre (Zehner und 25), wenn die Person am Tag Mitglied ist; nur mit Einwilligung der Wirkung `birthday-list`, die übrigen nur als Zahl. 29.02. fällt in anderen Jahren auf den 28.02. |
 | Stimmrechtsliste (V-39) | Datum | Status mit `canVote` und Alter ≥ `voting.minAge`; ohne Geburtsdatum nicht aufgeführt, solange ein Mindestalter gilt. Alphabetisch nach Nachname; das PDF hat Spalten „Anwesend“ und „Unterschrift“. |
@@ -345,17 +355,19 @@ Jeder Bericht lässt sich als PDF und XLSX herunterladen (V-43). Der Export wird
 
 ### Empfängerlisten (V-44)
 
-Filter: Ensembles, Status, Mitgliedschaftsmodell, Alter von/bis, nur Stimmberechtigte, Qualifikation läuft ab (Stand nicht „gültig“) und Empfänger (Mitglieder, Erziehungsberechtigte, beide). Ausgetretene sind nie dabei. Ohne Einwilligung „E-Mail-Versand“ (Wirkung `email`) wird ein Mitglied ausgenommen, außer die Mitteilung ist als **notwendig** markiert (z. B. Einladung zur Jahreshauptversammlung); ohne Adresse ebenfalls, beides mit Grund. Gleiche Adressen werden zusammengefasst, Erziehungsberechtigte bekommen eine E-Mail für alle Kinder (`{kind_vorname}` = „Anna und Ben“).
+Filter: Ensembles, Status, Mitgliedschaftsmodell, Alter von/bis, nur Stimmberechtigte, Qualifikation läuft ab (Stand nicht „gültig“) und Empfänger (Mitglieder, Erziehungsberechtigte, beide). Ausgetretene sind nie dabei. Ungültige Adressen (Prüfung wie bei den Stammdaten, ohne Zeilenumbrüche) werden mit Grund ausgenommen. Ohne Einwilligung „E-Mail-Versand“ (Wirkung `email`) wird ein Mitglied ausgenommen, außer die Mitteilung ist als **notwendig** markiert (z. B. Einladung zur Jahreshauptversammlung); ohne Adresse ebenfalls, beides mit Grund. Gleiche Adressen werden zusammengefasst, Erziehungsberechtigte bekommen eine E-Mail für alle Kinder (`{kind_vorname}` = „Anna und Ben“).
 
 Das Ermitteln protokolliert je Person einen Lesezugriff, der XLSX-Export einen Export. Gespeicherte Listen halten nur den Filter; gleicher Name überschreibt.
 
 ### Versand (V-45)
 
 - Vorlagen mit Betreff, Text, „notwendig“ und den Platzhaltern `{anrede}` („Liebe Anna“, „Lieber Ben“, sonst „Hallo Kim“), `{vorname}`, `{nachname}`, `{kind_vorname}`; unbekannte Platzhalter werden abgelehnt.
-- „Senden“ legt die Sendung mit allen Empfänger:innen in `mail_send_recipients` an und antwortet sofort. Eine Warteschlange im API-Prozess verschickt in Paketen zu 20 (alle 30 s und direkt nach dem Senden), versucht es bei Fehlern bis zu dreimal und holt Zeilen zurück, die länger als 10 Minuten in Arbeit hängen.
-- Rundmails bekommen einen Abmeldelink `/abbestellen/<token>`. Das Token (192 Bit) steht als SHA-256 in der Datenbank; der Klartext nur, bis die E-Mail verschickt ist. Erst der Knopf auf der Seite ruft `POST mailing/unsubscribe` auf (Mail-Scanner öffnen Links vorab). Das widerruft für alle Mitglieder der E-Mail die Einwilligungen mit Wirkung `email` (Form `online`, Person „Abmeldelink“). Höchstens 30 Versuche je Adresse und Stunde.
+- „Senden“ legt die Sendung mit allen Empfänger:innen in `mail_send_recipients` an und antwortet sofort. Eine Warteschlange im API-Prozess verschickt in Paketen zu 20 (alle 30 s und direkt nach dem Senden), versucht es bei Fehlern bis zu dreimal und holt Zeilen zurück, die länger als 10 Minuten in Arbeit hängen. Scheitert eine E-Mail, gibt der Lauf die übrigen Zeilen des Pakets sofort wieder frei (ohne Versuch zu zählen) und macht beim nächsten Durchgang weiter. Bei Rundmails wird die Einwilligung vor dem Versand noch einmal geprüft.
+- Rundmails bekommen einen Abmeldelink `/abbestellen/<token>`. Das Token (192 Bit) steht als SHA-256 in der Datenbank; der Klartext nur, bis die E-Mail verschickt ist. Erst der Knopf auf der Seite ruft `POST mailing/unsubscribe` auf (Mail-Scanner öffnen Links vorab). Das widerruft für alle Mitglieder der E-Mail die Einwilligungen mit Wirkung `email` (Form `online`, Person „Abmeldelink“), soweit sie nicht schon widerrufen sind; ein erneuter Klick holt Fehlendes nach. Höchstens 30 Versuche je Adresse und Stunde.
 - Protokoll: je Mitglied ein Eintrag Art `mail`, Baustein `mailing`, mit Liste (alt) und Betreff (neu). Der Verlauf zeigt wer, wann, Liste, Betreff, gesendet und fehlgeschlagen.
 - Testmail an die eigene Adresse des Kontos, Betreff mit „[Test]“.
+- Empfängerzeilen werden 180 Tage nach der Sendung im täglichen Wartungslauf (`mailRecipientsAnonymized`) geleert (Adresse, Mitglieder, Platzhalter, Token); die Zahlen im Verlauf bleiben, alte Abmeldelinks gelten dann nicht mehr.
+- „Notwendig“ darf jede Person mit `member.mail` setzen; Verlauf und Protokoll zeigen es. Listen und Vorlagen sind für alle mit dem Recht gemeinsam, gleicher Name überschreibt.
 
 ## Eigene Felder (Scheibe 10: V-2, V-24, V-26, V-47, V-52)
 

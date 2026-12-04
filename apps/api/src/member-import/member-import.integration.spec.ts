@@ -1,5 +1,5 @@
 import { MulterModule } from '@nestjs/platform-express';
-import { eq, like } from 'drizzle-orm';
+import { and, eq, like } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
 import { auditEntries, clubMembershipMembers, clubMemberships, clubSettings, importRows, importRuns, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
@@ -16,6 +16,7 @@ import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { MemberImportController } from './member-import.controller';
 import { MemberImportRepository } from './member-import.repository';
+import { IMPORT_TEMPLATE } from './import-texts';
 import { importMulterOptions } from './member-import.module';
 import { MemberImportService, STALLED_COMMIT_MINUTES } from './member-import.service';
 
@@ -230,6 +231,18 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect((await testDb.db.select().from(members).where(eq(members.id, existing)))[0].email).toBe('erna@neu.example.org');
       expect((await api('oskar', `member-import/${run}/rollback`, {})).status).toBe(204);
       expect((await testDb.db.select().from(members).where(eq(members.id, existing)))[0].email).toBe('erna@example.org');
+    });
+
+    it('removes the consents of an update run on rollback (V-54)', async () => {
+      const header = `Mitgliedsnummer;${IMPORT_TEMPLATE.consent('Fotos')};Einwilligungen vom`;
+      const uploaded = await upload('oskar', 'update', 'fotos.csv', `${header}\nA-0007;ja;01.02.2026`);
+      const run = uploaded.body.runId;
+      const mapping = await api('oskar', `member-import/${run}/mapping`);
+      await api('oskar', `member-import/${run}/set-mapping`, { columns: mapping.body.columns.map((c: { index: number; target: string | null }) => ({ index: c.index, target: c.target })), valueMapping: { consent: { ja: 'yes' } }, saveMapping: false });
+      expect((await api('oskar', `member-import/${run}/commit`, {})).body).toMatchObject({ updated: 1 });
+      expect(await testDb.db.select().from(memberConsents).where(and(eq(memberConsents.memberId, existing), eq(memberConsents.form, 'import')))).toHaveLength(1);
+      expect((await api('oskar', `member-import/${run}/rollback`, {})).status).toBe(204);
+      expect(await testDb.db.select().from(memberConsents).where(and(eq(memberConsents.memberId, existing), eq(memberConsents.form, 'import')))).toEqual([]);
     });
 
     it('needs a key column to find members', async () => {

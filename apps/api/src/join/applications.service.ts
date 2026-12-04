@@ -110,43 +110,65 @@ export class ApplicationsService {
 
   async accept(access: AccessContext, user: AccessUser, id: string, body: AcceptApplicationBody): Promise<AcceptApplicationResponse> {
     const row = await this.find(id);
-    if (!(await this.repo.claim(id))) throw ProblemException.conflict('conflict', 'Only confirmed applications can be accepted');
+    const claimed = await this.repo.claim(id);
+    if (!claimed) throw ProblemException.conflict('conflict', 'Only confirmed applications can be accepted');
     const d = row.data;
     const today = this.clock.today();
     let memberId: string;
+    if (claimed.memberId) {
+      memberId = claimed.memberId;
+    } else {
+      try {
+        const created = await this.members.create(
+          access,
+          user.id,
+          {
+            firstName: d.firstName,
+            lastName: d.lastName,
+            birthDate: d.birthDate,
+            gender: d.gender,
+            email: d.email,
+            phone: d.phone,
+            street: d.street,
+            postalCode: d.postalCode,
+            city: d.city,
+            entryDate: today,
+            ensembleIds: body.ensembleIds,
+            statusKey: body.statusKey,
+            guardians: d.guardian && ageOn(d.birthDate, today) < JOIN_GUARDIAN_AGE ? [{ kind: 'person', firstName: d.guardian.firstName, lastName: d.guardian.lastName, phone: d.guardian.phone, email: d.guardian.email }] : [],
+            membership: d.modelKey ? { kind: 'new', modelKey: d.modelKey } : null,
+          },
+          { requireWrite: false, origin: 'application', customFieldsOptional: true },
+        );
+        memberId = created.id;
+        await this.repo.setMember(id, memberId);
+      } catch (error) {
+        await this.repo.release(id);
+        throw error;
+      }
+    }
     try {
-      const created = await this.members.create(
-        access,
-        user.id,
-        {
-          firstName: d.firstName,
-          lastName: d.lastName,
-          birthDate: d.birthDate,
-          gender: d.gender,
-          email: d.email,
-          phone: d.phone,
-          street: d.street,
-          postalCode: d.postalCode,
-          city: d.city,
-          entryDate: today,
-          ensembleIds: body.ensembleIds,
-          statusKey: body.statusKey,
-          guardians: d.guardian && ageOn(d.birthDate, today) < JOIN_GUARDIAN_AGE ? [{ kind: 'person', firstName: d.guardian.firstName, lastName: d.guardian.lastName, phone: d.guardian.phone, email: d.guardian.email }] : [],
-          membership: d.modelKey ? { kind: 'new', modelKey: d.modelKey } : null,
-        },
-        { requireWrite: false, origin: 'application', customFieldsOptional: true },
-      );
-      memberId = created.id;
+      return await this.finishAccept(user, row, memberId);
     } catch (error) {
-      await this.repo.release(id);
+      await this.repo.pause(id);
       throw error;
     }
-    const decidedOn = (row.confirmedAt ?? row.createdAt).toISOString().slice(0, 10);
+  }
+
+  private async finishAccept(user: AccessUser, row: ApplicationRow, memberId: string): Promise<AcceptApplicationResponse> {
+    const d = row.data;
+    const decidedOn = this.clock.dayOf(row.confirmedAt ?? row.createdAt);
     const underSixteen = ageOn(d.birthDate, decidedOn) < CONSENT_SELF_AGE;
     const guardianName = d.guardian ? `${d.guardian.firstName} ${d.guardian.lastName}` : null;
     const types = await this.consents.types();
     let canCreateAccount = false;
+    const already = new Set((await this.consents.latestDecisions([memberId], d.consents.map((c) => c.consentTypeId))).map((c) => c.consentTypeId));
     for (const consent of d.consents) {
+      const type = types.find((t) => t.id === consent.consentTypeId);
+      if (already.has(consent.consentTypeId)) {
+        if (consent.granted && type?.effects.includes('account-access')) canCreateAccount = true;
+        continue;
+      }
       const recorded = await this.consents.record({
         memberId,
         consentTypeId: consent.consentTypeId,
@@ -157,13 +179,12 @@ export class ApplicationsService {
         recordedBy: user.id,
         textVersionId: row.consentVersions[consent.consentTypeId] ?? null,
       });
-      const type = types.find((t) => t.id === consent.consentTypeId);
       if (recorded === 'recorded' && type) {
         this.audit.change({ field: `consent.${type.name}`, oldValue: 'open', newValue: consent.granted ? 'granted' : 'revoked', memberId });
         if (consent.granted && type.effects.includes('account-access')) canCreateAccount = true;
       }
     }
-    await this.repo.accepted(id, memberId, { id: user.id, name: user.name });
+    await this.repo.accepted(row.id, memberId, { id: user.id, name: user.name });
     this.audit.change({ field: 'application', oldValue: 'confirmed', newValue: 'accepted', memberId });
     return { memberId, canCreateAccount };
   }

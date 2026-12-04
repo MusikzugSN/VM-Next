@@ -77,7 +77,7 @@ describe('evaluateRows (V-53)', () => {
 
   it('matches existing members in update mode and lists only changed fields', () => {
     const ctx = context({ mode: 'update', mapping: { columns: { 0: 'memberNumber', 1: 'email', 2: 'city' }, valueMapping: {} } });
-    const rows = evaluateRows([row(['0001', 'anna@neu.example.org', 'Talheim']), row(['9999', 'x@example.org', '']), row(['0001', 'anna@example.org', 'Talheim'])], ctx);
+    const rows = [...evaluateRows([row(['0001', 'anna@neu.example.org', 'Talheim']), row(['9999', 'x@example.org', ''])], ctx), ...evaluateRows([row(['0001', 'anna@example.org', 'Talheim'])], ctx)];
     expect(rows.map((r) => r.state)).toEqual(['ok', 'unmatched', 'unchanged']);
     expect(rows[0].changes).toEqual([{ field: 'email', before: 'anna@example.org', after: 'anna@neu.example.org' }]);
   });
@@ -102,5 +102,19 @@ describe('evaluateRows (V-53)', () => {
     expect(ok.data?.customFields).toEqual({ [size.id]: '01900000-0000-7000-8000-000000001302' });
     expect(wrong.errors).toEqual([{ field: `field:${size.id}`, code: 'unknown_value' }]);
     expect([empty.state, empty.data?.customFields]).toEqual(['ok', {}]);
+  });
+
+  it('stops numbers that are taken elsewhere or twice in the file (V-53)', () => {
+    const rows = evaluateRows(
+      [row(['0099', 'A', 'B', '', '', '', '', '', '', '', '', '', '', '']), row(['0100', 'C', 'D', '', '', '', '', '', '', '', '', '', '', '']), row(['0100', 'E', 'F', '', '', '', '', '', '', '', '', '', '', ''])],
+      context({ takenNumbers: new Set(['0001', '0099']) }),
+    );
+    expect(rows.map((r) => r.errors)).toEqual([[{ field: 'memberNumber', code: 'number_taken' }], [], [{ field: 'memberNumber', code: 'duplicate_in_file' }]]);
+  });
+
+  it('allows one row per member when adding data (V-53)', () => {
+    const ctx = context({ mode: 'update', mapping: { columns: { 0: 'memberNumber', 1: 'city' }, valueMapping: {} } });
+    const [first, second] = evaluateRows([row(['0001', 'Heilbronn']), row(['0001', 'Talheim'])], ctx);
+    expect([first.state, second.state, second.errors]).toEqual(['ok', 'error', [{ field: 'memberNumber', code: 'duplicate_in_file' }]]);
   });
 });

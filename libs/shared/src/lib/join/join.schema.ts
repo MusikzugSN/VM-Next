@@ -85,7 +85,10 @@ export const joinSubmitBodySchema = z.object({
   city: text(MEMBER_LIMITS.city),
   instrument: text(JOIN_LIMITS.instrument),
   modelKey: statuteKeySchema.nullable(),
-  consents: z.array(z.object({ consentTypeId: idSchema, granted: z.boolean() })).max(50),
+  consents: z
+    .array(z.object({ consentTypeId: idSchema, granted: z.boolean() }))
+    .max(50)
+    .refine((c) => new Set(c.map((x) => x.consentTypeId)).size === c.length, 'duplicate consent type'),
   guardian: joinGuardianSchema.nullable(),
   statuteAccepted: z.literal(true),
   website: z.string().max(200).default(''),

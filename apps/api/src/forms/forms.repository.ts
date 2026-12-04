@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { EXITED_STATUS_KEY } from '@vm-web/shared';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { EXITED_STATUS_KEY, FORM_CODE_LIMITS } from '@vm-web/shared';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, not, notExists, sql, type SQL } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database } from '../db/database';
 import { consentForms, consentTextVersions, consentTypes, ensembles, formBatches, importRows, importRuns, memberConsents, memberEnsembles, members, users } from '../db/schema';
@@ -66,20 +66,31 @@ export class FormsRepository {
     });
   }
 
-  async batch(batchId: string) {
-    const [row] = await this.db.select().from(formBatches).where(eq(formBatches.id, batchId));
+  async batch(batchId: string, writable: SQL) {
+    const [row] = await this.db.select().from(formBatches).where(and(eq(formBatches.id, batchId), this.onlyWritable(writable)));
     return row;
   }
 
-  async batches(today: string) {
+  private onlyWritable(writable: SQL): SQL {
+    return notExists(
+      this.db
+        .select({ id: consentForms.id })
+        .from(consentForms)
+        .innerJoin(members, eq(members.id, consentForms.memberId))
+        .where(and(sql`${consentForms.batchId} = ${formBatches.id}`, not(writable))),
+    );
+  }
+
+  async batches(today: string, writable: SQL) {
     const count = (condition: SQL) => sql<number>`(select count(*) from consent_forms f where f.batch_id = form_batches.id and ${condition})`;
     return this.db
       .select({
         batch: formBatches,
         returned: count(sql`f.used_at is not null`),
-        expired: count(sql`f.used_at is null and (f.valid_until < ${today} or f.invalidated_at is not null or f.failed_attempts >= 5)`),
+        expired: count(sql`f.used_at is null and (f.valid_until < ${today} or f.invalidated_at is not null or f.failed_attempts >= ${FORM_CODE_LIMITS.maxAttempts})`),
       })
       .from(formBatches)
+      .where(this.onlyWritable(writable))
       .orderBy(desc(formBatches.createdAt))
       .limit(20);
   }
@@ -123,10 +134,23 @@ export class FormsRepository {
     return row;
   }
 
-  async registerFailure(formId: string): Promise<number> {
-    await this.db.update(consentForms).set({ failedAttempts: sql`${consentForms.failedAttempts} + 1` }).where(eq(consentForms.id, formId));
-    const [row] = await this.db.select({ failedAttempts: consentForms.failedAttempts }).from(consentForms).where(eq(consentForms.id, formId));
-    return row?.failedAttempts ?? 0;
+  async reserveAttempt(formId: string, max: number): Promise<number | null> {
+    return this.db.transaction(async (tx) => {
+      const [result] = await tx
+        .update(consentForms)
+        .set({ failedAttempts: sql`${consentForms.failedAttempts} + 1` })
+        .where(and(eq(consentForms.id, formId), lt(consentForms.failedAttempts, max)));
+      if (!result.affectedRows) return null;
+      const [row] = await tx.select({ failedAttempts: consentForms.failedAttempts }).from(consentForms).where(eq(consentForms.id, formId));
+      return row?.failedAttempts ?? max;
+    });
+  }
+
+  async releaseAttempt(formId: string): Promise<void> {
+    await this.db
+      .update(consentForms)
+      .set({ failedAttempts: sql`greatest(${consentForms.failedAttempts} - 1, 0)` })
+      .where(eq(consentForms.id, formId));
   }
 
   async setToken(formId: string, tokenHash: string, until: Date): Promise<void> {

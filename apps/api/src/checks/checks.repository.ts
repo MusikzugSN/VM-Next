@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, isNotNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
 import { clubMembershipMembers, criminalRecordNotes, memberQualifications, memberRelations, members, qualificationTypes } from '../db/schema';
 
@@ -56,7 +56,7 @@ export class ChecksRepository {
       .from(memberQualifications)
       .innerJoin(members, eq(members.id, memberQualifications.memberId))
       .innerJoin(qualificationTypes, eq(qualificationTypes.id, memberQualifications.typeId))
-      .where(and(writable, sql`(${status} is null or ${status} <> ${exitedKey})`));
+      .where(and(writable, isNull(qualificationTypes.archivedAt), sql`(${status} is null or ${status} <> ${exitedKey})`));
   }
 
   criminalRecordRows(writable: SQL, today: string, until: string, exitedKey: string) {

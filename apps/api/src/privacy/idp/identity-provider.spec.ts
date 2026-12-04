@@ -28,7 +28,7 @@ describe('identity server admins (V-28)', () => {
       () => new Response(null, { status: 204 }),
     ]);
     const created = await new KeycloakAdmin('https://sso.example.org/admin/realms/verein', fetcher).createUser('tok', user, 'email');
-    expect(created).toEqual({ subject: 'abc-123', inviteLink: null });
+    expect(created).toEqual({ subject: 'abc-123', inviteLink: null, inviteSent: true });
     expect(calls.map((c) => [c.method, c.url, c.auth])).toEqual([
       ['POST', 'https://sso.example.org/admin/realms/verein/users', 'Bearer tok'],
       ['PUT', 'https://sso.example.org/admin/realms/verein/users/abc-123/execute-actions-email?lifespan=259200', 'Bearer tok'],
@@ -65,13 +65,19 @@ describe('identity server admins (V-28)', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('keeps the created Keycloak user when the invite mail fails', async () => {
+    const { fetcher } = recordingFetch([() => new Response(null, { status: 201, headers: { location: '/users/abc-123' } }), () => new Response('{}', { status: 500 })]);
+    const created = await new KeycloakAdmin('https://sso.example.org/admin/realms/verein', fetcher).createUser('tok', user, 'email');
+    expect(created).toEqual({ subject: 'abc-123', inviteLink: null, inviteSent: false });
+  });
+
   it('creates an Authentik user and returns its recovery link', async () => {
     const { calls, fetcher } = recordingFetch([
       () => Response.json({ pk: 42 }, { status: 201 }),
       () => Response.json({ link: 'https://auth.example.org/recovery/xyz' }),
     ]);
     const created = await new AuthentikAdmin('https://auth.example.org/api/v3', fetcher).createUser('tok', user);
-    expect(created).toEqual({ subject: null, inviteLink: 'https://auth.example.org/recovery/xyz' });
+    expect(created).toEqual({ subject: null, inviteLink: 'https://auth.example.org/recovery/xyz', inviteSent: true });
     expect(calls[0].body).toMatchObject({ username: 'anna.daten', name: 'Anna Daten', email: 'anna@example.org' });
     expect(calls[1].url).toBe('https://auth.example.org/api/v3/core/users/42/recovery/');
   });

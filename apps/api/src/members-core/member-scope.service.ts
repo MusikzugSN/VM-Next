@@ -14,6 +14,10 @@ export class MemberScopeService {
     return todayIn(this.config.get('APP_TIMEZONE'));
   }
 
+  dayOf(at: Date): string {
+    return todayIn(this.config.get('APP_TIMEZONE'), at);
+  }
+
   scope(access: AccessContext, permission: Permission, ...also: readonly Permission[]): MemberScope {
     return memberScopeOf(access, permission, ...also);
   }

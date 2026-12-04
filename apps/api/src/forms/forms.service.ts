@@ -77,7 +77,7 @@ export class FormsService implements OnModuleInit {
     const today = this.scope.today();
     const writable = this.scope.condition(access, 'member.write', members.id);
     const [batches, recent, open, ensembles] = await Promise.all([
-      this.repo.batches(today),
+      this.repo.batches(today, writable),
       this.repo.recent(writable),
       this.openConsentMembers(access, today),
       this.repo.ensembleNames(access.isAdmin ? 'all' : access.ensemblesWith('member.write')),
@@ -175,7 +175,7 @@ export class FormsService implements OnModuleInit {
 
   async batchPdf(access: AccessContext, batchId: string): Promise<StreamableFile> {
     this.assertWriter(access);
-    const batch = await this.repo.batch(batchId);
+    const batch = await this.repo.batch(batchId, this.scope.condition(access, 'member.write', members.id));
     if (!batch?.pdfKey) throw ProblemException.notFound();
     const bytes = await streamToBuffer(await this.storage.read(batch.pdfKey));
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${FORM_TEXTS.batchFile(batch.createdAt.toISOString().slice(0, 10))}"` });
@@ -234,6 +234,8 @@ export class FormsService implements OnModuleInit {
     const decisions = body.decisions.filter((d) => d.decision !== null).map((d) => ({ consentTypeId: d.consentTypeId, decision: d.decision === 'yes' ? ('granted' as const) : ('revoked' as const) }));
     const before = await this.memberConsents.items(row.member.id);
     if (decisions.some((d) => !before.some((b) => b.type.id === d.consentTypeId))) throw ProblemException.validation([{ path: '/body/decisions', code: 'invalid_value' }]);
+    if (body.receivedOn > this.scope.today()) throw ProblemException.validation([{ path: '/body/receivedOn', code: 'too_big' }]);
+    if (body.receivedOn < row.form.issuedOn) throw ProblemException.validation([{ path: '/body/receivedOn', code: 'too_small' }]);
     const underAge = row.member.birthDate !== null && ageOn(row.member.birthDate, body.receivedOn) < CONSENT_SELF_AGE;
     if (underAge && decisions.length && !body.grantedBy) throw ProblemException.validation([{ path: '/body/grantedBy', code: 'too_small' }], 'Guardian required below 16');
     const result = await this.repo.consume(row.form.id, {
@@ -252,11 +254,11 @@ export class FormsService implements OnModuleInit {
 
   async invalidate(access: AccessContext, user: AccessUser, code: string, reissue: boolean): Promise<InvalidateFormResponse> {
     const row = await this.writableForm(access, code);
+    if (row.form.usedAt || row.form.invalidatedAt) throw ProblemException.conflict('form-code-invalid', 'Form already used or invalidated');
+    const issued = reissue ? await this.issue(access, user, { kind: 'members', memberIds: [row.member.id] }, 'reissue') : null;
     if (!(await this.repo.invalidate(row.form.id))) throw ProblemException.conflict('form-code-invalid', 'Form already used or invalidated');
     this.audit.change({ field: 'form', oldValue: 'open', newValue: 'invalidated', memberId: row.member.id });
-    if (!reissue) return { batchId: null };
-    const issued = await this.issue(access, user, { kind: 'members', memberIds: [row.member.id] }, 'reissue');
-    return { batchId: issued.batchId };
+    return { batchId: issued?.batchId ?? null };
   }
 
   async afterDecisions(
