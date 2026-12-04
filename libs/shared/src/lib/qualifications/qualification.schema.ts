@@ -11,6 +11,7 @@ export const QUALIFICATION_LIMITS = {
 } as const;
 
 export const CRIMINAL_RECORD_RESUBMIT_YEARS = 5;
+export const DEFAULT_REMINDER_MONTHS = 2;
 
 export const QUALIFICATION_STATES = ['valid', 'expiring', 'expired'] as const;
 export type QualificationState = (typeof QUALIFICATION_STATES)[number];
@@ -18,7 +19,7 @@ export type QualificationState = (typeof QUALIFICATION_STATES)[number];
 export function qualificationStateOn(validUntil: string | null, reminderMonths: number | null, today: string): QualificationState {
   if (validUntil === null) return 'valid';
   if (validUntil < today) return 'expired';
-  return addMonths(today, reminderMonths ?? 0) >= validUntil ? 'expiring' : 'valid';
+  return addMonths(today, reminderMonths ?? DEFAULT_REMINDER_MONTHS) >= validUntil ? 'expiring' : 'valid';
 }
 
 export function latestPerType<T extends { typeId: string; validUntil: string | null }>(rows: readonly T[], keyOf: (row: T) => string = (row) => row.typeId): T[] {

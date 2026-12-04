@@ -125,7 +125,9 @@ Einzelmitgliedschaften erscheinen in der Oberfläche nur als „Aktuelles Modell
 
 ### Grenzen überschreiben (V-11)
 
-`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt, bis das Modell wechselt; ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+`override-limit` braucht `member.write` (nicht das Admin-Kennzeichen, siehe „Entscheidungen“ im Plan) und einen Grund. Die Ausnahme gilt für die ganze Mitgliedschaft, bis das Modell wechselt – also auch für weitere Personen, die danach hinzukommen; die Gruppensuche meldet solche Gruppen deshalb als „passt“. Ein Modellwechsel prüft die neuen Grenzen ohne Ausnahme und hebt sie auf.
+
+Hinzufügen verlangt `member.write` für mindestens eine aktive Person der Gruppe (wie Modellwechsel und Zahlende) und für die hinzukommende Person. Die zahlende Person gilt nur, solange sie der Mitgliedschaft angehört: Wechselt oder scheidet sie aus, zeigt die Mitgliedschaft ab diesem Tag keine Zahlende mehr (auch bei einem Austritt in der Zukunft erst ab dann).
 
 ### Beitragszahlende Person (V-14)
 
@@ -188,6 +190,10 @@ Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: ange
 - **Einwilligung:** Bei Verbandsehrungen mit „Einwilligung nötig“ prüft der `ConsentGate` die Wirkung `federation-transfer`. Ohne erteilte Einwilligung ist der Eintrag als „Fehlt“ markiert und fehlt im Export für den Verband.
 - **Vorschau** einer Regel zählt über alle nicht ausgetretenen Mitglieder (ohne Namen) je Jahr: Pflicht erreicht im Jahr, Vorschlag erreicht bis Jahresende.
 - Wie bei den Prüfungen rechnen alle Endpunkte beim Aufruf; einen Hintergrundjob „Ehrungen rechnen“ gibt es noch nicht. `honor_proposals` hält nur Entscheidungen, deshalb braucht es keinen Abgleich nach Regeländerungen.
+
+- Entscheidungen über Vorschläge gelten für ihr Jahr. Ein genehmigter Vorschlag erscheint unter „Fällig“ und lässt sich nicht mehr umentscheiden; wird die Ehrung im Jahr nicht verliehen, kommt sie im Folgejahr wieder als offener Vorschlag. Ausgetretene erscheinen auch mit Genehmigung nicht mehr als fällig.
+- Vor der ersten gültigen Fassung der Ehrungsregeln gelten die Standardregeln; eine geplante Fassung wirkt erst ab ihrem Datum.
+- Erinnerungsvorlauf ohne eigene Angabe am Qualifikationstyp: 2 Monate, überall gleich (Liste, Karte, Prüfungen). Archivierte Typen erzeugen keine Hinweise mehr.
 
 ### Protokoll
 

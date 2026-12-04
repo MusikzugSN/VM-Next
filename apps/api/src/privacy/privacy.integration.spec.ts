@@ -1,5 +1,6 @@
 import { addDays, EXITED_STATUS_KEY } from '@vm-web/shared';
 import { eq } from 'drizzle-orm';
+import { AccountRepository } from './account.repository';
 import { MemberLinkRepository } from '../auth/member-link.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
@@ -191,6 +192,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect(await links.linkOnLogin(ids.newbie, { sub: 'sub-bert.daten', email: null, emailVerified: false })).toBe(m.bert);
       const view = await api('oskar', `members/${m.bert}/account`);
       expect(view.body).toMatchObject({ state: 'active', account: { userId: ids.newbie, name: 'Neu' } });
+      expect((await api('ada', `members/${m.kid}/link-account`, { userId: ids.newbie })).body.code).toBe('account-permission-missing');
+      expect((await api('oskar', `members/${m.kid}/confirm-account-permission`, { form: 'paper', decidedOn: today })).body).toMatchObject({ errors: [{ path: '/body/grantedBy' }] });
+      expect((await api('oskar', `members/${m.kid}/confirm-account-permission`, { form: 'paper', decidedOn: today, grantedBy: 'Petra Daten' })).status).toBe(200);
       expect((await api('ada', `members/${m.kid}/link-account`, { userId: ids.newbie })).body.code).toBe('already-linked');
     });
 
@@ -209,9 +213,40 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect(linkableIds).toContain(ids.dora);
       expect(linkableIds).not.toContain(ids.anna);
       expect(linkableIds).not.toContain(ids.stranger);
-      expect((await api('oskar', `members/${m.bert}/link-account`, { userId: ids.stranger })).status).toBe(400);
+      expect((await api('oskar', `members/${m.bert}/link-account`, { userId: ids.dora })).body.code).toBe('account-permission-missing');
       expect((await api('ada', `members/${m.bert}/linkable-accounts`)).body.items.map((u: { id: string }) => u.id)).toContain(ids.stranger);
     });
+  });
+
+  it('withdraws a pending invitation when the permission is revoked (V-22, V-27)', async () => {
+    const eva = await insertMember('Eva', ens.orchestra);
+    const confirmed = await api('oskar', `members/${eva}/confirm-account-permission`, { form: 'paper', decidedOn: today });
+    expect(confirmed.status).toBe(200);
+    await t.app.get(AccountRepository).markPending(eva, { subject: 'sub-eva', username: 'eva.daten' });
+    const typeId = (await api('oskar', `members/${eva}/consents`)).body.items.find((i: { type: { effects: string[] } }) => i.type.effects.includes('account-access')).type.id;
+    await api('oskar', `members/${eva}/record-consent`, { consentTypeId: typeId, decision: 'revoked', form: 'paper', decidedOn: today, grantedBy: null });
+    expect((await api('oskar', `members/${eva}/account`)).body).toMatchObject({ state: 'none', pending: null });
+    expect(await t.app.get(MemberLinkRepository).linkOnLogin(ids.stranger, { sub: 'sub-eva', email: null, emailVerified: false })).toBeNull();
+  });
+
+  it('links on login by verified e-mail only when exactly one invited member matches, subject first (V-28)', async () => {
+    const links = t.app.get(MemberLinkRepository);
+    const accounts = t.app.get(AccountRepository);
+    const one = await insertMember('Lena', ens.orchestra, { email: 'lena@example.org' });
+    await accounts.markPending(one, { subject: null, username: 'lena' });
+    const userA = uuidv7();
+    const userB = uuidv7();
+    await testDb.db.insert(users).values([
+      { id: userA, oidcSub: 'sub-a', name: 'A', email: 'lena@example.org' },
+      { id: userB, oidcSub: 'sub-b', name: 'B', email: 'twin@example.org' },
+    ]);
+    expect(await links.linkOnLogin(userA, { sub: 'sub-a', email: 'lena@example.org', emailVerified: false })).toBeNull();
+    expect(await links.linkOnLogin(userA, { sub: 'sub-a', email: 'LENA@example.org', emailVerified: true })).toBe(one);
+    const twin1 = await insertMember('Zwilling1', ens.orchestra, { email: 'twin@example.org' });
+    const twin2 = await insertMember('Zwilling2', ens.orchestra, { email: 'twin@example.org' });
+    await accounts.markPending(twin1, { subject: null, username: 'z1' });
+    await accounts.markPending(twin2, { subject: 'sub-b', username: 'z2' });
+    expect(await links.linkOnLogin(userB, { sub: 'sub-b', email: 'twin@example.org', emailVerified: true })).toBe(twin2);
   });
 
   describe('my member data and change requests (V-29, V-30)', () => {

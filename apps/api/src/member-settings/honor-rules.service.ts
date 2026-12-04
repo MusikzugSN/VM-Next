@@ -37,7 +37,7 @@ export class HonorRulesService {
   ) {}
 
   async at(date: string): Promise<HonorRulesContent> {
-    return new VersionResolver(await this.repo.list()).atOrEarliest(date)?.content ?? DEFAULT_HONOR_RULES;
+    return new VersionResolver(await this.repo.list()).at(date)?.content ?? DEFAULT_HONOR_RULES;
   }
 
   async details(versionId: string | undefined): Promise<HonorRulesResponse> {

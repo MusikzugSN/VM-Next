@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { EnsembleOption, MemberHint, MemberMasterFields } from '@vm-web/shared';
-import { and, asc, desc, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
+import { DEFAULT_REMINDER_MONTHS } from '@vm-web/shared';
+import { and, asc, desc, eq, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import type { CursorKey } from '../common/pagination/cursor';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -27,8 +28,8 @@ export function qualificationHint(hint: MemberHint, today: string): SQL {
   const window =
     hint === 'qualification-expired'
       ? sql`q.valid_until < ${today}`
-      : sql`q.valid_until >= ${today} and q.valid_until <= date_add(${today}, interval coalesce(t.reminder_months, 0) month)`;
-  return sql`exists (select 1 from member_qualifications q join qualification_types t on t.id = q.type_id where q.member_id = members.id and q.valid_until is not null and ${window} and ${LATEST_QUALIFICATION})`;
+      : sql`q.valid_until >= ${today} and q.valid_until <= date_add(${today}, interval coalesce(t.reminder_months, ${DEFAULT_REMINDER_MONTHS}) month)`;
+  return sql`exists (select 1 from member_qualifications q join qualification_types t on t.id = q.type_id where q.member_id = members.id and t.archived_at is null and q.valid_until is not null and ${window} and ${LATEST_QUALIFICATION})`;
 }
 
 export type JoinFailure = Error & { joinStatus: 'not-found' | 'limit-exceeded' | 'overlap' };
@@ -152,7 +153,7 @@ export class MembersRepository {
       .select({ memberId: memberQualifications.memberId, typeId: memberQualifications.typeId, validUntil: memberQualifications.validUntil, reminderMonths: qualificationTypes.reminderMonths })
       .from(memberQualifications)
       .innerJoin(qualificationTypes, eq(qualificationTypes.id, memberQualifications.typeId))
-      .where(inArray(memberQualifications.memberId, [...memberIds]));
+      .where(and(inArray(memberQualifications.memberId, [...memberIds]), isNull(qualificationTypes.archivedAt)));
   }
 
   async activeEnsembles(memberIds: readonly string[], today: string): Promise<Array<{ memberId: string; ensembleId: string }>> {

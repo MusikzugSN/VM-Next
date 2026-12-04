@@ -68,11 +68,13 @@ export class ConsentCodeService {
 
   async verify(code: string, birthDate: string, ip: string): Promise<VerifyConsentCodeResponse> {
     const row = await this.usableForm(code, ip);
+    const failures = await this.repo.reserveAttempt(row.form.id, FORM_CODE_LIMITS.maxAttempts);
+    if (failures === null) throw new ProblemException(423, 'form-code-locked', 'Too many failed attempts');
     if (!row.member.birthDate || row.member.birthDate !== birthDate) {
-      const failures = await this.repo.registerFailure(row.form.id);
       if (failures >= FORM_CODE_LIMITS.maxAttempts) throw new ProblemException(423, 'form-code-locked', 'Too many failed attempts');
       throw new ProblemException(400, 'form-code-mismatch', `Birth date does not match (${FORM_CODE_LIMITS.maxAttempts - failures} attempts left)`);
     }
+    await this.repo.releaseAttempt(row.form.id);
     const token = newToken();
     await this.repo.setToken(row.form.id, hashSecret(token), new Date(Date.now() + TOKEN_MINUTES * 60_000));
     const current = await this.memberConsents.items(row.member.id);
@@ -98,7 +100,7 @@ export class ConsentCodeService {
     }
     if (this.underAge(row, today) && !body.grantedBy) throw ProblemException.validation([{ path: '/body/grantedBy', code: 'too_small' }], 'Guardian required below 16');
     const before = await this.memberConsents.items(row.member.id);
-    const allowed = new Set((await this.forms.currentTypes(today)).map((t) => t.id));
+    const allowed = new Set((await this.printedTypes(row)).map((t) => t.id));
     if (body.decisions.some((d) => !allowed.has(d.consentTypeId))) throw ProblemException.validation([{ path: '/body/decisions', code: 'invalid_value' }]);
     const result = await this.repo.consume(row.form.id, {
       decisions: body.decisions,
@@ -139,7 +141,7 @@ export class ConsentCodeService {
   private async printedTypes(row: FormRow) {
     const today = this.scope.today();
     const [types, versions] = await Promise.all([this.forms.currentTypes(today), this.consents.textVersions()]);
-    return types.map((t) => ({ id: t.id, name: t.name, text: versions.find((v) => v.id === row.form.textVersions[t.id])?.text ?? t.text }));
+    return types.filter((t) => t.id in row.form.textVersions).map((t) => ({ id: t.id, name: t.name, text: versions.find((v) => v.id === row.form.textVersions[t.id])?.text ?? t.text }));
   }
 
   private underAge(row: FormRow, today: string): boolean {

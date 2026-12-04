@@ -137,7 +137,11 @@ export class HonorsPage {
   }
 
   protected startAward(): void {
-    this.awardedOn.set(`${this.selectedYear()}${new Date().toISOString().slice(4, 10)}`);
+    const today = new Date().toLocaleDateString('sv-SE');
+    const year = this.selectedYear();
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const monthDay = today.slice(5) === '02-29' && !leap ? '02-28' : today.slice(5);
+    this.awardedOn.set(Number(today.slice(0, 4)) === year ? today : `${year}-${monthDay}`);
     this.occasion.set('');
     this.awarding.set(true);
   }
