@@ -191,6 +191,10 @@ Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: ange
 - **Vorschau** einer Regel zählt über alle nicht ausgetretenen Mitglieder (ohne Namen) je Jahr: Pflicht erreicht im Jahr, Vorschlag erreicht bis Jahresende.
 - Wie bei den Prüfungen rechnen alle Endpunkte beim Aufruf; einen Hintergrundjob „Ehrungen rechnen“ gibt es noch nicht. `honor_proposals` hält nur Entscheidungen, deshalb braucht es keinen Abgleich nach Regeländerungen.
 
+- Entscheidungen über Vorschläge gelten für ihr Jahr. Ein genehmigter Vorschlag erscheint unter „Fällig“ und lässt sich nicht mehr umentscheiden; wird die Ehrung im Jahr nicht verliehen, kommt sie im Folgejahr wieder als offener Vorschlag. Ausgetretene erscheinen auch mit Genehmigung nicht mehr als fällig.
+- Vor der ersten gültigen Fassung der Ehrungsregeln gelten die Standardregeln; eine geplante Fassung wirkt erst ab ihrem Datum.
+- Erinnerungsvorlauf ohne eigene Angabe am Qualifikationstyp: 2 Monate, überall gleich (Liste, Karte, Prüfungen). Archivierte Typen erzeugen keine Hinweise mehr.
+
 ### Protokoll
 
 - Lesend: `qualifications`, `criminal-record`, `honors`, `offices` am Mitglied. Die Seite Ehrungen wird nicht protokolliert, jeder Export schon (je Mitglied, Art `export`).
