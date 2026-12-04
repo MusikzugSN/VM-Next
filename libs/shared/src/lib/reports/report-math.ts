@@ -1,5 +1,3 @@
-import { ageOn } from '../members/member-dates';
-
 export interface AgeGroup {
   min: number;
   max: number | null;
@@ -38,7 +36,7 @@ export function dayInYear(date: string, year: number): string {
 }
 
 export function yearsReached(since: string, year: number): number {
-  return ageOn(since, dayInYear(since, year));
+  return year - Number(since.slice(0, 4));
 }
 
 export function averageAge(ages: readonly number[]): number | null {

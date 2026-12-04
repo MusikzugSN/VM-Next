@@ -62,7 +62,7 @@ export type MailingFilterOptionsResponse = z.infer<typeof mailingFilterOptionsRe
 export const resolveRecipientsBodySchema = z.object({ filter: recipientFilterSchema, necessary: z.boolean() });
 export type ResolveRecipientsBody = z.infer<typeof resolveRecipientsBodySchema>;
 
-export const RECIPIENT_EXCLUSIONS = ['no-email', 'no-consent'] as const;
+export const RECIPIENT_EXCLUSIONS = ['no-email', 'invalid-email', 'no-consent'] as const;
 export const resolvedRecipientsResponseSchema = z.object({
   complete: z.boolean(),
   recipients: z.array(z.object({ email: z.string(), name: z.string(), via: z.enum(['member', 'guardian']), forNames: z.array(z.string()) })),

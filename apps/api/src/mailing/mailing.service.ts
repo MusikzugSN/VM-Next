@@ -1,7 +1,9 @@
-import { Inject, Injectable, Logger, StreamableFile, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, StreamableFile, type OnApplicationBootstrap, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import {
+  addDays,
   ageOn,
   EXITED_STATUS_KEY,
+  memberMasterFieldsSchema,
   latestPerType,
   qualificationStateOn,
   renderMailText,
@@ -23,6 +25,7 @@ import {
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import { startOfDayIn } from '../common/time/today';
 import { AppConfig } from '../config/app-config.service';
 import { members } from '../db/schema';
 import { hashSecret, newToken } from '../forms/form-codes';
@@ -34,11 +37,15 @@ import { ConsentGate } from '../members-core/consents/consent-gate.service';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { DocumentService } from '../members-core/documents/document.service';
 import { MemberScopeService } from '../members-core/member-scope.service';
+import { MaintenanceService } from '../privacy/maintenance.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { MAILING_TEXTS as T } from './mailing-texts';
 import { MailingRepository, type NewRecipient } from './mailing.repository';
 
 export const MAILING_AUDIT_BLOCK = 'mailing';
+export const RECIPIENT_RETENTION_DAYS = 180;
+const mailAddress = memberMasterFieldsSchema.shape.email.unwrap();
+const isMailAddress = (value: string) => !/[\r\n<>]/.test(value) && mailAddress.safeParse(value.trim()).success;
 export const MAIL_QUEUE = { batch: 20, intervalMs: 30_000, staleMinutes: 10, maxAttempts: 3 } as const;
 
 interface Recipient {
@@ -61,7 +68,7 @@ interface Resolved {
 type Purpose = 'reports' | 'mail';
 
 @Injectable()
-export class MailingService implements OnApplicationBootstrap, OnModuleDestroy {
+export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(MailingService.name);
   private timer: NodeJS.Timeout | null = null;
   private running: Promise<number> | null = null;
@@ -78,7 +85,12 @@ export class MailingService implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(AuditRepository) private readonly auditRepo: AuditRepository,
     @Inject(AppConfig) private readonly config: AppConfig,
+    @Optional() @Inject(MaintenanceService) private readonly maintenance: MaintenanceService | null,
   ) {}
+
+  onModuleInit(): void {
+    this.maintenance?.register('mailRecipientsAnonymized', (today) => this.repo.anonymizeBefore(startOfDayIn(addDays(today, -RECIPIENT_RETENTION_DAYS), this.config.get('APP_TIMEZONE'))));
+  }
 
   onApplicationBootstrap(): void {
     if (this.config.get('NODE_ENV') === 'test') return;
@@ -209,19 +221,20 @@ export class MailingService implements OnApplicationBootstrap, OnModuleDestroy {
 
   async unsubscribe(token: string): Promise<UnsubscribeResponse> {
     const today = this.scope.today();
-    const result = await this.repo.unsubscribe(hashSecret(token));
+    const result = await this.repo.recipientByToken(hashSecret(token));
     if (!result) throw ProblemException.notFound();
-    if (result.first) {
-      const typeIds = await this.consentRepo.typeIdsWithEffect('email');
-      const entries: Parameters<AuditRepository['insert']>[0][number][] = [];
-      for (const memberId of result.memberIds) {
-        for (const consentTypeId of typeIds) {
-          const recorded = await this.consentRepo.record({ memberId, consentTypeId, decision: 'revoked', form: 'online', decidedOn: today, grantedByName: null, recordedBy: null });
-          if (recorded === 'recorded') entries.push({ kind: 'change', userId: null, userName: T.unsubscribedBy, memberId, block: MAILING_AUDIT_BLOCK, field: `consent.${consentTypeId}`, oldValue: null, newValue: 'revoked' });
-        }
+    const typeIds = await this.consentRepo.typeIdsWithEffect('email');
+    const revoked = new Set((await this.consentRepo.latestDecisions(result.memberIds, typeIds)).filter((d) => d.decision === 'revoked').map((d) => `${d.memberId}/${d.consentTypeId}`));
+    const entries: Parameters<AuditRepository['insert']>[0][number][] = [];
+    for (const memberId of result.memberIds) {
+      for (const consentTypeId of typeIds) {
+        if (revoked.has(`${memberId}/${consentTypeId}`)) continue;
+        const recorded = await this.consentRepo.record({ memberId, consentTypeId, decision: 'revoked', form: 'online', decidedOn: today, grantedByName: null, recordedBy: null });
+        if (recorded === 'recorded') entries.push({ kind: 'change', userId: null, userName: T.unsubscribedBy, memberId, block: MAILING_AUDIT_BLOCK, field: `consent.${consentTypeId}`, oldValue: null, newValue: 'revoked' });
       }
-      await this.auditRepo.insert(entries);
     }
+    await this.auditRepo.insert(entries);
+    await this.repo.markUnsubscribed(result.id);
     return { unsubscribedOn: today };
   }
 
@@ -237,8 +250,9 @@ export class MailingService implements OnApplicationBootstrap, OnModuleDestroy {
     for (;;) {
       const batch = await this.repo.claim(MAIL_QUEUE.batch, new Date(Date.now() - MAIL_QUEUE.staleMinutes * 60_000));
       if (!batch.length) return sent;
-      for (const row of batch) {
-        if (!row.necessary && !row.pendingToken) {
+      const allowed = await this.consents.allowed([...new Set(batch.filter((r) => !r.necessary).flatMap((r) => r.memberIds))], 'email');
+      for (const [index, row] of batch.entries()) {
+        if (!row.necessary && (!row.pendingToken || !row.memberIds.some((id) => allowed.has(id)))) {
           await this.repo.finish(row.id, 'failed');
           continue;
         }
@@ -246,7 +260,10 @@ export class MailingService implements OnApplicationBootstrap, OnModuleDestroy {
         const ok = await this.mail.send({ to: row.email, subject: renderMailText(row.subject, row.vars), text: renderMailText(row.body, row.vars) + footer });
         if (ok) sent++;
         await this.repo.finish(row.id, ok ? 'sent' : row.attempts >= MAIL_QUEUE.maxAttempts ? 'failed' : 'pending');
-        if (!ok && row.attempts < MAIL_QUEUE.maxAttempts) return sent;
+        if (!ok && row.attempts < MAIL_QUEUE.maxAttempts) {
+          await this.repo.unclaim(batch.slice(index + 1).map((r) => r.id));
+          return sent;
+        }
       }
     }
   }
@@ -297,25 +314,28 @@ export class MailingService implements OnApplicationBootstrap, OnModuleDestroy {
         continue;
       }
       let reached = false;
-      if (filter.target !== 'guardians' && member.email) {
-        add(member.email, member, 'member', member);
-        reached = true;
-      }
-      if (filter.target !== 'members') {
-        for (const g of guardians.get(member.id) ?? []) {
-          if (!g.email) continue;
-          add(g.email, { firstName: g.firstName ?? '', lastName: g.lastName ?? '', gender: g.gender }, 'guardian', member);
-          reached = true;
+      let invalid = false;
+      const consider = (email: string | null, person: { firstName: string; lastName: string; gender: string | null }, via: Recipient['via']) => {
+        if (!email) return;
+        if (!isMailAddress(email)) {
+          invalid = true;
+          return;
         }
+        add(email, person, via, member);
+        reached = true;
+      };
+      if (filter.target !== 'guardians') consider(member.email, member, 'member');
+      if (filter.target !== 'members') {
+        for (const g of guardians.get(member.id) ?? []) consider(g.email, { firstName: g.firstName ?? '', lastName: g.lastName ?? '', gender: g.gender }, 'guardian');
       }
-      if (!reached) excluded.push({ member: ref, reason: 'no-email' });
+      if (!reached) excluded.push({ member: ref, reason: invalid ? 'invalid-email' : 'no-email' });
     }
     return { complete: access.hasEverywhere(permission) && access.hasEverywhere('member.read'), recipients: [...byEmail.values()], excluded };
   }
 
   private values(r: Recipient): MailValues {
     const firstName = r.firstName || r.name;
-    return { anrede: T.salutation(r.gender, firstName), vorname: firstName, nachname: r.lastName, kind_vorname: r.via === 'guardian' ? T.childNames(r.forNames) : firstName };
+    return { anrede: T.salutation(r.gender, firstName), vorname: firstName, nachname: r.lastName, kind_vorname: r.forNames.length ? T.childNames(r.forNames) : firstName };
   }
 
   private group(pairs: readonly (readonly [string, string])[]): Map<string, Set<string>> {

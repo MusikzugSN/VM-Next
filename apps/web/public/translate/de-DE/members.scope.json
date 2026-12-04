@@ -1489,7 +1489,8 @@
       "for": "für {{ names }}",
       "reasons": {
         "no-email": "keine E-Mail-Adresse",
-        "no-consent": "keine Einwilligung „E-Mail-Versand“"
+        "no-consent": "keine Einwilligung „E-Mail-Versand“",
+        "invalid-email": "ungültige E-Mail-Adresse"
       },
       "copy": "Adressen kopieren",
       "copied": "{{ count }} Adressen kopiert.",

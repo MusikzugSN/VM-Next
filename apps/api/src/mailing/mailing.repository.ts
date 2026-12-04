@@ -189,7 +189,7 @@ export class MailingRepository {
         .set({ state: 'sending', claimedAt: new Date(), attempts: sql`${mailSendRecipients.attempts} + 1` })
         .where(inArray(mailSendRecipients.id, ids));
       return tx
-        .select({ id: mailSendRecipients.id, email: mailSendRecipients.email, vars: mailSendRecipients.vars, pendingToken: mailSendRecipients.pendingToken, attempts: mailSendRecipients.attempts, subject: mailSends.subject, body: mailSends.body, necessary: mailSends.necessary })
+        .select({ id: mailSendRecipients.id, email: mailSendRecipients.email, vars: mailSendRecipients.vars, pendingToken: mailSendRecipients.pendingToken, memberIds: mailSendRecipients.memberIds, attempts: mailSendRecipients.attempts, subject: mailSends.subject, body: mailSends.body, necessary: mailSends.necessary })
         .from(mailSendRecipients)
         .innerJoin(mailSends, eq(mailSends.id, mailSendRecipients.sendId))
         .where(inArray(mailSendRecipients.id, ids));
@@ -203,12 +203,28 @@ export class MailingRepository {
       .where(and(eq(mailSendRecipients.id, id), eq(mailSendRecipients.state, 'sending')));
   }
 
-  async unsubscribe(tokenHash: string): Promise<{ memberIds: string[]; first: boolean } | null> {
-    return this.db.transaction(async (tx) => {
-      const [row] = await tx.select({ id: mailSendRecipients.id, memberIds: mailSendRecipients.memberIds, unsubscribedAt: mailSendRecipients.unsubscribedAt }).from(mailSendRecipients).where(eq(mailSendRecipients.tokenHash, tokenHash)).for('update');
-      if (!row) return null;
-      if (!row.unsubscribedAt) await tx.update(mailSendRecipients).set({ unsubscribedAt: new Date() }).where(eq(mailSendRecipients.id, row.id));
-      return { memberIds: row.memberIds, first: !row.unsubscribedAt };
-    });
+  async recipientByToken(tokenHash: string): Promise<{ id: string; memberIds: string[] } | null> {
+    const [row] = await this.db.select({ id: mailSendRecipients.id, memberIds: mailSendRecipients.memberIds }).from(mailSendRecipients).where(eq(mailSendRecipients.tokenHash, tokenHash));
+    return row ?? null;
+  }
+
+  async markUnsubscribed(id: string): Promise<void> {
+    await this.db.update(mailSendRecipients).set({ unsubscribedAt: new Date() }).where(and(eq(mailSendRecipients.id, id), isNull(mailSendRecipients.unsubscribedAt)));
+  }
+
+  async unclaim(ids: readonly string[]): Promise<void> {
+    if (!ids.length) return;
+    await this.db
+      .update(mailSendRecipients)
+      .set({ state: 'pending', claimedAt: null, attempts: sql`greatest(${mailSendRecipients.attempts} - 1, 0)` })
+      .where(and(inArray(mailSendRecipients.id, [...ids]), eq(mailSendRecipients.state, 'sending')));
+  }
+
+  async anonymizeBefore(before: Date): Promise<number> {
+    const [result] = await this.db
+      .update(mailSendRecipients)
+      .set({ email: '', vars: { anrede: '', vorname: '', nachname: '', kind_vorname: '' }, memberIds: [], tokenHash: null, pendingToken: null })
+      .where(and(inArray(mailSendRecipients.sendId, this.db.select({ id: mailSends.id }).from(mailSends).where(lt(mailSends.createdAt, before))), inArray(mailSendRecipients.state, ['sent', 'failed']), sql`${mailSendRecipients.email} <> ''`));
+    return result.affectedRows;
   }
 }

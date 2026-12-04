@@ -90,8 +90,12 @@ export function development(members: readonly ReportMember[], year: number, cont
   for (const member of members) {
     if (inStock(member, before, exitedKey)) startCount++;
     if (inStock(member, last, exitedKey)) endCount++;
-    const entry = member.entryDate ?? [...member.statuses].sort((a, b) => a.validFrom.localeCompare(b.validFrom))[0]?.validFrom ?? null;
-    if (entry && entry >= first && entry <= last) entries++;
+    const ordered = [...member.statuses].sort((a, b) => a.validFrom.localeCompare(b.validFrom));
+    ordered.forEach((row, index) => {
+      const previous = ordered[index - 1];
+      const joins = row.statusKey !== exitedKey && (!previous || previous.statusKey === exitedKey);
+      if (joins && row.validFrom >= first && row.validFrom <= last) entries++;
+    });
     for (const row of member.statuses) {
       if (row.statusKey !== exitedKey) continue;
       const exitDay = addDays(row.validFrom, -1);

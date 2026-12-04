@@ -10,7 +10,7 @@ export const MAILING_TEXTS = {
     via: { member: 'Mitglied', guardian: 'Erziehungsberechtigte Person' },
     excludedSheet: 'Ausgenommen',
     excludedColumns: ['Mitglied', 'Grund'],
-    reasons: { 'no-email': 'keine E-Mail-Adresse', 'no-consent': 'keine Einwilligung „E-Mail-Versand“' },
+    reasons: { 'no-email': 'keine E-Mail-Adresse', 'invalid-email': 'ungültige E-Mail-Adresse', 'no-consent': 'keine Einwilligung „E-Mail-Versand“' },
   },
   unsubscribedBy: 'Abmeldelink',
 } as const;
