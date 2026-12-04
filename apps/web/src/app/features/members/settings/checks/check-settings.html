@@ -1,0 +1,13 @@
+@if (resource.error()) {
+  <vm-page-problem [error]="resource.error()" />
+} @else if (resource.hasValue()) {
+  <form vm-card class="flex flex-col gap-4 p-4 md:p-6" (submit)="$event.preventDefault(); save()" novalidate>
+    <p class="text-muted-foreground">{{ 'members.checkSettings.intro' | transloco }}</p>
+    <label vm-field class="sm:w-64">
+      <span vm-field-label>{{ 'members.checkSettings.yearEndFrom' | transloco }}</span>
+      <input vm-input type="text" placeholder="01.10." [value]="text()" (input)="text.set($any($event.target).value)" [attr.aria-invalid]="valid() ? null : 'true'" aria-describedby="year-end-from-hint" />
+      <span id="year-end-from-hint" class="text-body-small text-muted-foreground">{{ 'members.checkSettings.yearEndFromHint' | transloco }}</span>
+    </label>
+    <button vm-button type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+  </form>
+}

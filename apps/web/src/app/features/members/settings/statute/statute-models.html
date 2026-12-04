@@ -6,6 +6,7 @@
         <th scope="col" class="px-3 py-2 text-end">{{ 'members.statute.models.fee' | transloco }}</th>
         <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.models.group' | transloco }}</th>
         <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.models.due' | transloco }}</th>
+        <th scope="col" class="px-3 py-2 text-start">{{ 'members.statute.models.change' | transloco }}</th>
         @if (!readonly()) {
           <th scope="col" class="w-12 px-3 py-2"><span class="sr-only">{{ 'members.statute.actions' | transloco }}</span></th>
         }
@@ -51,6 +52,17 @@
             <td class="px-3 py-2">
               @if (item.dueOn) {
                 {{ 'members.statute.models.yearly' | transloco: { date: dayMonthInput(item.dueOn) } }}
+              } @else {
+                –
+              }
+            </td>
+            <td class="px-3 py-2">
+              @if (item.untilAge !== null && item.successorKey) {
+                {{ 'members.statute.models.changeSummary' | transloco: { age: item.untilAge, successor: successorName(item.successorKey) } }}
+              } @else if (item.untilAge !== null) {
+                {{ 'members.statute.models.untilSummary' | transloco: { age: item.untilAge } }}
+              } @else if (item.successorKey) {
+                {{ 'members.statute.models.successorSummary' | transloco: { successor: successorName(item.successorKey) } }}
               } @else {
                 –
               }
@@ -122,6 +134,40 @@
                 [attr.aria-invalid]="hasError(i, 'dueOn')"
               />
             </td>
+            <td class="min-w-44 px-3 py-2 align-top">
+              <span class="grid grid-cols-2 gap-2">
+                <label class="flex flex-col gap-1 text-body-small">
+                  {{ 'members.statute.models.untilAge' | transloco }}
+                  <input
+                    vm-input
+                    type="number"
+                    min="1"
+                    inputmode="numeric"
+                    [value]="item.untilAge ?? ''"
+                    (change)="setUntilAge(i, $any($event.target).value)"
+                    [attr.aria-label]="'members.statute.models.untilAgeLabel' | transloco: { name: item.name }"
+                    [attr.aria-invalid]="hasError(i, 'untilAge')"
+                  />
+                </label>
+                <label class="flex flex-col gap-1 text-body-small">
+                  {{ 'members.statute.models.successor' | transloco }}
+                  <select
+                    vm-select
+                    [value]="item.successorKey ?? ''"
+                    (change)="patch(i, { successorKey: $any($event.target).value || null })"
+                    [attr.aria-label]="'members.statute.models.successorLabel' | transloco: { name: item.name }"
+                    [attr.aria-invalid]="hasError(i, 'successorKey')"
+                  >
+                    <option value="">{{ 'members.statute.models.noSuccessor' | transloco }}</option>
+                    @for (other of models(); track other.key) {
+                      @if (other.key !== item.key) {
+                        <option [value]="other.key" [selected]="other.key === item.successorKey">{{ other.name }}</option>
+                      }
+                    }
+                  </select>
+                </label>
+              </span>
+            </td>
             <td class="px-3 py-2 text-end align-top">
               <button vm-icon-button type="button" class="text-destructive-ink" [zDisabled]="models().length === 1" (click)="remove(i)" [attr.aria-label]="'members.statute.models.remove' | transloco: { name: item.name }">
                 <ng-icon name="lucideTrash2" aria-hidden="true" />
@@ -135,6 +181,7 @@
 </div>
 @if (!readonly()) {
   <p class="text-body-medium text-muted-foreground">{{ 'members.statute.models.hint' | transloco }}</p>
+  <p class="text-body-medium text-muted-foreground">{{ 'members.statute.models.changeHint' | transloco }}</p>
   @if (canAdd()) {
     <button vm-button variant="outlined" type="button" class="self-start" (click)="add()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.statute.models.add' | transloco }}</button>
   }

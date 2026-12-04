@@ -34,6 +34,15 @@
         }
       </select>
     </label>
+    <label vm-field class="md:w-44">
+      <span vm-field-label>{{ 'members.list.model' | transloco }}</span>
+      <select vm-select [value]="modelFilter()" (change)="modelFilter.set($any($event.target).value)">
+        <option value="">{{ 'members.list.allModels' | transloco }}</option>
+        @for (m of options.value().models; track m.key) {
+          <option [value]="m.key" [selected]="m.key === modelFilter()">{{ m.name }}</option>
+        }
+      </select>
+    </label>
   }
   <label vm-field class="md:w-44">
     <span vm-field-label>{{ 'members.list.sort' | transloco }}</span>
@@ -76,6 +85,7 @@
           <th scope="col" class="w-20 px-4 py-3 text-start">{{ 'members.list.number' | transloco }}</th>
           <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.name' | transloco }}</th>
           <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.status' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.model' | transloco }}</th>
           <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.ensembles' | transloco }}</th>
           <th scope="col" class="px-4 py-3 text-start">{{ 'members.list.since' | transloco }}</th>
         </tr>
@@ -97,6 +107,7 @@
                 <span class="text-muted-foreground">–</span>
               }
             </td>
+            <td class="px-4 py-3">{{ row.model?.name ?? '–' }}</td>
             <td class="px-4 py-3 text-muted-foreground">
               @for (e of row.ensembles; track e.id; let last = $last) {
                 {{ e.name }}{{ last ? '' : ', ' }}

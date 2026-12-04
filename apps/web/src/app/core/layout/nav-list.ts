@@ -5,6 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendar,
+  lucideClipboardCheck,
   lucideContact,
   lucideUserCog,
   lucideCalendarCog,
@@ -26,6 +27,7 @@ import {
 } from '@ng-icons/lucide';
 
 import { SessionStore } from '../auth/session.store';
+import { MemberChecksCountStore } from '../members/member-checks-count.store';
 import { ReviewCountStore } from '../review/review-count.store';
 import { filter, map } from 'rxjs';
 
@@ -55,6 +57,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
       lucideNetwork,
       lucideShieldCheck,
       lucideSettings,
+      lucideClipboardCheck,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +66,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
 export class NavList {
   private readonly session = inject(SessionStore);
   private readonly review = inject(ReviewCountStore);
+  private readonly checks = inject(MemberChecksCountStore);
 
   readonly navigate = output<void>();
 
@@ -77,6 +81,7 @@ export class NavList {
   protected readonly isActive = isActive;
 
   protected readonly reviewCount = this.review.pending;
+  protected readonly checksCount = this.checks.open;
   protected readonly sections = computed(() => {
     const check = { isMember: this.session.isMember(), can: (p: Parameters<SessionStore['can']>[0]) => this.session.can(p) };
     return NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => canSee(item.access, check)) })).filter(

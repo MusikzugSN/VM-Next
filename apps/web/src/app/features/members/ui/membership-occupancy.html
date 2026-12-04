@@ -1,0 +1,27 @@
+@let m = membership();
+<div vm-card class="flex flex-col gap-1 p-4">
+  <span class="text-label-large text-muted-foreground">{{ 'members.membership.adults' | transloco }}</span>
+  <span class="flex flex-wrap items-baseline gap-3">
+    <span class="text-title-large tabular-nums" [class.text-error]="m.occupancy.breaches.includes('adults')">{{
+      'members.membership.ofMax' | transloco: { count: m.occupancy.adults, max: m.occupancy.maxAdults }
+    }}</span>
+    <span vm-badge [tone]="m.nextOccupancy.breaches.includes('adults') ? 'error' : 'neutral'">{{
+      'members.membership.next' | transloco: { year: year(m.nextOccupancy.referenceDay), count: m.nextOccupancy.adults, max: m.nextOccupancy.maxAdults }
+    }}</span>
+  </span>
+</div>
+<div vm-card class="flex flex-col gap-1 p-4">
+  <span class="text-label-large text-muted-foreground">{{ 'members.membership.children' | transloco }}</span>
+  <span class="flex flex-wrap items-baseline gap-3">
+    <span class="text-title-large tabular-nums" [class.text-error]="m.occupancy.breaches.includes('children')">{{
+      'members.membership.ofMax' | transloco: { count: m.occupancy.children, max: m.occupancy.maxChildren }
+    }}</span>
+    <span vm-badge [tone]="m.nextOccupancy.breaches.includes('children') ? 'error' : 'neutral'">{{
+      'members.membership.next' | transloco: { year: year(m.nextOccupancy.referenceDay), count: m.nextOccupancy.children, max: m.nextOccupancy.maxChildren }
+    }}</span>
+  </span>
+</div>
+<div vm-card class="flex flex-col gap-1 p-4">
+  <span class="text-label-large text-muted-foreground">{{ 'members.membership.rule' | transloco }}</span>
+  <span>{{ 'members.membership.ruleText' | transloco: { child: m.ageLimits.childUntil, training: m.ageLimits.trainingUntil, date: (m.ageLimits.referenceDate | dayMonth) } }}</span>
+</div>

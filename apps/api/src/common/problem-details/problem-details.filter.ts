@@ -33,6 +33,8 @@ const TITLES: Record<ProblemCode, string> = {
   'notice-period-violated': 'Notice period not met',
   'already-exited': 'Member already exited',
   'guardian-required': 'Guardian required',
+  'membership-limit-exceeded': 'Membership limit exceeded',
+  'membership-overlap': 'Person already in a membership',
   'internal-error': 'Internal error',
 };
 

@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft } from '@ng-icons/lucide';
-import { APP_ROUTES, apiUrl, memberHeaderResponseSchema } from '@vm-web/shared';
+import { APP_ROUTES, apiUrl, appPath, memberHeaderResponseSchema } from '@vm-web/shared';
 
 import { ApiClient } from '../../../core/api/api-client';
 import { usePageName } from '../../../core/layout/page';
@@ -15,11 +15,15 @@ import { ExitDialog } from './exit-dialog';
 import { MemberEnsembles } from './member-ensembles';
 import { MemberHead } from './member-head';
 import { MemberMasterData } from './member-master-data';
+import { MemberMembership } from './member-membership';
 import { StatusHistory } from './status-history';
+
+export const MEMBER_TABS = ['master-data', 'membership'] as const;
+export type MemberTab = (typeof MEMBER_TABS)[number];
 
 @Component({
   selector: 'vm-member-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, ExitDialog, DeleteMemberDialog],
+  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, ExitDialog, DeleteMemberDialog],
   viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-page.html',
@@ -29,8 +33,15 @@ export class MemberPage {
   private readonly router = inject(Router);
 
   readonly memberId = input.required<string>();
+  readonly tab = input<string>();
 
   protected readonly listPath = APP_ROUTES.members.root;
+  protected readonly tabs = MEMBER_TABS;
+  protected readonly current = computed<MemberTab>(() => {
+    const wanted = this.tab() as MemberTab;
+    return this.tabs.includes(wanted) ? wanted : this.tabs[0];
+  });
+  protected readonly selfPath = computed(() => appPath(APP_ROUTES.members.member, { memberId: this.memberId() }));
   protected readonly header = rxResource({
     params: () => this.memberId(),
     stream: ({ params }) => this.api.get(apiUrl('members', 'header', { memberId: params }), memberHeaderResponseSchema),

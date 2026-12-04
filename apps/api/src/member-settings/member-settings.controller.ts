@@ -1,6 +1,8 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import {
   API_ROUTES,
+  checkSettingsSchema,
+  type CheckSettings,
   createdResponseSchema,
   createStatuteVersionBodySchema,
   memberNumberSettingsResponseSchema,
@@ -19,6 +21,7 @@ import { CurrentUser, RequirePermission } from '../access/decorators';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit } from '../members-core/audit/audit.decorator';
+import { CHECK_SETTINGS_AUDIT_BLOCK, CheckSettingsService } from './check-settings.service';
 import { MEMBER_NUMBER_AUDIT_BLOCK, MemberNumberService } from './member-number.service';
 import { STATUTE_AUDIT_BLOCK, StatuteService } from './statute.service';
 
@@ -30,6 +33,7 @@ export class MemberSettingsController {
   constructor(
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(MemberNumberService) private readonly memberNumber: MemberNumberService,
+    @Inject(CheckSettingsService) private readonly checks: CheckSettingsService,
   ) {}
 
   @Get(R.statuteVersions.path)
@@ -78,5 +82,19 @@ export class MemberSettingsController {
   @ResponseSchema(memberNumberSettingsResponseSchema)
   saveMemberNumberSettings(@Body(new Zod(memberNumberSettingsSchema)) body: MemberNumberSettings) {
     return this.memberNumber.save(body);
+  }
+
+  @Get(R.checkSettings.path)
+  @ResponseSchema(checkSettingsSchema)
+  checkSettings() {
+    return this.checks.get();
+  }
+
+  @Post(R.saveCheckSettings.path)
+  @HttpCode(200)
+  @Audit('change', CHECK_SETTINGS_AUDIT_BLOCK)
+  @ResponseSchema(checkSettingsSchema)
+  saveCheckSettings(@Body(new Zod(checkSettingsSchema)) body: CheckSettings) {
+    return this.checks.save(body);
   }
 }

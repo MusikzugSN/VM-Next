@@ -4,7 +4,7 @@ import { formatMemberNumber, type MemberNumberSettings } from '@vm-web/shared';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { memberSettings, members } from '../db/schema';
 
-const SETTINGS_ID = 1;
+export const SETTINGS_ID = 1;
 
 function toSettings(row: typeof memberSettings.$inferSelect): MemberNumberSettings {
   return {
@@ -14,7 +14,7 @@ function toSettings(row: typeof memberSettings.$inferSelect): MemberNumberSettin
   };
 }
 
-async function lockSettings(tx: Tx): Promise<typeof memberSettings.$inferSelect> {
+export async function lockSettings(tx: Tx): Promise<typeof memberSettings.$inferSelect> {
   await tx
     .insert(memberSettings)
     .values({ id: SETTINGS_ID })

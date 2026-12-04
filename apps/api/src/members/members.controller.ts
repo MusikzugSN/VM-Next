@@ -1,6 +1,12 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   API_ROUTES,
+  createMembershipBodySchema,
+  memberMembershipResponseSchema,
+  memberNavCountsResponseSchema,
+  recordTrainingProofBodySchema,
+  type CreateMembershipBody,
+  type RecordTrainingProofBody,
   changeEnsemblesBodySchema,
   changeStatusBodySchema,
   createdResponseSchema,
@@ -44,6 +50,8 @@ import { CurrentAccess, CurrentUser, RequireMember, RequirePermission } from '..
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit, type AuditKind } from '../members-core/audit/audit.decorator';
+import { ChecksService } from '../checks/checks.service';
+import { MembershipsService } from '../memberships/memberships.service';
 import { MemberRecordsService } from './member-records.service';
 import { MemberStatusService } from './member-status.service';
 import { MembersService } from './members.service';
@@ -61,7 +69,47 @@ export class MembersController {
     @Inject(MemberRecordsService)
     private readonly records: MemberRecordsService,
     @Inject(MemberStatusService) private readonly status: MemberStatusService,
+    @Inject(MembershipsService) private readonly memberships: MembershipsService,
+    @Inject(ChecksService) private readonly checks: ChecksService,
   ) {}
+
+  @RequireMember()
+  @Get(R.navCounts.path)
+  @ResponseSchema(memberNavCountsResponseSchema)
+  navCounts(@CurrentAccess() access: AccessContext) {
+    return this.checks.navCounts(access);
+  }
+
+  @Read()
+  @Get(R.membership.path)
+  @AuditMember('read', 'membership')
+  @ResponseSchema(memberMembershipResponseSchema)
+  membership(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams) {
+    return this.memberships.forMember(access, p.memberId);
+  }
+
+  @Write()
+  @Post(R.createMembership.path)
+  @HttpCode(200)
+  @AuditMember('change', 'membership')
+  @ResponseSchema(memberMembershipResponseSchema)
+  createMembership(
+    @CurrentAccess() access: AccessContext,
+    @CurrentUser() user: AccessUser,
+    @Param(new Zod(memberParamsSchema)) p: MemberParams,
+    @Body(new Zod(createMembershipBodySchema)) body: CreateMembershipBody,
+  ) {
+    return this.memberships.createForMember(access, user.id, p.memberId, body);
+  }
+
+  @Write()
+  @Post(R.recordTrainingProof.path)
+  @HttpCode(200)
+  @AuditMember('change', 'membership')
+  @ResponseSchema(memberMembershipResponseSchema)
+  recordTrainingProof(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams, @Body(new Zod(recordTrainingProofBodySchema)) body: RecordTrainingProofBody) {
+    return this.memberships.recordProof(access, p.memberId, body);
+  }
 
   @RequireMember()
   @Get(R.list.path)

@@ -9,10 +9,23 @@ import { DATABASE, type Database, type Tx } from '../db/database';
 import { memberEnsembles, memberRelations, members, memberStatusHistory, users } from '../db/schema';
 import { allocateMemberNumber } from '../member-settings/member-number.repository';
 import { activeAssignment } from '../members-core/member-scope';
+import { createMembershipInTx, joinInTx, type CountCheck } from '../memberships/memberships.repository';
 
 function currentStatusKey(today: string): SQL<string | null> {
-  return sql<string | null>`(select h.status_key from member_status_history h where h.member_id = ${members.id} and h.valid_from <= ${today} order by h.valid_from desc limit 1)`;
+  return sql<string | null>`(select h.status_key from member_status_history h where h.member_id = members.id and h.valid_from <= ${today} order by h.valid_from desc limit 1)`;
 }
+
+function currentModelKey(today: string): SQL<string | null> {
+  return sql<string | null>`(select m.model_key from club_membership_members e join club_membership_models m on m.membership_id = e.membership_id and m.valid_from <= ${today} and (m.valid_to is null or m.valid_to >= ${today}) where e.member_id = members.id and e.valid_from <= ${today} and (e.valid_to is null or e.valid_to >= ${today}) order by e.valid_from desc limit 1)`;
+}
+
+export type JoinFailure = Error & { joinStatus: 'not-found' | 'limit-exceeded' | 'overlap' };
+
+export function isJoinFailure(error: unknown): error is JoinFailure {
+  return error instanceof Error && 'joinStatus' in error;
+}
+
+export type NewMembership = { kind: 'new'; modelKey: string } | { kind: 'join'; membershipId: string; check: CountCheck } | null;
 
 export interface MemberListFilter {
   visible: SQL;
@@ -20,6 +33,7 @@ export interface MemberListFilter {
   q?: string;
   ensembleId?: string;
   status?: string;
+  modelKey?: string;
   showExited: boolean;
   exitedKey: string;
   sort: 'name' | 'number';
@@ -42,6 +56,7 @@ export interface NewMember {
   statusKey: string;
   statusFrom: string;
   guardians: readonly GuardianToCreate[];
+  membership: NewMembership;
   createdBy: string;
 }
 
@@ -73,6 +88,7 @@ export class MembersRepository {
 
   list(filter: MemberListFilter) {
     const status = currentStatusKey(filter.today);
+    const model = currentModelKey(filter.today);
     const q = filter.q ? likePattern(filter.q) : undefined;
     const cursor = filter.cursor;
     const keyset =
@@ -92,6 +108,7 @@ export class MembersRepository {
         birthDate: members.birthDate,
         entryDate: members.entryDate,
         statusKey: status,
+        modelKey: model,
         sortLast: sql<string>`lower(${members.lastName})`,
         sortFirst: sql<string>`lower(${members.firstName})`,
       })
@@ -106,6 +123,7 @@ export class MembersRepository {
             ? sql`exists (select 1 from ${memberEnsembles} where ${memberEnsembles.memberId} = ${members.id} and ${memberEnsembles.ensembleId} = ${filter.ensembleId} and ${activeAssignment(filter.today)})`
             : undefined,
           statusFilter,
+          filter.modelKey ? sql`${model} = ${filter.modelKey}` : undefined,
           keyset,
         ),
       )
@@ -173,6 +191,11 @@ export class MembersRepository {
         createdBy: input.createdBy,
       });
       if (input.guardians.length) await tx.insert(memberRelations).values(input.guardians.map((g) => relationValues(id, g)));
+      if (input.membership?.kind === 'new') await createMembershipInTx(tx, { memberId: id, modelKey: input.membership.modelKey, from: input.statusFrom, createdBy: input.createdBy });
+      if (input.membership?.kind === 'join') {
+        const joined = await joinInTx(tx, { membershipId: input.membership.membershipId, memberId: id, from: input.statusFrom, check: input.membership.check });
+        if (joined.status !== 'added') throw Object.assign(new Error(joined.status), { joinStatus: joined.status });
+      }
       return { id, memberNumber };
     });
   }

@@ -1,0 +1,5 @@
+@if (model().annualFeeCents === 0) {
+  {{ 'members.membership.feeFree' | transloco }}
+} @else if (model().annualFeeCents !== null) {
+  {{ (model().feeIsMinimum ? 'members.membership.feeFrom' : 'members.membership.fee') | transloco: { fee: model().annualFeeCents | fee } }}
+}

@@ -7,6 +7,8 @@ const model = (key: string, name: string, extra: Partial<StatuteContent['models'
   feeIsMinimum: false,
   dueOn: '01-01',
   group: null,
+  untilAge: null,
+  successorKey: null,
   ...extra,
 });
 
@@ -14,8 +16,8 @@ export const DEFAULT_STATUTE_CONTENT: StatuteContent = {
   models: [
     model('active', 'Aktiv'),
     model('passive', 'Passiv'),
-    model('youth', 'Jugend'),
-    model('family', 'Familie', { group: { maxAdults: 2, maxChildren: 3 } }),
+    model('youth', 'Jugend', { untilAge: 18, successorKey: 'active' }),
+    model('family', 'Familie', { group: { maxAdults: 2, maxChildren: 3 }, successorKey: 'active' }),
     model('supporting', 'Fördernd', { feeIsMinimum: true }),
     model('honorary', 'Ehrenmitglied', { annualFeeCents: 0, dueOn: null }),
   ],

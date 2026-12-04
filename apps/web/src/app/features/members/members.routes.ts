@@ -8,7 +8,7 @@ import { guardedPageFactory, type Crumb } from '../../core/layout/page';
 const r = APP_ROUTES.members;
 const section = { key: 'nav.members.section', path: r.root };
 const list: Crumb = { key: 'nav.members.list', path: r.root };
-const parents: Partial<Record<AppPath, Crumb>> = { [r.create]: list, [r.member]: list };
+const parents: Partial<Record<AppPath, Crumb>> = { [r.create]: list, [r.member]: list, [r.membership]: list };
 const membersPage = guardedPageFactory(r.root, section, parents);
 
 export const MEMBERS_ROUTES: Routes = [
@@ -21,6 +21,8 @@ export const MEMBERS_ROUTES: Routes = [
         import('./settings/member-settings-page').then((m) => m.MemberSettingsPage),
       ),
       membersPage(r.create, 'pages.newMember', requirePermission('member.write'), () => import('./create/member-create-page').then((m) => m.MemberCreatePage)),
+      membersPage(r.checks, 'pages.memberChecks', requirePermission('member.write'), () => import('./checks/member-checks-page').then((m) => m.MemberChecksPage)),
+      membersPage(r.membership, 'pages.membership', requirePermission('member.read'), () => import('./membership/membership-page').then((m) => m.MembershipPage)),
       membersPage(r.member, 'pages.member', requirePermission('member.read'), () => import('./detail/member-page').then((m) => m.MemberPage)),
     ],
   },

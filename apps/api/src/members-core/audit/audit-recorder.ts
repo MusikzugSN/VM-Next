@@ -20,6 +20,10 @@ export class AuditRecorder {
     changes.push(change);
   }
 
+  subjects(memberIds: readonly string[]): void {
+    for (const memberId of new Set(memberIds)) this.change({ field: '', oldValue: null, newValue: null, memberId });
+  }
+
   diff(before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null, options: { prefix?: string; memberId?: string | null } = {}): void {
     for (const change of diffFields(before, after)) {
       this.change({ ...change, field: options.prefix ? `${options.prefix}.${change.field}` : change.field, memberId: options.memberId });

@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { ensembleOptionSchema } from '../common/ensemble-options.schema';
 import { idSchema, isoDateSchema } from '../common/ids.schema';
 import { statuteKeySchema } from '../member-settings/statute.schema';
+import { membershipChoiceSchema, membershipModelRefSchema } from '../memberships/membership.schema';
 import { guardianInputSchema, MEMBER_LIMITS, memberMasterFieldsSchema, statusRefSchema } from './member-data.schema';
 
 export const memberCreateFormResponseSchema = z.object({
@@ -10,6 +11,8 @@ export const memberCreateFormResponseSchema = z.object({
   defaultStatusKey: z.string(),
   nextMemberNumber: z.string(),
   today: isoDateSchema,
+  models: z.array(membershipModelRefSchema),
+  defaultModelKey: z.string().nullable(),
 });
 export type MemberCreateFormResponse = z.infer<typeof memberCreateFormResponseSchema>;
 
@@ -36,5 +39,6 @@ export const createMemberBodySchema = memberMasterFieldsSchema.extend({
   ensembleIds: z.array(idSchema).max(MEMBER_LIMITS.ensembles),
   statusKey: statuteKeySchema,
   guardians: z.array(guardianInputSchema).max(MEMBER_LIMITS.guardians),
+  membership: membershipChoiceSchema.default(null),
 });
 export type CreateMemberBody = z.infer<typeof createMemberBodySchema>;
