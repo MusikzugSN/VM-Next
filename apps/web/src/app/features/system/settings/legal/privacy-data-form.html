@@ -41,16 +41,19 @@
     <vm-legal-choice
       [legendKey]="'system.settings.legal.fields.privacy.' + service + '.operator'"
       [required]="true"
-      [options]="operators"
+      [options]="service === 'hosting' ? hostingOperators : operators"
       [value]="s.operator"
       [readonly]="readonly()"
       (valueChange)="setValue(service + '.operator', $event)"
     />
-    @if (s.operator === 'provider') {
+    @if (isExternal(s.operator)) {
+      @if (service === 'hosting') {
+        <p class="text-body-medium text-muted-foreground">{{ 'system.settings.legal.hints.hostingGeneral' | transloco }}</p>
+      }
       <div class="grid gap-4 sm:grid-cols-2">
         <vm-legal-field
           [path]="'privacy.' + service + '.provider.name'"
-          [required]="true"
+          [required]="service === 'identityServer'"
           [value]="s.provider?.name ?? null"
           [error]="err(service + '/provider/name')"
           [readonly]="readonly()"
@@ -58,7 +61,7 @@
         />
         <vm-legal-field
           [path]="'privacy.' + service + '.provider.address'"
-          [required]="true"
+          [required]="service === 'identityServer'"
           [maxlength]="300"
           hintKey="system.settings.legal.hints.providerAddress"
           [value]="s.provider?.address ?? null"
@@ -86,10 +89,10 @@
         <span class="text-body-medium text-muted-foreground">{{ 'system.settings.legal.hints.serverCountry' | transloco }}</span>
       }
     </label>
-    @if (service === 'hosting' && d.hosting.operator === 'provider') {
+    @if (service === 'hosting' && isExternal(d.hosting.operator)) {
       <vm-legal-choice
         legendKey="system.settings.legal.fields.privacy.hosting.dpaConcluded"
-        [required]="true"
+        [required]="false"
         [options]="yesNo"
         [value]="d.hosting.dpaConcluded"
         [readonly]="readonly()"

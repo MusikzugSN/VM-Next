@@ -1,6 +1,6 @@
 import { APP_ROUTES, type Permission } from '@vm-web/shared';
 
-export type NavAccess = { member: true } | { anyOf: readonly Permission[] };
+export type NavAccess = { member: true } | { admin: true } | { anyOf: readonly Permission[] };
 
 export interface NavItem {
   readonly labelKey: string;
@@ -21,6 +21,7 @@ export interface NavSection {
 export interface NavCheck {
   readonly isMember: boolean;
   readonly can: (permission: Permission) => boolean;
+  readonly isAdmin?: boolean;
 }
 
 export type NavContext = 'me' | 'library';
@@ -97,10 +98,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         path: APP_ROUTES.members.root,
         icon: 'lucideContact',
         access: anyOf('member.read'),
-        inactiveFor: [APP_ROUTES.members.settings, APP_ROUTES.members.checks, APP_ROUTES.members.honors],
+        inactiveFor: [APP_ROUTES.members.settings, APP_ROUTES.members.checks, APP_ROUTES.members.honors, APP_ROUTES.members.requests, APP_ROUTES.members.archive, APP_ROUTES.members.audit],
       },
+      { labelKey: 'nav.members.requests', path: APP_ROUTES.members.requests, icon: 'lucideInbox', access: anyOf('member.write', 'member.applications') },
       { labelKey: 'nav.members.honors', path: APP_ROUTES.members.honors, icon: 'lucideAward', access: anyOf('member.read') },
       { labelKey: 'nav.members.checks', path: APP_ROUTES.members.checks, icon: 'lucideClipboardCheck', access: anyOf('member.write'), badge: 'member-checks' },
+      { labelKey: 'nav.members.archive', path: APP_ROUTES.members.archive, icon: 'lucideArchive', access: anyOf('member.read') },
+      { labelKey: 'nav.members.audit', path: APP_ROUTES.members.audit, icon: 'lucideScrollText', access: { admin: true } },
       { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings') },
     ],
   },
@@ -161,5 +165,7 @@ export function isActive(item: NavItem, url: string): boolean {
 }
 
 export function canSee(access: NavAccess, check: NavCheck): boolean {
-  return 'member' in access ? check.isMember : access.anyOf.some((permission) => check.can(permission));
+  if ('member' in access) return check.isMember;
+  if ('admin' in access) return check.isAdmin === true;
+  return access.anyOf.some((permission) => check.can(permission));
 }

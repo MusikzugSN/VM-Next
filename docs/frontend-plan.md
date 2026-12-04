@@ -281,6 +281,20 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 - Einstellungen Mitglieder: Reiter „Ehrungen & Qualifikationen“ mit Umschalter `?section=` für Qualifikationstypen (gruppiert nach Kategorie, Dialog, Vorlage übernehmen, Ausblenden) und Ehrungsregeln (Fassungen wie bei der Satzung, Regel-Dialog mit Art, Bedingungen „alle/eine“, Vergeber, Begründung, Einwilligung und Vorschau je Jahr).
 - Texte im Scope `members` (`qualifications`, `criminalRecord`, `offices`, `honors`, `qualificationTypes`, `honorRules`); Bedingungen als Text über `vm-honor-conditions`.
 
+## Mitgliederverwaltung – Datenschutz & Zugang (Scheibe 5)
+
+Regeln: [members.md](members.md#datenschutz--zugang-scheibe-5-v-21-bis-v-30-v-50).
+
+- Seitenleiste: „Anträge“ (`member.write` oder `member.applications`), „Archiv“ (`member.read`), „Protokoll“ (nur Admin, `NavAccess { admin: true }`, Route mit `adminGuard`).
+- `/members/:memberId?tab=privacy`: Reiter „Einwilligungen & Zugang“ mit Karten Einwilligungen (Erfassen im Dialog, unter 16 mit erziehungsberechtigter Person, Verlauf), Zugang (Erlaubnis erfassen, Konto anlegen – direkt beim Identity-Server oder als Übergabe mit Kopierfeldern –, vorhandenes Konto verknüpfen, sperren, lösen), Änderungsanträge (Übernehmen, Ablehnen mit Grund) und Datenauskunft (PDF, JSON als Links mit `download`). `?tab=audit`: Protokoll des Mitglieds, nur für Admins.
+- `/members/requests?tab=done`: offene und erledigte Anträge, Art-Filter, Antrag im Dialog.
+- `/members/archive`: ausgetretene Mitglieder mit Datum der Reduzierung, Filter „in den nächsten 90 Tagen“, „Jetzt reduzieren“ mit Rückfrage (`member.delete`).
+- `/members/audit`: `vm-audit-log` mit Filtern, „Mehr laden“ und Export.
+- `/me/profile?tab=member-data`: „Meine Mitgliedsdaten“ mit Daten, Einwilligungen als Schalter (ab 16, ohne `account-access`), Änderung beantragen (nur geänderte Felder werden gesendet), Anträge zurückziehen, Datenauskunft.
+- Einstellungen Mitglieder: Reiter „Datenschutz“ mit Einwilligungsarten (Dialog, neuer Text ab Datum) und Aufbewahrung.
+- System › Einstellungen › Rechtliches: Hosting mit drei Optionen; Angaben zum Hoster freiwillig.
+- Texte im Scope `members` (`consents`, `account`, `changes`, `dataExport`, `requests`, `archive`, `audit`, `consentTypes`, `retention`) und `me` (`memberData`, `profile.tabs`).
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

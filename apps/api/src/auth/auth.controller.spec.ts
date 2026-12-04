@@ -9,9 +9,9 @@ import { createTestApp, type TestApp } from '../testing/test-app';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { OIDC_CLIENT, type IdentityClaims, type IOidcClient } from './oidc.client';
+import { MemberLinkRepository } from './member-link.repository';
 import { USERS_REPOSITORY, type IUsersRepository, type LoginUser } from './users.repository';
 
-/** Fake identity server: every login request gets a predictable state; `completeLogin` checks it. */
 class FakeOidc implements IOidcClient {
   next: { claims?: IdentityClaims; error?: Error } = {};
   private counter = 0;
@@ -33,9 +33,12 @@ class FakeOidc implements IOidcClient {
     if (!this.next.claims) throw new Error('no claims prepared');
     return this.next.claims;
   }
+
+  async refresh() {
+    return { accessToken: 'fresh', refreshToken: null, expiresAt: null };
+  }
 }
 
-/** Maps identity-server subjects to fixture people. */
 class FakeUsers implements IUsersRepository {
   calls: IdentityClaims[] = [];
   async upsertOnLogin(claims: IdentityClaims): Promise<LoginUser> {
@@ -70,6 +73,7 @@ describe('AuthController (BFF login)', () => {
         providers: [
           { provide: OIDC_CLIENT, useValue: oidc },
           { provide: USERS_REPOSITORY, useValue: users },
+          { provide: MemberLinkRepository, useValue: { linkOnLogin: async () => null } },
           { provide: ClubSettingsRepository, useValue: { get: async () => settings } },
           { provide: LegalService, useValue: { links: async () => legalLinks } },
           {
@@ -94,7 +98,6 @@ describe('AuthController (BFF login)', () => {
       }),
     );
 
-  /** Runs login + callback for a fixture person, returns the response of the callback. */
   async function loginFlow(person: PersonKey, returnTo?: string) {
     const login = await get(`login${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`);
     const state = cookiesOf(login)[LOGIN_COOKIE];
@@ -228,7 +231,6 @@ describe('AuthController (BFF login)', () => {
     const res = await get('branding/logo');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/png');
-    // an SVG logo opened directly must not run scripts (S-4)
     expect(res.headers.get('content-security-policy')).toContain('sandbox');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(await res.text()).toBe('png:branding/logo.png');

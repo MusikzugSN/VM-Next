@@ -29,7 +29,10 @@
       "list": "Mitglieder",
       "settings": "Einstellungen Mitglieder",
       "checks": "Prüfungen",
-      "honors": "Ehrungen"
+      "honors": "Ehrungen",
+      "requests": "Anträge",
+      "archive": "Archiv",
+      "audit": "Protokoll"
     },
     "print": {
       "section": "Drucken",
@@ -149,7 +152,12 @@
       "state-mismatch": "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Tab gestartet. Bitte melde dich erneut an.",
       "idp-error": "Der Anmeldedienst des Vereins hat die Anmeldung abgelehnt. Wende dich an den Verein, wenn das wiederholt passiert."
     },
-    "title": "Etwas ist schiefgelaufen"
+    "title": "Etwas ist schiefgelaufen",
+    "no-member-linked": "Mit deinem Konto ist noch kein Mitglied verknüpft. Wende dich an den Verein.",
+    "account-permission-missing": "Für dieses Mitglied liegt noch keine Erlaubnis für ein Konto vor.",
+    "idp-unavailable": "Die Anmeldung des Vereins ist gerade nicht erreichbar. Versuche es später noch einmal.",
+    "idp-rejected": "Die Anmeldung des Vereins hat das Konto abgelehnt. Prüfe Benutzername und E-Mail.",
+    "already-linked": "Dieses Konto ist schon mit einem anderen Mitglied verknüpft."
   },
   "validation": {
     "required": "Pflichtfeld",
@@ -212,7 +220,10 @@
     "member": "Mitglied",
     "membership": "Mitgliedschaft",
     "memberChecks": "Prüfungen",
-    "memberHonors": "Ehrungen"
+    "memberHonors": "Ehrungen",
+    "memberRequests": "Anträge",
+    "memberArchive": "Archiv",
+    "memberAudit": "Protokoll"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

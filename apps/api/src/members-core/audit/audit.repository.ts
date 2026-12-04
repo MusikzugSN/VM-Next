@@ -6,7 +6,7 @@ import type { AuditKind } from './audit.decorator';
 
 export interface AuditEntryInput {
   kind: AuditKind;
-  userId: string;
+  userId: string | null;
   userName: string;
   memberId: string | null;
   block: string;

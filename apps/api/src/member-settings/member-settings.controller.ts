@@ -1,6 +1,15 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   API_ROUTES,
+  consentTypeParamsSchema,
+  consentTypesResponseSchema,
+  newConsentTextBodySchema,
+  retentionSchema,
+  saveConsentTypeBodySchema,
+  type ConsentTypeParams,
+  type NewConsentTextBody,
+  type Retention,
+  type SaveConsentTypeBody,
   createHonorRuleVersionBodySchema,
   honorRulesQuerySchema,
   honorRulesResponseSchema,
@@ -40,6 +49,8 @@ import { CurrentUser, RequirePermission } from '../access/decorators';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit } from '../members-core/audit/audit.decorator';
+import { CONSENT_TYPES_AUDIT_BLOCK, ConsentTypesService } from './consent-types.service';
+import { RETENTION_AUDIT_BLOCK, RetentionService } from './retention.service';
 import { HONOR_RULES_AUDIT_BLOCK, HonorRulesService } from './honor-rules.service';
 import { QUALIFICATION_TYPES_AUDIT_BLOCK, QualificationTypesService } from './qualification-types.service';
 import { CHECK_SETTINGS_AUDIT_BLOCK, CheckSettingsService } from './check-settings.service';
@@ -57,6 +68,8 @@ export class MemberSettingsController {
     @Inject(CheckSettingsService) private readonly checks: CheckSettingsService,
     @Inject(QualificationTypesService) private readonly qualificationTypes: QualificationTypesService,
     @Inject(HonorRulesService) private readonly honorRules: HonorRulesService,
+    @Inject(ConsentTypesService) private readonly consentTypes: ConsentTypesService,
+    @Inject(RetentionService) private readonly retention: RetentionService,
   ) {}
 
   @Get(R.statuteVersions.path)
@@ -192,5 +205,41 @@ export class MemberSettingsController {
   @Audit('change', HONOR_RULES_AUDIT_BLOCK)
   async discardHonorRuleVersion(@Param(new Zod(honorRuleVersionParamsSchema)) p: HonorRuleVersionParams) {
     await this.honorRules.discard(p.versionId);
+  }
+
+  @Get(R.consentTypes.path)
+  @ResponseSchema(consentTypesResponseSchema)
+  consentTypeList() {
+    return this.consentTypes.list();
+  }
+
+  @Post(R.saveConsentType.path)
+  @HttpCode(200)
+  @Audit('change', CONSENT_TYPES_AUDIT_BLOCK)
+  @ResponseSchema(consentTypesResponseSchema)
+  saveConsentType(@Body(new Zod(saveConsentTypeBodySchema)) body: SaveConsentTypeBody) {
+    return this.consentTypes.save(body);
+  }
+
+  @Post(R.newConsentText.path)
+  @HttpCode(200)
+  @Audit('change', CONSENT_TYPES_AUDIT_BLOCK)
+  @ResponseSchema(consentTypesResponseSchema)
+  newConsentText(@Param(new Zod(consentTypeParamsSchema)) p: ConsentTypeParams, @Body(new Zod(newConsentTextBodySchema)) body: NewConsentTextBody) {
+    return this.consentTypes.newText(p.typeId, body);
+  }
+
+  @Get(R.retention.path)
+  @ResponseSchema(retentionSchema)
+  retentionSettings() {
+    return this.retention.get();
+  }
+
+  @Post(R.saveRetention.path)
+  @HttpCode(200)
+  @Audit('change', RETENTION_AUDIT_BLOCK)
+  @ResponseSchema(retentionSchema)
+  saveRetention(@Body(new Zod(retentionSchema)) body: Retention) {
+    return this.retention.save(body);
   }
 }

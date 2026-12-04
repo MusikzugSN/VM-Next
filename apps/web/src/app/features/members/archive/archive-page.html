@@ -1,0 +1,59 @@
+<div>
+  <h1 class="text-headline-small">{{ 'nav.members.archive' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'members.archive.intro' | transloco }}</p>
+</div>
+
+<label class="flex items-center gap-2 self-start">
+  <input vm-checkbox type="checkbox" [checked]="soonOnly()" (change)="soonOnly.set($any($event.target).checked)" />
+  {{ 'members.archive.soonOnly' | transloco: { days: soonDays } }}
+</label>
+
+@if (archive.error()) {
+  <vm-page-problem [error]="archive.error()" />
+} @else if (archive.hasValue()) {
+  @let a = archive.value();
+  <p class="text-body-medium text-muted-foreground">
+    {{ 'members.archive.rule' | transloco: { years: a.archiveYears } }}
+    <a [routerLink]="settingsPath" [queryParams]="{ tab: 'privacy' }">{{ 'members.archive.ruleLink' | transloco }}</a>
+  </p>
+  <div vm-card class="overflow-x-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.archive.name' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.archive.exit' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.archive.reason' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.archive.ensembles' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.archive.reducesOn' | transloco }}</th>
+          <th scope="col" class="px-3 py-2"><span class="sr-only">{{ 'members.membership.actions' | transloco }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of a.items; track item.id) {
+          <tr>
+            <td class="px-3 py-2 font-medium"><a [routerLink]="memberPath(item.id)">{{ item.name }}</a></td>
+            <td class="px-3 py-2 tabular-nums">{{ item.exitDate | date: 'dd.MM.yyyy' }}</td>
+            <td class="px-3 py-2">{{ item.reason?.name ?? '–' }}</td>
+            <td class="px-3 py-2 text-muted-foreground">{{ item.ensembles.join(', ') || '–' }}</td>
+            <td class="px-3 py-2">
+              @if (item.reducedOn) {
+                <span vm-badge tone="neutral">{{ 'members.archive.reducedOn' | transloco: { date: (item.reducedOn | date: 'dd.MM.yyyy') } }}</span>
+              } @else {
+                <span class="tabular-nums" [class.text-warning-ink]="item.reducesOn <= a.today">{{ item.reducesOn | date: 'dd.MM.yyyy' }}</span>
+              }
+            </td>
+            <td class="px-3 py-2 text-end">
+              @if (item.canDelete && !item.reducedOn) {
+                <button vm-button variant="text" size="sm" type="button" (click)="reduce(item)">{{ 'members.archive.reduce' | transloco }}</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="px-3 py-4 text-muted-foreground">{{ 'members.archive.none' | transloco }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

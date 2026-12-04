@@ -1,0 +1,37 @@
+@let r = request();
+<div class="flex flex-wrap items-start justify-between gap-2">
+  <span>
+    @if (showMember()) {
+      <span class="font-medium">{{ r.member.name }}</span> ·
+    }
+    <span class="text-body-medium text-muted-foreground">{{ 'members.changes.meta' | transloco: { created: (r.createdAt | date: 'dd.MM.yyyy'), validFrom: (r.validFrom | date: 'dd.MM.yyyy') } }}</span>
+  </span>
+  <span vm-badge [tone]="tone(r.state)">{{ 'members.changes.states.' + r.state | transloco }}</span>
+</div>
+<table class="w-full text-body-medium">
+  <thead class="sr-only">
+    <tr>
+      <th scope="col">{{ 'members.changes.field' | transloco }}</th>
+      <th scope="col">{{ 'members.changes.before' | transloco }}</th>
+      <th scope="col">{{ 'members.changes.after' | transloco }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (c of r.changes; track c.field) {
+      <tr class="border-t">
+        <th scope="row" class="py-1 pe-3 text-start font-normal text-muted-foreground">{{ 'members.fields.' + c.field | transloco }}</th>
+        <td class="py-1 pe-3 line-through decoration-muted-foreground">{{ c.before ?? '–' }}</td>
+        <td class="py-1 font-medium">{{ c.after ?? '–' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+@if (r.message) {
+  <p class="text-body-medium">„{{ r.message }}“</p>
+}
+@if (r.reason) {
+  <p class="text-body-medium text-destructive-ink">{{ 'members.changes.reasonShown' | transloco: { reason: r.reason } }}</p>
+}
+@if (r.decidedBy) {
+  <p class="text-body-small text-muted-foreground">{{ 'members.changes.decidedBy' | transloco: { name: r.decidedBy, date: (r.decidedAt | date: 'dd.MM.yyyy') } }}</p>
+}

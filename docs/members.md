@@ -199,3 +199,42 @@ Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: ange
 
 - Lesend: `qualifications`, `criminal-record`, `honors`, `offices` am Mitglied. Die Seite Ehrungen wird nicht protokolliert, jeder Export schon (je Mitglied, Art `export`).
 - Ändernd: `qualification.<Typ>.<Feld>`, `criminalRecord.<Feld>`, `office.<Name>.<Feld>`, `honor.<Regel oder Name>`, `proposal.<Regel>.<Jahr>`; in den Einstellungen die Bausteine `qualification-types` und `honor-rules`.
+
+## Datenschutz & Zugang (Scheibe 5: V-21 bis V-30, V-50)
+
+Endpunkte: [api.md › 14a](api.md#einwilligungsarten-v-21), [14b](api.md#einwilligungen-zugang-anträge-scheibe-5), [Meine Mitgliedsdaten](api.md#meine-mitgliedsdaten-v-24-v-29-v-30), [14f–14h](api.md#14f-requests--anträge). Code: `apps/api/src/privacy/`, `apps/api/src/member-settings/{consent-types,retention}.*`, Anbindung des Identity-Servers in `apps/api/src/privacy/idp/` und `apps/api/src/auth/{idp-token.service,member-link.repository}.ts`.
+
+### Einwilligungen (V-21, V-22)
+
+- Eine Einwilligungsart hat Wirkungen (`photo-list`, `birthday-list`, `federation-transfer`, `email`, `account-access`) und Textfassungen mit `valid_from`. Ein neuer Text gilt ab einem Tag ab heute; erteilte Zustimmungen bleiben an ihrer Fassung, das Mitglied zeigt „neuerer Text“.
+- Am Mitglied zählt das jüngste Ereignis je Art (`granted`/`revoked`, sonst `open`). Gespeichert wird die Fassung, die am Entscheidungstag galt.
+- Unter 16 (am Entscheidungstag) braucht ein Eintrag eine erziehungsberechtigte Person; vorgeschlagen werden die eingetragenen Erziehungsberechtigten. Im eigenen Profil kann das Mitglied erst ab 16 selbst entscheiden.
+- Ein Widerruf von `account-access` sperrt ein verknüpftes Konto sofort (wie beim Austritt, nie das letzte aktive Admin-Konto).
+
+### Zugang (V-27, V-28)
+
+- Ein Konto setzt die Erlaubnis `account-access` voraus; „Erlaubnis erfassen“ legt die Art beim ersten Mal selbst an.
+- `IDP_KIND` wählt den Weg. **Keycloak** und **Authentik**: VM-Web ruft die Admin-API mit dem Access-Token der angemeldeten Person auf (in der Sitzung gespeichert, vor Ablauf per Refresh-Token erneuert); die Rechte dafür vergibt der Identity-Server. Keycloak schickt die Einladung per E-Mail, Authentik gibt einen Link zurück, den die Oberfläche zum Kopieren zeigt. **Pocket ID** und **andere**: Die Oberfläche zeigt Vorname, Nachname, E-Mail und Benutzername zum Kopieren und einen Link auf `IDP_ADMIN_URL`; VM-Web merkt sich nur „eingeladen“.
+- Verknüpft wird beim ersten Login: über das gespeicherte Subjekt oder, wenn der Identity-Server die E-Mail als bestätigt meldet, über die E-Mail-Adresse, sofern genau ein eingeladenes Mitglied passt. Von Hand: „Vorhandenes Konto verknüpfen“.
+
+### Meine Mitgliedsdaten und Änderungsanträge (V-29, V-30)
+
+- Das Profil zeigt die eigenen Daten, Mitgliedschaft, Jahre (Mitglied und aktiv, aus den Zeiträumen wie bei den Ehrungen), Qualifikationen, Ehrungen und Ämter.
+- Ein Antrag betrifft nur Nachname und Kontaktfelder; gespeichert werden die gewünschten und die bisherigen Werte. „Übernehmen“ schreibt sofort oder, mit Stichtag in der Zukunft, setzt den Antrag auf „geplant“; der Wartungsjob übernimmt ihn am Stichtag. Ablehnen braucht einen Grund, den das Mitglied sieht. Offene Anträge kann das Mitglied zurückziehen.
+
+### Archiv und Wartungsjob (V-23, V-25)
+
+- Ausgetreten ist, wessen jüngster Status `exited` ist. Reduziert wird `archive_years` Jahre nach dem letzten Mitgliedstag (Austritt − 1 Tag): Beziehungen, Notfallkontakte, Qualifikationen, Führungszeugnis-Vermerke, Einwilligungen, Anträge, Vorschläge und Mitgliedschaften werden gelöscht, Kontaktdaten und Konto-Verknüpfung geleert; Name, Ein- und Austritt, Status, Ehrungen und (mit `keep_offices`) Ämter bleiben.
+- `MaintenanceService` läuft stündlich und arbeitet einmal je Tag: fällige Reduzierungen, geplante Anträge, Protokolleinträge älter als `audit_months` löschen. Einträge des Jobs stehen mit Person „VM-Web“ im Protokoll. In Tests (`NODE_ENV=test`) startet er nicht.
+
+### Protokoll-Ansicht (V-25)
+
+Nur mit Admin-Kennzeichen: Seite „Protokoll“ mit Filtern (Art, Person, Zeitraum), Export als XLSX und Reiter „Protokoll“ am Mitglied. Gelöschte Mitglieder erscheinen ohne Namen.
+
+### Datenschutzerklärung (V-26, V-50)
+
+Das Modul `members` der Datenschutzerklärung ist aktiv, sobald es ein Mitglied gibt. Hosting hat drei Optionen (`self`, `rented`, `provider`); ohne Name und Anschrift des Hosters steht ein allgemeiner Satz, ohne Vertrag zur Auftragsverarbeitung entfällt der Hinweis darauf und die Konfiguration warnt.
+
+### Protokoll
+
+Bausteine `consents`, `account`, `change-requests`, `data-export`, `archive`, `maintenance`; in den Einstellungen `consent-types` und `retention`.

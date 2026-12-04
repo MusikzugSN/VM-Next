@@ -12,7 +12,7 @@ import {
 } from '@vm-web/shared';
 import { httpUrlOrNull } from '../common/url';
 import { DATABASE, type Database } from '../db/database';
-import { legalData, legalDocuments, type AcceptedLegalTemplate } from '../db/schema';
+import { legalData, legalDocuments, members, type AcceptedLegalTemplate } from '../db/schema';
 
 interface LegalDocumentRow extends LegalDocumentSettings {
   acceptedTemplate: AcceptedLegalTemplate | null;
@@ -34,12 +34,12 @@ interface LegalSettingsWrite {
   privacyData: PrivacyData;
 }
 
-/** Persistence of the legal settings (S-7); `DrizzleLegalStore` in production, in-memory in tests. */
 export interface ILegalStore {
   get(): Promise<LegalState>;
   saveSettings(write: LegalSettingsWrite): Promise<void>;
   accept(document: LegalDocument, template: AcceptedLegalTemplate, at: Date): Promise<void>;
   setPublished(document: LegalDocument, hash: string, asOf: string): Promise<void>;
+  hasMembers(): Promise<boolean>;
 }
 
 export const LEGAL_STORE = Symbol('LEGAL_STORE');
@@ -61,6 +61,11 @@ export class DrizzleLegalStore implements ILegalStore {
 
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
+  async hasMembers(): Promise<boolean> {
+    const [row] = await this.db.select({ id: members.id }).from(members).limit(1);
+    return !!row;
+  }
+
   async get(): Promise<LegalState> {
     const [docs, [data]] = await Promise.all([this.db.select().from(legalDocuments), this.db.select().from(legalData)]);
     const documents = { imprint: emptyDocumentRow(), privacy: emptyDocumentRow() };
@@ -68,7 +73,6 @@ export class DrizzleLegalStore implements ILegalStore {
       if (row.document !== 'imprint' && row.document !== 'privacy') continue;
       documents[row.document] = {
         mode: legalModeSchema.nullable().catch(null).parse(row.mode),
-        // links from S-4 were not limited to http(s)
         url: httpUrlOrNull(row.url),
         acceptedTemplate: row.acceptedTemplate ?? null,
         acceptedAt: row.acceptedAt,
@@ -109,7 +113,6 @@ export class DrizzleLegalStore implements ILegalStore {
     await this.db.insert(legalDocuments).values({ document, ...set }).onDuplicateKeyUpdate({ set });
   }
 
-  /** Stored JSON is validated on read; a value that no longer fits is replaced by the empty form (logged). */
   private parse<T>(name: string, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, value: unknown, empty: T): T {
     if (value === undefined || value === null) return empty;
     const result = schema.safeParse(value);
@@ -119,7 +122,6 @@ export class DrizzleLegalStore implements ILegalStore {
   }
 }
 
-/** In-memory store for tests. */
 export class InMemoryLegalStore implements ILegalStore {
   state: LegalState = {
     documents: { imprint: emptyDocumentRow(), privacy: emptyDocumentRow() },
@@ -127,9 +129,14 @@ export class InMemoryLegalStore implements ILegalStore {
     privacyData: EMPTY_PRIVACY_DATA,
     updatedAt: null,
   };
+  members = false;
 
   async get(): Promise<LegalState> {
     return structuredClone(this.state);
+  }
+
+  async hasMembers(): Promise<boolean> {
+    return this.members;
   }
 
   async saveSettings(write: LegalSettingsWrite): Promise<void> {

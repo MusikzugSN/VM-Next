@@ -615,6 +615,26 @@ Persönlichen Tag anlegen. · M-8
 - **Recht:** Mitglied · **Path:** `scoreId` · **Body:** `{ "tagId": "ptag-1" }`
 - **Response:** `204` · **Fehler:** `404 not-found`
 
+### Meine Mitgliedsdaten (V-24, V-29, V-30)
+
+Alle mit `@RequireMember()`. Ohne verknüpftes Mitglied: `404 no-member-linked`.
+
+#### `GET /internal/v1/me/member-data`
+
+- **Response:** `{ "member": Stammdaten, "status", "membership": { "model", "since", "group", "annualFeeCents" } | null, "activeYears", "memberYears", "qualifications", "honors", "offices", "accountPermission", "openChangeRequests", "today" }`
+
+#### `GET /internal/v1/me/member-consents` · `POST /internal/v1/me/member-consents/decide`
+
+- **Response:** wie am Mitglied, je Eintrag zusätzlich `text` (aktuelle Fassung) und `selfDecidable`; `canDecide` ist `false` unter 16. **Body:** `{ "consentTypeId", "decision" }` (Form `online`) · **Fehler:** `403` (unter 16 oder `account-access`)
+
+#### `GET /internal/v1/me/change-requests` · `POST …/change-requests/create` · `POST …/change-requests/{requestId}/withdraw`
+
+- **Body (create):** `{ "changes": { "lastName"?, "email"?, "phone"?, "street"?, "postalCode"?, "city"? }, "validFrom", "message" | null }` · **Response:** `{ "items": [Antrag] }` · **Fehler (withdraw):** `404` (nicht offen)
+
+#### `GET /internal/v1/me/data-export?format=pdf|json` 📄
+
+- Eigene Datenauskunft, mit Führungszeugnis-Vermerken.
+
 ---
 
 ## 6. uploads – Hochladen
@@ -1658,14 +1678,15 @@ Schemas `libs/shared/src/lib/legal/`, Routen `API_ROUTES.system.legal*` und `API
 | --- | --- |
 | beide | `mode`; bei `link`: `url` |
 | Impressum (`generated`) | `legalName`, mind. eine vertretungsberechtigte Person; Anschrift, `email` und `phone` **je einzeln** beim Verein oder bei mindestens einer Person (eine teilweise ausgefüllte Vereinsanschrift muss vollständig sein; bei `department`: Anschrift des Trägervereins, E-Mail/Telefon der Abteilung, Personen = Ansprechpartner der Abteilung, dazu `department.name`); bei `isRegistered`: `registerCourt`, `registerNumber`; ist `contentResponsible` gesetzt: Name und Anschrift |
-| Datenschutz (`generated`) | Impressums-Pflichtfelder außer Register (Verantwortlicher); `hosting.operator`, `hosting.serverCountry`, bei `provider` zusätzlich Name, Anschrift, `dpaConcluded`; `identityServer.operator`, `identityServer.serverCountry`, bei `provider` Name und Anschrift; `serverLogRetentionDays`, `backupRetentionDays`, `state`; Aufsichtsbehörde des Landes ohne `TODO` in der mitgelieferten Liste; ist `dataProtectionOfficer` gesetzt: Name und Kontakt |
+| Datenschutz (`generated`) | Impressums-Pflichtfelder außer Register (Verantwortlicher); `hosting.operator` (`self` eigener Server, `rented` gemieteter Server mit eigener Software, `provider` Hoster betreibt alles), `hosting.serverCountry`; Name, Anschrift und `dpaConcluded` des Hosters sind freiwillig – ohne sie steht in der Erklärung ein allgemeiner Satz, ohne Vertrag kein Hinweis darauf, und die Warnung `hosting-without-dpa` erscheint (V-50); `identityServer.operator`, `identityServer.serverCountry`, bei `provider` Name und Anschrift; `serverLogRetentionDays`, `backupRetentionDays`, `state`; Aufsichtsbehörde des Landes ohne `TODO` in der mitgelieferten Liste; ist `dataProtectionOfficer` gesetzt: Name und Kontakt |
 
 **Vorlagenversion:** Jede Vorlage trägt im Kopf `version` (Ganzzahl) und `date`. Beim ersten Speichern im Modus `generated` übernimmt der Server die mitgelieferte Version automatisch. Beim Übernehmen speichert er Version, Zeitpunkt **und den Vorlagentext selbst** in der Datenbank. Veröffentlicht wird immer aus diesem gespeicherten Text. Ein Update mit neuer Vorlage ändert deshalb nichts, bis Admins `accept-template-version` aufrufen.
 
 **Aktive Module** (`LegalModule`-Registry, Reihenfolge = Reihenfolge in der Erklärung):
 - `base` und `library` (Kern von VM-Web) sind immer aktiv.
 - `print-service` ist aktiv, sobald in der Konfiguration eine VM-Web-Adresse für den Druckservice gesetzt ist. Ohne sie nimmt der Druckservice keine Aufträge an (D-4).
-- `members` und `notifications` sind registriert, aber leer und nie aktiv.
+- `members` ist aktiv, sobald es mindestens ein Mitglied gibt; der Abschnitt „Mitgliederverwaltung“ beschreibt Daten, Rechtsgrundlagen, Einwilligungen, Protokoll, Auskunft und Aufbewahrung (V-26). Vorlage Version 2.
+- `notifications` ist registriert, aber leer und nie aktiv.
 
 #### `GET /internal/v1/public/legal/imprint` 🌐 · `GET /internal/v1/public/legal/privacy` 🌐
 
@@ -1920,6 +1941,26 @@ Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **
 - **Zweck:** Wirkung einer Regel vor dem Speichern, über alle nicht ausgetretenen Mitglieder; ändert nichts.
 - **Body:** `{ "rule": Regel }` · **Response:** `{ "years": [{ "year": 2026, "count": 2 }, …] }` (dieses und die zwei folgenden Jahre; Pflicht: erreicht im Jahr, Vorschlag: erreicht bis Jahresende; ohne schon Vergebene)
 
+### Einwilligungsarten (V-21)
+
+#### `GET /internal/v1/member-settings/consent-types`
+
+- **Response:** `{ "items": [{ "id", "name", "effects": [Wirkung], "archived", "current": { "id", "validFrom", "text" } | null, "planned": … | null, "counts": { "granted", "revoked", "open", "olderText" } }], "today" }`. Wirkungen: `photo-list`, `birthday-list`, `federation-transfer`, `email`, `account-access`. Gezählt über nicht ausgetretene Mitglieder; `olderText` = erteilt zu einer älteren Textfassung.
+
+#### `POST /internal/v1/member-settings/consent-types/save`
+
+- **Body:** `{ "id" | null, "name", "effects", "archived", "text" | null }` (`text` nur beim Anlegen, Pflicht) · **Response:** `200` wie GET · **Fehler:** `409 name-taken`
+
+#### `POST /internal/v1/member-settings/consent-types/{typeId}/new-text-version`
+
+- **Body:** `{ "validFrom" (ab heute), "text" }` · **Response:** `200` wie GET · **Fehler:** `400` (`/body/validFrom` vor heute), `409 version-date-taken` (eine Fassung am oder nach dem Tag gibt es schon). Bisherige Zustimmungen gelten für ihre Fassung weiter (`newerText` am Mitglied).
+
+### Aufbewahrung (V-23, V-25)
+
+#### `GET /internal/v1/member-settings/retention` · `POST …/retention/save`
+
+- **Body/Response:** `{ "archiveYears" (1–30), "auditMonths" (1–120), "keepOffices" }`. Standard 10 Jahre, 24 Monate, Ämter nicht behalten.
+
 ---
 
 ## 14b. members – Mitglieder
@@ -2087,6 +2128,46 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 - **Body:** `{ "ruleKey" | null, "name" | null (ohne Regel Pflicht), "awardedBy", "awardedOn", "occasion" | null }` · **Response:** `200` wie GET · **Fehler:** `409 conflict` (Regel schon vergeben)
 
+### Einwilligungen, Zugang, Anträge (Scheibe 5)
+
+Lesen braucht `member.read`, Ändern `member.write` für das Mitglied; das Protokoll für ein Mitglied nur das Admin-Kennzeichen. Regeln: [members.md](members.md#datenschutz--zugang-scheibe-5-v-21-bis-v-30-v-50).
+
+#### `GET /internal/v1/members/{memberId}/consents` · `POST …/record-consent`
+
+- **Response:** `{ "items": [{ "type": { "id", "name", "effects" }, "state": "granted" | "revoked" | "open", "decidedOn", "form", "grantedBy", "recordedBy", "textValidFrom", "newerText", "history": [{ "decision", "decidedOn", "form", "grantedBy", "recordedBy" }] }], "needsGuardian", "guardians": [Name], "today" }`
+- **Body (record):** `{ "consentTypeId", "decision": "granted" | "revoked", "form": "online" | "paper", "decidedOn", "grantedBy" | null }` · **Fehler:** `400` (`/body/grantedBy` bei Mitgliedern unter 16 am Entscheidungstag, V-22; unbekannter Typ). Ein Widerruf von `account-access` sperrt ein verknüpftes Konto. Protokoll: Baustein `consents`, Feld `consent.<Name>`.
+
+#### `GET /internal/v1/members/{memberId}/account`
+
+- **Response:** `{ "state": "none" | "pending" | "active" | "blocked", "permission": { "granted", "decidedOn", "form" }, "account": { "userId", "name", "email", "lastLoginAt", "linkedAt" } | null, "pending": { "since", "username" } | null, "idp": { "kind", "managed", "invites": ["email" | "link"], "adminUrl", "host" }, "proposal": { "firstName", "lastName", "email", "username" }, "canWrite" }` · V-27, V-28
+
+#### `POST /internal/v1/members/{memberId}/confirm-account-permission`
+
+- **Body:** `{ "form", "decidedOn" }` · **Response:** wie `account`. Erfasst die Einwilligung mit Wirkung `account-access` (die Art wird beim ersten Mal angelegt).
+
+#### `POST /internal/v1/members/{memberId}/create-idp-account`
+
+- **Body:** `{ "username" (`[a-z0-9._-]`), "invite": "email" | "link" }` · **Response:** `{ "account", "inviteLink" | null }` · **Fehler:** `409 account-permission-missing`, `409 already-linked`, `409 idp-rejected` (der Identity-Server lehnt ab, z. B. Name vergeben), `409 idp-unavailable` (kein Token in der Sitzung), `502 idp-unavailable` (Server antwortet nicht)
+- Mit `IDP_KIND=keycloak` oder `authentik` legt VM-Web das Konto mit dem **Access-Token der angemeldeten Person** an (Admin-REST-API; die Person braucht dort die Rechte dazu). Keycloak schickt die Einladung per E-Mail (`execute-actions-email`, 72 h); fehlt in der Antwort der `Location`-Header, sucht VM-Web das Konto über den Benutzernamen und antwortet `502 idp-unavailable`, wenn es keines findet, Authentik liefert einen Wiederherstellungs-Link. Sonst (`pocket-id`, `other`) markiert der Endpunkt das Mitglied nur als eingeladen; die Oberfläche zeigt Kopierfelder und `IDP_ADMIN_URL`.
+- Verknüpft wird bei der ersten Anmeldung: über das Subjekt des angelegten Kontos oder über die bestätigte E-Mail-Adresse, wenn genau ein eingeladenes Mitglied passt.
+
+#### `GET …/{memberId}/linkable-accounts` · `POST …/link-account` · `…/unlink-account` · `…/lock-account`
+
+- **linkable-accounts:** aktive Konten ohne verknüpftes Mitglied, nur aus Ensembles, in denen die aufrufende Person `member.write` hat (Admins: alle), höchstens 200.
+- **link:** `{ "userId" }` · **Fehler:** `400` (`/body/userId`, Konto nicht in dieser Auswahl), `409 already-linked`. **lock** sperrt das Konto (`users.status = blocked`); das letzte aktive Admin-Konto nicht (`409 last-admin`). Alle antworten wie `account`; Protokoll Baustein `account`.
+
+#### `GET /internal/v1/members/{memberId}/change-requests`
+
+- **Response:** `{ "items": [Antrag] }` mit Antrag `{ "id", "member": { "id", "name" }, "changes": [{ "field", "before", "after" }], "validFrom", "message", "state", "reason", "createdAt", "decidedBy", "decidedAt", "canWrite" }`
+
+#### `GET /internal/v1/members/{memberId}/audit` (nur Admin)
+
+- **Query/Response:** wie `audit/entries`, auf das Mitglied beschränkt.
+
+#### `GET /internal/v1/members/{memberId}/data-export?format=pdf|json` 📄
+
+- **Zweck:** Datenauskunft (V-24): Stammdaten, Ensembles, Status, Mitgliedschaft, Angehörige, Notfallkontakte, Qualifikationen, Ehrungen, Ämter, Einwilligungen mit Verlauf, Anträge, Konto; Führungszeugnis-Vermerke nur mit `member.criminal-record`. Protokoll Art `export`, Baustein `data-export`.
+
 ---
 
 ## 14c. memberships – Mitgliedschaften
@@ -2236,6 +2317,41 @@ Seite „Ehrungen“ (V-18, V-19). Schema: `libs/shared/src/lib/honors/`. Alle E
 
 - **Zweck:** Ehrungsliste (fällig und vergeben) als PDF oder XLSX. `association` enthält nur Verbandsehrungen und lässt fehlende Einwilligungen weg (V-19, V-40). Jeder Export steht je Mitglied im Protokoll (Art `export`).
 
+## 14f. requests – Anträge
+
+Seite „Anträge“ (V-30). Alle Endpunkte `@RequireMember()`; der Service verlangt `member.write` in einem Ensemble oder `member.applications`, sonst `403`. Aufnahmeanträge (V-31 ff.) kommen mit Scheibe 7 in dieselbe Liste.
+
+#### `GET /internal/v1/requests/inbox?type=all|application|change&state=open|done`
+
+- **Response:** `{ "items": [{ "id", "type": "change", "name", "memberId", "fields", "state", "createdAt", "validFrom" }], "counts": { "open" } }` – nur Mitglieder, die die Person ändern darf. `open` umfasst `open` und `scheduled`.
+
+#### `GET /internal/v1/requests/changes/{requestId}` · `POST …/apply` · `POST …/reject`
+
+- **reject-Body:** `{ "reason" }` · **Response:** Antrag · **Fehler:** `404` (nicht sichtbar), `403` (ohne `member.write`), `409 conflict` (schon entschieden)
+- **apply:** Liegt `validFrom` nach heute, wird der Antrag `scheduled`; der tägliche Wartungsjob übernimmt ihn am Stichtag (Protokoll mit Person „VM-Web“). Sonst werden die Felder sofort geschrieben, je Feld alt → neu im Protokoll.
+
+## 14g. member-archive – Archiv
+
+#### `GET /internal/v1/member-archive/list?reducesWithinDays=90`
+
+- **Rechte:** `@RequireMember()`, Service verlangt `member.read`. · **Response:** `{ "items": [{ "id", "name", "entryDate", "exitDate", "reason", "ensembles", "reducesOn", "reducedOn", "canDelete" }], "archiveYears", "keepOffices", "today" }` · V-23
+
+#### `POST /internal/v1/member-archive/{memberId}/reduce-now`
+
+- **Rechte:** `member.delete` für das Mitglied · **Response:** `204` · **Fehler:** `409 conflict` (nicht ausgetreten oder schon reduziert)
+
+## 14h. audit – Protokoll
+
+Nur das Admin-Kennzeichen (`@RequireAdmin()`, V-25).
+
+#### `GET /internal/v1/audit/entries?cursor&limit&memberId&userId&kind&from&to`
+
+- **Response:** `{ "items": [{ "id", "at", "kind", "user": { "id" | null, "name" }, "member": { "id", "name" | null } | null, "block", "field", "oldValue", "newValue" }], "nextCursor" }`, neueste zuerst.
+
+#### `GET /internal/v1/audit/filter-options` · `GET /internal/v1/audit/export` 📄
+
+- **filter-options:** `{ "users": [{ "id", "name" }], "retentionMonths" }`. **export:** XLSX mit denselben Filtern (höchstens 10 000 Zeilen).
+
 ---
 
 ## 15. Übersicht
@@ -2243,7 +2359,7 @@ Seite „Ehrungen“ (V-18, V-19). Schema: `libs/shared/src/lib/honors/`. Alle E
 | Feature | GET | POST | gesamt | davon 📄 / 📤 |
 | --- | --- | --- | --- | --- |
 | `auth` | 5 | 1 | 6 | 1 / 0 |
-| `me` | 19 | 7 | 26 | 4 / 0 |
+| `me` | 23 | 10 | 33 | 5 / 0 |
 | `uploads` | 2 | 1 | 3 | 0 / 1 |
 | `review` | 3 | 2 | 5 | 1 / 0 |
 | `scores` | 10 | 9 | 19 | 2 / 0 |
@@ -2254,12 +2370,15 @@ Seite „Ehrungen“ (V-18, V-19). Schema: `libs/shared/src/lib/honors/`. Alle E
 | `print` | 2 | 0 | 2 | 1 / 0 |
 | `system` | 14 | 28 | 42 | 0 / 1 |
 | `public/legal` | 2 | 0 | 2 | 0 / 0 |
-| `member-settings` | 6 | 13 | 19 | 0 / 0 |
-| `members` | 15 | 19 | 34 | 0 / 0 |
+| `member-settings` | 8 | 16 | 24 | 0 / 0 |
+| `members` | 21 | 25 | 46 | 1 / 0 |
 | `memberships` | 2 | 5 | 7 | 0 / 0 |
 | `checks` | 4 | 1 | 5 | 0 / 0 |
 | `honors` | 4 | 2 | 6 | 1 / 0 |
-| **Summe** | **101** | **110** | **211** | **10 / 2** |
+| `requests` | 2 | 2 | 4 | 0 / 0 |
+| `member-archive` | 1 | 1 | 2 | 0 / 0 |
+| `audit` | 3 | 0 | 3 | 1 / 0 |
+| **Summe** | **119** | **125** | **244** | **13 / 2** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

@@ -1,0 +1,154 @@
+@if (notLinked()) {
+  <p vm-card class="p-4 text-muted-foreground md:p-6">{{ 'me.memberData.notLinked' | transloco }}</p>
+} @else if (data.error()) {
+  <vm-page-problem [error]="data.error()" />
+} @else if (data.hasValue()) {
+  @let d = data.value();
+  <section vm-card aria-labelledby="h-my-data" class="flex flex-col gap-4 p-4 md:p-6">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <h2 id="h-my-data" class="text-title-large">{{ 'me.memberData.title' | transloco }}</h2>
+      <button vm-button variant="outlined" type="button" (click)="startChange()">{{ 'me.memberData.changes.request' | transloco }}</button>
+    </div>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+      <dt class="text-muted-foreground">{{ 'me.memberData.name' | transloco }}</dt>
+      <dd class="font-medium">{{ d.member.firstName }} {{ d.member.lastName }}</dd>
+      <dt class="text-muted-foreground">{{ 'me.memberData.memberNumber' | transloco }}</dt>
+      <dd>{{ d.member.memberNumber }}</dd>
+      <dt class="text-muted-foreground">{{ 'me.memberData.birthDate' | transloco }}</dt>
+      <dd>{{ d.member.birthDate ? (d.member.birthDate | date: 'dd.MM.yyyy') : '–' }}</dd>
+      @for (f of fields; track f) {
+        @if (f !== 'lastName') {
+          <dt class="text-muted-foreground">{{ 'me.memberData.fields.' + f | transloco }}</dt>
+          <dd>{{ d.member[f] ?? '–' }}</dd>
+        }
+      }
+      <dt class="text-muted-foreground">{{ 'me.memberData.entry' | transloco }}</dt>
+      <dd>{{ d.member.entryDate ? (d.member.entryDate | date: 'dd.MM.yyyy') : '–' }}</dd>
+      <dt class="text-muted-foreground">{{ 'me.memberData.status' | transloco }}</dt>
+      <dd>{{ d.status ?? '–' }}</dd>
+      <dt class="text-muted-foreground">{{ 'me.memberData.membership' | transloco }}</dt>
+      <dd>
+        @if (d.membership; as m) {
+          {{ 'me.memberData.membershipText' | transloco: { model: m.model, since: (m.since | date: 'dd.MM.yyyy') } }}
+          @if (m.annualFeeCents !== null) {
+            · {{ 'me.memberData.fee' | transloco: { amount: (m.annualFeeCents / 100 | number: '1.2-2') } }}
+          }
+        } @else {
+          –
+        }
+      </dd>
+      <dt class="text-muted-foreground">{{ 'me.memberData.years' | transloco }}</dt>
+      <dd>{{ 'me.memberData.yearsText' | transloco: { member: d.memberYears, active: d.activeYears } }}</dd>
+    </dl>
+  </section>
+
+  @if (d.qualifications.length || d.honors.length || d.offices.length) {
+    <section vm-card aria-labelledby="h-my-achievements" class="flex flex-col gap-3 p-4 md:p-6">
+      <h2 id="h-my-achievements" class="text-title-large">{{ 'me.memberData.achievements' | transloco }}</h2>
+      <ul class="flex flex-col gap-1">
+        @for (q of d.qualifications; track q.name) {
+          <li>{{ q.name }} · {{ q.validUntil ? ('me.memberData.validUntil' | transloco: { date: (q.validUntil | date: 'dd.MM.yyyy') }) : (q.acquiredOn | date: 'dd.MM.yyyy') }}</li>
+        }
+        @for (h of d.honors; track h.name + h.awardedOn) {
+          <li>{{ h.name }} · {{ h.awardedOn | date: 'dd.MM.yyyy' }}</li>
+        }
+        @for (o of d.offices; track o.name + o.validFrom) {
+          <li>{{ o.name }} · {{ o.validFrom | date: 'dd.MM.yyyy' }} – {{ o.validTo ? (o.validTo | date: 'dd.MM.yyyy') : ('me.memberData.today' | transloco) }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section vm-card aria-labelledby="h-my-consents" class="flex flex-col gap-4 p-4 md:p-6">
+    <h2 id="h-my-consents" class="text-title-large">{{ 'me.memberData.consents.title' | transloco }}</h2>
+    @if (consents.error()) {
+      <vm-page-problem [error]="consents.error()" />
+    } @else if (consentData(); as c) {
+      @if (!c.canDecide) {
+        <p class="text-muted-foreground">{{ 'me.memberData.consents.guardian' | transloco }}</p>
+      }
+      <ul class="flex flex-col gap-3">
+        @for (item of c.items; track item.type.id) {
+          <li class="flex flex-col gap-1 rounded-medium border px-3 py-2">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-medium">{{ item.type.name }}</span>
+              @if (item.selfDecidable) {
+                <vm-switch [checked]="item.state === 'granted'" [label]="item.type.name" [disabled]="deciding() === item.type.id" (toggled)="decide(item, $event)" />
+              } @else {
+                <span vm-badge [tone]="item.state === 'granted' ? 'success' : 'neutral'">{{ 'me.memberData.consents.states.' + item.state | transloco }}</span>
+              }
+            </div>
+            @if (item.decidedOn) {
+              <span class="text-body-small text-muted-foreground">{{ 'me.memberData.consents.since' | transloco: { date: (item.decidedOn | date: 'dd.MM.yyyy') } }}</span>
+            }
+            @if (item.text) {
+              <details class="text-body-medium">
+                <summary class="cursor-pointer text-muted-foreground">{{ 'me.memberData.consents.text' | transloco }}</summary>
+                <p class="mt-1 whitespace-pre-line">{{ item.text }}</p>
+              </details>
+            }
+          </li>
+        } @empty {
+          <li class="text-muted-foreground">{{ 'me.memberData.consents.none' | transloco }}</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section vm-card aria-labelledby="h-my-changes" class="flex flex-col gap-4 p-4 md:p-6">
+    <h2 id="h-my-changes" class="text-title-large">{{ 'me.memberData.changes.title' | transloco }}</h2>
+    @if (requests.hasValue()) {
+      <ul class="flex flex-col gap-3">
+        @for (r of requests.value().items; track r.id) {
+          <li class="flex flex-col gap-2 rounded-medium border px-3 py-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-body-medium text-muted-foreground">{{ 'me.memberData.changes.meta' | transloco: { created: (r.createdAt | date: 'dd.MM.yyyy'), validFrom: (r.validFrom | date: 'dd.MM.yyyy') } }}</span>
+              <span vm-badge [tone]="r.state === 'applied' ? 'success' : r.state === 'rejected' ? 'error' : r.state === 'withdrawn' ? 'neutral' : 'warning'">{{ 'me.memberData.changes.states.' + r.state | transloco }}</span>
+            </div>
+            <ul class="text-body-medium">
+              @for (c of r.changes; track c.field) {
+                <li>{{ 'me.memberData.fields.' + c.field | transloco }}: {{ c.before ?? '–' }} → <span class="font-medium">{{ c.after ?? '–' }}</span></li>
+              }
+            </ul>
+            @if (r.reason) {
+              <p class="text-body-medium text-destructive-ink">{{ 'me.memberData.changes.reason' | transloco: { reason: r.reason } }}</p>
+            }
+            @if (r.state === 'open') {
+              <button vm-button variant="text" size="sm" type="button" class="self-start" (click)="withdraw(r)">{{ 'me.memberData.changes.withdraw' | transloco }}</button>
+            }
+          </li>
+        } @empty {
+          <li class="text-muted-foreground">{{ 'me.memberData.changes.none' | transloco }}</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section vm-card aria-labelledby="h-my-export" class="flex flex-col gap-3 p-4 md:p-6">
+    <h2 id="h-my-export" class="text-title-large">{{ 'me.memberData.export.title' | transloco }}</h2>
+    <p class="text-muted-foreground">{{ 'me.memberData.export.text' | transloco }}</p>
+    <div class="flex flex-wrap gap-2">
+      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf')" download>{{ 'me.memberData.export.pdf' | transloco }}</a>
+      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('json')" download>{{ 'me.memberData.export.json' | transloco }}</a>
+    </div>
+  </section>
+
+  <vm-form-dialog [(open)]="open" titleKey="me.memberData.changes.dialogTitle" descriptionKey="me.memberData.changes.dialogText" submitKey="me.memberData.changes.send" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+    <div class="grid gap-3 sm:grid-cols-2">
+      @for (f of fields; track f) {
+        <label vm-field>
+          <span vm-field-label>{{ 'me.memberData.fields.' + f | transloco }}</span>
+          <input vm-input [type]="f === 'email' ? 'email' : 'text'" [value]="draft()[f]" (input)="setDraft(f, $any($event.target).value)" />
+        </label>
+      }
+    </div>
+    <label vm-field class="sm:w-56">
+      <span vm-field-label>{{ 'me.memberData.changes.validFrom' | transloco }} *</span>
+      <input vm-input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'me.memberData.changes.message' | transloco }}</span>
+      <textarea vm-textarea rows="2" [maxLength]="maxMessage" [value]="message()" (input)="message.set($any($event.target).value)"></textarea>
+    </label>
+  </vm-form-dialog>
+}
