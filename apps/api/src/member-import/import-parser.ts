@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import ExcelJS from 'exceljs';
 
 export interface ParsedTable {
@@ -7,8 +8,9 @@ export interface ParsedTable {
 
 export class ImportFileError extends Error {}
 
-function cellText(value: ExcelJS.CellValue): string {
+function cellText(value: ExcelJS.CellValue, numFmt?: string): string {
   if (value === null || value === undefined) return '';
+  if (typeof value === 'number' && numFmt && /^0+$/.test(numFmt)) return String(value).padStart(numFmt.length, '0');
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   if (typeof value === 'object') {
     if ('richText' in value) return value.richText.map((r) => r.text).join('');
@@ -22,7 +24,7 @@ function cellText(value: ExcelJS.CellValue): string {
 function decode(buffer: Buffer): string {
   if (buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) return buffer.subarray(3).toString('utf8');
   const utf8 = buffer.toString('utf8');
-  return utf8.includes('�') ? buffer.toString('latin1') : utf8;
+  return utf8.includes('�') ? new TextDecoder('windows-1252').decode(buffer) : utf8;
 }
 
 export function parseCsv(text: string): string[][] {
@@ -74,22 +76,26 @@ export async function parseImportFile(buffer: Buffer, fileName: string, limits: 
   const lower = fileName.toLowerCase();
   if (lower.endsWith('.csv') || lower.endsWith('.txt')) return toTable(parseCsv(decode(buffer)), limits);
   if (!lower.endsWith('.xlsx')) throw new ImportFileError('Only XLSX or CSV files');
-  const workbook = new ExcelJS.Workbook();
+  const matrix: string[][] = [];
+  const reader = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from([buffer]), { sharedStrings: 'cache', styles: 'cache', hyperlinks: 'ignore', worksheets: 'emit', entries: 'ignore' });
+  let sheets = 0;
   try {
-    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
-  } catch {
+    for await (const sheet of reader) {
+      sheets++;
+      for await (const row of sheet) {
+        if (row.cellCount > limits.columns) throw new ImportFileError(`More than ${limits.columns} columns`);
+        const values: string[] = [];
+        row.eachCell({ includeEmpty: true }, (cell, col) => (values[col - 1] = cellText(cell.value, cell.numFmt)));
+        if (values.some((v) => v && v.trim() !== '')) matrix.push(Array.from(values, (v) => v ?? ''));
+        if (matrix.length - 1 > limits.rows) throw new ImportFileError(`More than ${limits.rows} rows`);
+      }
+      break;
+    }
+  } catch (error) {
+    if (error instanceof ImportFileError) throw error;
     throw new ImportFileError('Not a readable XLSX file');
   }
-  const sheet = workbook.worksheets[0];
-  if (!sheet) throw new ImportFileError('Workbook has no sheet');
-  const matrix: string[][] = [];
-  sheet.eachRow({ includeEmpty: false }, (row) => {
-    if (row.cellCount > limits.columns) throw new ImportFileError(`More than ${limits.columns} columns`);
-    const values: string[] = [];
-    row.eachCell({ includeEmpty: true }, (cell, col) => (values[col - 1] = cellText(cell.value)));
-    if (values.some((v) => v && v.trim() !== '')) matrix.push(Array.from(values, (v) => v ?? ''));
-    if (matrix.length - 1 > limits.rows) throw new ImportFileError(`More than ${limits.rows} rows`);
-  });
+  if (!sheets) throw new ImportFileError('Workbook has no sheet');
   return toTable(matrix, limits);
 }
 

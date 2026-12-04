@@ -100,7 +100,9 @@ export class MemberImportService implements OnModuleInit {
       const field = column.target?.startsWith(CONSENT_TARGET_PREFIX) ? 'consent' : (column.target as string | null);
       if (!field || !(IMPORT_VALUE_FIELDS as readonly string[]).concat('consent').includes(field)) continue;
       const table = (valueMapping[field] ??= {});
-      for (const value of column.distinct) table[value] = mapping.valueMapping[field]?.[value] ?? saved?.valueMapping[field]?.[value] ?? this.suggestValue(field, value, options);
+      const allowed = field === 'ensembles' ? new Set(options.ensembles.map((e) => e.id)) : null;
+      const usable = (id: string | null | undefined) => (id === undefined || id === null || !allowed || allowed.has(id) ? id : undefined);
+      for (const value of column.distinct) table[value] = usable(mapping.valueMapping[field]?.[value]) ?? usable(saved?.valueMapping[field]?.[value]) ?? this.suggestValue(field, value, options);
     }
     return {
       runId,
@@ -234,21 +236,26 @@ export class MemberImportService implements OnModuleInit {
     if (run.rollbackUntil.getTime() < Date.now()) throw new ProblemException(409, 'import-rollback-blocked', 'Rollback period is over');
     const rows = (await this.repo.rowsWithMembers(runId)).filter((r): r is typeof r & { memberId: string } => !!r.memberId);
     const memberIds = rows.map((r) => r.memberId);
-    const edited = await this.repo.editedAfter(memberIds, run.committedAt);
+    const edited = [...new Set([...(await this.repo.editedAfter(memberIds, run.committedAt)), ...(run.mode === 'create' ? await this.repo.referencedByOthers(memberIds) : [])])];
     if (edited.length) throw new ProblemException(409, 'import-rollback-blocked', 'Members were changed after the import', edited.map((id) => ({ path: `/members/${id}`, code: 'edited' })));
-    if (run.mode === 'create') await this.repo.deleteCreated(memberIds);
-    else await this.repo.restoreUpdated(rows.map((r) => ({ memberId: r.memberId, previous: r.previous ?? {} })), run.committedAt);
-    if (!(await this.repo.markRolledBack(runId))) throw ProblemException.conflict('import-not-ready', 'Run not committed');
+    const done =
+      run.mode === 'create'
+        ? await this.repo.rollbackCreated(runId, memberIds)
+        : await this.repo.rollbackUpdated(
+            runId,
+            rows.map((r) => ({ memberId: r.memberId, previous: r.previous ?? {} })),
+            { from: run.createdAt, to: run.committedAt },
+          );
+    if (!done) throw ProblemException.conflict('import-not-ready', 'Run not committed');
     this.audit.change({ field: 'import', oldValue: run.fileName, newValue: 'rolled back', memberId: null });
   }
 
   async history(access: AccessContext): Promise<ImportHistoryResponse> {
     this.assertWriter(access);
-    const runs = await this.repo.history();
+    const runs = await this.repo.history(access.isAdmin ? null : access.userId);
     const now = Date.now();
     return {
       items: runs
-        .filter((r) => access.isAdmin || r.createdBy === access.userId)
         .map((r) => ({
           id: r.id,
           mode: r.mode as ImportMode,
@@ -281,7 +288,7 @@ export class MemberImportService implements OnModuleInit {
     if (run.mode === 'create') await this.repo.deleteCreated(await this.repo.createdByRun(run.id));
     else {
       const rows = (await this.repo.rowsWithMembers(run.id)).filter((r): r is typeof r & { memberId: string } => !!r.memberId);
-      await this.repo.restoreUpdated(rows.map((r) => ({ memberId: r.memberId, previous: r.previous ?? {} })), since);
+      await this.repo.restoreUpdated(rows.map((r) => ({ memberId: r.memberId, previous: r.previous ?? {} })), { from: since, to: new Date() });
     }
     await this.repo.releaseCommit(run.id);
   }
@@ -357,6 +364,7 @@ export class MemberImportService implements OnModuleInit {
       consentTypeIds: options.consentTypes.map((t) => t.id),
       existing: await this.repo.existing(this.scope.condition(access, run.mode === 'update' ? 'member.write' : 'member.read', members.id)),
       acceptedFamilies: run.families ?? {},
+      takenNumbers: await this.repo.takenNumbers(),
     };
     return { rows: evaluateRows(await this.repo.rows(run.id), context), context };
   }

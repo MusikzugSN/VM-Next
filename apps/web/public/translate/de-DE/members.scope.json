@@ -1275,7 +1275,8 @@
       "guardian_required": "unter 18 Pflicht",
       "too_long": "zu lang",
       "duplicate_in_file": "steht doppelt in der Datei",
-      "invalid_value": "ungültig"
+      "invalid_value": "ungültig",
+      "number_taken": "Diese Mitgliedsnummer ist schon vergeben."
     },
     "preview": {
       "title": "Prüfen",

@@ -39,6 +39,7 @@ export interface ImportContext {
   consentTypeIds: readonly string[];
   existing: readonly ExistingMember[];
   acceptedFamilies: Readonly<Record<string, boolean>>;
+  takenNumbers?: ReadonlySet<string>;
 }
 
 export interface StoredRow {
@@ -88,6 +89,8 @@ interface Lookup {
   byNumber: Map<string, ExistingMember>;
   byName: Map<string, ExistingMember>;
   byPerson: Map<string, ExistingMember[]>;
+  seenNumbers: Set<string>;
+  seenMatched: Set<string>;
 }
 
 function samePerson(lookup: Lookup, first: string, last: string, birth: string | null): ExistingMember | undefined {
@@ -118,6 +121,8 @@ export function evaluateRows(rows: readonly StoredRow[], context: ImportContext)
     byNumber: new Map(context.existing.map((m) => [m.memberNumber.toLowerCase(), m])),
     byName: new Map(context.existing.map((m) => [nameKey(m.firstName, m.lastName, m.birthDate), m])),
     byPerson,
+    seenNumbers: new Set(),
+    seenMatched: new Set(),
   };
   const seen = new Set<string>();
   const evaluated = rows.map((row) => evaluateRow(row, context, lookup, seen));
@@ -200,6 +205,8 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   if (context.mode === 'update') {
     const matched = (memberNumber && byNumber.get(memberNumber.toLowerCase())) || (firstName && lastName && birthDate ? byName.get(nameKey(firstName, lastName, birthDate)) : undefined) || null;
     if (!matched) return { ...base, state: errors.length ? 'error' : 'unmatched', errors, data: null };
+    if (lookup.seenMatched.has(matched.id)) errors.push({ field: memberNumber ? 'memberNumber' : 'lastName', code: 'duplicate_in_file' });
+    lookup.seenMatched.add(matched.id);
     const changes: EvaluatedRow['changes'] = [];
     for (const field of IMPORT_UPDATE_FIELDS) {
       if (field === 'memberNumber' || field === 'consentDate' || !(field in values)) continue;
@@ -234,6 +241,10 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   if (guardian && (!guardian.firstName || !guardian.lastName)) errors.push({ field: 'guardianLastName', code: 'required' });
   if (isMinorOn(birthDate, context.today) && !guardian) errors.push({ field: 'guardianLastName', code: 'guardian_required' });
   if (memberNumber && !/^[\p{L}\p{N}._/-]+$/u.test(memberNumber)) errors.push({ field: 'memberNumber', code: 'invalid_value' });
+  const number = memberNumber?.toLowerCase();
+  if (number && lookup.seenNumbers.has(number)) errors.push({ field: 'memberNumber', code: 'duplicate_in_file' });
+  else if (number && context.takenNumbers?.has(number) && !byNumber.has(number)) errors.push({ field: 'memberNumber', code: 'number_taken' });
+  if (number) lookup.seenNumbers.add(number);
 
   const data: CreateData = {
     memberNumber,
