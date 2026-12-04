@@ -45,15 +45,19 @@
           </span>
           <span class="text-body-small text-muted-foreground">
             {{ 'members.requests.types.' + item.type | transloco }} ·
-            @for (f of item.fields; track f; let last = $last) {
-              {{ 'members.fields.' + f | transloco }}{{ last ? '' : ', ' }}
+            @if (item.application; as app) {
+              {{ app.modelName ?? '–' }} · {{ 'members.applications.age' | transloco: { age: app.age } }}
+            } @else {
+              @for (f of item.fields; track f; let last = $last) {
+                {{ 'members.fields.' + f | transloco }}{{ last ? '' : ', ' }}
+              }
             }
             · {{ item.createdAt | date: 'dd.MM.yyyy' }}
           </span>
         </span>
         <span class="flex items-center gap-2">
-          <span vm-badge [tone]="tone(item.state)">{{ 'members.changes.states.' + item.state | transloco }}</span>
-          <button vm-button variant="outlined" size="sm" type="button" (click)="open(item.id)">{{ 'members.requests.open' | transloco }}</button>
+          <span vm-badge [tone]="tone(item.type, item.state)">{{ (item.type === 'application' ? 'members.applications.states.' : 'members.changes.states.') + item.state | transloco }}</span>
+          <button vm-button variant="outlined" size="sm" type="button" (click)="openItem(item)">{{ 'members.requests.open' | transloco }}</button>
         </span>
       </li>
     } @empty {
@@ -78,3 +82,5 @@
   </vm-form-dialog>
   <vm-reject-dialog [(open)]="rejectOpen" [name]="d.member.name" [busy]="busy()" (rejected)="reject($event)" />
 }
+
+<vm-application-dialog [(open)]="applicationOpen" [applicationId]="applicationId()" (decided)="applicationDecided()" />

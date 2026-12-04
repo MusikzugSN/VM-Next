@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, int, mysqlTable, timestamp, varchar } from 'drizzle-orm/mysql-core';
+import { boolean, check, date, index, int, json, mysqlTable, timestamp, varchar } from 'drizzle-orm/mysql-core';
 import { users } from '../users';
 import { members } from './members';
 
@@ -71,5 +71,6 @@ export const memberSettings = mysqlTable('member_settings', {
   archiveYears: int('archive_years').notNull().default(10),
   auditMonths: int('audit_months').notNull().default(24),
   keepOffices: boolean('keep_offices').notNull().default(false),
+  joinSettings: json('join_settings').$type<unknown>(),
   updatedAt: timestamp('updated_at', { fsp: 6 }).notNull().defaultNow(),
 });

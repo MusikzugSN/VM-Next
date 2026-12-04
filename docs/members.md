@@ -261,8 +261,43 @@ Endpunkte: [api.md › 14i, 14j](api.md#14i-forms--formulare--rücklauf). Code: 
 
 ### Leerer Aufnahmeantrag
 
-Felder der Stammdaten, Modelle mit Beiträgen der heutigen Satzung, Erziehungsberechtigte, Einwilligungsarten zum Ankreuzen und ein Feld „Vom Verein auszufüllen“. Der QR-Code zum Online-Antrag kommt mit Scheibe 7 (V-31).
+Felder der Stammdaten, Modelle mit Beiträgen der heutigen Satzung, Erziehungsberechtigte, Einwilligungsarten zum Ankreuzen und ein Feld „Vom Verein auszufüllen“. Ist der Online-Antrag eingeschaltet, trägt er einen QR-Code zu `/aufnahme`.
 
 ### Protokoll
 
 Ausgabe einer Serie: Art `export`, Baustein `forms`, je Mitglied. Erfassen: Baustein `consents`, Feld `consent.<Art>`; online ohne Anmeldung mit Person „Formular-Code“. Ungültig machen: Baustein `forms`.
+
+## Online-Aufnahme & Anträge (Scheibe 7: V-31 bis V-34, V-57)
+
+Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](api.md#14f-requests--anträge), [14k](api.md#14k-join--online-aufnahmeantrag-öffentlich). Code: `apps/api/src/join/`, `apps/api/src/member-settings/join-settings.*`, E-Mail in `apps/api/src/mail/`.
+
+### E-Mail
+
+`MailService` schickt Text-Mails über SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` = `tls` | `starttls` | `none`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`). Der SMTP-Client in `apps/api/src/mail/smtp-client.ts` kommt ohne Fremdbibliothek aus (EHLO, STARTTLS, AUTH PLAIN/LOGIN, UTF-8 als Base64). Ohne `SMTP_HOST` oder `MAIL_FROM` gilt der Versand als nicht eingerichtet. Mails gehen direkt beim Aufruf raus; schlägt das fehl, bleibt der Antrag gespeichert und lässt sich die Bestätigung erneut senden. Eine Warteschlange mit Wiederholung kommt mit dem Mail-Versand der Scheibe 9.
+
+### Einstellungen (V-31)
+
+- Standardmäßig aus; einschalten nur mit eingerichtetem E-Mail-Versand. Name, Geburtsdatum und E-Mail sind immer Pflicht; Anschrift, Telefon, Geschlecht und Instrument je Pflicht, optional oder ausgeblendet. Eigene Felder kommen mit dem Feldsystem für Mitglieder.
+- Wählbare Modelle und abgefragte Einwilligungen (auch „Zugang zu VM-Web“) aus der heutigen Satzung bzw. den Einwilligungsarten. Satzung und Beitragsordnung werden aus den Links der Satzungsfassung verlinkt und müssen bestätigt werden.
+- Start-Status beim Annehmen; ohne Wahl der erste Status der Satzung. Frist für unbestätigte Anträge (Standard 7 Tage).
+
+### Antrag und Bestätigung (V-32, V-33)
+
+- Unter 18 (am Antragstag) sind Name und Zustimmung einer erziehungsberechtigten Person Pflicht; sie wird beim Annehmen als verknüpfte Person angelegt.
+- Schutz vor Spam: Honeypot-Feld und höchstens 5 Anträge je IP-Adresse und Stunde (Cache). Die Antwort verrät nicht, ob die Mail ankam.
+- Der Bestätigungslink führt auf die Frontend-Seite `/aufnahme/bestaetigen/:token`; erst sie bestätigt per POST. Das Token meldet niemanden an.
+- Unbestätigte Anträge löscht der Wartungsjob nach der Frist (`unconfirmedApplicationsRemoved`).
+
+### Annehmen und Ablehnen (V-34, V-57)
+
+- Nur mit „Aufnahmeanträge bearbeiten“ (`member.applications`); Ensembles nur aus den eigenen `member.write`-Ensembles, sonst ohne Ensemble.
+- Beim Annehmen entsteht nur das Mitglied (Herkunft `application`), mit Mitgliedschaft im gewählten Modell und den Einwilligungen; ein Konto folgt über V-27/V-28. Liegt „Zugang zu VM-Web“ vor, öffnet die Oberfläche danach den Reiter „Einwilligungen & Zugang“.
+- Ablehnen braucht einen Grund, der per Mail an die antragstellende Person geht.
+
+- Annehmen läuft in Schritten: Antrag sperren (`accepting`), Mitglied anlegen und sofort am Antrag vermerken, Einwilligungen erfassen, Antrag abschließen. Scheitert ein Schritt nach dem Anlegen, bleibt der Antrag in der offenen Liste (als „bestätigt“) und ein erneutes „Annehmen“ setzt beim vorhandenen Mitglied fort; schon erfasste Einwilligungen werden nicht doppelt erfasst. Ein Lauf, der länger als 5 Minuten in `accepting` steht, gilt als abgebrochen und lässt sich ebenso fortsetzen.
+- Die Ablehnung geht nur per E-Mail an Anträge mit bestätigter Adresse. „Bestätigung erneut senden“ erneuert das Token erst, wenn die E-Mail rausging, und startet die Frist für unbestätigte Anträge neu.
+- Die Zählung je Adresse hat ein festes Zeitfenster von einer Stunde ab dem ersten Versuch.
+
+### Protokoll
+
+Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baustein `applications`; das angelegte Mitglied zusätzlich mit allen Feldern wie beim Anlegen und `consent.<Art>`.

@@ -16,6 +16,7 @@ import { MePrivacyController } from './me-privacy.controller';
 import { MemberArchiveController } from './member-archive.controller';
 import { MemberPrivacyController } from './member-privacy.controller';
 import { RequestsController } from './requests.controller';
+import { ApplicationsController } from '../join/applications.controller';
 
 const TIMEZONE = 'Europe/Berlin';
 const ISSUER = 'https://idp.test/realms/verein';
@@ -110,7 +111,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
 
     t = await createTestApp(
       {
-        controllers: [MemberSettingsController, MemberPrivacyController, MePrivacyController, RequestsController, MemberArchiveController, AuditController],
+        controllers: [MemberSettingsController, MemberPrivacyController, MePrivacyController, RequestsController, ApplicationsController, MemberArchiveController, AuditController],
         providers: privacyTestProviders(fakeFetch),
       },
       { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE, IDP_KIND: 'keycloak', OIDC_ISSUER_URL: ISSUER } },

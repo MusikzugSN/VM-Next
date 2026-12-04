@@ -304,6 +304,14 @@ Regeln: [members.md](members.md#formulare--qr-code-scheibe-6-v-47-v-48). Mockups
 - `/einwilligung` und `/einwilligung/:code`: öffentlich, ohne Shell (wie Impressum), Scope `consent`, für Telefone gebaut. Geburtsdatum → Schalter je Art → Absenden; angemeldet als das Mitglied direkt; mit Recht Weiterleitung zur Schnellerfassung.
 - Mitglied › Einwilligungen: „Formular drucken“ erzeugt eine Serie für das Mitglied und bietet das PDF an.
 
+## Mitgliederverwaltung – Online-Aufnahme & Anträge (Scheibe 7)
+
+Regeln: [members.md](members.md#online-aufnahme--anträge-scheibe-7-v-31-bis-v-34-v-57). Mockups: `EinstellungenAufnahme`, `AufnahmeOeffentlich`, `Aufnahmeantraege`.
+
+- Einstellungen Mitglieder: Reiter „Aufnahmeantrag“ mit Ein/Aus (nur mit E-Mail-Versand), Feldern, Modellen, Einwilligungen, Start-Status und Frist.
+- `/aufnahme`: öffentlich, ohne Shell, Scope `join`; nur die eingestellten Felder, unter 18 der Block „Erziehungsberechtigte Person“, Modelle als Auswahl, Einwilligungen, Bestätigung der Satzung, verstecktes Honeypot-Feld. `/aufnahme/bestaetigen/:token` bestätigt beim Öffnen.
+- `/members/requests`: Aufnahmeanträge in derselben Liste (Modell, Alter, Status); Dialog mit Angaben, Erziehungsberechtigten, Einwilligungen, Vorschau „wird angelegt als …“, Start-Status, eigene Ensembles, Annehmen, Ablehnen mit Grund, Bestätigung erneut senden.
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

@@ -40,6 +40,13 @@ const envSchema = z.object({
   IDP_KIND: z.enum(['keycloak', 'authentik', 'pocket-id', 'other']).default('other'),
   IDP_ADMIN_URL: z.url().optional(),
 
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: positiveInt.default(587),
+  SMTP_SECURITY: z.enum(['tls', 'starttls', 'none']).default('starttls'),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD: z.string().min(1).optional(),
+  MAIL_FROM: z.string().min(3).optional(),
+
   SESSION_IDLE_TTL_DAYS: positiveInt.default(14),
   SESSION_ABSOLUTE_TTL_DAYS: positiveInt.default(90),
 

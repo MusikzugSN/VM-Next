@@ -1,0 +1,104 @@
+@if (resource.error()) {
+  <vm-page-problem [error]="resource.error()" />
+} @else if (view(); as v) {
+  @if (draft(); as d) {
+    <section vm-card class="flex flex-wrap items-center justify-between gap-3 p-4 md:p-6" aria-labelledby="h-join">
+      <div class="flex flex-col gap-1">
+        <span class="flex items-center gap-2">
+          <h2 id="h-join" class="text-title-large">{{ 'members.joinSettings.title' | transloco }}</h2>
+          <span vm-badge [tone]="v.settings.enabled ? 'success' : 'neutral'">{{ (v.settings.enabled ? 'members.joinSettings.on' : 'members.joinSettings.off') | transloco }}</span>
+        </span>
+        <span class="text-body-small text-muted-foreground">
+          {{ 'members.joinSettings.address' | transloco }} <a [href]="v.publicUrl" target="_blank" rel="noopener">{{ v.publicUrl }}</a>
+        </span>
+        @if (!v.mailConfigured) {
+          <span class="text-body-small text-warning-ink">{{ 'errors.mail-not-configured' | transloco }}</span>
+        }
+      </div>
+      @if (v.settings.enabled) {
+        <button vm-button variant="outlined" type="button" [zLoading]="busy()" (click)="save(false)">{{ 'members.joinSettings.switchOff' | transloco }}</button>
+      } @else {
+        <button vm-button variant="filled" type="button" [zDisabled]="!v.mailConfigured" [zLoading]="busy()" (click)="save(true)">{{ 'members.joinSettings.switchOn' | transloco }}</button>
+      }
+    </section>
+
+    <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-join-fields">
+        <h2 id="h-join-fields" class="text-title-large">{{ 'members.joinSettings.fields' | transloco }}</h2>
+        <table vm-table>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.joinSettings.field' | transloco }}</th>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.joinSettings.inForm' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="px-3 py-2">{{ 'members.joinSettings.fieldNames.base' | transloco }}</td>
+              <td class="px-3 py-2 text-body-small text-muted-foreground">{{ 'members.joinSettings.always' | transloco }}</td>
+            </tr>
+            @for (f of fields; track f) {
+              <tr>
+                <td class="px-3 py-2">{{ 'members.joinSettings.fieldNames.' + f | transloco }}</td>
+                <td class="px-3 py-2">
+                  <select vm-select [attr.aria-label]="'members.joinSettings.fieldNames.' + f | transloco" [value]="d.fields[f]" (change)="setField(f, $any($event.target).value)">
+                    @for (m of modes; track m) {
+                      <option [value]="m" [selected]="m === d.fields[f]">{{ 'members.joinSettings.modes.' + m | transloco }}</option>
+                    }
+                  </select>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="text-body-small text-muted-foreground">{{ 'members.joinSettings.guardianHint' | transloco }}</p>
+      </section>
+
+      <div class="flex flex-col gap-5">
+        <section vm-card class="flex flex-col gap-2 p-4 md:p-6" aria-labelledby="h-join-models">
+          <h2 id="h-join-models" class="text-title-large">{{ 'members.joinSettings.models' | transloco }}</h2>
+          @for (m of v.models; track m.key) {
+            <label class="flex items-center gap-2">
+              <input vm-checkbox type="checkbox" [checked]="d.modelKeys.includes(m.key)" (change)="toggle('modelKeys', m.key, $any($event.target).checked)" />
+              {{ m.name }}
+              @if (m.annualFeeCents !== null) {
+                <span class="text-muted-foreground">· {{ m.feeIsMinimum ? ('members.joinSettings.from' | transloco) + ' ' : '' }}{{ m.annualFeeCents / 100 | number: '1.0-2' }} €</span>
+              }
+            </label>
+          }
+        </section>
+        <section vm-card class="flex flex-col gap-2 p-4 md:p-6" aria-labelledby="h-join-consents">
+          <h2 id="h-join-consents" class="text-title-large">{{ 'members.joinSettings.consents' | transloco }}</h2>
+          @for (c of v.consentTypes; track c.id) {
+            <label class="flex items-center gap-2">
+              <input vm-checkbox type="checkbox" [checked]="d.consentTypeIds.includes(c.id)" (change)="toggle('consentTypeIds', c.id, $any($event.target).checked)" />
+              {{ c.name }}
+            </label>
+          } @empty {
+            <p class="text-muted-foreground">{{ 'members.joinSettings.noConsents' | transloco }}</p>
+          }
+        </section>
+        <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-join-after">
+          <h2 id="h-join-after" class="text-title-large">{{ 'members.joinSettings.after' | transloco }}</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label vm-field>
+              <span vm-field-label>{{ 'members.joinSettings.startStatus' | transloco }}</span>
+              <select vm-select [value]="d.startStatusKey ?? ''" (change)="update({ startStatusKey: $any($event.target).value || null })">
+                <option value="">{{ 'members.joinSettings.statusFirst' | transloco }}</option>
+                @for (s of v.statuses; track s.key) {
+                  <option [value]="s.key" [selected]="s.key === d.startStatusKey">{{ s.name }}</option>
+                }
+              </select>
+            </label>
+            <label vm-field>
+              <span vm-field-label>{{ 'members.joinSettings.confirmDays' | transloco }}</span>
+              <input vm-input type="number" [min]="limits.min" [max]="limits.max" [value]="d.confirmDays" (input)="update({ confirmDays: +$any($event.target).value })" />
+            </label>
+          </div>
+          <p class="text-body-small text-muted-foreground">{{ 'members.joinSettings.statuteHint' | transloco }}</p>
+        </section>
+      </div>
+    </div>
+    <button vm-button variant="filled" type="button" class="self-start" [zLoading]="busy()" (click)="save()">{{ 'common.save' | transloco }}</button>
+  }
+}

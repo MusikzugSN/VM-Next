@@ -163,6 +163,7 @@
     "form-code-mismatch": "Das Geburtsdatum passt nicht zu diesem Formular.",
     "form-code-invalid": "Dieser Code ist nicht mehr gültig.",
     "privacy-notice-unavailable": "Die Datenschutzhinweise lassen sich erst erzeugen, wenn die Datenschutzerklärung in den Einstellungen vollständig ist.",
+    "mail-not-configured": "Für den Online-Antrag braucht VM-Web einen eingerichteten E-Mail-Versand. Wende dich an die Person, die VM-Web betreibt.",
     "rate-limited": "Zu viele Anfragen in kurzer Zeit. Bitte versuche es später noch einmal."
   },
   "validation": {
@@ -231,7 +232,8 @@
     "memberArchive": "Archiv",
     "memberAudit": "Protokoll",
     "memberForms": "Formulare & Rücklauf",
-    "consentCode": "Einwilligungen"
+    "consentCode": "Einwilligungen",
+    "join": "Aufnahmeantrag"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",
