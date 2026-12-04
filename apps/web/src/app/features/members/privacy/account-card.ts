@@ -13,11 +13,12 @@ import {
   type LinkableAccountsResponse,
   type MemberAccountResponse,
 } from '@vm-web/shared';
-import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
 import { firstValueFrom } from 'rxjs';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { isApiProblem } from '../../../core/api/api-problem';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { RECORD_FORMS } from './consents-card';
@@ -31,7 +32,7 @@ export function accountTone(state: State): 'success' | 'error' | 'warning' | 'ne
 
 @Component({
   selector: 'vm-account-card',
-  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem],
+  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem],
   viewProviders: [provideIcons({ lucideCopy, lucideExternalLink })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-card.html',
@@ -57,6 +58,9 @@ export class AccountCard {
   protected readonly permissionOpen = signal(false);
   protected readonly permissionForm = signal<(typeof RECORD_FORMS)[number]>('paper');
   protected readonly permissionDate = signal('');
+  protected readonly permissionGrantedBy = signal('');
+  protected readonly permissionError = signal(false);
+  protected readonly inviteFailed = signal(false);
 
   protected readonly createOpen = signal(false);
   protected readonly username = signal('');
@@ -88,10 +92,16 @@ export class AccountCard {
 
   protected savePermission(): void {
     if (!this.permissionDate() || this.busy()) return;
-    const body = { form: this.permissionForm(), decidedOn: this.permissionDate() };
+    const body = { form: this.permissionForm(), decidedOn: this.permissionDate(), grantedBy: this.permissionGrantedBy().trim() || null };
+    this.permissionError.set(false);
     void runDialogSave({ busy: this.busy, open: this.permissionOpen }, async () => {
       const done = await this.actions.runOnce(() => this.api.post(apiUrl('members', 'confirmAccountPermission', { memberId: this.memberId() }), body, memberAccountResponseSchema), {
         success: { key: 'members.account.permissionSaved' },
+        onProblem: (problem) => {
+          if (!isApiProblem(problem) || !problem.errors.some((e) => e.path === '/body/grantedBy')) return false;
+          this.permissionError.set(true);
+          return true;
+        },
       });
       if (done) this.saved.set(done.value);
       return !!done;
@@ -108,6 +118,7 @@ export class AccountCard {
       if (done) {
         this.saved.set(done.value.account);
         this.inviteLink.set(done.value.inviteLink);
+        this.inviteFailed.set(!done.value.inviteSent);
       }
       return !!done;
     });

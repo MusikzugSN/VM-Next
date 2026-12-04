@@ -56,7 +56,7 @@ export class ChangeRequestsRepository {
         .from(changeRequests)
         .where(and(eq(changeRequests.id, id), eq(changeRequests.memberId, memberId)))
         .for('update');
-      if (!row || !OPEN_STATES.includes(row.state)) return false;
+      if (!row || row.state !== 'open') return false;
       await tx.update(changeRequests).set({ state: 'withdrawn', decidedAt: new Date() }).where(eq(changeRequests.id, id));
       return true;
     });

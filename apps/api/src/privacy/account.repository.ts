@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, exists, inArray, notExists, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, isNull, notExists, sql, type SQL } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
 import { isUniqueViolation } from '../db/db-errors';
 import { members, memberships, users } from '../db/schema';
@@ -37,6 +37,15 @@ export class AccountRepository {
       .update(members)
       .set({ idpSubject: input.subject, idpUsername: input.username, idpInvitedAt: new Date(), updatedAt: new Date() })
       .where(eq(members.id, memberId));
+  }
+
+  async cancelInvite(memberId: string): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      const [member] = await tx.select({ username: members.idpUsername, invitedAt: members.idpInvitedAt }).from(members).where(and(eq(members.id, memberId), isNull(members.accountUserId))).for('update');
+      if (!member?.invitedAt) return null;
+      await tx.update(members).set({ idpSubject: null, idpUsername: null, idpInvitedAt: null, updatedAt: new Date() }).where(eq(members.id, memberId));
+      return member.username ?? '';
+    });
   }
 
   linkableUsers(ensembleIds: readonly string[] | null) {
