@@ -1821,12 +1821,12 @@ Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beit
   "notice": { "amount": 6, "unit": "weeks", "until": "quarter-end" },
   "exitReasons": [{ "key": "relocation", "name": "Umzug" }],
   "voting": { "minAge": 16 },
-  "federation": { "name": "Blasmusikverband", "automaticMembership": true, "reportedFields": ["name", "birthDate", "entryDate", "status"] },
+  "federation": { "name": "Blasmusikverband", "automaticMembership": true, "reportedFields": ["name", "birthDate", "entryDate", "status"], "ageGroups": [18, 27, 40, 60] },
   "links": { "statuteUrl": "https://example.org/satzung.pdf", "feeRulesUrl": null }
 }
 ```
 
-`key` ist je Liste eindeutig und bleibt über Fassungen gleich (Mitglieder verweisen später darauf). `untilAge` (optional): Wer am Stichtag so alt ist, wächst aus dem Modell heraus; `successorKey` (optional, ein anderes Modell der Fassung): Vorschlag der Prüfung zum Jahreswechsel, wenn jemand herauswächst oder in einer Gruppe nur eine Person bleibt (Scheibe 3). Ältere Fassungen ohne die Felder lesen sich als `null`. `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. Der Status `exited` ist Pflicht. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. Links nur `http(s)`.
+`key` ist je Liste eindeutig und bleibt über Fassungen gleich (Mitglieder verweisen später darauf). `untilAge` (optional): Wer am Stichtag so alt ist, wächst aus dem Modell heraus; `successorKey` (optional, ein anderes Modell der Fassung): Vorschlag der Prüfung zum Jahreswechsel, wenn jemand herauswächst oder in einer Gruppe nur eine Person bleibt (Scheibe 3). Ältere Fassungen ohne die Felder lesen sich als `null`. `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. Der Status `exited` ist Pflicht. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. `ageGroups`: aufsteigende Obergrenzen der Altersgruppen für die Verbandsstatistik (höchstens 12, die letzte Gruppe ist offen); ältere Fassungen ohne das Feld lesen sich als `[18, 27, 40, 60]`. Links nur `http(s)`.
 
 #### `GET /internal/v1/member-settings/statute/versions`
 
@@ -2474,6 +2474,40 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 `POST forms/issue-batch` nimmt zusätzlich `{ "kind": "import", "importRunId" }` und erzeugt das Serien-PDF für alle Mitglieder eines übernommenen Erstimports (V-55).
 
 ---
+
+## 14m. reports – Berichte
+
+`@RequireMember()`; der Service verlangt `member.reports` in mindestens einem Ensemble (`403`). Alle Antworten tragen `complete` (siehe [members.md › Berichte](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)). V-35 bis V-43.
+
+| Endpunkt | Query | Response |
+|---|---|---|
+| `GET reports/catalog` | – | `{ "items": [{ "key", "group": "agm" \| "federation" \| "admin" }], "complete", "canHonors" }` |
+| `GET reports/association-stats` | `date` | `{ "date", "groups": [{ "group": { "min", "max" \| null }, "active", "passive", "total" }], "withoutBirthDate", "totals" }`, Geschlechter `{ "female", "male", "diverse", "unknown" }` |
+| `GET reports/development` | `year` | `{ "year", "startCount", "endCount", "entries", "exits", "deaths", "net", "exitReasons": [{ "key", "name", "count" }] }` |
+| `GET reports/age-structure` | `date` | `{ "date", "groups": [{ "group", "counts", "total" }], "withoutBirthDate", "averageAge", "youngest", "oldest" }` |
+| `GET reports/birthdays-anniversaries` | `year` | `{ "year", "items": [{ "member", "kind": "birthday" \| "anniversary", "on", "years" }], "withoutConsent" }` |
+| `GET reports/voting-list` | `date` | `{ "date", "minAge", "items": [{ "member" ("Nachname, Vorname"), "status", "birthDate" }], "notListed": [{ "reason": "status" \| "age" \| "no-birth-date", "count" }] }` |
+| `GET reports/qualifications` | `date` | `{ "date", "items": [{ "member", "qualification", "acquiredOn", "validUntil", "state" }], "criminalRecords": [...] \| null }` (nur mit `member.criminal-record`) |
+| `GET reports/data-quality` | – | `{ "quality": [wie checks/data-quality], "expired": [Fristen mit Stand abgelaufen] }` |
+| `GET reports/{report}/export` 📄 | `format=pdf\|xlsx`, `year`, `date` | Datei; Protokoll `export`, Baustein `reports` |
+
+## 14n. mailing – Empfängerlisten & E-Mail
+
+`@RequireMember()`; Filter, Empfänger, Listen brauchen `member.reports`, Vorlagen, Versand, Testmail und Verlauf `member.mail` (`403`). V-44, V-45.
+
+Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge" | null, "maxAge" | null, "votingOnly", "qualificationTypeId" | null, "target": "members" | "guardians" | "both" }`.
+
+| Endpunkt | Body | Response / Fehler |
+|---|---|---|
+| `GET mailing/filter-options` | – | `{ "ensembles", "statuses", "models", "qualificationTypes", "mailConfigured", "canSend" }` |
+| `POST mailing/recipients/resolve` | `{ "filter", "necessary" }` | `{ "complete", "recipients": [{ "email", "name", "via": "member" \| "guardian", "forNames" }], "excluded": [{ "member", "reason": "no-email" \| "no-consent" }] }`; Protokoll `read` je Person |
+| `POST mailing/recipients/export` 📄 | wie resolve | XLSX (Empfänger, Ausgenommen); Protokoll `export` |
+| `GET mailing/lists` · `POST lists/save` · `POST lists/{listId}/delete` | `{ "name", "filter" }` | `{ "items": [{ "id", "name", "filter", "updatedAt", "updatedBy" }] }`; gleicher Name überschreibt |
+| `GET mailing/templates` · `POST templates/save` · `POST templates/{templateId}/delete` | `{ "id" \| null, "name", "subject", "body", "necessary" }` | `{ "items": [...] }` · `409 name-taken`, `400 unknown_placeholder` |
+| `POST mailing/send` | `{ "filter", "listId" \| null, "subject", "body", "necessary" }` | `{ "sendId", "recipients" }` · `409 mail-not-configured`, `400` (`/body/filter` `too_small`: keine Empfänger); Protokoll `mail` je Mitglied |
+| `POST mailing/test` | `{ "subject", "body", "necessary" }` | `{ "sentTo" }` · `409 mail-no-address`, `409`/`502 mail-not-configured` |
+| `GET mailing/history` | – | `{ "items": [{ "id", "createdAt", "by", "listName", "subject", "necessary", "recipients", "sent", "failed", "state": "queued" \| "sending" \| "done" }] }` |
+| `POST mailing/unsubscribe` 🌐 | `{ "token" }` | `{ "unsubscribedOn" }` · `404` (unbekanntes Token), `429 rate-limited`. Ein zweiter Aufruf mit demselben Token antwortet wieder `200` |
 
 ## 15. Übersicht
 

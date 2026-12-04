@@ -9,6 +9,7 @@ export const APP_ROUTES = {
   consentCodeForm: '/einwilligung/:code',
   join: '/aufnahme',
   joinConfirm: '/aufnahme/bestaetigen/:token',
+  unsubscribe: '/abbestellen/:token',
 
   me: {
     root: '/me',
@@ -66,6 +67,9 @@ export const APP_ROUTES = {
     audit: '/members/audit',
     forms: '/members/forms',
     import: '/members/import',
+    reports: '/members/reports',
+    report: '/members/reports/:report',
+    mailing: '/members/mailing',
     membership: '/members/memberships/:membershipId',
     member: '/members/:memberId',
   },

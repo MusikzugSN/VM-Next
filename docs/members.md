@@ -106,7 +106,7 @@ Endpunkte: [api.md › 14c](api.md#14c-memberships--mitgliedschaften) und [14d](
 
 ### Belegung und Stichtag (V-10)
 
-- Das Alter gilt zum Stichtag `referenceDate` der Fassung (Standard 01.01.). Für ein Datum ist das der letzte Stichtag bis zu diesem Datum (`referenceDayFor`), für den Jahreswechsel der nächste nach heute (`nextReferenceDay`). Ein Stichtag 29.02. fällt in anderen Jahren auf den 28.02.
+- Das Alter gilt zum Stichtag `referenceDate` der Fassung (Standard 01.01.). Für ein Datum ist das der letzte Stichtag bis zu diesem Datum (`referenceDayFor`), für den Jahreswechsel der nächste nach heute (`nextReferenceDay`). Ein Stichtag 29.02. fällt in anderen Jahren auf den 28.02. und zählt dort schon als erreicht.
 - **Kind** ist, wer am Stichtag jünger als `childUntil` ist. Genau 18 am Stichtag heißt erwachsen.
 - **In Ausbildung** ist, wer am Stichtag mindestens `childUntil`, aber jünger als `trainingUntil` ist und einen Nachweis hat, der den Stichtag einschließt (`provedOn` ≤ Stichtag ≤ `until`). Ein Nachweis, der genau am Stichtag abläuft, zählt noch. In Ausbildung zählt als Kind.
 - Ohne Geburtsdatum zählt eine Person als erwachsen.
@@ -329,3 +329,43 @@ Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollba
 Schlägt das Anlegen mitten im Lauf fehl (z. B. Grenze einer Familien-Mitgliedschaft), entfernt der Import die bis dahin angelegten Mitglieder wieder und meldet die Zeile. Eine einzige Datenbank-Transaktion über alle Zeilen ist es nicht, weil jede Zeile das normale Anlegen nutzt.
 
 Während der Übernahme steht der Lauf auf `committing`; jede übernommene Zeile wird sofort mit ihrem Mitglied (und beim Ergänzen den alten Werten) gespeichert. Bricht der Prozess ab (Neustart, Speicher), gilt ein Lauf nach 30 Minuten in `committing` als hängengeblieben: beim nächsten Aufruf des Laufs oder im täglichen Wartungslauf (`stalledImportsReleased`) werden die angelegten Mitglieder (Herkunft `import:<Lauf>`) gelöscht bzw. die alten Werte zurückgeschrieben, und der Lauf steht wieder in der Vorschau.
+
+## Berichte & Kommunikation (Scheibe 9: V-35 bis V-45)
+
+Endpunkte: [api.md › 14m](api.md#14m-reports--berichte) und [14n](api.md#14n-mailing--empfängerlisten--e-mail). Code: `apps/api/src/reports/` (Rechenkern als reine Funktionen in `report-engine.ts`) und `apps/api/src/mailing/`.
+
+### Wer was sieht (V-56)
+
+Berichte und Empfängerlisten brauchen `member.reports`, Versand und Vorlagen `member.mail`. Gerechnet wird mit den Mitgliedern, die in Ensembles mit `member.reports` (bzw. `member.mail`) **und** `member.read` sichtbar sind, Mitglieder ohne Ensemble eingeschlossen. Fehlt eines der Rechte in irgendeinem Ensemble, ist das Ergebnis `complete: false`; die Oberfläche und das PDF sagen „unvollständig“.
+
+### Berichte
+
+| Bericht | Stichtag | Regel |
+|---|---|---|
+| Verbandsstatistik (V-35) | Datum | Bestand (Status am Tag, nicht `exited`) nach Altersgruppe, Geschlecht (w/m/d/ohne Angabe) und aktiv/passiv (`countsAsActive` des Status). Die Altersgruppen sind Obergrenzen in der Satzung (`federation.ageGroups`, Standard 18, 27, 40, 60); die letzte Gruppe ist offen. Ohne Geburtsdatum eigene Zeile. |
+| Mitgliederentwicklung (V-36) | Jahr | Bestand am 31.12. des Vorjahres („01.01.“) und am 31.12.; Eintritte = Wechsel von „kein Status“ oder `exited` in einen anderen Status im Jahr (auch Wiedereintritte, damit die Bilanz aufgeht); Austritte = Austrittstag (Tag vor dem Status `exited`) im Jahr, Grund `deceased` zählt als Todesfall. Gründe mit Namen aus der Fassung zum Jahresende. |
+| Altersstruktur (V-37) | Datum | Bestand in festen Gruppen bis 15, 16–25 … ab 66; Durchschnittsalter auf eine Stelle, jüngstes und ältestes Mitglied. |
+| Geburtstage & Jubiläen (V-38) | Jahr | Runde Geburtstage (ab 10 alle Zehner, ab 65 auch Fünfer) und Vereinsjahre (Zehner und 25), wenn die Person am Tag Mitglied ist; nur mit Einwilligung der Wirkung `birthday-list`, die übrigen nur als Zahl. 29.02. fällt in anderen Jahren auf den 28.02. |
+| Stimmrechtsliste (V-39) | Datum | Status mit `canVote` und Alter ≥ `voting.minAge`; ohne Geburtsdatum nicht aufgeführt, solange ein Mindestalter gilt. Alphabetisch nach Nachname; das PDF hat Spalten „Anwesend“ und „Unterschrift“. |
+| Ehrungsliste (V-40) | Jahr | bleibt `honors/export` (Scheibe 4), die Berichte-Seite verlinkt darauf. |
+| Qualifikationen (V-41) | Datum | je Mitglied und Art die neueste Qualifikation mit Stand gültig/läuft ab/abgelaufen; Führungszeugnisse nur mit `member.criminal-record`. |
+| Datenqualität (V-42) | heute | wie die Seite Prüfungen, aber im Berichte-Umfang, plus abgelaufene Nachweise. Neu auch auf Prüfungen: „Einwilligungen nicht erfasst“, wenn für eine aktive Einwilligungsart keine Entscheidung vorliegt. |
+
+Jeder Bericht lässt sich als PDF und XLSX herunterladen (V-43). Der Export wird mit Art `export`, Baustein `reports` protokolliert; Berichte mit Personen (Stimmrecht, Geburtstage, Qualifikationen, Datenqualität) schreiben je Person einen Eintrag.
+
+### Empfängerlisten (V-44)
+
+Filter: Ensembles, Status, Mitgliedschaftsmodell, Alter von/bis, nur Stimmberechtigte, Qualifikation läuft ab (Stand nicht „gültig“) und Empfänger (Mitglieder, Erziehungsberechtigte, beide). Ausgetretene sind nie dabei. Ungültige Adressen (Prüfung wie bei den Stammdaten, ohne Zeilenumbrüche) werden mit Grund ausgenommen. Ohne Einwilligung „E-Mail-Versand“ (Wirkung `email`) wird ein Mitglied ausgenommen, außer die Mitteilung ist als **notwendig** markiert (z. B. Einladung zur Jahreshauptversammlung); ohne Adresse ebenfalls, beides mit Grund. Gleiche Adressen werden zusammengefasst, Erziehungsberechtigte bekommen eine E-Mail für alle Kinder (`{kind_vorname}` = „Anna und Ben“).
+
+Das Ermitteln protokolliert je Person einen Lesezugriff, der XLSX-Export einen Export. Gespeicherte Listen halten nur den Filter; gleicher Name überschreibt.
+
+### Versand (V-45)
+
+- Vorlagen mit Betreff, Text, „notwendig“ und den Platzhaltern `{anrede}` („Liebe Anna“, „Lieber Ben“, sonst „Hallo Kim“), `{vorname}`, `{nachname}`, `{kind_vorname}`; unbekannte Platzhalter werden abgelehnt.
+- „Senden“ legt die Sendung mit allen Empfänger:innen in `mail_send_recipients` an und antwortet sofort. Eine Warteschlange im API-Prozess verschickt in Paketen zu 20 (alle 30 s und direkt nach dem Senden), versucht es bei Fehlern bis zu dreimal und holt Zeilen zurück, die länger als 10 Minuten in Arbeit hängen. Scheitert eine E-Mail, gibt der Lauf die übrigen Zeilen des Pakets sofort wieder frei (ohne Versuch zu zählen) und macht beim nächsten Durchgang weiter. Bei Rundmails wird die Einwilligung vor dem Versand noch einmal geprüft.
+- Rundmails bekommen einen Abmeldelink `/abbestellen/<token>`. Das Token (192 Bit) steht als SHA-256 in der Datenbank; der Klartext nur, bis die E-Mail verschickt ist. Erst der Knopf auf der Seite ruft `POST mailing/unsubscribe` auf (Mail-Scanner öffnen Links vorab). Das widerruft für alle Mitglieder der E-Mail die Einwilligungen mit Wirkung `email` (Form `online`, Person „Abmeldelink“), soweit sie nicht schon widerrufen sind; ein erneuter Klick holt Fehlendes nach. Höchstens 30 Versuche je Adresse und Stunde.
+- Protokoll: je Mitglied ein Eintrag Art `mail`, Baustein `mailing`, mit Liste (alt) und Betreff (neu). Der Verlauf zeigt wer, wann, Liste, Betreff, gesendet und fehlgeschlagen.
+- Testmail an die eigene Adresse des Kontos, Betreff mit „[Test]“.
+- Empfängerzeilen werden 180 Tage nach der Sendung im täglichen Wartungslauf (`mailRecipientsAnonymized`) geleert (Adresse, Mitglieder, Platzhalter, Token); die Zahlen im Verlauf bleiben, alte Abmeldelinks gelten dann nicht mehr.
+- „Notwendig“ darf jede Person mit `member.mail` setzen; Verlauf und Protokoll zeigen es. Listen und Vorlagen sind für alle mit dem Recht gemeinsam, gleicher Name überschreibt.
+

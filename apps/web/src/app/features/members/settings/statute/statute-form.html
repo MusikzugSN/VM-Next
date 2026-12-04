@@ -147,6 +147,24 @@
       [disabled]="readonly()"
       (toggled)="setFederation({ automaticMembership: $event })"
     />
+    <label vm-field>
+      <span vm-field-label>{{ 'members.statute.federation.ageGroups' | transloco }}</span>
+      <input
+        vm-input
+        type="text"
+        inputmode="numeric"
+        [readOnly]="readonly()"
+        [value]="content().federation.ageGroups.join(', ')"
+        (change)="setAgeGroups($any($event.target).value)"
+        [attr.aria-invalid]="hasError('federation.ageGroups')"
+      />
+      <span class="text-body-small text-muted-foreground"
+        >{{ 'members.statute.federation.ageGroupsHint' | transloco }}
+        @for (g of ageGroups(); track g.min) {
+          <vm-age-group-label [group]="g" />@if (!$last) {, }
+        }
+      </span>
+    </label>
     @if (content().federation.automaticMembership) {
       <fieldset class="flex flex-col gap-2">
         <legend class="mb-1 font-medium">{{ 'members.statute.federation.fields' | transloco }}</legend>

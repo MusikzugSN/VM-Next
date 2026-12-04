@@ -23,6 +23,8 @@ import { FormsModule } from '../forms/forms.module';
 import { MailModule } from '../mail/mail.module';
 import { JoinModule } from '../join/join.module';
 import { MemberImportModule } from '../member-import/member-import.module';
+import { MailingModule } from '../mailing/mailing.module';
+import { ReportsModule } from '../reports/reports.module';
 import { MembersCoreModule } from '../members-core/members-core.module';
 import { ScoresModule } from '../scores/scores.module';
 import { TagsModule } from '../tags/tags.module';
@@ -64,6 +66,8 @@ import { SystemModule } from '../system/system.module';
     MailModule,
     JoinModule,
     MemberImportModule,
+    ReportsModule,
+    MailingModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -40,6 +40,7 @@ export const problemCodeSchema = z.enum([
   'form-code-invalid',
   'privacy-notice-unavailable',
   'mail-not-configured',
+  'mail-no-address',
   'rate-limited',
   'import-invalid-file',
   'import-not-ready',

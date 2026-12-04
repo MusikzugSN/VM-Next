@@ -112,6 +112,11 @@ export class AccessContext {
     return [...this.byEnsemble.keys()].filter((id) => !this.isAdmin || this.hasMembershipPath(id));
   }
 
+  hasEverywhere(permission: Permission): boolean {
+    if (this.isAdmin) return true;
+    return [...this.ensembles.keys()].every((id) => this.byEnsemble.get(id)?.has(permission) ?? false);
+  }
+
   ensembleName(id: string): string | undefined {
     return this.ensembles.get(id)?.name;
   }

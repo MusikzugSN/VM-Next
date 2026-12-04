@@ -13,7 +13,10 @@ export const STATUTE_LIMITS = {
   noticeAmount: 24,
   age: 99,
   proofMonths: 120,
+  ageGroups: 12,
 } as const;
+
+export const DEFAULT_FEDERATION_AGE_GROUPS = [18, 27, 40, 60] as const;
 
 export const EXITED_STATUS_KEY = 'exited';
 
@@ -87,6 +90,10 @@ export const federationSchema = z.object({
   name: z.string().trim().min(1).max(STATUTE_LIMITS.federationName).nullable(),
   automaticMembership: z.boolean(),
   reportedFields: z.array(federationFieldSchema).max(FEDERATION_FIELDS.length),
+  ageGroups: z
+    .array(z.number().int().min(0).max(STATUTE_LIMITS.age))
+    .max(STATUTE_LIMITS.ageGroups)
+    .default([...DEFAULT_FEDERATION_AGE_GROUPS]),
 });
 export type Federation = z.infer<typeof federationSchema>;
 
@@ -129,6 +136,9 @@ export const statuteContentSchema = z
     if (!content.statuses.some((s) => s.key === EXITED_STATUS_KEY)) {
       ctx.addIssue({ code: 'custom', path: ['statuses'], message: `status "${EXITED_STATUS_KEY}" is required` });
     }
+    content.federation.ageGroups.forEach((limit, index) => {
+      if (index > 0 && limit <= content.federation.ageGroups[index - 1]) ctx.addIssue({ code: 'custom', path: ['federation', 'ageGroups', index], message: 'not ascending' });
+    });
     if (new Set(content.federation.reportedFields).size !== content.federation.reportedFields.length) {
       ctx.addIssue({ code: 'custom', path: ['federation', 'reportedFields'], message: 'duplicate field' });
     }

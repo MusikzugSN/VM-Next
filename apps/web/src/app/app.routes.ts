@@ -45,6 +45,12 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./features/join/join-confirm-page').then((m) => m.JoinConfirmPage),
   },
   {
+    path: childSegment(APP_ROUTES.unsubscribe, '/'),
+    ...page('pages.unsubscribe'),
+    providers: [provideTranslocoScope('unsubscribe')],
+    loadComponent: () => import('./features/unsubscribe/unsubscribe-page').then((m) => m.UnsubscribePage),
+  },
+  {
     path: childSegment(APP_ROUTES.dependencies, '/'),
     ...page('legal.dependencies'),
     providers: [provideTranslocoScope('legal')],

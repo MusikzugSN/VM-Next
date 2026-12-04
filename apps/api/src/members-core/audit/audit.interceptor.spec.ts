@@ -34,4 +34,9 @@ describe('auditEntriesOf (V-25)', () => {
   it('still records a change without recorded fields', () => {
     expect(auditEntriesOf({ kind: 'change', block: 'statute', memberParam: 'id' }, { ...actor, memberId: null }, [])).toHaveLength(1);
   });
+
+  it('keeps list and subject of a mail per recipient (V-45)', () => {
+    const entries = auditEntriesOf({ kind: 'mail', block: 'mailing', memberParam: 'id' }, { ...actor, memberId: null }, [{ field: 'mail', oldValue: 'Eltern', newValue: 'Probe', memberId: 'm2' }]);
+    expect(entries.map((e) => [e.kind, e.memberId, e.field, e.oldValue, e.newValue])).toEqual([['mail', 'm2', 'mail', 'Eltern', 'Probe']]);
+  });
 });

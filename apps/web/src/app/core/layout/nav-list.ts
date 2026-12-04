@@ -6,6 +6,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendar,
   lucideAward,
+  lucideChartColumn,
+  lucideMail,
   lucideClipboardCheck,
   lucideContact,
   lucideUserCog,
@@ -47,6 +49,8 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
       lucideHouse,
       lucideContact,
       lucideArchive,
+      lucideChartColumn,
+      lucideMail,
       lucideFileText,
       lucideFileUp,
       lucideInbox,

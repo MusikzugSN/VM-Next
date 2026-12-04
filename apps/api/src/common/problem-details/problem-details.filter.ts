@@ -45,6 +45,7 @@ const TITLES: Record<ProblemCode, string> = {
   'form-code-invalid': 'Form code not usable',
   'privacy-notice-unavailable': 'Privacy notice not available',
   'mail-not-configured': 'E-mail sending not configured',
+  'mail-no-address': 'No e-mail address for the test mail',
   'rate-limited': 'Too many requests',
   'import-invalid-file': 'Import file not readable',
   'import-not-ready': 'Import not ready',

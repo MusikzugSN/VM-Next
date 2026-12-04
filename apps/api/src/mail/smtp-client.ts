@@ -148,6 +148,7 @@ function upgrade(socket: Socket, host: string): Promise<TLSSocket> {
 }
 
 export async function sendSmtp(options: SmtpOptions, message: MailMessage): Promise<void> {
+  if ([message.to, message.from].some((address) => /[\r\n]/.test(address))) throw new Error('Line break in mail address');
   const timeout = options.timeoutMs ?? 15_000;
   const helo = options.helo ?? 'vm-web';
   const conn = new Connection(await open(options));

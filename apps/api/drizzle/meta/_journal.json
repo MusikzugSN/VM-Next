@@ -78,6 +78,13 @@
       "when": 1796219276939,
       "tag": "0010_member_import",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1796232379095,
+      "tag": "0011_mailing",
+      "breakpoints": true
     }
   ]
 }

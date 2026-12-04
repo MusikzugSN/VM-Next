@@ -36,6 +36,6 @@ export const DEFAULT_STATUTE_CONTENT: StatuteContent = {
     { key: 'expulsion', name: 'Ausschluss' },
   ],
   voting: { minAge: 16 },
-  federation: { name: null, automaticMembership: false, reportedFields: ['name', 'birthDate', 'entryDate', 'status'] },
+  federation: { name: null, automaticMembership: false, reportedFields: ['name', 'birthDate', 'entryDate', 'status'], ageGroups: [18, 27, 40, 60] },
   links: { statuteUrl: null, feeRulesUrl: null },
 };

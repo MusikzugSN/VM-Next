@@ -383,6 +383,36 @@ export const API_ROUTES = {
     overrideLimit: post(':membershipId/override-limit'),
   },
 
+  reports: {
+    base: 'reports',
+    catalog: get('catalog'),
+    associationStats: get('association-stats'),
+    development: get('development'),
+    ageStructure: get('age-structure'),
+    birthdays: get('birthdays-anniversaries'),
+    votingList: get('voting-list'),
+    qualifications: get('qualifications'),
+    dataQuality: get('data-quality'),
+    export: binary(get(':report/export')),
+  },
+
+  mailing: {
+    base: 'mailing',
+    filterOptions: get('filter-options'),
+    resolve: post('recipients/resolve'),
+    exportRecipients: binary(post('recipients/export')),
+    lists: get('lists'),
+    saveList: post('lists/save'),
+    deleteList: post('lists/:listId/delete'),
+    templates: get('templates'),
+    saveTemplate: post('templates/save'),
+    deleteTemplate: post('templates/:templateId/delete'),
+    send: post('send'),
+    test: post('test'),
+    history: get('history'),
+    unsubscribe: pub(post('unsubscribe')),
+  },
+
   checks: {
     base: 'checks',
     summary: get('summary'),

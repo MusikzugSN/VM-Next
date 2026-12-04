@@ -8,9 +8,10 @@ export interface MemberScope {
   readonly ensembleIds: readonly string[];
 }
 
-export function memberScopeOf(access: AccessContext, permission: Permission): MemberScope {
+export function memberScopeOf(access: AccessContext, permission: Permission, ...also: readonly Permission[]): MemberScope {
   if (access.isAdmin) return { all: true, ensembleIds: [] };
-  return { all: false, ensembleIds: access.ensemblesWith(permission) };
+  const extra = also.map((p) => new Set(access.ensemblesWith(p)));
+  return { all: false, ensembleIds: access.ensemblesWith(permission).filter((id) => extra.every((set) => set.has(id))) };
 }
 
 export function activeAssignment(today: string): SQL {

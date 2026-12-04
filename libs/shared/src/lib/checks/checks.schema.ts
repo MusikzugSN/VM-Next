@@ -19,10 +19,11 @@ export type YearEndCaseParams = z.infer<typeof yearEndCaseParamsSchema>;
 export const resolveYearEndBodySchema = z.object({ action: z.enum(YEAR_END_ACTIONS) });
 export type ResolveYearEndBody = z.infer<typeof resolveYearEndBodySchema>;
 
-export const DATA_QUALITY_KINDS = ['missing-fields', 'invalid-email', 'minor-without-guardian', 'no-membership'] as const;
+export const DATA_QUALITY_KINDS = ['missing-fields', 'invalid-email', 'minor-without-guardian', 'no-membership', 'open-consents'] as const;
 export type DataQualityKind = (typeof DATA_QUALITY_KINDS)[number];
 export const REQUIRED_MEMBER_FIELDS = ['birthDate', 'entryDate', 'street', 'postalCode', 'city'] as const;
-export const CHECK_TARGETS = ['master-data', 'membership', 'honors'] as const;
+export const CHECK_TARGETS = ['master-data', 'membership', 'honors', 'privacy'] as const;
+export type CheckTarget = (typeof CHECK_TARGETS)[number];
 
 export const dataQualityResponseSchema = z.object({
   items: z.array(

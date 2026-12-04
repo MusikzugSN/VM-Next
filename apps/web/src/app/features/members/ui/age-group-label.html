@@ -1,0 +1,8 @@
+@let g = group();
+@if (g.max === null) {
+  {{ 'members.ageGroups.from' | transloco: { min: g.min } }}
+} @else if (g.min === 0) {
+  {{ 'members.ageGroups.upTo' | transloco: { max: g.max } }}
+} @else {
+  {{ 'members.ageGroups.range' | transloco: { min: g.min, max: g.max } }}
+}

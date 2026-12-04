@@ -14,6 +14,6 @@ export const STATUTE_FIXTURE: StatuteContent = {
   notice: { amount: 6, unit: 'weeks', until: 'quarter-end' },
   exitReasons: [{ key: 'move', name: 'Umzug' }],
   voting: { minAge: 16 },
-  federation: { name: 'Blasmusikverband', automaticMembership: true, reportedFields: ['name', 'birthDate', 'entryDate', 'status'] },
+  federation: { name: 'Blasmusikverband', automaticMembership: true, reportedFields: ['name', 'birthDate', 'entryDate', 'status'], ageGroups: [18, 27, 40, 60] },
   links: { statuteUrl: null, feeRulesUrl: null },
 };
