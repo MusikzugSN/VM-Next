@@ -329,7 +329,6 @@ export const API_ROUTES = {
 
   memberImport: {
     base: 'member-import',
-    template: binary(get('template')),
     upload: post('upload'),
     history: get('history'),
     mapping: get(':runId/mapping'),

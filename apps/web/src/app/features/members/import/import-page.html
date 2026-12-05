@@ -85,8 +85,7 @@
         }
         <p class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { rows: limits.rows } }}</p>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <a [href]="templateUrl" download>{{ 'members.import.upload.template' | transloco }}</a>
+      <div class="flex justify-end">
         <button vm-button variant="filled" type="button" [zDisabled]="!table()" [zLoading]="busy()" (click)="upload()">{{ 'members.import.upload.submit' | transloco }}</button>
       </div>
     </section>

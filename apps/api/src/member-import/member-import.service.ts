@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit, StreamableFile } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import {
   CONSENT_TARGET_PREFIX,
   EXITED_STATUS_KEY,
@@ -31,9 +31,8 @@ import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { toImportTable } from './import-table';
-import { CSV_BOM, csvLine } from '../common/files/csv';
 import { evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
-import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, IMPORT_TEMPLATE } from './import-texts';
+import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, consentHeader } from './import-texts';
 import { MaintenanceService } from '../privacy/maintenance.service';
 import { MemberImportRepository, type ImportRunRow } from './member-import.repository';
 
@@ -55,13 +54,6 @@ export class MemberImportService implements OnModuleInit {
 
   onModuleInit(): void {
     this.maintenance.register('stalledImportsReleased', () => this.releaseStalled());
-  }
-
-  async template(access: AccessContext): Promise<StreamableFile> {
-    this.assertWriter(access);
-    const types = (await this.consents.types()).filter((t) => t.archivedAt === null);
-    const headers = [...IMPORT_FIELDS.map((f) => IMPORT_FIELD_LABELS[f]), ...types.map((t) => IMPORT_TEMPLATE.consent(t.name))];
-    return new StreamableFile(Buffer.from(CSV_BOM + csvLine(headers), 'utf8'), { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${IMPORT_TEMPLATE.file}"` });
   }
 
   async upload(access: AccessContext, user: AccessUser, body: ImportUploadBody): Promise<ImportUploadResponse> {
@@ -389,7 +381,7 @@ export class MemberImportService implements OnModuleInit {
     const h = norm(header);
     const field = (Object.entries(IMPORT_HEADER_ALIASES) as [ImportField, readonly string[]][]).find(([key, aliases]) => norm(IMPORT_FIELD_LABELS[key]) === h || aliases.includes(h))?.[0];
     if (field && allowed.includes(field)) return field;
-    const consent = consentTypes.find((t) => h === norm(t.name) || h === norm(IMPORT_TEMPLATE.consent(t.name)));
+    const consent = consentTypes.find((t) => h === norm(t.name) || h === norm(consentHeader(t.name)));
     return consent ? `${CONSENT_TARGET_PREFIX}${consent.id}` : null;
   }
 

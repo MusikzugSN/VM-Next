@@ -15,7 +15,7 @@ import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { MemberImportController } from './member-import.controller';
 import { MemberImportRepository } from './member-import.repository';
-import { IMPORT_TEMPLATE } from './import-texts';
+import { consentHeader } from './import-texts';
 import { MemberImportService, STALLED_COMMIT_MINUTES } from './member-import.service';
 
 const TIMEZONE = 'Europe/Berlin';
@@ -107,10 +107,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
   let runId = '';
 
   describe('create mode (V-51 to V-54)', () => {
-    it('offers the template and checks the right', async () => {
-      const template = await api('oskar', 'member-import/template');
-      expect(template.type).toContain('text/csv');
-      expect((await api('yuna', 'member-import/template')).status).toBe(403);
+    it('rejects a file without data and checks the right', async () => {
       expect((await upload('oskar', 'create', 'leer.csv', 'Vorname;Nachname\n;')).body.code).toBe('import-invalid-file');
       expect((await upload('yuna', 'create', 'x.csv', 'Vorname\nAnna')).status).toBe(403);
     });
@@ -228,7 +225,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     });
 
     it('removes the consents of an update run on rollback (V-54)', async () => {
-      const header = `Mitgliedsnummer;${IMPORT_TEMPLATE.consent('Fotos')};Einwilligungen vom`;
+      const header = `Mitgliedsnummer;${consentHeader('Fotos')};Einwilligungen vom`;
       const uploaded = await upload('oskar', 'update', 'fotos.csv', `${header}\nA-0007;ja;01.02.2026`);
       const run = uploaded.body.runId;
       const mapping = await api('oskar', `member-import/${run}/mapping`);

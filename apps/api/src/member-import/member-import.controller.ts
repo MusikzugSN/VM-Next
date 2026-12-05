@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   acceptFamilyBodySchema,
   API_ROUTES,
@@ -34,11 +34,6 @@ const R = API_ROUTES.memberImport;
 @Controller(R.base)
 export class MemberImportController {
   constructor(@Inject(MemberImportService) private readonly imports: MemberImportService) {}
-
-  @Get(R.template.path)
-  template(@CurrentAccess() access: AccessContext): Promise<StreamableFile> {
-    return this.imports.template(access);
-  }
 
   @Post(R.upload.path)
   @HttpCode(200)

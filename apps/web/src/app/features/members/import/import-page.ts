@@ -51,7 +51,6 @@ export class ImportPage {
 
   protected readonly path = APP_ROUTES.members.import;
   protected readonly membersPath = APP_ROUTES.members.root;
-  protected readonly templateUrl = apiUrl('memberImport', 'template');
   protected readonly limits = IMPORT_LIMITS;
   protected readonly modes = IMPORT_MODES;
   protected readonly mode = signal<ImportMode>('create');

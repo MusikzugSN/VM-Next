@@ -2435,10 +2435,6 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Service verlangt `member.write` in einem Ensemble. Ein Lauf gehört der Person, die ihn hochgeladen hat (Admins sehen alle; sonst `404`). Code: `apps/api/src/member-import/`, Schemas `libs/shared/src/lib/member-import/`. Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
 
-#### `GET /internal/v1/member-import/template` 📄
-
-- CSV (`;`, UTF-8 mit BOM, `mitglieder-vorlage.csv`) mit einer Kopfzeile: alle Felder und je aktive Einwilligungsart eine Spalte „Einwilligung: <Name>“.
-
 #### `POST /internal/v1/member-import/upload`
 
 - **Body:** `{ "mode": "create" | "update", "fileName", "columns": ["Vorname", …], "rows": [["Anna", …], …] }`. Die CSV liest der Browser selbst (wie beim Stück-Import) und schickt nur Kopfzeile und Zellen; höchstens 2000 Zeilen, 60 Spalten und 500 Zeichen je Zelle (`IMPORT_LIMITS`). Die Anfrage darf wie beim Stück-Import bis 10 MB groß sein. Die API trimmt Zellen, benennt leere Spaltennamen „Spalte n“ und lässt leere Zeilen weg.

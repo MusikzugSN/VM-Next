@@ -1208,7 +1208,6 @@
         "cell": "„{{ name }}“ enthält eine Zelle mit mehr als {{ length }} Zeichen."
       },
       "hint": "Höchstens {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt).",
-      "template": "CSV-Vorlage mit allen Feldern herunterladen",
       "submit": "Hochladen"
     },
     "fields": {

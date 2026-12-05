@@ -23,10 +23,7 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   ensembles: 'Ensembles',
 };
 
-export const IMPORT_TEMPLATE = {
-  file: 'mitglieder-vorlage.csv',
-  consent: (name: string) => `Einwilligung: ${name}`,
-};
+export const consentHeader = (name: string) => `Einwilligung: ${name}`;
 
 export const IMPORT_HEADER_ALIASES: Record<ImportField, readonly string[]> = {
   memberNumber: ['mitgliedsnummer', 'mitglieds-nr', 'mitgliedsnr', 'mitglied nr', 'nr', 'nummer', 'member number'],
