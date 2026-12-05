@@ -23,9 +23,21 @@ describe('CSV reader (N-19)', () => {
   });
 
   it('pads short rows and names empty headers', () => {
-    const table = parseCsv('Titel,,Genre\nMarsch');
+    const table = parseCsv('Titel,,Genre\nMarsch\nPolka,x');
     expect(table.headers).toEqual(['Titel', 'Spalte 2', 'Genre']);
-    expect(table.rows[0].cells).toEqual(['Marsch', '', '']);
+    expect(table.rows.map((r) => r.cells)).toEqual([
+      ['Marsch', '', ''],
+      ['Polka', 'x', ''],
+    ]);
+  });
+
+  it('drops columns without a name and without data, as old exports add them', () => {
+    const table = parseCsv('Vorname;;Nachname;;;\nAnna;;Neu;;;\nBen;;;;;');
+    expect(table.headers).toEqual(['Vorname', 'Nachname']);
+    expect(table.rows.map((r) => r.cells)).toEqual([
+      ['Anna', 'Neu'],
+      ['Ben', ''],
+    ]);
   });
 
   it('decodes UTF-8 with BOM and falls back to Windows-1252', () => {

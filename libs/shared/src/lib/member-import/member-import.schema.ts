@@ -3,7 +3,7 @@ import { idSchema, isoDateTimeSchema } from '../common/ids.schema';
 
 export const IMPORT_MODES = ['create', 'update'] as const;
 export type ImportMode = (typeof IMPORT_MODES)[number];
-export const IMPORT_LIMITS = { rows: 2000, columns: 60, cellLength: 500, fileName: 255, distinctValues: 50, rollbackDays: { min: 1, max: 60 } } as const;
+export const IMPORT_LIMITS = { rows: 2000, columns: 500, cellLength: 500, requestBytes: 10 * 1024 * 1024, fileName: 255, distinctValues: 50, rollbackDays: { min: 1, max: 60 } } as const;
 
 export const IMPORT_TEXT_FIELDS = ['memberNumber', 'firstName', 'lastName', 'email', 'phone', 'street', 'postalCode', 'city', 'guardianFirstName', 'guardianLastName', 'guardianPhone', 'guardianEmail'] as const;
 export const IMPORT_DATE_FIELDS = ['birthDate', 'entryDate', 'statusSince', 'consentDate'] as const;

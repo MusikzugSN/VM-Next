@@ -2437,7 +2437,7 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `POST /internal/v1/member-import/upload`
 
-- **Body:** `{ "mode": "create" | "update", "fileName", "columns": ["Vorname", …], "rows": [["Anna", …], …] }`. Die CSV liest der Browser selbst (wie beim Stück-Import) und schickt nur Kopfzeile und Zellen; höchstens 2000 Zeilen, 60 Spalten und 500 Zeichen je Zelle (`IMPORT_LIMITS`). Die Anfrage darf wie beim Stück-Import bis 10 MB groß sein. Die API trimmt Zellen, benennt leere Spaltennamen „Spalte n“ und lässt leere Zeilen weg.
+- **Body:** `{ "mode": "create" | "update", "fileName", "columns": ["Vorname", …], "rows": [["Anna", …], …] }`. Die CSV liest der Browser selbst (wie beim Stück-Import) und schickt nur Kopfzeile und Zellen; höchstens 2000 Zeilen, 500 Spalten und 500 Zeichen je Zelle (`IMPORT_LIMITS`). Spalten ohne Namen und ohne Daten lässt der Browser schon beim Lesen weg (Alt-Systeme und Excel hängen oft leere Spalten an). Die Anfrage darf wie beim Stück-Import bis 10 MB groß sein. Die API trimmt Zellen, benennt leere Spaltennamen „Spalte n“ und lässt leere Zeilen weg.
 - **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 validation-failed` (Grenzen überschritten), `400 import-invalid-file` (keine Zeile mit Daten), `413` (über 10 MB).
 
 #### `GET /internal/v1/member-import/{runId}/mapping`

@@ -1,9 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { API_PREFIX, API_ROUTES } from '@vm-web/shared';
+import { API_PREFIX, API_ROUTES, IMPORT_LIMITS } from '@vm-web/shared';
 import type { IncomingMessage } from 'node:http';
 
 const JSON_BODY_LIMIT = '100kb';
-const IMPORT_BODY_LIMIT = '10mb';
+const IMPORT_BODY_LIMIT = IMPORT_LIMITS.requestBytes;
 
 const IMPORT_PATHS = new Set([
   `${API_PREFIX}/${API_ROUTES.scores.base}/${API_ROUTES.scores.importScores.path}`,

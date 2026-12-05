@@ -2,7 +2,7 @@ import { IMPORT_LIMITS, type ImportMode, type ImportUploadBody } from '@vm-web/s
 
 import type { CsvTable } from '../../../shared/csv/csv';
 
-export type ImportFileProblem = 'empty' | 'rows' | 'columns' | 'cell';
+export type ImportFileProblem = 'empty' | 'rows' | 'columns' | 'cell' | 'size';
 
 export function importFileProblem(table: CsvTable): ImportFileProblem | null {
   if (!table.headers.length || !table.rows.length) return 'empty';
@@ -10,6 +10,7 @@ export function importFileProblem(table: CsvTable): ImportFileProblem | null {
   if (table.headers.length > IMPORT_LIMITS.columns) return 'columns';
   const tooLong = (cell: string) => cell.length > IMPORT_LIMITS.cellLength;
   if (table.headers.some(tooLong) || table.rows.some((row) => row.cells.some(tooLong))) return 'cell';
+  if (new TextEncoder().encode(JSON.stringify(importUploadBody('create', '', table))).length > IMPORT_LIMITS.requestBytes) return 'size';
   return null;
 }
 

@@ -72,10 +72,11 @@ export function parseCsv(text: string, delimiter = detectDelimiter(text), encodi
   if (cell !== '' || cells.length) endRow();
 
   const [header, ...rows] = records;
-  const headers = (header?.cells ?? []).map((name, i) => name.trim() || `Spalte ${i + 1}`);
+  const names = header?.cells ?? [];
+  const used = names.map((_, i) => i).filter((i) => names[i].trim() !== '' || rows.some((r) => (r.cells[i] ?? '').trim() !== ''));
   return {
-    headers,
-    rows: rows.map((r) => ({ line: r.line, cells: headers.map((_, i) => r.cells[i] ?? '') })),
+    headers: used.map((i) => names[i].trim() || `Spalte ${i + 1}`),
+    rows: rows.map((r) => ({ line: r.line, cells: used.map((i) => r.cells[i] ?? '') })),
     delimiter,
     encoding,
   };

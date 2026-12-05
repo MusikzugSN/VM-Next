@@ -304,7 +304,7 @@ Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baust
 
 ## Import (Scheibe 8: V-51 bis V-55)
 
-Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`. Importiert wird nur CSV, aus Excel speichert man als „CSV (Trennzeichen-getrennt)“. Wie beim Stück-Import liest der Browser die Datei (`apps/web/src/app/shared/csv/csv.ts`: Trennzeichen `;`, `,` oder Tab, erkannt an der Kopfzeile; was kein gültiges UTF-8 ist, wird als Windows-1252 gelesen), prüft die Grenzen und schickt nur Kopfzeile und Zellen; eine Dateigröße zählt nicht. Die API bereinigt die Zeilen in `import-table.ts` und speichert sie in `import_rows`. Werte bleiben Text, führende Nullen (PLZ, Mitgliedsnummer) also erhalten. Gespeicherte Zuordnungen bieten nur eigene Ensembles an; der Verlauf zeigt nur eigene Läufe (Admins alle).
+Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`. Importiert wird nur CSV, aus Excel speichert man als „CSV (Trennzeichen-getrennt)“. Wie beim Stück-Import liest der Browser die Datei (`apps/web/src/app/shared/csv/csv.ts`: Trennzeichen `;`, `,` oder Tab, erkannt an der Kopfzeile; was kein gültiges UTF-8 ist, wird als Windows-1252 gelesen), lässt Spalten ohne Namen und ohne Daten weg, prüft die Grenzen und schickt nur Kopfzeile und Zellen; eine Dateigröße zählt nicht. Die API bereinigt die Zeilen in `import-table.ts` und speichert sie in `import_rows`. Werte bleiben Text, führende Nullen (PLZ, Mitgliedsnummer) also erhalten. Gespeicherte Zuordnungen bieten nur eigene Ensembles an; der Verlauf zeigt nur eigene Läufe (Admins alle).
 
 ### Ablauf
 
