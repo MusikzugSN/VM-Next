@@ -138,9 +138,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
         valueMapping: { ...mapping.body.valueMapping, ensembles: { HO: ens.orchestra } },
         saveMapping: true,
       });
-      expect(preview.body.counts).toMatchObject({ ok: 3, error: 2, duplicate: 1, families: 1 });
+      expect(preview.body.counts).toMatchObject({ ok: 4, error: 1, duplicate: 1, families: 1 });
       const byName = (name: string) => preview.body.rows.filter((r: { name: string }) => r.name === name);
-      expect(byName('Kim Kind')[0].errors).toEqual([{ field: 'guardianLastName', code: 'guardian_required' }]);
+      expect(byName('Kim Kind')[0]).toMatchObject({ state: 'ok', errors: [] });
+      expect(byName('Kim Kind')[0].warnings).toEqual(expect.arrayContaining([{ field: 'guardianLastName', code: 'guardian_missing' }, { field: 'street', code: 'missing' }]));
+      expect(byName('Anna Neu')[0].warnings).toEqual([]);
       expect(byName('Erna Bestand')[0]).toMatchObject({ state: 'duplicate', duplicateOf: { memberNumber: 'A-0007' } });
       expect(byName('Anna Neu')[1].errors).toEqual([{ field: 'lastName', code: 'duplicate_in_file' }]);
       expect(preview.body.families).toEqual([{ key: 'bergstraße 3|74388|talheim', address: 'Bergstraße 3, 74388 Talheim', names: ['Paul Fam', 'Paula Fam'], accepted: false }]);
@@ -149,11 +151,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     });
 
     it('resolves rows, accepts the family and commits', async () => {
-      const preview = await api('oskar', `member-import/${runId}/preview?filter=error`);
-      const kim = preview.body.rows.find((r: { name: string }) => r.name === 'Kim Kind');
-      const dup = preview.body.rows.find((r: { name: string; errors: unknown[] }) => r.name === 'Anna Neu');
+      const kim = (await api('oskar', `member-import/${runId}/preview`)).body.rows.find((r: { name: string }) => r.name === 'Kim Kind');
+      const dup = (await api('oskar', `member-import/${runId}/preview?filter=error`)).body.rows.find((r: { name: string; errors: unknown[] }) => r.name === 'Anna Neu');
       await api('oskar', `member-import/${runId}/resolve-row`, { action: 'edit', rowId: kim.id, values: { guardianLastName: 'Kind' } });
-      const afterEdit = await api('oskar', `member-import/${runId}/preview?filter=error`);
+      const afterEdit = await api('oskar', `member-import/${runId}/preview`);
       expect(afterEdit.body.rows.find((r: { name: string }) => r.name === 'Kim Kind').values.guardianLastName).toBe('Kind');
       await api('oskar', `member-import/${runId}/resolve-row`, { action: 'skip', rowId: dup.id });
       const erna = (await api('oskar', `member-import/${runId}/preview?filter=duplicate`)).body.rows[0];
@@ -161,10 +162,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect((await api('oskar', `member-import/${runId}/accept-family`, { familyKey: 'bergstraße 3|74388|talheim', accept: true })).body.families[0].accepted).toBe(true);
     });
 
-    it('rejects guardians without first name after the edit', async () => {
-      const preview = await api('oskar', `member-import/${runId}/preview?filter=error`);
+    it('warns about a guardian without first name instead of blocking the row', async () => {
+      const preview = await api('oskar', `member-import/${runId}/preview`);
       const kim = preview.body.rows.find((r: { name: string }) => r.name === 'Kim Kind');
-      expect(kim.errors).toEqual([{ field: 'guardianLastName', code: 'required' }]);
+      expect(kim).toMatchObject({ state: 'ok', errors: [] });
+      expect(kim.warnings).toEqual(expect.arrayContaining([{ field: 'guardianLastName', code: 'guardian_incomplete' }, { field: 'guardianLastName', code: 'guardian_missing' }]));
       await api('oskar', `member-import/${runId}/resolve-row`, { action: 'skip', rowId: kim.id });
     });
 

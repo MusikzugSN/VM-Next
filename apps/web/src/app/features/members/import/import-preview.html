@@ -58,6 +58,14 @@
             @for (e of r.errors; track e.field + e.code) {
               <span class="block text-destructive-ink">{{ fieldLabelKey(e.field) | transloco: { name: targetName(e.field) } }}: {{ 'members.import.errors.' + e.code | transloco }}</span>
             }
+            @if (r.warnings.length && r.state !== 'skipped') {
+              <span class="block text-warning-ink">
+                {{ 'members.import.warnings.title' | transloco }}:
+                @for (w of r.warnings; track w.field + w.code; let last = $last) {
+                  {{ fieldLabelKey(w.field) | transloco: { name: targetName(w.field) } }}{{ w.code === 'missing' ? '' : ' (' + ('members.import.warnings.' + w.code | transloco) + ')' }}{{ last ? '' : ', ' }}
+                }
+              </span>
+            }
             @if (r.duplicateOf; as d) {
               <span class="block">{{ 'members.import.preview.duplicateOf' | transloco }} <a [routerLink]="memberPath(d.id)">{{ d.name }} ({{ d.memberNumber }})</a></span>
             }

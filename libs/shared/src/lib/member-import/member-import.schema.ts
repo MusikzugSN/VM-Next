@@ -87,6 +87,7 @@ export const importRowSchema = z.object({
   name: z.string(),
   values: z.record(z.string(), z.string().nullable()),
   errors: z.array(z.object({ field: z.string(), code: z.string() })),
+  warnings: z.array(z.object({ field: z.string(), code: z.string() })),
   duplicateOf: z.object({ id: idSchema, name: z.string(), memberNumber: z.string() }).nullable(),
   matched: z.object({ id: idSchema, name: z.string(), memberNumber: z.string() }).nullable(),
   changes: z.array(z.object({ field: z.string(), before: z.string().nullable(), after: z.string().nullable() })),

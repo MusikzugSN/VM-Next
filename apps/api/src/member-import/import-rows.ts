@@ -4,6 +4,7 @@ import {
   IMPORT_DATE_FIELDS,
   IMPORT_UPDATE_FIELDS,
   isMinorOn,
+  REQUIRED_MEMBER_FIELDS,
   type ImportField,
   type ImportMode,
   type ImportRowState,
@@ -76,6 +77,7 @@ export interface EvaluatedRow {
   name: string;
   values: Record<string, string | null>;
   errors: { field: string; code: string }[];
+  warnings: { field: string; code: string }[];
   duplicateOf: ExistingMember | null;
   matched: ExistingMember | null;
   changes: { field: string; before: string | null; after: string | null }[];
@@ -168,7 +170,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   const firstName = text('firstName') ?? '';
   const lastName = text('lastName') ?? '';
   const name = `${firstName} ${lastName}`.trim();
-  const base = { id: row.id, rowNumber: row.rowNumber, name, values, duplicateOf: null, matched: null, changes: [], familyKey: null };
+  const base = { id: row.id, rowNumber: row.rowNumber, name, values, warnings: [] as EvaluatedRow['warnings'], duplicateOf: null, matched: null, changes: [], familyKey: null };
   if (row.skipped) return { ...base, state: 'skipped', errors, data: null };
 
   const birthDate = date('birthDate');
@@ -259,9 +261,13 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   }
   const guardianFirst = text('guardianFirstName');
   const guardianLast = text('guardianLastName');
-  const guardian = guardianFirst || guardianLast ? { firstName: guardianFirst ?? '', lastName: guardianLast ?? '', phone: text('guardianPhone'), email: guardianEmail, street: text('guardianStreet'), postalCode: text('guardianPostalCode'), city: text('guardianCity') } : null;
-  if (guardian && (!guardian.firstName || !guardian.lastName)) errors.push({ field: 'guardianLastName', code: 'required' });
-  if (isMinorOn(birthDate, context.today) && !guardian) errors.push({ field: 'guardianLastName', code: 'guardian_required' });
+  const warnings = base.warnings;
+  const guardianComplete = !!guardianFirst && !!guardianLast;
+  if ((guardianFirst || guardianLast) && !guardianComplete) warnings.push({ field: 'guardianLastName', code: 'guardian_incomplete' });
+  const guardian = guardianFirst && guardianLast ? { firstName: guardianFirst, lastName: guardianLast, phone: text('guardianPhone'), email: guardianEmail, street: text('guardianStreet'), postalCode: text('guardianPostalCode'), city: text('guardianCity') } : null;
+  if (isMinorOn(birthDate, context.today) && !guardian) warnings.push({ field: 'guardianLastName', code: 'guardian_missing' });
+  for (const field of REQUIRED_MEMBER_FIELDS) if (!fields[field]) warnings.push({ field, code: 'missing' });
+  for (const def of context.customFields ?? []) if (def.required && customFields[def.id] === undefined) warnings.push({ field: fieldTarget(def.id), code: 'missing' });
   if (memberNumber && !/^[\p{L}\p{N}._/-]+$/u.test(memberNumber)) errors.push({ field: 'memberNumber', code: 'invalid_value' });
   const number = memberNumber?.toLowerCase();
   if (number && lookup.seenNumbers.has(number)) errors.push({ field: 'memberNumber', code: 'duplicate_in_file' });

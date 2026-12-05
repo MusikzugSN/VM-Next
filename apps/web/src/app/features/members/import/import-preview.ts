@@ -80,7 +80,7 @@ export class ImportPreview {
   }
 
   protected edit(row: ImportRow): void {
-    const fields = new Set([...Object.keys(row.values), ...row.errors.map((e) => e.field)]);
+    const fields = new Set([...Object.keys(row.values), ...row.errors.map((e) => e.field), ...row.warnings.map((w) => w.field)]);
     this.editValues.set(Object.fromEntries([...fields].map((f) => [f, row.values[f] ?? ''])));
     this.editRow.set(row);
     this.editOpen.set(true);

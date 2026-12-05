@@ -202,6 +202,7 @@ export class MemberImportService implements OnModuleInit {
         name: r.name,
         values: r.values,
         errors: r.errors,
+        warnings: r.warnings,
         duplicateOf: r.duplicateOf ? { id: r.duplicateOf.id, name: `${r.duplicateOf.firstName} ${r.duplicateOf.lastName}`, memberNumber: r.duplicateOf.memberNumber } : null,
         matched: r.matched ? { id: r.matched.id, name: `${r.matched.firstName} ${r.matched.lastName}`, memberNumber: r.matched.memberNumber } : null,
         changes: r.changes,

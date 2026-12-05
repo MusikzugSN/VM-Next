@@ -176,6 +176,7 @@
     "hint": "Hinweis",
     "allHints": "Alle",
     "hints": {
+      "missing-required": "Fehlende Pflichtinformationen",
       "qualification-expiring": "Qualifikation läuft ab",
       "qualification-expired": "Qualifikation abgelaufen"
     }
@@ -339,7 +340,8 @@
       "honors": "Qualifikationen, Ehrungen & Ämter",
       "privacy": "Einwilligungen & Zugang",
       "audit": "Protokoll"
-    }
+    },
+    "missingRequiredHint": "Es fehlen Geburtsdatum, Eintritt, Anschrift, ein Pflichtfeld oder bei Minderjährigen die erziehungsberechtigte Person. Ergänze sie in den Stammdaten."
   },
   "numbers": {
     "intro": "VM-Web vergibt Mitgliedsnummern fortlaufend. Ist eine Nummer schon vergeben, nimmt es die nächste freie.",
@@ -1313,6 +1315,12 @@
       "number_taken": "Diese Mitgliedsnummer ist schon vergeben.",
       "invalid_number": "keine Zahl",
       "invalid_format": "Format ungültig"
+    },
+    "warnings": {
+      "title": "Fehlende Pflichtinformationen",
+      "missing": "fehlt",
+      "guardian_missing": "unter 18, wird ohne erziehungsberechtigte Person angelegt",
+      "guardian_incomplete": "Vor- oder Nachname fehlt, wird nicht übernommen"
     },
     "preview": {
       "title": "Prüfen",

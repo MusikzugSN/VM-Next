@@ -33,14 +33,16 @@ describe('evaluateRows (V-53)', () => {
     expect(r.data).toMatchObject({ statusKey: 'passive', ensembleIds: [ENSEMBLE], consents: [{ consentTypeId: TYPE, decision: 'granted' }], consentDate: '2026-03-01', fields: { birthDate: '1990-05-09' } });
   });
 
-  it('reports wrong dates, mail, unknown values, missing consent date and guardians of minors', () => {
+  it('reports wrong dates, mail, unknown values and missing consent date, and only warns about missing required info', () => {
     const [r] = evaluateRows([row(['', 'Kim', '', '31.02.2015', '', '', '', 'Z', 'XX', 'ja', '', '', '', 'kein-mail'])], context());
     expect(r.state).toBe('error');
     expect(r.errors.map((e) => `${e.field}:${e.code}`).sort()).toEqual(
       ['birthDate:invalid_date', 'consentDate:required', 'email:invalid_email', 'ensembles:unknown_value', 'lastName:required', 'status:unknown_value'].sort(),
     );
     const [child] = evaluateRows([row(['', 'Kim', 'Kind', '2015-01-01', '', '', '', 'A', '', '', '', '', '', ''])], context());
-    expect(child.errors).toEqual([{ field: 'guardianLastName', code: 'guardian_required' }]);
+    expect(child).toMatchObject({ state: 'ok', errors: [] });
+    expect(child.warnings.map((w) => `${w.field}:${w.code}`)).toEqual(['guardianLastName:guardian_missing', 'entryDate:missing', 'street:missing', 'postalCode:missing', 'city:missing']);
+    expect(child.data?.guardian).toBeNull();
   });
 
   it('finds duplicates by number or name and birth date, also within the file', () => {

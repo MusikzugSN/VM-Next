@@ -25,6 +25,7 @@ export const memberHeaderResponseSchema = z.object({
     .nullable(),
   ensembles: z.array(refSchema),
   account: memberAccountStatusSchema,
+  missingRequired: z.boolean(),
   canWrite: z.boolean(),
   canDelete: z.boolean(),
 });

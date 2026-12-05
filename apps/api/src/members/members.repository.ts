@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { EnsembleOption, MemberHint, MemberMasterFields } from '@vm-web/shared';
-import { DEFAULT_REMINDER_MONTHS } from '@vm-web/shared';
+import { DEFAULT_REMINDER_MONTHS, REQUIRED_MEMBER_FIELDS } from '@vm-web/shared';
 import { and, asc, desc, eq, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import type { CursorKey } from '../common/pagination/cursor';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { likePattern } from '../common/sql';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { memberEnsembles, memberQualifications, memberRelations, members, memberStatusHistory, qualificationTypes, users } from '../db/schema';
+import { FIELD_ENTITY, fieldDefinitions, memberEnsembles, memberFieldValues, memberQualifications, memberRelations, members, memberStatusHistory, qualificationTypes, users } from '../db/schema';
 import { allocateMemberNumber } from '../member-settings/member-number.repository';
 import { writeMemberFieldValues } from '../member-settings/member-fields.repository';
 import { activeAssignment } from '../members-core/member-scope';
@@ -24,6 +24,16 @@ function currentModelKey(today: string): SQL<string | null> {
 const LATEST_QUALIFICATION = sql.raw(
   'not exists (select 1 from member_qualifications q2 where q2.member_id = q.member_id and q2.type_id = q.type_id and (q2.valid_until is null or q2.valid_until > q.valid_until))',
 );
+
+export function missingRequiredInfo(today: string): SQL {
+  const minorWithoutGuardian = sql`(${members.birthDate} > date_sub(${today}, interval 18 year) and not exists (select 1 from ${memberRelations} where ${memberRelations.memberId} = ${members.id}))`;
+  const requiredFieldWithoutValue = sql`exists (select 1 from ${fieldDefinitions} where ${fieldDefinitions.entity} = ${FIELD_ENTITY.member} and ${fieldDefinitions.required} = true and not exists (select 1 from ${memberFieldValues} where ${memberFieldValues.memberId} = ${members.id} and ${memberFieldValues.fieldId} = ${fieldDefinitions.id}))`;
+  return or(...REQUIRED_MEMBER_FIELDS.map((field) => isNull(members[field])), minorWithoutGuardian, requiredFieldWithoutValue) as SQL;
+}
+
+function hintCondition(hint: MemberHint, today: string): SQL {
+  return hint === 'missing-required' ? missingRequiredInfo(today) : qualificationHint(hint, today);
+}
 
 export function qualificationHint(hint: MemberHint, today: string): SQL {
   const window =
@@ -133,6 +143,7 @@ export class MembersRepository {
         entryDate: members.entryDate,
         statusKey: status,
         modelKey: model,
+        missingRequired: sql<number>`case when ${missingRequiredInfo(filter.today)} then 1 else 0 end`,
         sortLast: sql<string>`lower(${members.lastName})`,
         sortFirst: sql<string>`lower(${members.firstName})`,
       })
@@ -148,7 +159,7 @@ export class MembersRepository {
             : undefined,
           statusFilter,
           filter.modelKey ? sql`${model} = ${filter.modelKey}` : undefined,
-          filter.hint ? qualificationHint(filter.hint, filter.today) : undefined,
+          filter.hint ? hintCondition(filter.hint, filter.today) : undefined,
           keyset,
         ),
       )
@@ -235,9 +246,10 @@ export class MembersRepository {
     });
   }
 
-  async header(memberId: string) {
+  async header(memberId: string, today: string) {
     const [row] = await this.db
       .select({
+        missingRequired: sql<number>`case when ${missingRequiredInfo(today)} then 1 else 0 end`,
         id: members.id,
         memberNumber: members.memberNumber,
         firstName: members.firstName,

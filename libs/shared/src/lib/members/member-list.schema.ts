@@ -6,7 +6,7 @@ import { statuteKeySchema } from '../member-settings/statute.schema';
 import { MEMBER_LIMITS, statusRefSchema } from './member-data.schema';
 
 export const MEMBER_SORTS = ['name', 'number'] as const;
-export const MEMBER_HINTS = ['qualification-expiring', 'qualification-expired'] as const;
+export const MEMBER_HINTS = ['missing-required', 'qualification-expiring', 'qualification-expired'] as const;
 export type MemberHint = (typeof MEMBER_HINTS)[number];
 
 export const memberListQuerySchema = cursorQuerySchema.extend({

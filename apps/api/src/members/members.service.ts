@@ -88,7 +88,7 @@ export class MembersService {
         status: r.statusKey ? statusRef(content, r.statusKey) : null,
         model: r.modelKey ? { key: r.modelKey, name: content.models.find((m) => m.key === r.modelKey)?.name ?? r.modelKey } : null,
         ensembles: this.ensembleRefs(access, ensemblesByMember.get(r.id) ?? []),
-        hints: qualificationHints(qualificationsByMember.get(r.id) ?? [], today),
+        hints: [...(Number(r.missingRequired) === 1 && r.statusKey !== EXITED_STATUS_KEY ? (['missing-required'] as const) : []), ...qualificationHints(qualificationsByMember.get(r.id) ?? [], today)],
       }),
     );
   }
@@ -222,9 +222,9 @@ export class MembersService {
   }
 
   async header(access: AccessContext, memberId: string): Promise<MemberHeaderResponse> {
-    const row = await this.repo.header(memberId);
-    if (!row) throw ProblemException.notFound();
     const today = this.scope.today();
+    const row = await this.repo.header(memberId, today);
+    if (!row) throw ProblemException.notFound();
     const content = await this.statute.at(today);
     const statusRows = await this.repo.statusRows(memberId);
     const current = statusRows.find((r) => r.validFrom <= today);
@@ -247,6 +247,7 @@ export class MembersService {
         : null,
       ensembles: this.ensembleRefs(access, ensembleIds),
       account: row.accountStatus ?? 'none',
+      missingRequired: !exited && Number(row.missingRequired) === 1,
       canWrite: mayOnMember(access, 'member.write', ensembleIds),
       canDelete: mayOnMember(access, 'member.delete', ensembleIds),
     };

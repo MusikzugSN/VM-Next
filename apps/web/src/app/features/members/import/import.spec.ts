@@ -51,7 +51,7 @@ const preview = (state: ImportPreviewResponse['rows'][number]['state']): ImportP
   counts: { ok: state === 'ok' ? 1 : 0, error: state === 'error' ? 1 : 0, duplicate: 0, unmatched: 0, unchanged: 0, skipped: 0, families: 0 },
   families: [],
   familyModel: null,
-  rows: [{ id: ROW, rowNumber: 2, state, name: 'Kim Kind', values: { firstName: 'Kim', lastName: 'Kind' }, errors: state === 'error' ? [{ field: 'guardianLastName', code: 'guardian_required' }] : [], duplicateOf: null, matched: null, changes: [], familyKey: null }],
+  rows: [{ id: ROW, rowNumber: 2, state, name: 'Kim Kind', values: { firstName: 'Kim', lastName: 'Kind' }, errors: state === 'error' ? [{ field: 'guardianLastName', code: 'guardian_required' }] : [], warnings: [], duplicateOf: null, matched: null, changes: [], familyKey: null }],
 });
 
 async function setup(post: (url: string) => unknown = vi.fn((url: string) => of(url.includes('commit') ? { created: 1, updated: 0, skipped: 0, memberIds: [], rollbackUntil: '2026-12-09T10:00:00.000Z' } : preview('ok')))) {

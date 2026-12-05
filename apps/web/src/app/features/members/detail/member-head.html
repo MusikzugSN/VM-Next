@@ -21,6 +21,9 @@
       @if (member().exit; as x) {
         <span vm-badge tone="warning">{{ (x.planned ? 'members.detail.exitPlanned' : 'members.detail.exitDone') | transloco: { date: (x.date | date: 'dd.MM.yyyy') } }}</span>
       }
+      @if (member().missingRequired) {
+        <span vm-badge tone="warning" [title]="'members.detail.missingRequiredHint' | transloco">{{ 'members.list.hints.missing-required' | transloco }}</span>
+      }
       <span vm-badge [tone]="member().account === 'active' ? 'success' : 'neutral'">{{ 'members.detail.account.' + member().account | transloco }}</span>
     </div>
   </div>

@@ -28,6 +28,7 @@ const header = (canWrite: boolean): MemberHeaderResponse => ({
   exit: null,
   ensembles: [{ id: ENSEMBLE, name: 'Hauptorchester' }],
   account: 'active',
+  missingRequired: false,
   canWrite,
   canDelete: false,
 });
