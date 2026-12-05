@@ -1197,7 +1197,8 @@
     "upload": {
       "title": "Datei hochladen",
       "mode": "Was willst du tun?",
-      "file": "CSV-Datei",
+      "chooseFile": "CSV-Datei auswählen",
+      "noFile": "Noch keine Datei ausgewählt.",
       "hint": "Höchstens {{ mb }} MB und {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt).",
       "template": "CSV-Vorlage mit allen Feldern herunterladen",
       "submit": "Hochladen"

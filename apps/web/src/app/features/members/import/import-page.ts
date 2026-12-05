@@ -3,11 +3,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideFileSpreadsheet } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
   CONSENT_TARGET_PREFIX,
   IMPORT_LIMITS,
+  IMPORT_MODES,
   importHistoryResponseSchema,
   importMappingResponseSchema,
   importPreviewResponseSchema,
@@ -31,7 +34,8 @@ type Step = 'start' | 'mapping' | 'preview' | 'done';
 
 @Component({
   selector: 'vm-import-page',
-  imports: [TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmTable, ImportMapping, ImportPreview],
+  imports: [TranslocoPipe, DatePipe, RouterLink, NgIcon, VmBadge, VmButton, VmCard, VmTable, ImportMapping, ImportPreview],
+  viewProviders: [provideIcons({ lucideFileSpreadsheet })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-page.html',
 })
@@ -48,6 +52,7 @@ export class ImportPage {
   protected readonly templateUrl = apiUrl('memberImport', 'template');
   protected readonly maxMb = IMPORT_LIMITS.fileBytes / 1024 / 1024;
   protected readonly maxRows = IMPORT_LIMITS.rows;
+  protected readonly modes = IMPORT_MODES;
   protected readonly mode = signal<ImportMode>('create');
   protected readonly file = signal<File | null>(null);
   protected readonly busy = signal(false);
@@ -73,7 +78,9 @@ export class ImportPage {
   }
 
   protected pick(event: Event): void {
-    this.file.set((event.target as HTMLInputElement).files?.[0] ?? null);
+    const input = event.target as HTMLInputElement;
+    this.file.set(input.files?.[0] ?? null);
+    input.value = '';
   }
 
   protected async upload(): Promise<void> {

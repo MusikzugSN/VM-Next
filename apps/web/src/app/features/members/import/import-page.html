@@ -46,23 +46,37 @@
   @default {
     <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="h-upload">
       <h2 id="h-upload" class="text-title-large">{{ 'members.import.upload.title' | transloco }}</h2>
-      <fieldset class="flex flex-col gap-2">
-        <legend class="mb-1 text-label-large">{{ 'members.import.upload.mode' | transloco }}</legend>
-        @for (m of ['create', 'update']; track m) {
-          <label class="flex items-start gap-2">
-            <input type="radio" name="mode" class="mt-1 accent-primary" [checked]="mode() === m" (change)="mode.set($any(m))" />
-            <span>
-              <span class="font-medium">{{ 'members.import.modes.' + m + '.title' | transloco }}</span>
-              <span class="block text-body-small text-muted-foreground">{{ 'members.import.modes.' + m + '.text' | transloco }}</span>
-            </span>
-          </label>
-        }
-      </fieldset>
-      <label class="flex flex-col gap-1">
-        <span class="text-label-large">{{ 'members.import.upload.file' | transloco }}</span>
-        <input type="file" accept=".csv,text/csv" (change)="pick($event)" />
-        <span class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { mb: maxMb, rows: maxRows } }}</span>
-      </label>
+      <div class="flex flex-col gap-2">
+        <span id="import-mode" class="text-label-large">{{ 'members.import.upload.mode' | transloco }}</span>
+        <div role="group" aria-labelledby="import-mode" class="flex w-full overflow-hidden rounded-small border border-input md:w-fit">
+          @for (m of modes; track m; let first = $first) {
+            <button
+              type="button"
+              class="inline-flex min-h-target flex-1 items-center justify-center px-4 font-medium md:flex-none xl:min-h-9"
+              [class]="(first ? '' : 'border-s border-input ') + (mode() === m ? 'bg-primary-soft text-primary' : 'hover:bg-muted')"
+              [attr.aria-pressed]="mode() === m"
+              (click)="mode.set(m)"
+            >
+              {{ 'members.import.modes.' + m + '.title' | transloco }}
+            </button>
+          }
+        </div>
+        <p class="text-body-small text-muted-foreground">{{ 'members.import.modes.' + mode() + '.text' | transloco }}</p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center">
+          <input #picker type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="pick($event)" />
+          <button vm-button variant="outlined" type="button" class="w-full md:w-auto" (click)="picker.click()">
+            <ng-icon name="lucideFileSpreadsheet" aria-hidden="true" />{{ 'members.import.upload.chooseFile' | transloco }}
+          </button>
+          @if (file(); as f) {
+            <p class="font-mono">{{ f.name }}</p>
+          } @else {
+            <p class="text-muted-foreground">{{ 'members.import.upload.noFile' | transloco }}</p>
+          }
+        </div>
+        <p class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { mb: maxMb, rows: maxRows } }}</p>
+      </div>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <a [href]="templateUrl" download>{{ 'members.import.upload.template' | transloco }}</a>
         <button vm-button variant="filled" type="button" [zDisabled]="!file()" [zLoading]="busy()" (click)="upload()">{{ 'members.import.upload.submit' | transloco }}</button>
