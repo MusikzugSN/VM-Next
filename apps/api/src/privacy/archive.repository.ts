@@ -69,6 +69,7 @@ export class ArchiveRepository {
           gender: null,
           email: null,
           phone: null,
+          mobile: null,
           street: null,
           postalCode: null,
           city: null,

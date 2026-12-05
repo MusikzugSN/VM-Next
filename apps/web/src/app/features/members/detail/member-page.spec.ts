@@ -41,6 +41,7 @@ const masterData: MemberMasterDataResponse = {
   gender: 'female',
   email: 'anna@example.org',
   phone: null,
+  mobile: null,
   street: null,
   postalCode: null,
   city: 'Talheim',

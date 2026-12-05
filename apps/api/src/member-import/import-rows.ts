@@ -23,6 +23,7 @@ export interface ExistingMember {
   gender: string | null;
   email: string | null;
   phone: string | null;
+  mobile: string | null;
   street: string | null;
   postalCode: string | null;
   city: string | null;
@@ -57,12 +58,12 @@ export interface StoredRow {
 
 export interface CreateData {
   memberNumber: string | null;
-  fields: { firstName: string; lastName: string; birthDate: string | null; gender: MemberGender | null; email: string | null; phone: string | null; street: string | null; postalCode: string | null; city: string | null; entryDate: string | null };
+  fields: { firstName: string; lastName: string; birthDate: string | null; gender: MemberGender | null; email: string | null; phone: string | null; mobile: string | null; street: string | null; postalCode: string | null; city: string | null; entryDate: string | null };
   statusKey: string;
   statusFrom: string;
   modelKey: string | null;
   ensembleIds: string[];
-  guardian: { firstName: string; lastName: string; phone: string | null; email: string | null } | null;
+  guardian: { firstName: string; lastName: string; phone: string | null; email: string | null; street: string | null; postalCode: string | null; city: string | null } | null;
   consents: { consentTypeId: string; decision: 'granted' | 'revoked' }[];
   consentDate: string | null;
   customFields: Record<string, unknown>;
@@ -83,8 +84,8 @@ export interface EvaluatedRow {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LIMITS: Partial<Record<ImportField, number>> = { memberNumber: 32, firstName: 100, lastName: 100, email: 255, phone: 64, street: 255, postalCode: 16, city: 100, guardianFirstName: 100, guardianLastName: 100, guardianPhone: 64, guardianEmail: 255 };
-const MASTER: readonly (keyof CreateData['fields'])[] = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate'];
+const LIMITS: Partial<Record<ImportField, number>> = { memberNumber: 32, firstName: 100, lastName: 100, email: 255, phone: 64, mobile: 64, street: 255, postalCode: 16, city: 100, guardianFirstName: 100, guardianLastName: 100, guardianPhone: 64, guardianEmail: 255, guardianStreet: 255, guardianPostalCode: 16, guardianCity: 100 };
+const MASTER: readonly (keyof CreateData['fields'])[] = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate'];
 
 const norm = (value: string | null | undefined) => (value ?? '').trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 const nameKey = (first: string, last: string, birth: string | null) => `${norm(first)}|${norm(last)}|${birth ?? ''}`;
@@ -208,6 +209,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
     gender: (gender ?? null) as MemberGender | null,
     email,
     phone: text('phone'),
+    mobile: text('mobile'),
     street: text('street'),
     postalCode: text('postalCode'),
     city: text('city'),
@@ -257,7 +259,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   }
   const guardianFirst = text('guardianFirstName');
   const guardianLast = text('guardianLastName');
-  const guardian = guardianFirst || guardianLast ? { firstName: guardianFirst ?? '', lastName: guardianLast ?? '', phone: text('guardianPhone'), email: guardianEmail } : null;
+  const guardian = guardianFirst || guardianLast ? { firstName: guardianFirst ?? '', lastName: guardianLast ?? '', phone: text('guardianPhone'), email: guardianEmail, street: text('guardianStreet'), postalCode: text('guardianPostalCode'), city: text('guardianCity') } : null;
   if (guardian && (!guardian.firstName || !guardian.lastName)) errors.push({ field: 'guardianLastName', code: 'required' });
   if (isMinorOn(birthDate, context.today) && !guardian) errors.push({ field: 'guardianLastName', code: 'guardian_required' });
   if (memberNumber && !/^[\p{L}\p{N}._/-]+$/u.test(memberNumber)) errors.push({ field: 'memberNumber', code: 'invalid_value' });

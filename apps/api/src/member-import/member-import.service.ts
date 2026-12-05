@@ -6,6 +6,7 @@ import {
   IMPORT_DATE_FIELDS,
   IMPORT_FIELDS,
   IMPORT_LIMITS,
+  IMPORT_UPDATE_FIELDS,
   IMPORT_VALUE_FIELDS,
   MEMBER_GENDERS,
   type CreateImportFieldsBody,
@@ -414,7 +415,7 @@ export class MemberImportService implements OnModuleInit {
   }
 
   private targets(mode: ImportMode, consentTypes: readonly { id: string; name: string }[], customFields: readonly MemberFieldDef[]): ImportMappingResponse['targets'] {
-    const fields = mode === 'update' ? IMPORT_FIELDS.filter((f) => ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate', 'consentDate'].includes(f)) : IMPORT_FIELDS;
+    const fields = mode === 'update' ? IMPORT_FIELDS.filter((f) => (IMPORT_UPDATE_FIELDS as readonly string[]).includes(f)) : IMPORT_FIELDS;
     return [
       ...fields.map((key) => ({
         key,

@@ -158,6 +158,7 @@
       "lastName": "Nachname",
       "email": "E-Mail",
       "phone": "Telefon",
+      "mobile": "Handy",
       "street": "Straße und Hausnummer",
       "postalCode": "PLZ",
       "city": "Ort"

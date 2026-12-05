@@ -45,6 +45,7 @@ export const PRIVACY_EXPORT_TEXTS = {
       gender: 'Geschlecht',
       email: 'E-Mail',
       phone: 'Telefon',
+      mobile: 'Handy',
       street: 'Straße',
       postalCode: 'PLZ',
       city: 'Ort',

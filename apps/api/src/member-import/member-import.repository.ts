@@ -15,7 +15,7 @@ export interface SavedImportMapping {
 }
 
 export const IMPORT_AUDIT_BLOCK = 'member-import';
-const RESTORABLE = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate'] as const;
+const RESTORABLE = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate'] as const;
 
 @Injectable()
 export class MemberImportRepository {
@@ -116,6 +116,7 @@ export class MemberImportRepository {
         gender: members.gender,
         email: members.email,
         phone: members.phone,
+        mobile: members.mobile,
         street: members.street,
         postalCode: members.postalCode,
         city: members.city,

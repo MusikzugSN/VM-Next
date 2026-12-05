@@ -40,6 +40,9 @@ export class GuardianDialog {
   protected readonly lastName = signal('');
   protected readonly phone = signal('');
   protected readonly email = signal('');
+  protected readonly street = signal('');
+  protected readonly postalCode = signal('');
+  protected readonly city = signal('');
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
   protected readonly picked = signal<{ id: string; name: string } | null>(null);
@@ -66,6 +69,9 @@ export class GuardianDialog {
         this.lastName.set('');
         this.phone.set('');
         this.email.set('');
+        this.street.set('');
+        this.postalCode.set('');
+        this.city.set('');
         this.search.set('');
         this.picked.set(null);
       });
@@ -85,6 +91,9 @@ export class GuardianDialog {
               lastName: this.lastName().trim(),
               phone: this.phone().trim() || null,
               email: this.email().trim() || null,
+              street: this.street().trim() || null,
+              postalCode: this.postalCode().trim() || null,
+              city: this.city().trim() || null,
             },
             name: `${this.firstName().trim()} ${this.lastName().trim()}`,
           };

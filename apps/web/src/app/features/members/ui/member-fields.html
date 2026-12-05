@@ -97,6 +97,10 @@
       <span vm-field-label>{{ 'members.fields.phone' | transloco }}</span>
       <input vm-input type="tel" autocomplete="off" [maxLength]="limits.phone" [value]="draft().phone" (input)="set('phone', $any($event.target).value)" [attr.aria-invalid]="error('phone') ? 'true' : null" />
     </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.fields.mobile' | transloco }}</span>
+      <input vm-input type="tel" autocomplete="off" [maxLength]="limits.phone" [value]="draft().mobile" (input)="set('mobile', $any($event.target).value)" [attr.aria-invalid]="error('mobile') ? 'true' : null" />
+    </label>
     <label vm-field class="sm:col-span-2">
       <span vm-field-label>{{ 'members.fields.street' | transloco }}</span>
       <input vm-input type="text" autocomplete="off" [maxLength]="limits.street" [value]="draft().street" (input)="set('street', $any($event.target).value)" [attr.aria-invalid]="error('street') ? 'true' : null" />

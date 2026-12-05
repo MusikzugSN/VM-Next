@@ -7,13 +7,13 @@ export const IMPORT_MODES = ['create', 'update'] as const;
 export type ImportMode = (typeof IMPORT_MODES)[number];
 export const IMPORT_LIMITS = { rows: 2000, columns: 500, cellLength: 500, requestBytes: 10 * 1024 * 1024, fileName: 255, distinctValues: 50, rollbackDays: { min: 1, max: 60 } } as const;
 
-export const IMPORT_TEXT_FIELDS = ['memberNumber', 'firstName', 'lastName', 'email', 'phone', 'street', 'postalCode', 'city', 'guardianFirstName', 'guardianLastName', 'guardianPhone', 'guardianEmail'] as const;
+export const IMPORT_TEXT_FIELDS = ['memberNumber', 'firstName', 'lastName', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'guardianFirstName', 'guardianLastName', 'guardianPhone', 'guardianEmail', 'guardianStreet', 'guardianPostalCode', 'guardianCity'] as const;
 export const IMPORT_DATE_FIELDS = ['birthDate', 'entryDate', 'statusSince', 'consentDate'] as const;
 export const IMPORT_VALUE_FIELDS = ['gender', 'status', 'model', 'ensembles'] as const;
 export const IMPORT_FIELDS = [...IMPORT_TEXT_FIELDS, ...IMPORT_DATE_FIELDS, ...IMPORT_VALUE_FIELDS] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
 export type ImportValueField = (typeof IMPORT_VALUE_FIELDS)[number];
-export const IMPORT_UPDATE_FIELDS: readonly ImportField[] = ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate', 'consentDate'];
+export const IMPORT_UPDATE_FIELDS: readonly ImportField[] = ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate', 'consentDate'];
 export const CONSENT_TARGET_PREFIX = 'consent:';
 export const FIELD_TARGET_PREFIX = 'field:';
 

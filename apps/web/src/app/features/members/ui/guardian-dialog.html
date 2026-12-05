@@ -35,6 +35,19 @@
         <span vm-field-label>{{ 'members.fields.email' | transloco }}</span>
         <input vm-input type="email" [maxLength]="limits.email" [value]="email()" (input)="email.set($any($event.target).value)" />
       </label>
+      <label vm-field class="sm:col-span-2">
+        <span vm-field-label>{{ 'members.fields.street' | transloco }}</span>
+        <input vm-input type="text" [maxLength]="limits.street" [value]="street()" (input)="street.set($any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.fields.postalCode' | transloco }}</span>
+        <input vm-input type="text" inputmode="numeric" [maxLength]="limits.postalCode" [value]="postalCode()" (input)="postalCode.set($any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.fields.city' | transloco }}</span>
+        <input vm-input type="text" [maxLength]="limits.city" [value]="city()" (input)="city.set($any($event.target).value)" />
+      </label>
+      <p class="text-body-small text-muted-foreground sm:col-span-2">{{ 'members.guardians.addressHint' | transloco }}</p>
     </div>
   } @else {
     <vm-search-field [(value)]="search" labelKey="members.guardians.search" placeholderKey="members.list.searchPlaceholder" [hideLabel]="false" />

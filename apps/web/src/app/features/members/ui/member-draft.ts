@@ -7,6 +7,7 @@ export interface MemberDraft {
   gender: string;
   email: string;
   phone: string;
+  mobile: string;
   street: string;
   postalCode: string;
   city: string;
@@ -16,7 +17,7 @@ export interface MemberDraft {
 export type MemberDraftKey = keyof MemberDraft;
 
 export function emptyDraft(entryDate = ''): MemberDraft {
-  return { firstName: '', lastName: '', birthDate: '', gender: '', email: '', phone: '', street: '', postalCode: '', city: '', entryDate };
+  return { firstName: '', lastName: '', birthDate: '', gender: '', email: '', phone: '', mobile: '', street: '', postalCode: '', city: '', entryDate };
 }
 
 export function draftOf(fields: MemberMasterFields): MemberDraft {
@@ -27,6 +28,7 @@ export function draftOf(fields: MemberMasterFields): MemberDraft {
     gender: fields.gender ?? '',
     email: fields.email ?? '',
     phone: fields.phone ?? '',
+    mobile: fields.mobile ?? '',
     street: fields.street ?? '',
     postalCode: fields.postalCode ?? '',
     city: fields.city ?? '',
@@ -44,6 +46,7 @@ export function fieldsOf(draft: MemberDraft): MemberMasterFields {
     gender: (MEMBER_GENDERS as readonly string[]).includes(draft.gender) ? (draft.gender as MemberGender) : null,
     email: orNull(draft.email),
     phone: orNull(draft.phone),
+    mobile: orNull(draft.mobile),
     street: orNull(draft.street),
     postalCode: orNull(draft.postalCode),
     city: orNull(draft.city),

@@ -381,6 +381,15 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
       ).toMatchObject({ status: 200 });
     });
 
+    it('keeps a different address for a guardian and the mobile number of a member', async () => {
+      const added = await api('oskar', `${m.orchestra}/add-guardian`, { kind: 'person', firstName: 'Eva', lastName: 'Getrennt', phone: '0931 5', email: null, street: 'Am Bach 2', postalCode: '97070', city: 'Würzburg' });
+      expect(added.body.guardians.find((g: { name: string }) => g.name === 'Eva Getrennt')).toMatchObject({ phone: '0931 5', street: 'Am Bach 2', postalCode: '97070', city: 'Würzburg', isMember: false });
+      const data = (await api('oskar', `${m.orchestra}/master-data`)).body;
+      const saved = await api('oskar', `${m.orchestra}/update-master-data`, { ...data, mobile: '0170 1234' });
+      expect(saved.body.mobile).toBe('0170 1234');
+      expect((await auditOf(m.orchestra)).some((e) => e.field === 'mobile' && e.newValue === '0170 1234')).toBe(true);
+    });
+
     it('replaces the emergency contacts', async () => {
       const items = [
         { name: 'Jan Becker', phone: '0151 1', relation: 'Ehepartner' },

@@ -56,8 +56,11 @@ export class MemberRecordsService {
         id: g.id,
         memberId: g.guardianMemberId && visible.has(g.guardianMemberId) ? g.guardianMemberId : null,
         name: `${g.memberFirstName ?? g.firstName ?? ''} ${g.memberLastName ?? g.lastName ?? ''}`.trim(),
-        phone: g.guardianMemberId ? g.memberPhone : g.phone,
+        phone: g.guardianMemberId ? (g.memberMobile ?? g.memberPhone) : g.phone,
         email: g.guardianMemberId ? g.memberEmail : g.email,
+        street: g.guardianMemberId ? g.memberStreet : g.street,
+        postalCode: g.guardianMemberId ? g.memberPostalCode : g.postalCode,
+        city: g.guardianMemberId ? g.memberCity : g.city,
         isMember: g.guardianMemberId !== null,
       })),
       wards: wards.filter((w) => visible.has(w.id)).map((w) => ({ id: w.id, name: fullName(w) })),
@@ -93,6 +96,9 @@ export class MemberRecordsService {
             lastName: input.lastName,
             phone: input.phone,
             email: input.email,
+            street: input.street,
+            postalCode: input.postalCode,
+            city: input.city,
           };
     const result = await this.repo.addGuardian(memberId, guardian);
     if (result === 'not-found') throw ProblemException.notFound();

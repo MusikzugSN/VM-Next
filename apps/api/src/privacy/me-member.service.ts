@@ -75,6 +75,7 @@ export class MeMemberService {
         gender: m.gender as MyMemberDataResponse['member']['gender'],
         email: m.email,
         phone: m.phone,
+        mobile: m.mobile,
         street: m.street,
         postalCode: m.postalCode,
         city: m.city,

@@ -197,6 +197,7 @@
     "entryDate": "Eintritt",
     "email": "E-Mail",
     "phone": "Telefon",
+    "mobile": "Handy",
     "street": "Straße und Hausnummer",
     "postalCode": "PLZ",
     "city": "Ort",
@@ -236,7 +237,8 @@
     "none": "Keine erziehungsberechtigte Person hinterlegt.",
     "wards": "Erziehungsberechtigt für",
     "added": "{{ name }} ist verknüpft.",
-    "removed": "Verknüpfung mit {{ name }} gelöst."
+    "removed": "Verknüpfung mit {{ name }} gelöst.",
+    "addressHint": "Anschrift nur angeben, wenn sie von der des Mitglieds abweicht."
   },
   "emergency": {
     "title": "Notfallkontakte",
@@ -1222,6 +1224,7 @@
       "lastName": "Nachname",
       "email": "E-Mail",
       "phone": "Telefon",
+      "mobile": "Handy",
       "street": "Straße",
       "postalCode": "PLZ",
       "city": "Ort",
@@ -1229,6 +1232,9 @@
       "guardianLastName": "Erziehungsberechtigte Person: Nachname",
       "guardianPhone": "Erziehungsberechtigte Person: Telefon",
       "guardianEmail": "Erziehungsberechtigte Person: E-Mail",
+      "guardianStreet": "Erziehungsberechtigte Person: Straße",
+      "guardianPostalCode": "Erziehungsberechtigte Person: PLZ",
+      "guardianCity": "Erziehungsberechtigte Person: Ort",
       "birthDate": "Geburtsdatum",
       "entryDate": "Eintritt",
       "statusSince": "Status seit",

@@ -25,6 +25,9 @@
             @if (g.email) {
               · {{ g.email }}
             }
+            @if (address(g); as a) {
+              <span class="block">{{ a }}</span>
+            }
           </span>
         </span>
         @if (canWrite()) {

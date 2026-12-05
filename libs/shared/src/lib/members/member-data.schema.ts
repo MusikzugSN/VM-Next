@@ -30,6 +30,7 @@ export const memberMasterFieldsSchema = z.object({
   gender: memberGenderSchema.nullable(),
   email: z.email().max(MEMBER_LIMITS.email).nullable(),
   phone: optionalText(MEMBER_LIMITS.phone),
+  mobile: optionalText(MEMBER_LIMITS.phone).default(null),
   street: optionalText(MEMBER_LIMITS.street),
   postalCode: optionalText(MEMBER_LIMITS.postalCode),
   city: optionalText(MEMBER_LIMITS.city),
@@ -45,6 +46,9 @@ export const guardianInputSchema = z.discriminatedUnion('kind', [
     lastName: requiredText(MEMBER_LIMITS.name),
     phone: optionalText(MEMBER_LIMITS.phone),
     email: z.email().max(MEMBER_LIMITS.email).nullable(),
+    street: optionalText(MEMBER_LIMITS.street).default(null),
+    postalCode: optionalText(MEMBER_LIMITS.postalCode).default(null),
+    city: optionalText(MEMBER_LIMITS.city).default(null),
   }),
 ]);
 export type GuardianInput = z.infer<typeof guardianInputSchema>;

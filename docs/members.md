@@ -76,7 +76,7 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 ### Erziehungsberechtigte und Notfallkontakte (V-3, V-4)
 
 - Minderjährig heißt jünger als 18 am heutigen Tag (`MINOR_AGE`). Minderjährige brauchen mindestens eine erziehungsberechtigte Person: beim Anlegen (`400`), beim Entfernen der letzten (`409 guardian-required`) und wenn ein geändertes Geburtsdatum die Person minderjährig macht und niemand verknüpft ist.
-- Eine erziehungsberechtigte Person ist entweder ein Mitglied (nur sichtbare lassen sich verknüpfen) oder eine Person mit Name, Telefon und E-Mail.
+- Eine erziehungsberechtigte Person ist entweder ein Mitglied (nur sichtbare lassen sich verknüpfen) oder eine Person mit Name, Telefon, E-Mail und – falls abweichend vom Mitglied – Anschrift.
 - Wird ein Mitglied gelöscht, das erziehungsberechtigt ist, bleibt die Verknüpfung als Person mit seinen Kontaktdaten erhalten.
 - Notfallkontakte sind freiwillig und für alle sichtbar, die das Mitglied lesen dürfen.
 

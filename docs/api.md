@@ -629,7 +629,7 @@ Alle mit `@RequireMember()`. Ohne verknüpftes Mitglied: `404 no-member-linked`.
 
 #### `GET /internal/v1/me/change-requests` · `POST …/change-requests/create` · `POST …/change-requests/{requestId}/withdraw`
 
-- **Body (create):** `{ "changes": { "lastName"?, "email"?, "phone"?, "street"?, "postalCode"?, "city"? }, "validFrom", "message" | null }` · **Response:** `{ "items": [Antrag] }` · **Fehler (withdraw):** `404` (nicht offen)
+- **Body (create):** `{ "changes": { "lastName"?, "email"?, "phone"?, "mobile"?, "street"?, "postalCode"?, "city"? }, "validFrom", "message" | null }` · **Response:** `{ "items": [Antrag] }` · **Fehler (withdraw):** `404` (nicht offen)
 
 #### `GET /internal/v1/me/data-export?format=pdf|json` 📄
 
@@ -2024,7 +2024,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `POST /internal/v1/members/create`
 
 - **Zweck:** Mitglied anlegen. · V-2, V-3, V-56
-- **Body:** `membership`: `{ "kind": "new", "modelKey": "active" }`, `{ "kind": "join", "membershipId" }` oder `null` (Standard; ohne Mitgliedschaft). Stammdaten (`firstName`, `lastName` Pflicht; `birthDate`, `gender` `female|male|diverse`, `email`, `phone`, `street`, `postalCode`, `city`, `entryDate` – jeweils `null` erlaubt), `ensembleIds` (nur eigene `member.write`-Ensembles, nicht archiviert, oder leer), `statusKey` (Status der Fassung zum Eintritt, nicht `exited`), `guardians`: `[{ "kind": "member", "memberId" } | { "kind": "person", "firstName", "lastName", "phone", "email" }]` (max. 5)
+- **Body:** `membership`: `{ "kind": "new", "modelKey": "active" }`, `{ "kind": "join", "membershipId" }` oder `null` (Standard; ohne Mitgliedschaft). Stammdaten (`firstName`, `lastName` Pflicht; `birthDate`, `gender` `female|male|diverse`, `email`, `phone`, `mobile` (Handy, darf fehlen), `street`, `postalCode`, `city`, `entryDate` – jeweils `null` erlaubt), `ensembleIds` (nur eigene `member.write`-Ensembles, nicht archiviert, oder leer), `statusKey` (Status der Fassung zum Eintritt, nicht `exited`), `guardians`: `[{ "kind": "member", "memberId" } | { "kind": "person", "firstName", "lastName", "phone", "email", "street"?, "postalCode"?, "city"? }]` (max. 5)
 - **Ablauf:** Status, Ensembles und Mitgliedschaft gelten ab `entryDate` (ohne Eintritt ab heute). Mitgliedsnummer siehe 14a. `join` prüft die Grenzen wie `memberships/{id}/add-person` in derselben Transaktion; bei Überschreitung wird nichts angelegt (V-11).
 - **Response:** `201 { "id" }` · **Fehler:** `403` (fremdes Ensemble), `400 validation-failed`: `/body/guardians` `too_small` (minderjährig ohne erziehungsberechtigte Person), `/body/guardians/<i>/memberId` `invalid_value` (Mitglied nicht sichtbar), `/body/statusKey` `invalid_value`, `/body/membership/modelKey` bzw. `/body/membership/membershipId` `invalid_value` (Modell nicht in der Fassung, Mitgliedschaft nicht sichtbar); `409 membership-limit-exceeded`
 
@@ -2036,7 +2036,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/{memberId}/master-data`
 
 - **Zweck:** Stammdaten, Erziehungsberechtigte, Mündel, Notfallkontakte. · V-2 bis V-4
-- **Response:** Stammdaten wie beim Anlegen plus `id`, `memberNumber`, `isMinor`, `guardians: [{ "id" (Verknüpfung), "memberId" | null, "name", "phone", "email", "isMember" }]`, `wards: [{ "id", "name" }]` (Mitglieder, für die diese Person erziehungsberechtigt ist), `emergencyContacts: [{ "name", "phone", "relation" }]`. `memberId` und `wards` nur, soweit das verknüpfte Mitglied sichtbar ist; der Name einer erziehungsberechtigten Person gehört zu den Daten des Mitglieds und steht immer da.
+- **Response:** Stammdaten wie beim Anlegen plus `id`, `memberNumber`, `isMinor`, `guardians: [{ "id" (Verknüpfung), "memberId" | null, "name", "phone", "email", "street", "postalCode", "city", "isMember" }]` (bei verknüpften Mitgliedern deren Handy, sonst Telefon, und deren Anschrift), `wards: [{ "id", "name" }]` (Mitglieder, für die diese Person erziehungsberechtigt ist), `emergencyContacts: [{ "name", "phone", "relation" }]`. `memberId` und `wards` nur, soweit das verknüpfte Mitglied sichtbar ist; der Name einer erziehungsberechtigten Person gehört zu den Daten des Mitglieds und steht immer da.
 
 #### `POST /internal/v1/members/{memberId}/update-master-data`
 
@@ -2045,7 +2045,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 #### `POST /internal/v1/members/{memberId}/add-guardian`
 
-- **Body:** `{ "kind": "member", "memberId" }` oder `{ "kind": "person", "firstName", "lastName", "phone", "email" }`
+- **Body:** `{ "kind": "member", "memberId" }` oder `{ "kind": "person", "firstName", "lastName", "phone", "email", "street"?, "postalCode"?, "city"? }` (Anschrift nur, wenn sie von der des Mitglieds abweicht)
 - **Response:** `200` wie `master-data` · **Fehler:** `400` (`/body/memberId`, Mitglied nicht sichtbar), `409 conflict` (schon verknüpft oder das Mitglied selbst)
 
 #### `POST /internal/v1/members/{memberId}/remove-guardian`

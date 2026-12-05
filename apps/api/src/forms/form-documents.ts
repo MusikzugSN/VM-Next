@@ -164,7 +164,7 @@ export function drawApplication(doc: PDFDocument, fonts: PdfFonts, branding: Bra
   section(a.aboutYou);
   p.fieldRow([f.firstName, f.lastName, f.birthDate], [1, 1, 0.7]);
   p.fieldRow([f.street, f.postalCode, f.city], [2, 0.6, 1]);
-  p.fieldRow([f.email, f.phone], [1.3, 1]);
+  p.fieldRow([f.email, f.phone, f.mobile], [1.3, 1, 1]);
   p.fieldRow([f.gender], [1]);
 
   if (input.models.length) {
@@ -182,6 +182,7 @@ export function drawApplication(doc: PDFDocument, fonts: PdfFonts, branding: Bra
 
   section(a.guardian);
   p.fieldRow([a.guardianFields.name, a.guardianFields.phone], [1.3, 1]);
+  p.fieldRow([a.guardianFields.address], [1]);
 
   if (input.consents.length) {
     section(a.consents);

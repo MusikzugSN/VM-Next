@@ -28,6 +28,7 @@ const data: MyMemberDataResponse = {
     gender: null,
     email: 'anna@example.org',
     phone: null,
+    mobile: null,
     street: 'Hauptstraße 1',
     postalCode: '74388',
     city: 'Talheim',

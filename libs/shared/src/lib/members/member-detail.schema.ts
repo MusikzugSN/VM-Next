@@ -36,6 +36,9 @@ export const guardianSchema = z.object({
   name: z.string(),
   phone: z.string().nullable(),
   email: z.string().nullable(),
+  street: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  city: z.string().nullable(),
   isMember: z.boolean(),
 });
 export type Guardian = z.infer<typeof guardianSchema>;

@@ -68,7 +68,7 @@ describe('custom fields in the member import (V-52)', () => {
       familyModelKey: null,
       ensembleIds: [],
       consentTypeIds: [],
-      existing: [{ id: 'm1', memberNumber: '0001', firstName: 'Anna', lastName: 'Alt', birthDate: null, gender: null, email: null, phone: null, street: null, postalCode: null, city: null, entryDate: null }],
+      existing: [{ id: 'm1', memberNumber: '0001', firstName: 'Anna', lastName: 'Alt', birthDate: null, gender: null, email: null, phone: null, mobile: null, street: null, postalCode: null, city: null, entryDate: null }],
       acceptedFamilies: {},
       customFields: [select, number],
       existingCustomValues: new Map([['m1', { [SIZE]: SIZE_M, [HOURS]: 4 }]]),

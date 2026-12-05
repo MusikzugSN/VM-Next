@@ -63,6 +63,9 @@ export type GuardianToCreate =
       lastName: string;
       phone: string | null;
       email: string | null;
+      street: string | null;
+      postalCode: string | null;
+      city: string | null;
     };
 
 export interface NewMember {
@@ -88,6 +91,9 @@ export function relationValues(memberId: string, guardian: GuardianToCreate) {
         lastName: guardian.lastName,
         phone: guardian.phone,
         email: guardian.email,
+        street: guardian.street,
+        postalCode: guardian.postalCode,
+        city: guardian.city,
       };
 }
 
@@ -261,8 +267,11 @@ export class MembersRepository {
           guardianMemberId: null,
           firstName: member.firstName,
           lastName: member.lastName,
-          phone: member.phone,
+          phone: member.mobile ?? member.phone,
           email: member.email,
+          street: member.street,
+          postalCode: member.postalCode,
+          city: member.city,
         })
         .where(eq(memberRelations.guardianMemberId, memberId));
       await tx.delete(members).where(eq(members.id, memberId));

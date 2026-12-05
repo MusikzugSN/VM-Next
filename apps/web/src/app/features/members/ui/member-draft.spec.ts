@@ -10,6 +10,7 @@ describe('member draft (V-2)', () => {
       gender: 'female',
       email: null,
       phone: null,
+      mobile: null,
       street: null,
       postalCode: null,
       city: null,

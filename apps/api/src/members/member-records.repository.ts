@@ -13,7 +13,7 @@ import { memberFieldValuesOf, writeMemberFieldValues } from '../member-settings/
 
 const guardian = alias(members, 'guardian');
 
-export const MASTER_FIELDS = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate'] as const;
+export const MASTER_FIELDS = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate'] as const;
 
 export function masterFieldsOf(row: typeof members.$inferSelect): MemberMasterFields {
   return {
@@ -23,6 +23,7 @@ export function masterFieldsOf(row: typeof members.$inferSelect): MemberMasterFi
     gender: row.gender as MemberMasterFields['gender'],
     email: row.email,
     phone: row.phone,
+    mobile: row.mobile,
     street: row.street,
     postalCode: row.postalCode,
     city: row.city,
@@ -76,10 +77,17 @@ export class MemberRecordsRepository {
         lastName: memberRelations.lastName,
         phone: memberRelations.phone,
         email: memberRelations.email,
+        street: memberRelations.street,
+        postalCode: memberRelations.postalCode,
+        city: memberRelations.city,
         memberFirstName: guardian.firstName,
         memberLastName: guardian.lastName,
         memberPhone: guardian.phone,
+        memberMobile: guardian.mobile,
         memberEmail: guardian.email,
+        memberStreet: guardian.street,
+        memberPostalCode: guardian.postalCode,
+        memberCity: guardian.city,
       })
       .from(memberRelations)
       .leftJoin(guardian, eq(guardian.id, memberRelations.guardianMemberId))

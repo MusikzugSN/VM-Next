@@ -125,10 +125,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect(mapping.body.values.ensembles).toEqual([{ value: ens.orchestra, label: 'Hauptorchester' }]);
     });
 
-    it('suggests each field for one column only, as old exports repeat phone columns', async () => {
-      const uploaded = await upload('oskar', 'create', 'telefon.csv', 'Vorname;Nachname;Telefon;Handy\nAnna;Neu;0931 1;0170 1');
+    it('suggests each field for one column only and tells phone from mobile', async () => {
+      const uploaded = await upload('oskar', 'create', 'telefon.csv', 'Vorname;Nachname;Telefon;Tel;Handy\nAnna;Neu;0931 1;0931 2;0170 1');
       const mapping = await api('oskar', `member-import/${uploaded.body.runId}/mapping`);
-      expect(mapping.body.columns.map((c: { target: string | null }) => c.target)).toEqual(['firstName', 'lastName', 'phone', null]);
+      expect(mapping.body.columns.map((c: { target: string | null }) => c.target)).toEqual(['firstName', 'lastName', 'phone', null, 'mobile']);
     });
 
     it('validates rows and shows duplicates and families', async () => {

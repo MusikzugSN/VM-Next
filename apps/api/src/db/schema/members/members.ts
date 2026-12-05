@@ -16,6 +16,7 @@ export const members = mysqlTable(
     gender: varchar('gender', { length: 16 }),
     email: varchar('email', { length: 255 }),
     phone: varchar('phone', { length: 64 }),
+    mobile: varchar('mobile', { length: 64 }),
     street: varchar('street', { length: 255 }),
     postalCode: varchar('postal_code', { length: 16 }),
     city: varchar('city', { length: 100 }),
