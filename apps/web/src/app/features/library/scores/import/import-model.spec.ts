@@ -1,6 +1,6 @@
 import type { FieldDefinition } from '@vm-web/shared';
 
-import { parseCsv } from './csv';
+import { parseCsv } from '../../../../shared/csv/csv';
 import { buildImportBody, initialMapping, mappingProblems, storeMapping, type ColumnMapping } from './import-model';
 
 const genre: FieldDefinition = { id: '0190a000-0000-7000-8000-000000000001', name: 'Genre', type: 'select', required: false, position: 0, options: [] };

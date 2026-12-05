@@ -3,7 +3,7 @@ import { idSchema, isoDateTimeSchema } from '../common/ids.schema';
 
 export const IMPORT_MODES = ['create', 'update'] as const;
 export type ImportMode = (typeof IMPORT_MODES)[number];
-export const IMPORT_LIMITS = { fileBytes: 2 * 1024 * 1024, rows: 2000, columns: 60, distinctValues: 50, rollbackDays: { min: 1, max: 60 } } as const;
+export const IMPORT_LIMITS = { rows: 2000, columns: 60, cellLength: 500, fileName: 255, distinctValues: 50, rollbackDays: { min: 1, max: 60 } } as const;
 
 export const IMPORT_TEXT_FIELDS = ['memberNumber', 'firstName', 'lastName', 'email', 'phone', 'street', 'postalCode', 'city', 'guardianFirstName', 'guardianLastName', 'guardianPhone', 'guardianEmail'] as const;
 export const IMPORT_DATE_FIELDS = ['birthDate', 'entryDate', 'statusSince', 'consentDate'] as const;
@@ -20,8 +20,15 @@ export type ImportTarget = z.infer<typeof importTargetSchema>;
 export const importRunParamsSchema = z.object({ runId: idSchema });
 export type ImportRunParams = z.infer<typeof importRunParamsSchema>;
 
-export const importUploadQuerySchema = z.object({ mode: z.enum(IMPORT_MODES) });
-export type ImportUploadQuery = z.infer<typeof importUploadQuerySchema>;
+const importCellSchema = z.string().max(IMPORT_LIMITS.cellLength);
+
+export const importUploadBodySchema = z.object({
+  mode: z.enum(IMPORT_MODES),
+  fileName: z.string().trim().min(1).max(IMPORT_LIMITS.fileName),
+  columns: z.array(importCellSchema).min(1).max(IMPORT_LIMITS.columns),
+  rows: z.array(z.array(importCellSchema).max(IMPORT_LIMITS.columns)).min(1).max(IMPORT_LIMITS.rows),
+});
+export type ImportUploadBody = z.infer<typeof importUploadBodySchema>;
 
 export const importUploadResponseSchema = z.object({ runId: idSchema, columns: z.array(z.string()), rowCount: z.number().int() });
 export type ImportUploadResponse = z.infer<typeof importUploadResponseSchema>;

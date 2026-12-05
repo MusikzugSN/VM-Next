@@ -12,13 +12,13 @@ import {
   type ImportHistoryResponse,
   type ImportMappingResponse,
   type ImportMode,
+  type ImportUploadBody,
   type ImportPreviewQuery,
   type ImportPreviewResponse,
   type ImportUploadResponse,
   type ResolveImportRowBody,
   type SetImportMappingBody,
 } from '@vm-web/shared';
-import { readFile, rm } from 'node:fs/promises';
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -30,7 +30,8 @@ import { MembersService } from '../members/members.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { MemberScopeService } from '../members-core/member-scope.service';
-import { formatCsv, ImportFileError, parseImportFile } from './import-parser';
+import { toImportTable } from './import-table';
+import { CSV_BOM, csvLine } from '../common/files/csv';
 import { evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
 import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, IMPORT_TEMPLATE } from './import-texts';
 import { MaintenanceService } from '../privacy/maintenance.service';
@@ -60,23 +61,16 @@ export class MemberImportService implements OnModuleInit {
     this.assertWriter(access);
     const types = (await this.consents.types()).filter((t) => t.archivedAt === null);
     const headers = [...IMPORT_FIELDS.map((f) => IMPORT_FIELD_LABELS[f]), ...types.map((t) => IMPORT_TEMPLATE.consent(t.name))];
-    return new StreamableFile(formatCsv([headers]), { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${IMPORT_TEMPLATE.file}"` });
+    return new StreamableFile(Buffer.from(CSV_BOM + csvLine(headers), 'utf8'), { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${IMPORT_TEMPLATE.file}"` });
   }
 
-  async upload(access: AccessContext, user: AccessUser, mode: ImportMode, file: { path: string; originalname: string; size: number } | undefined): Promise<ImportUploadResponse> {
+  async upload(access: AccessContext, user: AccessUser, body: ImportUploadBody): Promise<ImportUploadResponse> {
     this.assertWriter(access);
-    if (!file) throw ProblemException.validation([{ path: '/body/file', code: 'required' }]);
-    try {
-      const table = parseImportFile(await readFile(file.path), file.originalname, IMPORT_LIMITS);
-      const runId = uuidv7();
-      await this.repo.createRun({ id: runId, mode, fileName: file.originalname.slice(0, 255), columns: table.columns, createdBy: user.id, createdByName: user.name }, table.rows);
-      return { runId, columns: table.columns, rowCount: table.rows.length };
-    } catch (error) {
-      if (error instanceof ImportFileError) throw new ProblemException(400, 'import-invalid-file', error.message);
-      throw error;
-    } finally {
-      await rm(file.path, { force: true });
-    }
+    const table = toImportTable(body.columns, body.rows);
+    if (!table.rows.length) throw new ProblemException(400, 'import-invalid-file', 'No data row');
+    const runId = uuidv7();
+    await this.repo.createRun({ id: runId, mode: body.mode, fileName: body.fileName, columns: table.columns, createdBy: user.id, createdByName: user.name }, table.rows);
+    return { runId, columns: table.columns, rowCount: table.rows.length };
   }
 
   async mapping(access: AccessContext, user: AccessUser, runId: string): Promise<ImportMappingResponse> {

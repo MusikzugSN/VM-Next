@@ -10,7 +10,7 @@ import {
   type MemberGender,
 } from '@vm-web/shared';
 import type { ImportMappingData } from '../db/schema';
-import { parseImportDate } from './import-parser';
+import { parseImportDate } from './import-table';
 
 export interface ExistingMember {
   id: string;

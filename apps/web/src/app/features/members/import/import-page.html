@@ -69,17 +69,25 @@
           <button vm-button variant="outlined" type="button" class="w-full md:w-auto" (click)="picker.click()">
             <ng-icon name="lucideFileSpreadsheet" aria-hidden="true" />{{ 'members.import.upload.chooseFile' | transloco }}
           </button>
-          @if (file(); as f) {
-            <p class="font-mono">{{ f.name }}</p>
+          @if (table(); as t) {
+            <p class="text-muted-foreground">
+              <span class="font-mono text-foreground">{{ fileName() }}</span> ·
+              {{ 'members.import.upload.fileInfo' | transloco: { rows: t.rows.length, columns: t.headers.length, delimiter: t.delimiter === '\t' ? 'Tab' : t.delimiter, encoding: t.encoding } }}
+            </p>
           } @else {
             <p class="text-muted-foreground">{{ 'members.import.upload.noFile' | transloco }}</p>
           }
         </div>
-        <p class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { mb: maxMb, rows: maxRows } }}</p>
+        @if (fileProblem(); as problem) {
+          <p role="alert" class="flex items-center gap-2 text-destructive-ink">
+            <ng-icon name="lucideCircleAlert" aria-hidden="true" />{{ 'members.import.upload.problems.' + problem | transloco: { name: fileName(), rows: limits.rows, columns: limits.columns, length: limits.cellLength } }}
+          </p>
+        }
+        <p class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { rows: limits.rows } }}</p>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <a [href]="templateUrl" download>{{ 'members.import.upload.template' | transloco }}</a>
-        <button vm-button variant="filled" type="button" [zDisabled]="!file()" [zLoading]="busy()" (click)="upload()">{{ 'members.import.upload.submit' | transloco }}</button>
+        <button vm-button variant="filled" type="button" [zDisabled]="!table()" [zLoading]="busy()" (click)="upload()">{{ 'members.import.upload.submit' | transloco }}</button>
       </div>
     </section>
   }

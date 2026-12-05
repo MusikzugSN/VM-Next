@@ -1,5 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import {
   acceptFamilyBodySchema,
   API_ROUTES,
@@ -9,14 +8,14 @@ import {
   importPreviewQuerySchema,
   importPreviewResponseSchema,
   importRunParamsSchema,
-  importUploadQuerySchema,
+  importUploadBodySchema,
   importUploadResponseSchema,
   resolveImportRowBodySchema,
   setImportMappingBodySchema,
   type AcceptFamilyBody,
   type ImportPreviewQuery,
   type ImportRunParams,
-  type ImportUploadQuery,
+  type ImportUploadBody,
   type ResolveImportRowBody,
   type SetImportMappingBody,
 } from '@vm-web/shared';
@@ -30,7 +29,6 @@ import { IMPORT_AUDIT_BLOCK } from './member-import.repository';
 import { MemberImportService } from './member-import.service';
 
 const R = API_ROUTES.memberImport;
-export const IMPORT_FILE_FIELD = 'file';
 
 @RequireMember()
 @Controller(R.base)
@@ -44,15 +42,9 @@ export class MemberImportController {
 
   @Post(R.upload.path)
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor(IMPORT_FILE_FIELD))
   @ResponseSchema(importUploadResponseSchema)
-  upload(
-    @CurrentAccess() access: AccessContext,
-    @CurrentUser() user: AccessUser,
-    @Query(new Zod(importUploadQuerySchema)) query: ImportUploadQuery,
-    @UploadedFile() file: { path: string; originalname: string; size: number } | undefined,
-  ) {
-    return this.imports.upload(access, user, query.mode, file);
+  upload(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Body(new Zod(importUploadBodySchema)) body: ImportUploadBody) {
+    return this.imports.upload(access, user, body);
   }
 
   @Get(R.history.path)

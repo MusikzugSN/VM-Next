@@ -2439,9 +2439,10 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 - CSV (`;`, UTF-8 mit BOM, `mitglieder-vorlage.csv`) mit einer Kopfzeile: alle Felder und je aktive Einwilligungsart eine Spalte „Einwilligung: <Name>“.
 
-#### `POST /internal/v1/member-import/upload?mode=create|update` (multipart, Feld `file`)
+#### `POST /internal/v1/member-import/upload`
 
-- **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 import-invalid-file` (keine CSV-Datei, keine Datenzeile, mehr als 2000 Zeilen oder 60 Spalten), `413` (über 2 MB). CSV mit `;`, `,` oder Tab, UTF-8 oder Latin-1.
+- **Body:** `{ "mode": "create" | "update", "fileName", "columns": ["Vorname", …], "rows": [["Anna", …], …] }`. Die CSV liest der Browser selbst (wie beim Stück-Import) und schickt nur Kopfzeile und Zellen; höchstens 2000 Zeilen, 60 Spalten und 500 Zeichen je Zelle (`IMPORT_LIMITS`). Die Anfrage darf wie beim Stück-Import bis 10 MB groß sein. Die API trimmt Zellen, benennt leere Spaltennamen „Spalte n“ und lässt leere Zeilen weg.
+- **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 validation-failed` (Grenzen überschritten), `400 import-invalid-file` (keine Zeile mit Daten), `413` (über 10 MB).
 
 #### `GET /internal/v1/member-import/{runId}/mapping`
 

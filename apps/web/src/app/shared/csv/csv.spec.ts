@@ -31,7 +31,7 @@ describe('CSV reader (N-19)', () => {
   it('decodes UTF-8 with BOM and falls back to Windows-1252', () => {
     const utf8 = new TextEncoder().encode('﻿Titel\nGrüße');
     expect(decodeCsv(utf8.buffer as ArrayBuffer)).toEqual({ text: 'Titel\nGrüße', encoding: 'utf-8' });
-    const ansi = new Uint8Array([0x47, 0x72, 0xfc, 0xdf, 0x65]); // „Grüße“ in Windows-1252
+    const ansi = new Uint8Array([0x47, 0x72, 0xfc, 0xdf, 0x65]);
     expect(decodeCsv(ansi.buffer)).toEqual({ text: 'Grüße', encoding: 'windows-1252' });
   });
 });

@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideFileSpreadsheet } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideFileSpreadsheet } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
@@ -27,6 +27,8 @@ import { firstValueFrom } from 'rxjs';
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
+import { readCsvFile, type CsvTable } from '../../../shared/csv/csv';
+import { importFileProblem, importUploadBody, type ImportFileProblem } from './import-file';
 import { ImportMapping } from './import-mapping';
 import { ImportPreview } from './import-preview';
 
@@ -35,7 +37,7 @@ type Step = 'start' | 'mapping' | 'preview' | 'done';
 @Component({
   selector: 'vm-import-page',
   imports: [TranslocoPipe, DatePipe, RouterLink, NgIcon, VmBadge, VmButton, VmCard, VmTable, ImportMapping, ImportPreview],
-  viewProviders: [provideIcons({ lucideFileSpreadsheet })],
+  viewProviders: [provideIcons({ lucideFileSpreadsheet, lucideCircleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-page.html',
 })
@@ -50,11 +52,12 @@ export class ImportPage {
   protected readonly path = APP_ROUTES.members.import;
   protected readonly membersPath = APP_ROUTES.members.root;
   protected readonly templateUrl = apiUrl('memberImport', 'template');
-  protected readonly maxMb = IMPORT_LIMITS.fileBytes / 1024 / 1024;
-  protected readonly maxRows = IMPORT_LIMITS.rows;
+  protected readonly limits = IMPORT_LIMITS;
   protected readonly modes = IMPORT_MODES;
   protected readonly mode = signal<ImportMode>('create');
-  protected readonly file = signal<File | null>(null);
+  protected readonly fileName = signal<string | null>(null);
+  protected readonly table = signal<CsvTable | null>(null);
+  protected readonly fileProblem = signal<ImportFileProblem | 'read' | null>(null);
   protected readonly busy = signal(false);
   protected readonly step = signal<Step>('start');
   protected readonly mapping = signal<ImportMappingResponse | null>(null);
@@ -77,18 +80,28 @@ export class ImportPage {
     return apiUrl('forms', 'batchPdf', { batchId: id });
   }
 
-  protected pick(event: Event): void {
+  protected async pick(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    this.file.set(input.files?.[0] ?? null);
+    const file = input.files?.[0];
     input.value = '';
+    if (!file) return;
+    this.clearFile();
+    this.fileName.set(file.name);
+    try {
+      const table = await readCsvFile(file);
+      const problem = importFileProblem(table);
+      if (problem) this.fileProblem.set(problem);
+      else this.table.set(table);
+    } catch {
+      this.fileProblem.set('read');
+    }
   }
 
   protected async upload(): Promise<void> {
-    const file = this.file();
-    if (!file || this.busy()) return;
-    const form = new FormData();
-    form.append('file', file, file.name);
-    const done = await this.actions.run(() => firstValueFrom(this.api.uploadWithProgress(`${apiUrl('memberImport', 'upload')}?mode=${this.mode()}`, form, importUploadResponseSchema, () => undefined)), { busy: this.busy });
+    const table = this.table();
+    const fileName = this.fileName();
+    if (!table || !fileName || this.busy()) return;
+    const done = await this.actions.run(() => firstValueFrom(this.api.post(apiUrl('memberImport', 'upload'), importUploadBody(this.mode(), fileName, table), importUploadResponseSchema)), { busy: this.busy });
     if (done) void this.router.navigate([this.path], { queryParams: { run: done.value.runId } });
   }
 
@@ -132,7 +145,13 @@ export class ImportPage {
     this.preview.set(null);
     this.result.set(null);
     this.batchId.set(null);
-    this.file.set(null);
+    this.clearFile();
+  }
+
+  private clearFile(): void {
+    this.fileName.set(null);
+    this.table.set(null);
+    this.fileProblem.set(null);
   }
 
   private async open(run: string): Promise<void> {

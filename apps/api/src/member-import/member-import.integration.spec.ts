@@ -1,4 +1,3 @@
-import { MulterModule } from '@nestjs/platform-express';
 import { and, eq, like } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
@@ -17,7 +16,6 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { MemberImportController } from './member-import.controller';
 import { MemberImportRepository } from './member-import.repository';
 import { IMPORT_TEMPLATE } from './import-texts';
-import { importMulterOptions } from './member-import.module';
 import { MemberImportService, STALLED_COMMIT_MINUTES } from './member-import.service';
 
 const TIMEZONE = 'Europe/Berlin';
@@ -37,10 +35,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
   const api = async (who: Who, path: string, body?: unknown): Promise<{ status: number; body: any; type: string | null }> => {
     const headers: Record<string, string> = await t.loginAs({ userId: ids[who] });
     const init: RequestInit = { headers };
-    if (body instanceof FormData) {
-      init.method = 'POST';
-      init.body = body;
-    } else if (body !== undefined) {
+    if (body !== undefined) {
       init.method = 'POST';
       headers['content-type'] = 'application/json';
       init.body = JSON.stringify(body);
@@ -52,10 +47,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     return { status: res.status, body: buffer.byteLength, type };
   };
 
-  const upload = (who: Who, mode: 'create' | 'update', name: string, content: string) => {
-    const form = new FormData();
-    form.append('file', new Blob([content], { type: 'text/csv' }), name);
-    return api(who, `member-import/upload?mode=${mode}`, form);
+  const upload = (who: Who, mode: 'create' | 'update', fileName: string, content: string) => {
+    const [columns, ...rows] = content.split('\n').map((line) => line.split(';'));
+    return api(who, 'member-import/upload', { mode, fileName, columns, rows });
   };
 
   beforeAll(async () => {
@@ -79,7 +73,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
 
     t = await createTestApp(
       {
-        imports: [MulterModule.registerAsync({ useFactory: importMulterOptions })],
         controllers: [MemberImportController, FormsController],
         providers: [...privacyTestProviders(async () => new Response(null, { status: 204 })), MemberImportRepository, MemberImportService, FormsRepository, FormsService],
       },
@@ -118,7 +111,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       const template = await api('oskar', 'member-import/template');
       expect(template.type).toContain('text/csv');
       expect((await api('yuna', 'member-import/template')).status).toBe(403);
-      expect((await upload('oskar', 'create', 'x.pdf', 'x')).body.code).toBe('import-invalid-file');
+      expect((await upload('oskar', 'create', 'leer.csv', 'Vorname;Nachname\n;')).body.code).toBe('import-invalid-file');
+      expect((await upload('yuna', 'create', 'x.csv', 'Vorname\nAnna')).status).toBe(403);
     });
 
     it('uploads, suggests the mapping and value mapping', async () => {

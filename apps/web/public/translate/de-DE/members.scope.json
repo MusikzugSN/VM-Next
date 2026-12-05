@@ -1197,9 +1197,17 @@
     "upload": {
       "title": "Datei hochladen",
       "mode": "Was willst du tun?",
-      "chooseFile": "CSV-Datei auswählen",
+      "chooseFile": "CSV-Datei wählen",
       "noFile": "Noch keine Datei ausgewählt.",
-      "hint": "Höchstens {{ mb }} MB und {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt).",
+      "fileInfo": "{{ rows }} Zeilen, {{ columns }} Spalten, Trennzeichen „{{ delimiter }}“, {{ encoding }}",
+      "problems": {
+        "read": "„{{ name }}“ ließ sich nicht als CSV lesen.",
+        "empty": "„{{ name }}“ braucht eine Kopfzeile und mindestens eine Zeile mit Daten.",
+        "rows": "„{{ name }}“ hat mehr als {{ rows }} Zeilen. Teile die Datei auf.",
+        "columns": "„{{ name }}“ hat mehr als {{ columns }} Spalten.",
+        "cell": "„{{ name }}“ enthält eine Zelle mit mehr als {{ length }} Zeichen."
+      },
+      "hint": "Höchstens {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt).",
       "template": "CSV-Vorlage mit allen Feldern herunterladen",
       "submit": "Hochladen"
     },

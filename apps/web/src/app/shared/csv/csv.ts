@@ -1,4 +1,3 @@
-/** A parsed CSV file: header names, data rows and the line each row starts on (for messages). */
 export interface CsvTable {
   headers: string[];
   rows: { line: number; cells: string[] }[];
@@ -6,18 +5,15 @@ export interface CsvTable {
   encoding: 'utf-8' | 'windows-1252';
 }
 
-/** UTF-8 if the bytes are valid UTF-8 (BOM removed), otherwise Windows-1252 (old Excel exports). */
 export function decodeCsv(bytes: ArrayBuffer): { text: string; encoding: CsvTable['encoding'] } {
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    // A byte order mark (U+FEFF, Excel) is not part of the first header name.
     return { text: text.charCodeAt(0) === 0xfeff ? text.slice(1) : text, encoding: 'utf-8' };
   } catch {
     return { text: new TextDecoder('windows-1252').decode(bytes), encoding: 'windows-1252' };
   }
 }
 
-/** The delimiter that occurs most often outside quotes in the header line. */
 export function detectDelimiter(text: string): CsvTable['delimiter'] {
   const counts = { ',': 0, ';': 0, '\t': 0 };
   let quoted = false;
@@ -30,10 +26,6 @@ export function detectDelimiter(text: string): CsvTable['delimiter'] {
   return best[1] > 0 ? best[0] : ',';
 }
 
-/**
- * RFC 4180 parser: quoted cells may contain delimiters, line breaks and `""`. Empty lines are skipped,
- * short rows are padded to the header length. Header names are trimmed; empty ones become „Spalte n“.
- */
 export function parseCsv(text: string, delimiter = detectDelimiter(text), encoding: CsvTable['encoding'] = 'utf-8'): CsvTable {
   const records: { line: number; cells: string[] }[] = [];
   let cells: string[] = [];

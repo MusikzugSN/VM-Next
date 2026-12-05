@@ -168,7 +168,7 @@
     "mail-not-configured": "Dafür braucht VM-Web einen eingerichteten E-Mail-Versand. Wende dich an die Person, die VM-Web betreibt.",
     "mail-no-address": "Zu deinem Konto ist keine E-Mail-Adresse hinterlegt.",
     "rate-limited": "Zu viele Anfragen in kurzer Zeit. Bitte versuche es später noch einmal.",
-    "import-invalid-file": "Die Datei lässt sich nicht lesen. Nutze eine CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
+    "import-invalid-file": "Die Datei enthält keine Zeile mit Daten. Nutze eine CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
     "import-not-ready": "Der Import ist noch nicht bereit. Prüfe die Zuordnung und die Vorschau.",
     "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet."
   },

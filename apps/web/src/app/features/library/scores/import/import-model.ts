@@ -8,7 +8,7 @@ import {
   type ScoreImportRow,
 } from '@vm-web/shared';
 
-import type { CsvTable } from './csv';
+import type { CsvTable } from '../../../../shared/csv/csv';
 
 /**
  * Target of one CSV column (N-19), encoded as the value of the native select:
