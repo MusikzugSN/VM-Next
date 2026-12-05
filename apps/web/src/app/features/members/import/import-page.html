@@ -60,7 +60,7 @@
       </fieldset>
       <label class="flex flex-col gap-1">
         <span class="text-label-large">{{ 'members.import.upload.file' | transloco }}</span>
-        <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="pick($event)" />
+        <input type="file" accept=".csv,text/csv" (change)="pick($event)" />
         <span class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { mb: maxMb, rows: maxRows } }}</span>
       </label>
       <div class="flex flex-wrap items-center justify-between gap-3">

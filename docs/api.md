@@ -2437,11 +2437,11 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `GET /internal/v1/member-import/template` 📄
 
-- XLSX mit einer Kopfzeile: alle Felder und je aktive Einwilligungsart eine Spalte „Einwilligung: <Name>“.
+- CSV (`;`, UTF-8 mit BOM, `mitglieder-vorlage.csv`) mit einer Kopfzeile: alle Felder und je aktive Einwilligungsart eine Spalte „Einwilligung: <Name>“.
 
 #### `POST /internal/v1/member-import/upload?mode=create|update` (multipart, Feld `file`)
 
-- **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 import-invalid-file` (nicht XLSX/CSV, keine Datenzeile, mehr als 2000 Zeilen oder 60 Spalten), `413` (über 2 MB). CSV mit `;`, `,` oder Tab, UTF-8 oder Latin-1.
+- **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 import-invalid-file` (keine CSV-Datei, keine Datenzeile, mehr als 2000 Zeilen oder 60 Spalten), `413` (über 2 MB). CSV mit `;`, `,` oder Tab, UTF-8 oder Latin-1.
 
 #### `GET /internal/v1/member-import/{runId}/mapping`
 

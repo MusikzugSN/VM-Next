@@ -29,9 +29,8 @@ import { StatuteService } from '../member-settings/statute.service';
 import { MembersService } from '../members/members.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
-import { DocumentService } from '../members-core/documents/document.service';
 import { MemberScopeService } from '../members-core/member-scope.service';
-import { ImportFileError, parseImportFile } from './import-parser';
+import { formatCsv, ImportFileError, parseImportFile } from './import-parser';
 import { evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
 import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, IMPORT_TEMPLATE } from './import-texts';
 import { MaintenanceService } from '../privacy/maintenance.service';
@@ -48,7 +47,6 @@ export class MemberImportService implements OnModuleInit {
     @Inject(ConsentRepository) private readonly consents: ConsentRepository,
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(RetentionService) private readonly retention: RetentionService,
-    @Inject(DocumentService) private readonly documents: DocumentService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(MaintenanceService) private readonly maintenance: MaintenanceService,
@@ -62,15 +60,14 @@ export class MemberImportService implements OnModuleInit {
     this.assertWriter(access);
     const types = (await this.consents.types()).filter((t) => t.archivedAt === null);
     const headers = [...IMPORT_FIELDS.map((f) => IMPORT_FIELD_LABELS[f]), ...types.map((t) => IMPORT_TEMPLATE.consent(t.name))];
-    const xlsx = await this.documents.xlsx([{ name: IMPORT_TEMPLATE.sheet, columns: headers.map((header) => ({ header, width: Math.max(12, header.length + 2) })), rows: [] }]);
-    return new StreamableFile(xlsx, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', disposition: `attachment; filename="${IMPORT_TEMPLATE.file}"` });
+    return new StreamableFile(formatCsv([headers]), { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${IMPORT_TEMPLATE.file}"` });
   }
 
   async upload(access: AccessContext, user: AccessUser, mode: ImportMode, file: { path: string; originalname: string; size: number } | undefined): Promise<ImportUploadResponse> {
     this.assertWriter(access);
     if (!file) throw ProblemException.validation([{ path: '/body/file', code: 'required' }]);
     try {
-      const table = await parseImportFile(await readFile(file.path), file.originalname, IMPORT_LIMITS);
+      const table = parseImportFile(await readFile(file.path), file.originalname, IMPORT_LIMITS);
       const runId = uuidv7();
       await this.repo.createRun({ id: runId, mode, fileName: file.originalname.slice(0, 255), columns: table.columns, createdBy: user.id, createdByName: user.name }, table.rows);
       return { runId, columns: table.columns, rowCount: table.rows.length };

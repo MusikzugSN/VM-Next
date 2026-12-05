@@ -116,7 +116,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
   describe('create mode (V-51 to V-54)', () => {
     it('offers the template and checks the right', async () => {
       const template = await api('oskar', 'member-import/template');
-      expect(template.type).toContain('spreadsheetml');
+      expect(template.type).toContain('text/csv');
       expect((await api('yuna', 'member-import/template')).status).toBe(403);
       expect((await upload('oskar', 'create', 'x.pdf', 'x')).body.code).toBe('import-invalid-file');
     });

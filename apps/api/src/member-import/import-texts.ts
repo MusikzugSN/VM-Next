@@ -24,8 +24,7 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
 };
 
 export const IMPORT_TEMPLATE = {
-  sheet: 'Mitglieder',
-  file: 'mitglieder-vorlage.xlsx',
+  file: 'mitglieder-vorlage.csv',
   consent: (name: string) => `Einwilligung: ${name}`,
 };
 
