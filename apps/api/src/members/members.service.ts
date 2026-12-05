@@ -21,7 +21,10 @@ import type { AccessContext } from '../access/access-context';
 import { mayOnMember } from '../access/member-visibility';
 import { appendTo } from '../common/collections';
 import { decodeCursor, toPage } from '../common/pagination/cursor';
+import { checkCustomValues, displayValuesByName } from '../common/custom-fields';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import { MemberFieldsRepository } from '../member-settings/member-fields.repository';
+import { toMemberField } from '../member-settings/member-fields.service';
 import { members } from '../db/schema';
 import { MemberNumberService } from '../member-settings/member-number.service';
 import { StatuteService } from '../member-settings/statute.service';
@@ -41,6 +44,7 @@ export class MembersService {
     @Inject(MemberNumberService) private readonly numbers: MemberNumberService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(MembershipsService) private readonly memberships: MembershipsService,
+    @Inject(MemberFieldsRepository) private readonly customFields: MemberFieldsRepository,
   ) {}
 
   async list(access: AccessContext, query: MemberListQuery): Promise<MemberListResponse> {
@@ -113,6 +117,7 @@ export class MembersService {
       today,
       models,
       defaultModelKey: models.find((m) => m.key === 'active')?.key ?? models.find((m) => !m.isGroup)?.key ?? null,
+      customFields: (await this.customFields.definitions()).map(toMemberField),
     };
   }
 
@@ -129,7 +134,7 @@ export class MembersService {
     };
   }
 
-  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireWrite?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string } = {}): Promise<CreatedResponse> {
+  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireWrite?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string; enforceRequiredFields?: boolean } = {}): Promise<CreatedResponse> {
     if (options.requireWrite !== false) this.assertAny(access, 'member.write');
     const today = this.scope.today();
     const statusFrom = options.statusFrom ?? body.entryDate ?? today;
@@ -150,6 +155,9 @@ export class MembersService {
         });
     });
     if (new Set(guardianIds).size !== guardianIds.length) errors.push({ path: '/body/guardians', code: 'custom' });
+    const definitions = await this.customFields.definitions();
+    const custom = checkCustomValues(definitions, body.customFields, { enforceRequired: options.enforceRequiredFields !== false });
+    errors.push(...custom.errors);
     const choice = body.membership;
     if (choice?.kind === 'new' && !content.models.some((m) => m.key === choice.modelKey)) errors.push({ path: '/body/membership/modelKey', code: 'invalid_value' });
     if (choice?.kind === 'join') {
@@ -187,6 +195,7 @@ export class MembersService {
       createdBy: userId,
       origin: options.origin ?? 'manual',
       memberNumber: options.memberNumber ?? null,
+      customFields: { fieldIds: definitions.map((d) => d.id), values: custom.values },
     })
       .catch((error: unknown) => {
         if (!isJoinFailure(error)) throw error;
@@ -205,6 +214,7 @@ export class MembersService {
       },
       { memberId: created.id },
     );
+    this.audit.diff(null, displayValuesByName(definitions, custom.values), { prefix: 'custom', memberId: created.id });
     return { id: created.id };
   }
 

@@ -14,12 +14,12 @@
 @switch (step()) {
   @case ('mapping') {
     @if (mapping(); as m) {
-      <vm-import-mapping [mapping]="m" (checked)="checked($event)" />
+      <vm-import-mapping [mapping]="m" (checked)="checked($event)" (fieldsCreated)="createdMapping.set($event)" />
     }
   }
   @case ('preview') {
     @if (preview(); as p) {
-      <vm-import-preview [preview]="p" [consentNames]="consentNames()" (changed)="preview.set($event)" (back)="backToMapping()" (committed)="committed($event)" />
+      <vm-import-preview [preview]="p" [targetNames]="targetNames()" (changed)="preview.set($event)" (back)="backToMapping()" (committed)="committed($event)" />
     }
   }
   @case ('done') {

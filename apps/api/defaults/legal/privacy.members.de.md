@@ -1,8 +1,8 @@
 ---
 document: privacy
 module: members
-version: 2
-date: 2026-12-01
+version: 3
+date: 2026-12-05
 ---
 ## Mitgliederverwaltung
 
@@ -14,6 +14,12 @@ Der Verein führt seine Mitgliederverwaltung in VM-Web. Dafür verarbeiten wir z
 - **Angehörige und Notfallkontakte**, soweit angegeben
 - **Einwilligungen** mit Datum, Form und dem Text, dem zugestimmt wurde
 - **Vermerk zum erweiterten Führungszeugnis** für Personen, die mit Kindern und Jugendlichen arbeiten: nur Datum der Einsichtnahme und ob es vorlag, nicht das Zeugnis selbst
+{{#if members.customFieldsList}}
+
+Außerdem erfasst der Verein diese weiteren Angaben, jeweils nur für den genannten Zweck:
+
+{{members.customFieldsList}}
+{{/if}}
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft nach der Satzung). Den Vermerk zum Führungszeugnis führen wir nach § 72a SGB VIII (Art. 6 Abs. 1 lit. c DSGVO). Für Fotos, Geburtstagslisten, die Weitergabe an Verbände und ein Konto in VM-Web fragen wir eine Einwilligung ein (Art. 6 Abs. 1 lit. a DSGVO). Sie können eine Einwilligung jederzeit für die Zukunft widerrufen. Für Mitglieder unter 16 Jahren entscheiden die Erziehungsberechtigten.
 

@@ -1,5 +1,5 @@
 import { APP_INTERCEPTOR } from '@nestjs/core';
-import { asc } from 'drizzle-orm';
+import { asc, sql } from 'drizzle-orm';
 import type { StatuteContent } from '@vm-web/shared';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
@@ -32,6 +32,8 @@ import { MemberNumberRepository } from './member-number.repository';
 import { MemberNumberService } from './member-number.service';
 import { StatuteRepository } from './statute.repository';
 import { StatuteService } from './statute.service';
+import { MemberFieldsRepository } from './member-fields.repository';
+import { MemberFieldsService } from './member-fields.service';
 
 const TIMEZONE = 'Europe/Berlin';
 
@@ -65,7 +67,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
     t = await createTestApp(
       {
         controllers: [MemberSettingsController],
-        providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, QualificationTypesService, QualificationTypesRepository, HonorRulesService, HonorRulesRepository, ConsentTypesService, ConsentRepository, ActiveMembersRepository, RetentionService, RetentionRepository, JoinSettingsService, JoinSettingsRepository, MailService, { provide: MAIL_TRANSPORT, useValue: null }, HonorFactsRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
+        providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, QualificationTypesService, QualificationTypesRepository, HonorRulesService, HonorRulesRepository, ConsentTypesService, ConsentRepository, ActiveMembersRepository, RetentionService, RetentionRepository, JoinSettingsService, JoinSettingsRepository, MemberFieldsService, MemberFieldsRepository, MailService, { provide: MAIL_TRANSPORT, useValue: null }, HonorFactsRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
       },
       { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE } },
     );
@@ -239,6 +241,45 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
       const log = await testDb.db.select().from(auditEntries);
       expect(log.filter((e) => e.block === 'check-settings').map((e) => [e.field, e.oldValue, e.newValue])).toEqual([['yearEndCheckFrom', '10-01', '09-15']]);
       expect((await api('eva', 'save-checks', { yearEndCheckFrom: '13-01' })).status).toBe(400);
+    });
+  });
+
+  describe('custom member fields (V-2)', () => {
+    let size = '';
+
+    it('needs the settings right and a purpose', async () => {
+      expect((await api('mo', 'member-fields')).status).toBe(403);
+      expect((await api('eva', 'member-fields/create', { name: 'Kleidergröße', type: 'select', options: [{ label: 'M' }] })).status).toBe(400);
+      expect((await api('eva', 'member-fields/create', { name: 'Kleidergröße', type: 'select', purpose: 'kurz', options: [{ label: 'M' }] })).status).toBe(400);
+    });
+
+    it('creates, updates, reorders and deletes fields with log entries', async () => {
+      const created = await api('eva', 'member-fields/create', { name: 'Kleidergröße', type: 'select', purpose: 'Bestellung der Vereinskleidung', options: [{ label: 'M' }, { label: 'L' }] });
+      expect(created.status).toBe(201);
+      size = created.body.id;
+      const note = (await api('eva', 'member-fields/create', { name: 'Allergien', type: 'text', required: true, purpose: 'Verpflegung auf Ausflügen' })).body.id;
+      expect((await api('eva', 'member-fields/create', { name: 'kleidergröße', type: 'text', purpose: 'Bestellung der Vereinskleidung' })).body.code).toBe('name-taken');
+      const list = await api('eva', 'member-fields');
+      expect(list.body.items).toMatchObject([
+        { id: size, name: 'Kleidergröße', type: 'select', purpose: 'Bestellung der Vereinskleidung', valueCount: 0, options: [{ label: 'M' }, { label: 'L' }] },
+        { id: note, name: 'Allergien', required: true },
+      ]);
+      const options = list.body.items[0].options;
+      expect((await api('eva', `member-fields/${size}/update`, { name: 'Größe', required: false, purpose: 'Bestellung von T-Shirts und Jacken', options: [options[1], { label: 'XL' }] })).status).toBe(204);
+      expect((await api('eva', 'member-fields/reorder', { fieldIds: [note, size] })).status).toBe(204);
+      expect((await api('eva', 'member-fields')).body.items.map((f: { name: string; options: { label: string }[] }) => [f.name, f.options.map((o) => o.label)])).toEqual([
+        ['Allergien', []],
+        ['Größe', ['L', 'XL']],
+      ]);
+      expect((await api('eva', `member-fields/${note}/delete`, {})).status).toBe(204);
+      expect((await api('eva', `member-fields/${note}/delete`, {})).status).toBe(404);
+      const log = (await testDb.db.select().from(auditEntries)).filter((e) => e.block === 'member-fields').map((e) => e.field);
+      expect(log).toEqual(expect.arrayContaining(['Kleidergröße.purpose', 'Kleidergröße.name', 'Allergien']));
+    });
+
+    it('does not mix member fields with score fields', async () => {
+      const [{ n }] = (await testDb.db.execute(sql`select count(*) as n from field_definitions where entity = 0`))[0] as unknown as { n: number }[];
+      expect(Number(n)).toBe(0);
     });
   });
 });

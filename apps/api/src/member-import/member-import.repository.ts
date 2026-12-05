@@ -4,6 +4,8 @@ import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { auditEntries, clubMembershipMembers, clubMemberships, ensembles, importRows, importRuns, memberConsents, memberRelations, members, memberSettings, type ImportMappingData } from '../db/schema';
 import { lockSettings, SETTINGS_ID } from '../member-settings/member-number.repository';
+import { memberFieldDefinitions, memberFieldValuesOf, writeMemberFieldValues } from '../member-settings/member-fields.repository';
+import { FIELD_TARGET_PREFIX } from '@vm-web/shared';
 import type { ExistingMember, StoredRow } from './import-rows';
 
 export type ImportRunRow = typeof importRuns.$inferSelect;
@@ -179,13 +181,17 @@ export class MemberImportRepository {
     });
   }
 
-  updateMember(memberId: string, changes: Record<string, string | null>): Promise<Record<string, string | null> | null> {
+  updateMember(memberId: string, changes: Record<string, string | null>, customChanges: Readonly<Record<string, unknown>>): Promise<Record<string, string | null> | null> {
     return this.db.transaction(async (tx) => {
       const [member] = await tx.select().from(members).where(eq(members.id, memberId)).for('update');
       if (!member) return null;
       const previous: Record<string, string | null> = {};
       for (const field of Object.keys(changes)) previous[field] = (member[field as (typeof RESTORABLE)[number]] as string | null) ?? null;
+      const currentCustom = (await memberFieldValuesOf(tx, [memberId])).get(memberId) ?? {};
+      const fieldIds = Object.keys(customChanges);
+      for (const fieldId of fieldIds) previous[`${FIELD_TARGET_PREFIX}${fieldId}`] = currentCustom[fieldId] === undefined ? null : JSON.stringify(currentCustom[fieldId]);
       await tx.update(members).set({ ...changes, updatedAt: new Date() }).where(eq(members.id, memberId));
+      await writeMemberFieldValues(tx, memberId, fieldIds, customChanges);
       return previous;
     });
   }
@@ -245,9 +251,15 @@ async function deleteMembersInTx(tx: Tx, memberIds: readonly string[]): Promise<
 }
 
 async function restoreInTx(tx: Tx, rows: readonly { memberId: string; previous: Record<string, string | null> }[], window: { from: Date; to: Date }): Promise<void> {
+  const fieldIds = new Set((await memberFieldDefinitions(tx)).map((d) => d.id));
   for (const row of [...rows].reverse()) {
     const restore = Object.fromEntries(Object.entries(row.previous).filter(([field]) => (RESTORABLE as readonly string[]).includes(field)));
     if (Object.keys(restore).length) await tx.update(members).set({ ...restore, updatedAt: new Date() }).where(eq(members.id, row.memberId));
+    const custom = Object.entries(row.previous).filter(([field]) => field.startsWith(FIELD_TARGET_PREFIX) && fieldIds.has(field.slice(FIELD_TARGET_PREFIX.length)));
+    if (custom.length) {
+      const values = Object.fromEntries(custom.map(([field, value]) => [field.slice(FIELD_TARGET_PREFIX.length), value === null ? null : (JSON.parse(value) as unknown)]));
+      await writeMemberFieldValues(tx, row.memberId, Object.keys(values), values);
+    }
   }
   const ids = [...new Set(rows.map((r) => r.memberId))];
   if (ids.length) {

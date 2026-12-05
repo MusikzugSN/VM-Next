@@ -9,8 +9,10 @@ export const PRIVACY_EXPORT_TEXTS = {
     title: (name: string) => `Datenauskunft für ${name}`,
     subtitle: 'Auskunft nach Art. 15 DSGVO über alle Daten, die der Verein in VM-Web zu dir speichert.',
     file: (number: string, extension: string) => `datenauskunft-${number}.${extension}`,
+    booleans: { true: 'Ja', false: 'Nein' },
     sections: {
       master: 'Stammdaten',
+      customFields: 'Weitere Angaben',
       status: 'Status',
       ensembles: 'Ensembles',
       membership: 'Mitgliedschaft',
@@ -26,6 +28,7 @@ export const PRIVACY_EXPORT_TEXTS = {
     },
     columns: {
       field: ['Angabe', 'Wert'],
+      customField: ['Angabe', 'Wert', 'Zweck'],
       period: ['Was', 'Von', 'Bis'],
       qualification: ['Qualifikation', 'Erworben', 'Gültig bis'],
       criminal: ['Eingesehen am', 'Von', 'Ausgestellt am', 'Wiedervorlage'],

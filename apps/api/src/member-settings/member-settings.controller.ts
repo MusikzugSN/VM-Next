@@ -46,6 +46,15 @@ import {
   type MemberNumberSettings,
   type SaveStatuteVersionBody,
   type StatuteVersionParams,
+  createMemberFieldBodySchema,
+  memberFieldParamsSchema,
+  memberFieldsResponseSchema,
+  reorderFieldsBodySchema,
+  updateMemberFieldBodySchema,
+  type CreateMemberFieldBody,
+  type MemberFieldParams,
+  type ReorderFieldsBody,
+  type UpdateMemberFieldBody,
 } from '@vm-web/shared';
 import type { AccessUser } from '../access/access.repository';
 import { CurrentUser, RequirePermission } from '../access/decorators';
@@ -60,6 +69,7 @@ import { QUALIFICATION_TYPES_AUDIT_BLOCK, QualificationTypesService } from './qu
 import { CHECK_SETTINGS_AUDIT_BLOCK, CheckSettingsService } from './check-settings.service';
 import { MEMBER_NUMBER_AUDIT_BLOCK, MemberNumberService } from './member-number.service';
 import { STATUTE_AUDIT_BLOCK, StatuteService } from './statute.service';
+import { MEMBER_FIELDS_AUDIT_BLOCK, MemberFieldsService } from './member-fields.service';
 
 const R = API_ROUTES.memberSettings;
 
@@ -75,6 +85,7 @@ export class MemberSettingsController {
     @Inject(ConsentTypesService) private readonly consentTypes: ConsentTypesService,
     @Inject(RetentionService) private readonly retention: RetentionService,
     @Inject(JoinSettingsService) private readonly join: JoinSettingsService,
+    @Inject(MemberFieldsService) private readonly fields: MemberFieldsService,
   ) {}
 
   @Get(R.statuteVersions.path)
@@ -260,5 +271,39 @@ export class MemberSettingsController {
   @ResponseSchema(joinSettingsResponseSchema)
   saveJoinSettings(@Body(new Zod(joinSettingsSchema)) body: JoinSettings) {
     return this.join.save(body);
+  }
+
+  @Get(R.memberFields.path)
+  @ResponseSchema(memberFieldsResponseSchema)
+  memberFields() {
+    return this.fields.list();
+  }
+
+  @Post(R.createMemberField.path)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  @ResponseSchema(createdResponseSchema)
+  createMemberField(@Body(new Zod(createMemberFieldBodySchema)) body: CreateMemberFieldBody) {
+    return this.fields.create(body);
+  }
+
+  @Post(R.updateMemberField.path)
+  @HttpCode(204)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  async updateMemberField(@Param(new Zod(memberFieldParamsSchema)) p: MemberFieldParams, @Body(new Zod(updateMemberFieldBodySchema)) body: UpdateMemberFieldBody) {
+    await this.fields.update(p.fieldId, body);
+  }
+
+  @Post(R.deleteMemberField.path)
+  @HttpCode(204)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  async deleteMemberField(@Param(new Zod(memberFieldParamsSchema)) p: MemberFieldParams) {
+    await this.fields.delete(p.fieldId);
+  }
+
+  @Post(R.reorderMemberFields.path)
+  @HttpCode(204)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  async reorderMemberFields(@Body(new Zod(reorderFieldsBodySchema)) body: ReorderFieldsBody) {
+    await this.fields.reorder(body.fieldIds);
   }
 }

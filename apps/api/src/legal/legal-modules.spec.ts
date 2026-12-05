@@ -14,6 +14,7 @@ function renderPrivacy(printServiceConfigured: boolean): string {
     privacy: FULL_PRIVACY,
     authority: TEST_AUTHORITIES.BW,
     activeModules: active,
+    memberFields: [],
     session: { idleDays: 14, maxDays: 90 },
     asOf: '2026-11-24',
     templateVersion: privacyTemplate.version,

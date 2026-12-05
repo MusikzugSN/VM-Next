@@ -9,6 +9,7 @@ import { likePattern } from '../common/sql';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { memberEnsembles, memberQualifications, memberRelations, members, memberStatusHistory, qualificationTypes, users } from '../db/schema';
 import { allocateMemberNumber } from '../member-settings/member-number.repository';
+import { writeMemberFieldValues } from '../member-settings/member-fields.repository';
 import { activeAssignment } from '../members-core/member-scope';
 import { createMembershipInTx, joinInTx, type CountCheck } from '../memberships/memberships.repository';
 
@@ -74,6 +75,7 @@ export interface NewMember {
   createdBy: string;
   origin?: string;
   memberNumber?: string | null;
+  customFields: { fieldIds: readonly string[]; values: Readonly<Record<string, unknown>> };
 }
 
 export function relationValues(memberId: string, guardian: GuardianToCreate) {
@@ -216,6 +218,7 @@ export class MembersRepository {
         validFrom: input.statusFrom,
         createdBy: input.createdBy,
       });
+      await writeMemberFieldValues(tx, id, input.customFields.fieldIds, input.customFields.values);
       if (input.guardians.length) await tx.insert(memberRelations).values(input.guardians.map((g) => relationValues(id, g)));
       if (input.membership?.kind === 'new') await createMembershipInTx(tx, { memberId: id, modelKey: input.membership.modelKey, from: input.statusFrom, createdBy: input.createdBy });
       if (input.membership?.kind === 'join') {

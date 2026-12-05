@@ -7,6 +7,7 @@ import {
   clubTags,
   ensembleLineupVoices,
   ensembles,
+  FIELD_ENTITY,
   fieldDefinitions,
   fieldOptions,
   folderEntries,
@@ -20,7 +21,7 @@ import {
   users,
   voices,
 } from '../db/schema';
-import type { FieldDef } from './custom-fields';
+import type { FieldDef } from '../common/custom-fields';
 import type { SortPlan } from './score-query';
 import { replaceRows } from '../db/table-helpers';
 import { appendTo } from '../common/collections';
@@ -28,17 +29,19 @@ import { displayFolderNumber } from '../folders/folder-number';
 
 export type ScoreRow = typeof scores.$inferSelect & { customValues: Record<string, unknown> };
 
-/** Queries of the library (N-1..N-5). Permission checks happen before, in guards and services. */
 @Injectable()
 export class ScoresRepository {
   constructor(@Inject(DATABASE) readonly db: Database) {}
 
-  // --- custom field definitions -------------------------------------------------------------------------------
-
   async fields(): Promise<FieldDef[]> {
     const [defs, options] = await Promise.all([
-      this.db.select().from(fieldDefinitions).orderBy(asc(fieldDefinitions.position), asc(fieldDefinitions.name)),
-      this.db.select().from(fieldOptions).orderBy(asc(fieldOptions.position)),
+      this.db.select().from(fieldDefinitions).where(eq(fieldDefinitions.entity, FIELD_ENTITY.score)).orderBy(asc(fieldDefinitions.position), asc(fieldDefinitions.name)),
+      this.db
+        .select({ id: fieldOptions.id, fieldId: fieldOptions.fieldId, label: fieldOptions.label })
+        .from(fieldOptions)
+        .innerJoin(fieldDefinitions, eq(fieldDefinitions.id, fieldOptions.fieldId))
+        .where(eq(fieldDefinitions.entity, FIELD_ENTITY.score))
+        .orderBy(asc(fieldOptions.position)),
     ]);
     return defs.map((d) => ({
       id: d.id,
@@ -54,11 +57,9 @@ export class ScoresRepository {
     const [row] = await this.db
       .select({ id: fieldDefinitions.id })
       .from(fieldDefinitions)
-      .where(and(sql`lower(${fieldDefinitions.name}) = lower(${name})`, exceptId ? ne(fieldDefinitions.id, exceptId) : undefined));
+      .where(and(eq(fieldDefinitions.entity, FIELD_ENTITY.score), sql`lower(${fieldDefinitions.name}) = lower(${name})`, exceptId ? ne(fieldDefinitions.id, exceptId) : undefined));
     return !!row;
   }
-
-  // --- scores -------------------------------------------------------------------------------------------------
 
   async scoreTable(where: SQL[], plan: SortPlan, limit: number) {
     const rows = await this.db
@@ -83,7 +84,6 @@ export class ScoresRepository {
     return { ...row, customValues: customValues.get(id) ?? {} };
   }
 
-  /** Custom field values of the given scores, grouped by score id (N-2). */
   async customValuesOf(scoreIds: readonly string[]): Promise<Map<string, Record<string, unknown>>> {
     const result = new Map<string, Record<string, unknown>>();
     if (!scoreIds.length) return result;
@@ -139,7 +139,6 @@ export class ScoresRepository {
     await replaceRows(tx, scoreFieldValues, eq(scoreFieldValues.scoreId, scoreId), rows);
   }
 
-  /** Deletes the score with sheets and entries; returns the file keys to remove from storage. */
   async deleteScore(id: string): Promise<string[]> {
     return this.db.transaction(async (tx) => {
       const files = await tx.select({ key: sheets.fileKey }).from(sheets).where(eq(sheets.scoreId, id));
@@ -148,9 +147,6 @@ export class ScoresRepository {
     });
   }
 
-  // --- sheets -------------------------------------------------------------------------------------------------
-
-  /** Sheets of a score ordered like the voice list; `uploadedBy` = person who uploaded the file. */
   async sheetsOfScore(scoreId: string) {
     return this.db
       .select({
@@ -194,7 +190,6 @@ export class ScoresRepository {
     return row.key;
   }
 
-  /** `scoreId → voiceId → sheetId` for the given scores and voices. */
   async sheetIdsByVoice(scoreIds: readonly string[], voiceIds: readonly string[]): Promise<Map<string, Map<string, string>>> {
     const result = new Map<string, Map<string, string>>();
     if (!scoreIds.length || !voiceIds.length) return result;
@@ -210,8 +205,6 @@ export class ScoresRepository {
     return result;
   }
 
-  // --- lineup & ensembles (N-4) -------------------------------------------------------------------------------
-
   async ensembleRef(id: string): Promise<{ id: string; name: string } | undefined> {
     const [row] = await this.db.select({ id: ensembles.id, name: ensembles.name }).from(ensembles).where(eq(ensembles.id, id));
     return row;
@@ -226,7 +219,6 @@ export class ScoresRepository {
       .orderBy(asc(ensembleLineupVoices.position));
   }
 
-  /** Active ensembles with a lineup, in tree order (F-3). */
   async ensemblesWithLineup(): Promise<EnsembleOption[]> {
     const rows = await this.db
       .select({ id: ensembles.id })
@@ -239,7 +231,6 @@ export class ScoresRepository {
     return this.db.select({ id: clubTags.id, name: clubTags.name }).from(clubTags).orderBy(sql`lower(${clubTags.name})`);
   }
 
-  /** Folders containing the score, only in the given ensembles (N-5). */
   async foldersOfScore(scoreId: string, ensembleIds: readonly string[] | 'all') {
     if (ensembleIds !== 'all' && !ensembleIds.length) return [];
     return this.db

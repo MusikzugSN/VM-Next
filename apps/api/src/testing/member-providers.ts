@@ -63,6 +63,8 @@ import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { ApplicationsRepository } from '../join/applications.repository';
 import { ApplicationsService } from '../join/applications.service';
 import { JoinService } from '../join/join.service';
+import { MemberFieldsRepository } from '../member-settings/member-fields.repository';
+import { MemberFieldsService } from '../member-settings/member-fields.service';
 import type { TestApp } from './test-app';
 
 export const MEMBER_TEST_PROVIDERS = [
@@ -101,6 +103,8 @@ export const MEMBER_TEST_PROVIDERS = [
   RetentionRepository,
   JoinSettingsService,
   JoinSettingsRepository,
+  MemberFieldsService,
+  MemberFieldsRepository,
   MailService,
   { provide: MAIL_TRANSPORT, useValue: null },
   MemberScopeService,

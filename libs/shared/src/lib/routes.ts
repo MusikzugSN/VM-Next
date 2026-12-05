@@ -245,6 +245,11 @@ export const API_ROUTES = {
     saveRetention: post('retention/save'),
     joinSettings: get('join-settings'),
     saveJoinSettings: post('join-settings/save'),
+    memberFields: get('member-fields'),
+    createMemberField: post('member-fields/create'),
+    updateMemberField: post('member-fields/:fieldId/update'),
+    deleteMemberField: post('member-fields/:fieldId/delete'),
+    reorderMemberFields: post('member-fields/reorder'),
   },
 
   members: {
@@ -333,6 +338,7 @@ export const API_ROUTES = {
     history: get('history'),
     mapping: get(':runId/mapping'),
     setMapping: post(':runId/set-mapping'),
+    createFields: post(':runId/create-fields'),
     preview: get(':runId/preview'),
     resolveRow: post(':runId/resolve-row'),
     acceptFamily: post(':runId/accept-family'),

@@ -1961,6 +1961,26 @@ Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **
 
 - **Body:** `{ "enabled", "fields": { "address" | "phone" | "gender" | "instrument": "required" | "optional" | "hidden" }, "modelKeys", "consentTypeIds", "startStatusKey" | null, "confirmDays" (1–60) }` · **Response:** `{ "settings", "mailConfigured", "publicUrl", "models", "consentTypes", "statuses" }` · **Fehler:** `409 mail-not-configured` (einschalten ohne `SMTP_HOST`/`MAIL_FROM`), `400` (unbekanntes Modell, Einwilligung, Status). Name, Geburtsdatum und E-Mail sind immer Pflicht. Gespeichert als JSON in `member_settings.join_settings`; Änderungen im Protokoll (Baustein `join-settings`).
 
+### Eigene Felder (V-2)
+
+Schema: `libs/shared/src/lib/member-settings/member-fields.schema.ts`. Felder in `field_definitions` mit `entity = 1`, Werte in `member_field_values`. Änderungen im Protokoll (Baustein `member-fields`). Regeln: [members.md](members.md#eigene-felder-v-2).
+
+#### `GET /internal/v1/member-settings/member-fields`
+
+- **Response:** `{ "items": [{ "id", "name", "type", "required", "position", "options": [{ "id", "label" }], "purpose", "valueCount" }] }`
+
+#### `POST /internal/v1/member-settings/member-fields/create`
+
+- **Body:** wie beim Stück-Feld plus `"purpose"` (10–500 Zeichen) · **Response:** `201 { "id" }` · **Fehler:** `400` (`name_taken`, Auswahl ohne Werte); höchstens 200 Felder
+
+#### `POST /internal/v1/member-settings/member-fields/{fieldId}/update`
+
+- **Body:** wie beim Stück-Feld plus `"purpose"`; Typ bleibt fest, fehlende Auswahlwerte werden mit ihren Werten gelöscht · **Response:** `204` · **Fehler:** `404`, `400` (`unknown_option`, `name_taken`)
+
+#### `POST /internal/v1/member-settings/member-fields/{fieldId}/delete` · `POST …/member-fields/reorder`
+
+- Löschen entfernt die Werte (Kaskade) · Reorder-Body `{ "fieldIds": [...] }` · **Response:** `204`
+
 ### Aufbewahrung (V-23, V-25)
 
 #### `GET /internal/v1/member-settings/retention` · `POST …/retention/save`
@@ -2442,11 +2462,16 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `GET /internal/v1/member-import/{runId}/mapping`
 
-- **Response:** `{ "runId", "mode", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent", "required", "label" }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }] }, "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`.
+- **Response:** `{ "runId", "mode", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct", "suggestedType" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent" | "custom", "required", "label", "fieldType" | null }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }], "fields": { "field:<id>": [{ "value", "label" }] } }, "canCreateFields", "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`. Eigene Felder (V-2) haben den Schlüssel `field:<id>`; `suggestedType` ist der vorgeschlagene Feldtyp für eine neue Spalte, `canCreateFields` = Recht `member.settings`.
 
 #### `POST /internal/v1/member-import/{runId}/set-mapping`
 
 - **Body:** `{ "columns": [{ "index", "target" | null }], "valueMapping": { "<Feld>": { "<Wert>": "<Schlüssel>" | null } }, "saveMapping" }` · **Response:** wie `preview` · **Fehler:** `400` (`missing_firstName`, `missing_lastName`, im Modus `update` `missing_match`; Feld doppelt), `409 import-not-ready` (schon übernommen)
+
+#### `POST /internal/v1/member-import/{runId}/create-fields`
+
+- **Recht:** `member.settings` (V-2, V-52). Legt eigene Mitgliederfelder für Spalten an; Auswahlwerte aus den Werten der Spalte.
+- **Body:** `{ "fields": [{ "index", "name", "type", "purpose" }] }` · **Response:** `200 { "mapping": wie GET mapping, "created": [{ "index", "target": "field:<id>", "valueMapping": { "<Wert>": "<Auswahl-ID>" } }] }` · **Fehler:** `400` je Feld unter `/body/fields/<i>/…`: `name_taken`, `too_many_options` (über 100 Werte), `no_options`, `invalid_value` (Spalte doppelt oder unbekannt); `409 import-not-ready`. Die Zuordnung selbst speichert erst `set-mapping`. Protokoll im Baustein `member-fields`.
 
 #### `GET /internal/v1/member-import/{runId}/preview?filter=all|error|duplicate|family|unmatched|ok`
 

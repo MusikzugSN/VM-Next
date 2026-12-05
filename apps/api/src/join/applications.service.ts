@@ -137,8 +137,9 @@ export class ApplicationsService {
             statusKey: body.statusKey,
             guardians: d.guardian && ageOn(d.birthDate, today) < JOIN_GUARDIAN_AGE ? [{ kind: 'person', firstName: d.guardian.firstName, lastName: d.guardian.lastName, phone: d.guardian.phone, email: d.guardian.email }] : [],
             membership: d.modelKey ? { kind: 'new', modelKey: d.modelKey } : null,
+            customFields: {},
           },
-          { requireWrite: false, origin: 'application' },
+          { requireWrite: false, origin: 'application', enforceRequiredFields: false },
         );
         memberId = created.id;
         await this.repo.setMember(id, memberId);

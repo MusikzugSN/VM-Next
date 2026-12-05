@@ -1,7 +1,7 @@
 ---
 document: privacy
-version: 2
-date: 2026-12-01
+version: 3
+date: 2026-12-05
 ---
 # Datenschutzerklärung
 

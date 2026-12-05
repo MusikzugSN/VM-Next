@@ -174,7 +174,9 @@ classDiagram
 
   class field_definitions {
     varchar(36) id PK
+    int entity
     text name UK
+    varchar(500) purpose null
     field_type type
     bool required
     int position
@@ -363,7 +365,7 @@ Effektive Rechte werden nicht gespeichert, sondern **bei jeder Anfrage** aus dre
 | `voice_substitutes` | geordnete Ersatzstimmen | PK `(voice_id, substitute_voice_id)`; Check `voice_id <> substitute_voice_id`; UK `(voice_id, position)`; beide `CASCADE` | N-9, M-3 |
 | `ensemble_lineup_voices` | Besetzung je Ensemble | PK `(ensemble_id, voice_id)`; UK `(ensemble_id, position)`; Ensemble `CASCADE`, Stimme `RESTRICT` | N-4, S-2, N-8 |
 | `scores` | Stücke mit festen Feldern | Eigene Feldwerte in `score_field_values` (eine Zeile je gesetztem Feld); Suche über `LIKE` auf `title`, `composer` und die Textwerte dort | N-1, N-2, N-3 |
-| `field_definitions` | eigene Felder | UK `lower(name)`; `position` | N-2, N-3 |
+| `field_definitions` | eigene Felder für Stücke und Mitglieder; `entity` sagt wofür (`0` Stück, `1` Mitglied, `FIELD_ENTITY`); `purpose` Pflicht bei Mitgliedern (Zweck für die Datenschutzerklärung) | Virtuelle Spalte `name_key = lower(name)`, UK `(entity, name_key)`; `position` je Entität | N-2, N-3, V-2, V-26 |
 | `field_options` | Auswahlwerte für `select`/`multiselect` | UK `(field_id, lower(label))`; `CASCADE` | N-2 |
 | `sheets` | freigegebenes Notenblatt (ein PDF-Dokument einer Stimme eines Stücks, beliebig viele Seiten) | UK `(score_id, voice_id)` (genau ein Dokument, F-11); Ersetzen tauscht `file_key`/`page_count` in derselben Zeile; `score_id` `CASCADE`, `voice_id` `RESTRICT`, `approved_by` `SET NULL`; `page_count` beim Erzeugen gespeichert | M-2, M-6, N-4, N-12 |
 | `uploads` | hochgeladene Dateien bis zur Entscheidung, danach Verlauf | Index `(status, created_at)` für die Warteschlange, `(uploaded_by, created_at)` für „Meine Uploads“; `uploaded_by`/`decided_by` `SET NULL`; `score_id`/`voice_id` `SET NULL`; `file_key` wird 30 Tage nach Entscheidung geleert | N-10 bis N-14, F-2 |
@@ -400,6 +402,7 @@ Schema in `apps/api/src/db/schema/members/`. Weitere Tabellen der Mitgliederverw
 | `member_relations` | Erziehungsberechtigte eines Mitglieds: verknüpftes Mitglied (`guardian_member_id`) oder Person ohne Mitgliedschaft (Name, Telefon, E-Mail) | `member_id` `CASCADE`; `guardian_member_id` `RESTRICT` (beim Löschen eines Mitglieds wandelt der Service die Verknüpfung vorher in eine Person um); Check: Mitglied oder Nachname gesetzt; Index `(member_id)`, `(guardian_member_id)` | V-3 |
 | `member_emergency_contacts` | Notfallkontakte: Name, Telefon, Beziehung, Reihenfolge | `member_id` `CASCADE`; Index `(member_id, position)` | V-4 |
 | `member_status_history` | Status je Mitglied mit `valid_from`/`valid_to`; beim Austritt Grund (`exit_reason_key`), Eingang der Kündigung, Begründung einer unterschrittenen Frist | `member_id` `CASCADE`, `created_by` `SET NULL`; Index `(member_id, valid_from)`, `(status_key, valid_from)`; Check `valid_to >= valid_from`. `status_key` und `exit_reason_key` verweisen auf Schlüssel der Fassungen (kein Fremdschlüssel). Aktuell = jüngster Eintrag mit `valid_from <= heute` | V-5, V-6 |
+| `member_field_values` | Werte eigener Felder je Mitglied (`value json`, typabhängig wie bei Stücken) | PK `(member_id, field_id)`; beide `CASCADE`; Index `(field_id)`. Validiert im Service gegen `field_definitions`; die Reduktion im Archiv löscht die Zeilen | V-2, V-23 |
 | `member_settings` | Einstellungen der Mitgliederverwaltung, eine Zeile (`id = 1`): Vorsatz, Stellen und nächster Wert der Mitgliedsnummer; `year_end_check_from` (`MM-DD`, Standard `10-01`); Aufbewahrung `archive_years` (Standard 10), `audit_months` (24), `keep_offices`; Aufnahmeantrag `join_settings` (JSON, `joinSettingsSchema`); Import `import_rollback_days` (Standard 7) und `import_mapping` (zuletzt gemerkte Zuordnung nach Spaltennamen) | Zeile wird beim ersten Zugriff angelegt; die Vergabe sperrt sie mit `SELECT … FOR UPDATE`, `members.member_number` UK sichert zusätzlich | V-2, V-13 |
 | `change_requests` | Änderungsantrag eines Mitglieds: gewünschte Werte (`changes` JSON, nur Kontaktfelder und Nachname), Werte beim Antrag (`previous`), `valid_from`, Nachricht, Zustand `open`, `scheduled`, `applied`, `rejected`, `withdrawn`, Grund, wer und wann entschieden | `member_id` `CASCADE`, `created_by`/`decided_by` `SET NULL` plus `decided_by_name`; Check Zustand; Index `(member_id, created_at)`, `(state, valid_from)`. Lesen, Entscheiden und Übernehmen in einer Transaktion mit `FOR UPDATE` | V-30 |
 | `form_batches` | Serie ausgegebener Formulare: Art (`open-consents`, `ensemble`, `members`, `reissue`, `import`), Ensemble, wer, Anzahl, Schlüssel des Serien-PDFs im Dateispeicher (nach 90 Tagen geleert) | `ensemble_id`, `created_by` `SET NULL`; Index `(created_at)` | V-47 |

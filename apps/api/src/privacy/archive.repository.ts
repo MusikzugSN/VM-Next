@@ -12,6 +12,7 @@ import {
   memberEmergencyContacts,
   memberEnsembles,
   memberOffices,
+  memberFieldValues,
   memberQualifications,
   memberRelations,
   members,
@@ -57,7 +58,7 @@ export class ArchiveRepository {
     return this.db.transaction(async (tx) => {
       const [member] = await tx.select({ id: members.id, reducedAt: members.reducedAt }).from(members).where(eq(members.id, memberId)).for('update');
       if (!member || member.reducedAt) return false;
-      for (const table of [memberRelations, memberEmergencyContacts, memberQualifications, criminalRecordNotes, memberConsents, changeRequests, honorProposals, clubMembershipMembers, consentForms]) {
+      for (const table of [memberFieldValues, memberRelations, memberEmergencyContacts, memberQualifications, criminalRecordNotes, memberConsents, changeRequests, honorProposals, clubMembershipMembers, consentForms]) {
         await tx.delete(table).where(eq(table.memberId, memberId));
       }
       if (!keepOffices) await tx.delete(memberOffices).where(eq(memberOffices.memberId, memberId));

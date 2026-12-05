@@ -6,7 +6,7 @@ export interface FieldDef {
   name: string;
   type: CustomFieldType;
   required: boolean;
-  /** Display order (N-2); irrelevant for validation. */
+  
   position?: number;
   options: { id: string; label: string }[];
 }
@@ -22,7 +22,6 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-/** Normalizes one value; `undefined` = invalid, `null` = empty. */
 function normalize(def: FieldDef, value: unknown): { value?: unknown; code?: string } {
   if (value === null || value === undefined) return { value: null };
   const optionIds = new Set(def.options.map((o) => o.id));
@@ -54,10 +53,6 @@ function normalize(def: FieldDef, value: unknown): { value?: unknown; code?: str
   }
 }
 
-/**
- * Checks custom field values against their definitions (N-2): type, option ids, required.
- * Returns only non-empty values (empty ones are not stored). Unknown field ids are errors.
- */
 export function validateCustomValues(
   defs: readonly FieldDef[],
   input: Record<string, unknown>,
@@ -83,7 +78,6 @@ export function validateCustomValues(
   return { values, errors };
 }
 
-/** Removes values that no longer fit after a field or option change (e.g. deleted options). */
 export function pruneValues(def: FieldDef, value: unknown): unknown {
   const result = normalize(def, value);
   if (result.code !== undefined) {
@@ -97,7 +91,6 @@ export function pruneValues(def: FieldDef, value: unknown): unknown {
   return result.value;
 }
 
-/** Display text of a stored value, e.g. for the CSV export (N-3). */
 export function displayValue(def: FieldDef, value: unknown): string {
   if (value === null || value === undefined) return '';
   const label = (id: unknown) => def.options.find((o) => o.id === id)?.label ?? '';
@@ -111,4 +104,13 @@ export function displayValue(def: FieldDef, value: unknown): string {
     default:
       return String(value);
   }
+}
+
+export function displayValuesByName(defs: readonly FieldDef[], values: Readonly<Record<string, unknown>>): Record<string, string | null> {
+  return Object.fromEntries(defs.map((d) => [d.name, displayValue(d, values[d.id]) || null]));
+}
+
+export function checkCustomValues(defs: readonly FieldDef[], input: Record<string, unknown>, options: { enforceRequired: boolean; pathPrefix?: string }): { values: Record<string, unknown>; errors: ValidationError[] } {
+  const result = validateCustomValues(defs, input, options.pathPrefix);
+  return { values: result.values, errors: options.enforceRequired ? result.errors : result.errors.filter((e) => e.code !== 'required') };
 }

@@ -2,6 +2,8 @@ import * as z from 'zod';
 import { ensembleOptionSchema } from '../common/ensemble-options.schema';
 import { idSchema, isoDateSchema, refSchema } from '../common/ids.schema';
 import { noticePeriodSchema, statuteKeySchema } from '../member-settings/statute.schema';
+import { memberFieldSchema } from '../member-settings/member-fields.schema';
+import { customFieldValuesSchema } from '../scores/score-fields.schema';
 import { emergencyContactSchema, MEMBER_LIMITS, memberMasterFieldsSchema, statusRefSchema } from './member-data.schema';
 
 export const memberAccountStatusSchema = z.enum(['none', 'active', 'blocked']);
@@ -45,8 +47,13 @@ export const memberMasterDataResponseSchema = memberMasterFieldsSchema.extend({
   guardians: z.array(guardianSchema),
   wards: z.array(refSchema),
   emergencyContacts: z.array(emergencyContactSchema),
+  customFieldDefinitions: z.array(memberFieldSchema),
+  customFields: customFieldValuesSchema,
 });
 export type MemberMasterDataResponse = z.infer<typeof memberMasterDataResponseSchema>;
+
+export const updateMasterDataBodySchema = memberMasterFieldsSchema.extend({ customFields: customFieldValuesSchema.optional() });
+export type UpdateMasterDataBody = z.infer<typeof updateMasterDataBodySchema>;
 
 export const removeGuardianBodySchema = z.object({ relationId: idSchema });
 export type RemoveGuardianBody = z.infer<typeof removeGuardianBodySchema>;

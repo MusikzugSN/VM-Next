@@ -13,9 +13,9 @@ import { eq, inArray } from 'drizzle-orm';
 import type { AccessContext } from '../access/access-context';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
-import { fieldDefinitions, fieldOptions, folderEntries, folders, scores } from '../db/schema';
+import { FIELD_ENTITY, fieldDefinitions, fieldOptions, folderEntries, folders, scores } from '../db/schema';
 import { assertActiveEnsemble } from '../library/library-helpers';
-import type { FieldDef } from './custom-fields';
+import type { FieldDef } from '../common/custom-fields';
 import { matchKey, parseDuration, parseLabels, parseScalar, parseText, type Parsed } from './score-import-values';
 import { ScoresRepository } from './scores.repository';
 import { nextPosition } from '../db/table-helpers';
@@ -34,7 +34,6 @@ type Fixed = {
 };
 const FIXED_KEYS = ['composer', 'arranger', 'publisher', 'publisherNumber', 'durationSeconds'] as const;
 
-/** A score as it will be after the import; `isNew` scores are inserted, `changed` ones updated. */
 interface ScoreState {
   id: string;
   fixed: Fixed;
@@ -45,11 +44,8 @@ interface ScoreState {
 
 interface FieldPlan extends FieldDef {
   isNew: boolean;
-  /** Issue target: `field:<id>` or `new:<key>`. */
   target: string;
-  /** Options added by this import (lower-case label → id). */
   added: Map<string, string>;
-  /** All options, lower-case label → id. */
   byLabel: Map<string, string>;
 }
 
@@ -59,18 +55,11 @@ interface FolderPlan {
   name: string;
   isNew: boolean;
   touched: boolean;
-  /** scoreId → number key (see `numberKey`) */
   entries: Map<string, string>;
-  /** number key → scoreId */
   numbers: Map<string, string>;
   added: { scoreId: string; number: string; numberSuffix: string | null }[];
 }
 
-/**
- * CSV import of scores (N-19): the client maps columns and sends raw cell values; values are converted
- * here, rows are matched against existing scores (title, plus composer when both are set) and against
- * earlier rows of the same file, and everything is written in one transaction.
- */
 @Injectable()
 export class ScoreImportService {
   constructor(@Inject(ScoresRepository) private readonly repo: ScoresRepository) {}
@@ -108,8 +97,6 @@ export class ScoreImportService {
     };
   }
 
-  // --- planning ------------------------------------------------------------------------------------------------
-
   private planRow(
     row: ScoreImportRow,
     fields: Map<string, FieldPlan>,
@@ -126,7 +113,6 @@ export class ScoreImportService {
     if (!fixed.title && !issues.some((i) => i.target === 'title')) error('title', 'required');
     const { custom, labels } = parseCustomFields(row, fields, error);
 
-    // match (N-19): existing score or an earlier row of this file
     const candidates = (index.get(matchKey(fixed.title)) ?? []).filter(
       (s) => !fixed.composer || !s.fixed.composer || matchKey(s.fixed.composer) === matchKey(fixed.composer),
     );
@@ -155,7 +141,6 @@ export class ScoreImportService {
 
     for (const [field, found] of labels) custom[field.id] = this.optionIds(field, found);
 
-    // apply to the planned state
     let state: ScoreState;
     if (action === 'create' || !matched) {
       state = { id: uuidv7(), fixed, custom, isNew: true, changed: true };
@@ -170,7 +155,6 @@ export class ScoreImportService {
     }
     result.scoreId = state.id;
 
-    // folder entry (N-5)
     const folder = folderPlans.get(matchKey(row.folder?.name ?? ''));
     if (folder) {
       const number = (row.folder?.number ?? '').trim();
@@ -181,7 +165,6 @@ export class ScoreImportService {
     return result;
   }
 
-  /** Option ids for labels; unknown labels become new options of the field. */
   private optionIds(field: FieldPlan, labels: string[]): string | string[] {
     const ids = labels.map((label) => {
       const key = label.toLowerCase();
@@ -236,7 +219,6 @@ export class ScoreImportService {
     if (errors.length) throw ProblemException.validation(errors);
   }
 
-  /** Folders by lower-case name in the chosen ensemble; missing ones are planned as new (N-19). */
   private async folderPlans(body: ScoreImportBody, access: AccessContext): Promise<Map<string, FolderPlan>> {
     const plans = new Map<string, FolderPlan>();
     const wanted = new Map<string, string>();
@@ -285,7 +267,6 @@ export class ScoreImportService {
     return plans;
   }
 
-  /** All scores by match key of the title, oldest first. */
   private async scoreIndex(): Promise<Map<string, ScoreState[]>> {
     const rows = await this.repo.db.select().from(scores).orderBy(scores.createdAt, scores.id);
     const customValues = await this.repo.customValuesOf(rows.map((r) => r.id));
@@ -311,14 +292,11 @@ export class ScoreImportService {
     return index;
   }
 
-  // --- writing -------------------------------------------------------------------------------------------------
-
   private async write(fields: Map<string, FieldPlan>, folderPlans: Map<string, FolderPlan>, states: Map<string, ScoreState>): Promise<void> {
     await this.repo.db.transaction(async (tx) => {
-      // new fields and options (N-2)
-      let position = await nextPosition(tx, fieldDefinitions.position);
+      let position = await nextPosition(tx, fieldDefinitions.position, eq(fieldDefinitions.entity, FIELD_ENTITY.score));
       for (const field of fields.values()) {
-        if (field.isNew) await tx.insert(fieldDefinitions).values({ id: field.id, name: field.name, type: field.type, required: false, position: position++ });
+        if (field.isNew) await tx.insert(fieldDefinitions).values({ id: field.id, entity: FIELD_ENTITY.score, name: field.name, type: field.type, required: false, position: position++ });
         if (!field.added.size) continue;
         const addedIds = new Set(field.added.values());
         const values = field.options
@@ -331,7 +309,6 @@ export class ScoreImportService {
         await tx.insert(fieldOptions).values(values);
       }
 
-      // folders, scores, entries (N-5)
       const newFolders = [...folderPlans.values()].filter((f) => f.isNew && f.touched);
       for (const folder of newFolders) await tx.insert(folders).values({ id: folder.id, ensembleId: folder.ensembleId, name: folder.name });
 
@@ -366,7 +343,6 @@ export class ScoreImportService {
 
 }
 
-/** Value of a parse result; reports the issue code as error. */
 function take<T>(result: Parsed<T>, target: string, error: (target: string, code: string) => void): T | null {
   if (result.code) {
     error(target, result.code);
@@ -377,7 +353,6 @@ function take<T>(result: Parsed<T>, target: string, error: (target: string, code
 
 type ReportIssue = (target: string, code: string) => void;
 
-/** Fixed fields of a row (N-1). */
 function parseFixedFields(row: ScoreImportRow, error: ReportIssue): Fixed {
   const text = (key: keyof Fixed, max: number) => take(parseText(row.fixed[key as 'title'], max), key, error);
   return {
@@ -390,7 +365,6 @@ function parseFixedFields(row: ScoreImportRow, error: ReportIssue): Fixed {
   };
 }
 
-/** Custom fields of a row (N-2); option labels are resolved later, only when the row is imported. */
 function parseCustomFields(row: ScoreImportRow, fields: Map<string, FieldPlan>, error: ReportIssue) {
   const custom: Record<string, unknown> = {};
   const labels = new Map<FieldPlan, string[]>();
@@ -408,7 +382,6 @@ function parseCustomFields(row: ScoreImportRow, fields: Map<string, FieldPlan>, 
   return { custom, labels };
 }
 
-/** Applies a row to the planned score; `onlyEmpty` (link) keeps values that are already set. */
 function mergeIntoState(state: ScoreState, fixed: Fixed, custom: Record<string, unknown>, onlyEmpty: boolean): void {
   for (const key of FIXED_KEYS) {
     const value = fixed[key];
@@ -428,7 +401,6 @@ function mergeIntoState(state: ScoreState, fixed: Fixed, custom: Record<string, 
   }
 }
 
-/** Plans the folder entry of a row (N-5); problems are warnings, the score is imported anyway. */
 function planFolderEntry(folder: FolderPlan, scoreId: string, number: string, suffix: string, warn: ReportIssue): void {
   const key = numberKey(number, suffix);
   const existing = folder.entries.get(scoreId);
@@ -450,7 +422,6 @@ function planFolderEntry(folder: FolderPlan, scoreId: string, number: string, su
   }
 }
 
-/** Identity of number + suffix within a folder, matching the unique index (no suffix = empty suffix). */
 function numberKey(number: string, suffix: string | null): string {
   return JSON.stringify([number, suffix ?? '']);
 }

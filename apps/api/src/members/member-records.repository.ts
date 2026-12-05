@@ -9,6 +9,7 @@ import { memberEmergencyContacts, memberEnsembles, memberRelations, members, mem
 import { blockUserAccount } from '../members-core/account-lock';
 import { activeAssignment } from '../members-core/member-scope';
 import { lockMember, relationValues, type GuardianToCreate } from './members.repository';
+import { memberFieldValuesOf, writeMemberFieldValues } from '../member-settings/member-fields.repository';
 
 const guardian = alias(members, 'guardian');
 
@@ -111,16 +112,23 @@ export class MemberRecordsRepository {
       .orderBy(asc(memberEmergencyContacts.position));
   }
 
-  updateMasterData(memberId: string, fields: MemberMasterFields, today: string): Promise<{ before: MemberMasterFields } | 'not-found' | 'guardian-required'> {
+  updateMasterData(
+    memberId: string,
+    fields: MemberMasterFields,
+    today: string,
+    customFields: { fieldIds: readonly string[]; values: Readonly<Record<string, unknown>> } | null,
+  ): Promise<{ before: MemberMasterFields; beforeCustom: Record<string, unknown> } | 'not-found' | 'guardian-required'> {
     return this.db.transaction(async (tx) => {
       const row = await lockMember(tx, memberId);
       if (!row) return 'not-found';
       if (isMinorOn(fields.birthDate, today) && (await guardianCount(tx, memberId)) === 0) return 'guardian-required';
+      const beforeCustom = (await memberFieldValuesOf(tx, [memberId])).get(memberId) ?? {};
       await tx
         .update(members)
         .set({ ...fields, updatedAt: new Date() })
         .where(eq(members.id, memberId));
-      return { before: masterFieldsOf(row) };
+      if (customFields) await writeMemberFieldValues(tx, memberId, customFields.fieldIds, customFields.values);
+      return { before: masterFieldsOf(row), beforeCustom };
     });
   }
 

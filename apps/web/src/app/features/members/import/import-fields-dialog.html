@@ -1,0 +1,55 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.import.createFields.title"
+  descriptionKey="members.import.createFields.intro"
+  submitKey="members.import.createFields.submit"
+  width="44rem"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @for (d of drafts(); track d.index; let first = $first) {
+    @let err = errors()[d.index] ?? {};
+    @let id = 'import-field-' + d.index;
+    <fieldset class="flex flex-col gap-3 rounded-medium border p-4" [attr.aria-labelledby]="id + '-legend'">
+      <label class="flex items-center gap-2" [id]="id + '-legend'">
+        <input vm-checkbox type="checkbox" [checked]="d.selected" (change)="patch(d.index, { selected: $any($event.target).checked })" />
+        <span class="font-medium">{{ 'members.import.createFields.column' | transloco: { column: d.header } }}</span>
+      </label>
+      @if (d.selected) {
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label vm-field>
+            <span vm-field-label>{{ 'fields.name' | transloco }} *</span>
+            <input vm-input type="text" required [maxLength]="max" [value]="d.name" (input)="patch(d.index, { name: $any($event.target).value })" [attr.aria-invalid]="err['name'] ? 'true' : null" />
+            @if (err['name']; as code) {
+              <span vm-field-error>{{ 'members.import.createFields.errors.' + code | transloco }}</span>
+            }
+          </label>
+          <label vm-field>
+            <span vm-field-label>{{ 'fields.type' | transloco }}</span>
+            <select vm-select [value]="d.type" (change)="patch(d.index, { type: $any($event.target).value })" [attr.aria-invalid]="err['type'] ? 'true' : null">
+              @for (type of types; track type) {
+                <option [value]="type" [selected]="type === d.type">{{ 'terms.fieldTypes.' + type | transloco }}</option>
+              }
+            </select>
+            @if (err['type']; as code) {
+              <span vm-field-error>{{ 'members.import.createFields.errors.' + code | transloco }}</span>
+            }
+          </label>
+        </div>
+        <label vm-field>
+          <span vm-field-label>{{ 'fields.purpose' | transloco }} *</span>
+          <textarea vm-textarea rows="2" required [maxLength]="purposeLimits.max" [value]="d.purpose" (input)="patch(d.index, { purpose: $any($event.target).value })" [attr.aria-invalid]="err['purpose'] ? 'true' : null"></textarea>
+          @if (err['purpose']; as code) {
+            <span vm-field-error>{{ 'validation.' + code | transloco }}</span>
+          } @else {
+            <span class="text-body-small text-muted-foreground">{{ 'fields.purposeHint' | transloco: { min: purposeLimits.min } }}</span>
+          }
+        </label>
+        @if (first && selected().length > 1) {
+          <button vm-button variant="text" type="button" class="self-start" [zDisabled]="!d.purpose.trim()" (click)="purposeForAll(d.purpose)">{{ 'members.import.createFields.purposeForAll' | transloco }}</button>
+        }
+      }
+    </fieldset>
+  }
+</vm-form-dialog>

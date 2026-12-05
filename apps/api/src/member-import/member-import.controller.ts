@@ -1,6 +1,9 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   acceptFamilyBodySchema,
+  createImportFieldsBodySchema,
+  createImportFieldsResponseSchema,
+  type CreateImportFieldsBody,
   API_ROUTES,
   importCommitResponseSchema,
   importHistoryResponseSchema,
@@ -21,7 +24,8 @@ import {
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
-import { CurrentAccess, CurrentUser, RequireMember } from '../access/decorators';
+import { CurrentAccess, CurrentUser, RequireMember, RequirePermission } from '../access/decorators';
+import { MEMBER_FIELDS_AUDIT_BLOCK } from '../member-settings/member-fields.service';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit } from '../members-core/audit/audit.decorator';
@@ -52,6 +56,15 @@ export class MemberImportController {
   @ResponseSchema(importMappingResponseSchema)
   mapping(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams) {
     return this.imports.mapping(access, user, p.runId);
+  }
+
+  @RequirePermission('member.settings')
+  @Post(R.createFields.path)
+  @HttpCode(200)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  @ResponseSchema(createImportFieldsResponseSchema)
+  createFields(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams, @Body(new Zod(createImportFieldsBodySchema)) body: CreateImportFieldsBody) {
+    return this.imports.createFields(access, user, p.runId, body);
   }
 
   @Post(R.setMapping.path)

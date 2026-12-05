@@ -21,10 +21,12 @@ import { limitBreachesOf } from '../ui/limit-problem';
 import { ModelFee } from '../ui/model-fee';
 import { emptyDraft, fieldsOf, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
+import { MemberCustomFields } from '../ui/member-custom-fields';
+import { customValuesOf, type CustomFieldInput } from '../ui/custom-field-input';
 
 @Component({
   selector: 'vm-member-create-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, GuardianDialog, JoinMembershipDialog, ModelFee],
+  imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, MemberCustomFields, GuardianDialog, JoinMembershipDialog, ModelFee],
   viewProviders: [provideIcons({ lucideTriangleAlert, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-create-page.html',
@@ -40,6 +42,7 @@ export class MemberCreatePage {
   protected readonly form = rxResource({ stream: () => this.api.get(apiUrl('members', 'createForm'), memberCreateFormResponseSchema) });
 
   protected readonly draft = signal<MemberDraft>(emptyDraft());
+  protected readonly custom = signal<CustomFieldInput>({});
   protected readonly ensembleIds = signal<ReadonlySet<string>>(new Set());
   protected readonly statusKey = signal('');
   protected readonly guardians = signal<readonly GuardianChoice[]>([]);
@@ -138,12 +141,19 @@ export class MemberCreatePage {
     if (this.busy()) return;
     this.errors.set({});
     this.membershipFull.set(false);
+    const custom = customValuesOf(this.form.hasValue() ? this.form.value().customFields : [], this.custom());
+    if (Object.keys(custom.errors).length) {
+      this.errors.set(custom.errors);
+      this.focusInvalid(this.host.nativeElement);
+      return;
+    }
     const body: CreateMemberBody = {
       ...fieldsOf(this.draft()),
       ensembleIds: [...this.ensembleIds()],
       statusKey: this.statusKey(),
       guardians: this.guardians().map((g) => g.input),
       membership: this.membershipBody(),
+      customFields: custom.values,
     };
     const done = await this.actions.runOnce(() => this.api.post(apiUrl('members', 'create'), body, createdResponseSchema), {
       busy: this.busy,

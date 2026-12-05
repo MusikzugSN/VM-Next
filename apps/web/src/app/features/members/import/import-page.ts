@@ -8,7 +8,6 @@ import { lucideCircleAlert, lucideFileSpreadsheet } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
-  CONSENT_TARGET_PREFIX,
   IMPORT_LIMITS,
   IMPORT_MODES,
   importHistoryResponseSchema,
@@ -33,6 +32,10 @@ import { ImportMapping } from './import-mapping';
 import { ImportPreview } from './import-preview';
 
 type Step = 'start' | 'mapping' | 'preview' | 'done';
+
+export function targetNamesOf(targets: ImportMappingResponse['targets']): Record<string, string> {
+  return Object.fromEntries(targets.filter((t) => t.kind === 'consent' || t.kind === 'custom').map((t) => [t.key, t.label ?? '']));
+}
 
 @Component({
   selector: 'vm-import-page',
@@ -67,9 +70,8 @@ export class ImportPage {
   protected readonly result = signal<ImportCommitResponse | null>(null);
   protected readonly batchId = signal<string | null>(null);
   protected readonly history = rxResource({ stream: () => this.api.get(apiUrl('memberImport', 'history'), importHistoryResponseSchema) });
-  protected readonly consentNames = computed(() =>
-    Object.fromEntries((this.mapping()?.targets ?? []).filter((t) => t.kind === 'consent').map((t) => [t.key.slice(CONSENT_TARGET_PREFIX.length), t.label ?? ''])),
-  );
+  protected readonly createdMapping = signal<ImportMappingResponse | null>(null);
+  protected readonly targetNames = computed(() => targetNamesOf((this.createdMapping() ?? this.mapping())?.targets ?? []));
 
   constructor() {
     effect(() => {
@@ -146,6 +148,7 @@ export class ImportPage {
   private reset(): void {
     this.step.set('start');
     this.mapping.set(null);
+    this.createdMapping.set(null);
     this.preview.set(null);
     this.result.set(null);
     this.batchId.set(null);
@@ -174,6 +177,8 @@ export class ImportPage {
 
   private async loadMapping(run: string): Promise<void> {
     const done = await this.actions.run(() => firstValueFrom(this.api.get(apiUrl('memberImport', 'mapping', { runId: run }), importMappingResponseSchema)));
-    if (done) this.mapping.set(done.value);
+    if (!done) return;
+    this.createdMapping.set(null);
+    this.mapping.set(done.value);
   }
 }

@@ -49,6 +49,8 @@ const masterData: MemberMasterDataResponse = {
   guardians: [],
   wards: [{ id: '01900000-0000-7000-8000-000000000003', name: 'Tom Becker' }],
   emergencyContacts: [{ name: 'Jan Becker', phone: '0151', relation: 'Ehepartner' }],
+  customFieldDefinitions: [],
+  customFields: {},
 };
 
 const ensembles: MemberEnsemblesResponse = {

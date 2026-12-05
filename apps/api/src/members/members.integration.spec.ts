@@ -8,6 +8,7 @@ import { MEMBER_TEST_PROVIDERS, registerMemberResolver } from '../testing/member
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { MembersController } from './members.controller';
+import { MemberFieldsRepository } from '../member-settings/member-fields.repository';
 
 const TIMEZONE = 'Europe/Berlin';
 type Who = 'oskar' | 'yuna' | 'dora' | 'ada' | 'nina';
@@ -399,6 +400,54 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
           })
         ).body.emergencyContacts,
       ).toEqual(items.slice(1));
+    });
+  });
+
+  describe('custom fields (V-2)', () => {
+    let size = '';
+    let large = '';
+    let allergies = '';
+
+    beforeAll(async () => {
+      const repo = t.app.get(MemberFieldsRepository);
+      const [s, a] = await repo.create([
+        { name: 'Kleidergröße', type: 'select', required: false, purpose: 'Bestellung der Vereinskleidung', options: ['M', 'L'] },
+        { name: 'Allergien', type: 'text', required: true, purpose: 'Verpflegung auf Ausflügen' },
+      ].map((f) => ({ options: [], ...f })));
+      size = s.id;
+      large = s.options[1].id;
+      allergies = a.id;
+    });
+
+    afterAll(async () => {
+      await t.app.get(MemberFieldsRepository).delete(allergies);
+      await t.app.get(MemberFieldsRepository).delete(size);
+    });
+
+    it('offers the fields in the create form and checks the values', async () => {
+      expect((await api('oskar', 'create-form')).body.customFields.map((f: { name: string; purpose: string }) => [f.name, f.purpose])).toEqual([
+        ['Kleidergröße', 'Bestellung der Vereinskleidung'],
+        ['Allergien', 'Verpflegung auf Ausflügen'],
+      ]);
+      const base = { ...person('Fiona', 'Feld'), ensembleIds: [], statusKey: 'active', guardians: [] };
+      const missing = await api('oskar', 'create', { ...base, customFields: { [size]: large } });
+      expect(missing.body.errors).toEqual([{ path: `/body/customFields/${allergies}`, code: 'required' }]);
+      const wrong = await api('oskar', 'create', { ...base, customFields: { [size]: allergies, [allergies]: 'keine' } });
+      expect(wrong.body.errors).toEqual([{ path: `/body/customFields/${size}`, code: 'invalid_option' }]);
+      const created = await api('oskar', 'create', { ...base, customFields: { [size]: large, [allergies]: 'Nüsse' } });
+      expect(created.status).toBe(201);
+      const data = (await api('oskar', `${created.body.id}/master-data`)).body;
+      expect(data.customFields).toEqual({ [size]: large, [allergies]: 'Nüsse' });
+      expect(data.customFieldDefinitions.map((f: { id: string }) => f.id)).toEqual([size, allergies]);
+      const log = (await auditOf(created.body.id)).filter((e) => e.kind === 'change' && e.field?.startsWith('custom.')).map((e) => [e.field, e.newValue]);
+      expect(log).toEqual(expect.arrayContaining([['custom.Kleidergröße', 'L'], ['custom.Allergien', 'Nüsse']]));
+
+      const updated = await api('oskar', `${created.body.id}/update-master-data`, { ...person('Fiona', 'Feld'), customFields: { [size]: null, [allergies]: 'keine' } });
+      expect(updated.body.customFields).toEqual({ [allergies]: 'keine' });
+      const changes = (await auditOf(created.body.id)).filter((e) => e.field?.startsWith('custom.')).map((e) => [e.field, e.oldValue, e.newValue]);
+      expect(changes).toEqual(expect.arrayContaining([['custom.Kleidergröße', 'L', null], ['custom.Allergien', 'Nüsse', 'keine']]));
+      const untouched = await api('oskar', `${created.body.id}/update-master-data`, { ...person('Fiona', 'Feld'), city: 'Ulm' });
+      expect(untouched.body.customFields).toEqual({ [allergies]: 'keine' });
     });
   });
 

@@ -89,9 +89,16 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 - Lesend protokolliert: Kopf, Stammdaten, Ensembles, Status-Historie und die Austrittsvorschau, jeder Aufruf einzeln. Die Liste nicht.
 - Ändernd: je Feld alt → neu. Ensembles als Feld `ensembles.<Name>`, Status als `status.status`/`status.validFrom`, Austritt als `exit.*`, Löschen als `member`. Beim Anlegen trägt jeder Eintrag schon die neue Mitglieds-ID.
 
-### Eigene Felder (V-2) – bewusst verschoben
+### Eigene Felder (V-2)
 
-Eigene Felder für Mitglieder (mit Pflichtangabe Zweck) kommen als eigene Folgeaufgabe. Das Feldsystem der Stücke (N-2, `field_definitions`) kennt keine Entität und keinen Zweck; es braucht dafür eine Erweiterung, eine Verwaltung unter „Einstellungen Mitglieder“ und die Anzeige in den Datenschutzhinweisen (V-26, V-47). Das ist ein eigener Schnitt durch Schema, Einstellungen und beide Formulare und passt besser vor Scheibe 5 (Datenschutz).
+Eigene Felder für Mitglieder teilen sich mit den Stücken (N-2) die Tabelle `field_definitions`; die Spalte `entity` sagt, wofür ein Feld gilt (`0` Stück, `1` Mitglied, `FIELD_ENTITY`). Namen sind je Entität eindeutig, ohne Groß- und Kleinschreibung. Die Werte stehen in `member_field_values` (eine Zeile je Mitglied und gesetztem Feld, `value` JSON wie bei Stücken).
+
+- **Zweck ist Pflicht** (10 bis 500 Zeichen). Er steht im Formular unter dem Feld und in der Datenschutzerklärung im Abschnitt Mitgliederverwaltung als Liste „Name: Zweck“ (V-26, V-47). Ein neues, umbenanntes oder gelöschtes Feld ändert den Stand der Datenschutzerklärung.
+- **Verwaltung** unter Einstellungen Mitglieder → „Eigene Felder“ mit `member.settings`: anlegen, bearbeiten, verschieben, löschen. Der Typ bleibt nach dem Anlegen fest. Beim Löschen eines Felds oder einer Auswahl verschwinden die zugehörigen Werte; der Dialog nennt, wie viele Mitglieder einen Wert haben.
+- **Pflichtfelder** gelten nur in den Formularen Anlegen und Stammdaten. Import und Online-Aufnahmeantrag legen Mitglieder auch ohne Wert an, damit ein neues Pflichtfeld keinen laufenden Import oder offenen Antrag blockiert.
+- **Protokoll:** Werte als Feld `custom.<Name>` im Baustein der Stammdaten; Änderungen an den Feldern selbst im Baustein `member-fields`.
+- **Datenauskunft und Archiv:** Die Auskunft (V-27) enthält „Weitere Angaben“ mit Name, Wert und Zweck. Die Reduktion im Archiv (V-23) löscht die Werte.
+- Der Online-Aufnahmeantrag fragt eigene Felder nicht ab.
 
 ## Mitgliedschaften (Scheibe 3: V-9 bis V-14)
 
@@ -277,7 +284,7 @@ Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](a
 
 ### Einstellungen (V-31)
 
-- Standardmäßig aus; einschalten nur mit eingerichtetem E-Mail-Versand. Name, Geburtsdatum und E-Mail sind immer Pflicht; Anschrift, Telefon, Geschlecht und Instrument je Pflicht, optional oder ausgeblendet. Eigene Felder kommen mit dem Feldsystem für Mitglieder.
+- Standardmäßig aus; einschalten nur mit eingerichtetem E-Mail-Versand. Name, Geburtsdatum und E-Mail sind immer Pflicht; Anschrift, Telefon, Geschlecht und Instrument je Pflicht, optional oder ausgeblendet. Eigene Felder fragt der Antrag nicht ab.
 - Wählbare Modelle und abgefragte Einwilligungen (auch „Zugang zu VM-Web“) aus der heutigen Satzung bzw. den Einwilligungsarten. Satzung und Beitragsordnung werden aus den Links der Satzungsfassung verlinkt und müssen bestätigt werden.
 - Start-Status beim Annehmen; ohne Wahl der erste Status der Satzung. Frist für unbestätigte Anträge (Standard 7 Tage).
 
@@ -309,7 +316,7 @@ Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/s
 ### Ablauf
 
 1. **Hochladen** (CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
-2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen.
+2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen. Eigene Felder (V-2, V-52) stehen als Ziel zur Wahl; bei Auswahlfeldern werden die Werte wie beim Geschlecht zugeordnet, bei Mehrfachauswahl getrennt an `,`, `;` und `/`. Wer `member.settings` hat, legt für nicht zugeordnete Spalten direkt neue Felder an: Name aus dem Spaltennamen, Typ vorgeschlagen aus den Werten (Datum, Zahl, Ja/Nein, Auswahl bei wenigen sich wiederholenden Werten, sonst Text), Zweck Pflicht. Auswahlwerte entstehen aus den Werten der Spalte. Beim Ergänzen werden geänderte eigene Felder wie Stammdaten übernommen und bei der Rücknahme zurückgesetzt.
 3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei (auch dieselbe Mitgliedsnummer oder beim Ergänzen dasselbe Mitglied zweimal), Mitgliedsnummer schon vergeben (auch außerhalb des eigenen Bereichs). Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
 4. **Übernehmen:** nur ohne offene Fehler und Doppelte. Jede Zeile läuft durch dasselbe Anlegen wie das Formular (Herkunft `import:<Lauf>`, Mitgliedsnummer aus der Datei oder die nächste freie, Ensembles, Status, Mitgliedschaft, erziehungsberechtigte Person). Angenommene Familien bekommen eine gemeinsame Mitgliedschaft im Gruppenmodell. Einwilligungen nur mit Datum, mit der Textfassung zu diesem Datum und Form `import`; ohne Datum bleiben sie offen und wirken wie „Nein“. Es entstehen keine Konten (V-27).
 5. **Abschluss:** Serien-PDF für alle neu angelegten Mitglieder (V-55).
@@ -320,7 +327,7 @@ Gefunden wird über die Mitgliedsnummer, sonst über Name und Geburtsdatum, nur 
 
 ### Historie
 
-Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Startdatum: „Status seit“, sonst „Eintritt“, sonst heute. Ab diesem Tag gelten Status, Ensembles und Mitgliedschaft; daraus rechnen Ehrungen (V-18) die Jahre. Mehrere Historienzeilen je Person und eigene Felder (V-52) sind noch nicht möglich.
+Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Startdatum: „Status seit“, sonst „Eintritt“, sonst heute. Ab diesem Tag gelten Status, Ensembles und Mitgliedschaft; daraus rechnen Ehrungen (V-18) die Jahre. Mehrere Historienzeilen je Person sind noch nicht möglich.
 
 ### Rücknahme
 

@@ -25,7 +25,8 @@ import {
   memberListQuerySchema,
   memberListResponseSchema,
   memberMasterDataResponseSchema,
-  memberMasterFieldsSchema,
+  updateMasterDataBodySchema,
+  type UpdateMasterDataBody,
   memberParamsSchema,
   removeGuardianBodySchema,
   statusHistoryResponseSchema,
@@ -39,7 +40,6 @@ import {
   type ExitPreviewQuery,
   type GuardianInput,
   type MemberListQuery,
-  type MemberMasterFields,
   type MemberParams,
   type RemoveGuardianBody,
   type UpdateEmergencyContactsBody,
@@ -168,7 +168,7 @@ export class MembersController {
   @HttpCode(200)
   @AuditMember('change', 'master-data')
   @ResponseSchema(memberMasterDataResponseSchema)
-  updateMasterData(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams, @Body(new Zod(memberMasterFieldsSchema)) body: MemberMasterFields) {
+  updateMasterData(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams, @Body(new Zod(updateMasterDataBodySchema)) body: UpdateMasterDataBody) {
     return this.records.updateMasterData(access, p.memberId, body);
   }
 
