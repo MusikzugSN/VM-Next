@@ -17,9 +17,9 @@
         @for (c of m.columns; track c.index) {
           <tr>
             <td class="px-3 py-2 font-medium">{{ c.header }}</td>
-            <td class="px-3 py-2 text-body-small text-muted-foreground">{{ c.samples.join(' · ') || '–' }}</td>
+            <td class="max-w-80 truncate px-3 py-2 text-body-small text-muted-foreground" [title]="c.samples.join(' · ')">{{ c.samples.join(' · ') || '–' }}</td>
             <td class="px-3 py-2">
-              <select vm-select [attr.aria-label]="'members.import.mapping.fieldFor' | transloco: { column: c.header }" [value]="targets()[c.index] ?? ''" (change)="setTarget(c.index, $any($event.target).value)">
+              <select vm-select class="w-56" [attr.aria-label]="'members.import.mapping.fieldFor' | transloco: { column: c.header }" [value]="targets()[c.index] ?? ''" (change)="setTarget(c.index, $any($event.target).value)">
                 <option value="">{{ 'members.import.mapping.ignore' | transloco }}</option>
                 @for (t of m.targets; track t.key) {
                   <option [value]="t.key" [selected]="t.key === targets()[c.index]" [disabled]="taken(t.key, c.index)">
