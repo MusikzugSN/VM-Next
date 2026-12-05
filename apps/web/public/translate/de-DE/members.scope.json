@@ -1205,8 +1205,13 @@
         "empty": "„{{ name }}“ braucht eine Kopfzeile und mindestens eine Zeile mit Daten.",
         "rows": "„{{ name }}“ hat mehr als {{ rows }} Zeilen. Teile die Datei auf.",
         "columns": "„{{ name }}“ hat mehr als {{ columns }} Spalten.",
-        "cell": "„{{ name }}“ enthält eine Zelle mit mehr als {{ length }} Zeichen.",
         "size": "„{{ name }}“ ist zu groß. Lösche Spalten, die du nicht brauchst, oder teile die Datei auf."
+      },
+      "ignored": {
+        "title": "Zellen mit mehr als {{ length }} Zeichen bleiben leer ({{ count }}):",
+        "cell": "Zeile {{ line }}, Spalte „{{ column }}“",
+        "more": "… und {{ count }} weitere",
+        "hint": "Steht dort viel Text aus mehreren Zeilen, fehlt in der Datei vermutlich ein Anführungszeichen. Prüfe dann die Zeilenzahl oben."
       },
       "hint": "Höchstens {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt).",
       "submit": "Hochladen"

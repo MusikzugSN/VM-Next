@@ -28,7 +28,7 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
 import { readCsvFile, type CsvTable } from '../../../shared/csv/csv';
-import { importFileProblem, importUploadBody, type ImportFileProblem } from './import-file';
+import { importFileProblem, importUploadBody, withoutLongCells, type IgnoredCell, type ImportFileProblem } from './import-file';
 import { ImportMapping } from './import-mapping';
 import { ImportPreview } from './import-preview';
 
@@ -55,7 +55,10 @@ export class ImportPage {
   protected readonly modes = IMPORT_MODES;
   protected readonly mode = signal<ImportMode>('create');
   protected readonly fileName = signal<string | null>(null);
+  protected readonly parsed = signal<CsvTable | null>(null);
   protected readonly table = signal<CsvTable | null>(null);
+  protected readonly ignored = signal<IgnoredCell[]>([]);
+  protected readonly ignoredShown = 5;
   protected readonly fileProblem = signal<ImportFileProblem | 'read' | null>(null);
   protected readonly busy = signal(false);
   protected readonly step = signal<Step>('start');
@@ -87,7 +90,9 @@ export class ImportPage {
     this.clearFile();
     this.fileName.set(file.name);
     try {
-      const table = await readCsvFile(file);
+      const { table, ignored } = withoutLongCells(await readCsvFile(file));
+      this.parsed.set(table);
+      this.ignored.set(ignored);
       const problem = importFileProblem(table);
       if (problem) this.fileProblem.set(problem);
       else this.table.set(table);
@@ -149,7 +154,9 @@ export class ImportPage {
 
   private clearFile(): void {
     this.fileName.set(null);
+    this.parsed.set(null);
     this.table.set(null);
+    this.ignored.set([]);
     this.fileProblem.set(null);
   }
 

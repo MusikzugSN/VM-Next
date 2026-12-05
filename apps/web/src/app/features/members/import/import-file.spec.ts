@@ -1,7 +1,7 @@
 import { IMPORT_LIMITS } from '@vm-web/shared';
 
 import { parseCsv } from '../../../shared/csv/csv';
-import { importFileProblem, importUploadBody } from './import-file';
+import { importFileProblem, importUploadBody, withoutLongCells } from './import-file';
 
 describe('import file (V-51)', () => {
   it('sends header and cells of a valid file, leading zeros included', () => {
@@ -22,7 +22,17 @@ describe('import file (V-51)', () => {
     expect(importFileProblem(parseCsv('Vorname;Nachname'))).toBe('empty');
     expect(importFileProblem(parseCsv(['Vorname', ...Array(IMPORT_LIMITS.rows + 1).fill('Anna')].join('\n')))).toBe('rows');
     expect(importFileProblem(parseCsv(`${Array(IMPORT_LIMITS.columns + 1).fill('a').join(';')}\n1`))).toBe('columns');
-    expect(importFileProblem(parseCsv(`Vorname\n${'x'.repeat(IMPORT_LIMITS.cellLength + 1)}`))).toBe('cell');
+  });
+
+  it('leaves cells that are too long empty and names them', () => {
+    const long = 'x'.repeat(IMPORT_LIMITS.cellLength + 1);
+    const { table, ignored } = withoutLongCells(parseCsv(`Vorname;Bemerkung\nAnna;${long}\nBen;kurz`));
+    expect(table.rows.map((r) => r.cells)).toEqual([
+      ['Anna', ''],
+      ['Ben', 'kurz'],
+    ]);
+    expect(ignored).toEqual([{ line: 2, column: 'Bemerkung' }]);
+    expect(importFileProblem(table)).toBeNull();
   });
 
   it('accepts wide files and stops only at the request size', () => {
