@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, notInArray, sql, type SQL } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { auditEntries, clubMembershipMembers, clubMemberships, ensembles, importRows, importRuns, memberConsents, memberRelations, members, memberSettings, type ImportMappingData } from '../db/schema';
@@ -253,6 +253,6 @@ async function restoreInTx(tx: Tx, rows: readonly { memberId: string; previous: 
   if (ids.length) {
     await tx
       .delete(memberConsents)
-      .where(and(inArray(memberConsents.memberId, ids), eq(memberConsents.form, 'import'), sql`${memberConsents.recordedAt} >= ${window.from}`, sql`${memberConsents.recordedAt} <= ${window.to}`));
+      .where(and(inArray(memberConsents.memberId, ids), eq(memberConsents.form, 'import'), gte(memberConsents.recordedAt, window.from), lte(memberConsents.recordedAt, window.to)));
   }
 }
