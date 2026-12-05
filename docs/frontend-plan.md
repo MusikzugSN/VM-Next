@@ -317,7 +317,7 @@ Regeln: [members.md](members.md#online-aufnahme--anträge-scheibe-7-v-31-bis-v-3
 Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
 
 - Seitenleiste: „Import“ mit `member.write`.
-- `/members/import?run=`: Schritte Datei → Zuordnen → Prüfen → Fertig. Datei-Schritt mit Modus, Upload und Link auf die Vorlage. Zuordnen als Tabelle Spalte → Feld und je Wertefeld eine Karte Wert → Schlüssel; „Zuordnung merken“. Prüfen mit Filtern, Familien als Schalter, Zeilen korrigieren (Dialog), überspringen, trotzdem anlegen; „Übernehmen“ erst ohne Fehler. Fertig mit Zahlen, Rücknahmefrist und Serien-PDF.
+- `/members/import?run=`: ohne eigenen Menüpunkt; wie bei den Stücken erreichbar über „Importieren“ neben „Mitglied anlegen“ in der Mitgliederliste (nur mit `member.write`), Brotkrumen zurück zur Liste. Schritte Datei → Zuordnen → Prüfen → Fertig. Datei-Schritt mit Modus, Upload und Link auf die Vorlage. Zuordnen als Tabelle Spalte → Feld und je Wertefeld eine Karte Wert → Schlüssel; „Zuordnung merken“. Prüfen mit Filtern, Familien als Schalter, Zeilen korrigieren (Dialog), überspringen, trotzdem anlegen; „Übernehmen“ erst ohne Fehler. Fertig mit Zahlen, Rücknahmefrist und Serien-PDF.
 - Darunter „Bisherige Importe“ mit Fortsetzen und Zurücknehmen.
 - Einstellungen › Datenschutz: Frist für die Rücknahme.
 

@@ -155,6 +155,7 @@
   "list": {
     "intro": "Alle Mitglieder, die du in deinen Ensembles sehen darfst – auch ohne Konto.",
     "create": "Mitglied anlegen",
+    "import": "Importieren",
     "search": "Mitglieder suchen",
     "searchPlaceholder": "Name, E-Mail oder Mitgliedsnummer",
     "allEnsembles": "Alle Ensembles",
@@ -1174,6 +1175,7 @@
     "statuteHint": "Satzung und Beitragsordnung werden aus dem Reiter „Satzung“ verlinkt und müssen bestätigt werden. Unbestätigte Anträge werden nach der Frist gelöscht."
   },
   "import": {
+    "title": "Mitglieder importieren",
     "intro": "Mitglieder aus einer Tabelle übernehmen oder bestehende Mitglieder um Spalten ergänzen.",
     "steps": {
       "label": "Schritte des Imports",

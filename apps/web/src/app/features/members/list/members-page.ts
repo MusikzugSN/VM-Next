@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus } from '@ng-icons/lucide';
+import { lucideFileSpreadsheet, lucidePlus } from '@ng-icons/lucide';
 import { APP_ROUTES, apiUrl, appPath, MEMBER_HINTS, memberFilterOptionsResponseSchema, memberListResponseSchema, type MemberHint, type MemberRow } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, VmTable } from '@vm-web/ui';
 
@@ -22,7 +22,7 @@ export const SHOW_ALL_STATUSES = 'all';
 @Component({
   selector: 'vm-members-page',
   imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, VmTable, ListState, SearchField, TreeLabelPipe],
-  viewProviders: [provideIcons({ lucidePlus })],
+  viewProviders: [provideIcons({ lucidePlus, lucideFileSpreadsheet })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './members-page.html',
 })
@@ -32,6 +32,7 @@ export class MembersPage {
   protected readonly viewport = inject(ViewportService);
 
   protected readonly createPath = APP_ROUTES.members.create;
+  protected readonly importPath = APP_ROUTES.members.import;
   protected readonly canCreate = computed(() => this.session.can('member.write'));
   protected readonly showAll = SHOW_ALL_STATUSES;
 

@@ -9,7 +9,7 @@ const r = APP_ROUTES.members;
 const section = { key: 'nav.members.section', path: r.root };
 const list: Crumb = { key: 'nav.members.list', path: r.root };
 const reports: Crumb = { key: 'nav.members.reports', path: r.reports };
-const parents: Partial<Record<AppPath, Crumb>> = { [r.create]: list, [r.member]: list, [r.membership]: list, [r.report]: reports };
+const parents: Partial<Record<AppPath, Crumb>> = { [r.create]: list, [r.import]: list, [r.member]: list, [r.membership]: list, [r.report]: reports };
 const membersPage = guardedPageFactory(r.root, section, parents);
 
 export const MEMBERS_ROUTES: Routes = [

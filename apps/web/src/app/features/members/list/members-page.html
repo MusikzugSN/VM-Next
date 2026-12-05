@@ -4,9 +4,14 @@
     <p class="mt-2 text-muted-foreground">{{ 'members.list.intro' | transloco }}</p>
   </div>
   @if (canCreate()) {
-    <a vm-button [routerLink]="createPath" class="self-start no-underline md:self-auto">
-      <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.list.create' | transloco }}
-    </a>
+    <div class="flex flex-col gap-2 md:flex-row-reverse">
+      <a vm-button [routerLink]="createPath" class="w-full no-underline md:w-auto">
+        <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.list.create' | transloco }}
+      </a>
+      <a vm-button variant="outlined" [routerLink]="importPath" class="w-full no-underline md:w-auto">
+        <ng-icon name="lucideFileSpreadsheet" aria-hidden="true" />{{ 'members.list.import' | transloco }}
+      </a>
+    </div>
   }
 </div>
 

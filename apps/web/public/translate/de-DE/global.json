@@ -34,7 +34,6 @@
       "archive": "Archiv",
       "audit": "Protokoll",
       "forms": "Formulare",
-      "import": "Import",
       "reports": "Berichte",
       "mailing": "Verteiler & E-Mail"
     },
@@ -241,7 +240,7 @@
     "memberForms": "Formulare & Rücklauf",
     "consentCode": "Einwilligungen",
     "join": "Aufnahmeantrag",
-    "memberImport": "Import",
+    "memberImport": "Mitglieder importieren",
     "memberReports": "Berichte",
     "memberMailing": "Empfängerlisten & E-Mail",
     "unsubscribe": "E-Mails abbestellen"
