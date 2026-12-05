@@ -30,6 +30,9 @@
                   <option [value]="newTarget" [selected]="targets()[c.index] === newTarget">{{ 'members.import.mapping.newField' | transloco }}</option>
                 }
               </select>
+              @if (targets()[c.index] && targets()[c.index] !== newTarget && taken(targets()[c.index]!, c.index)) {
+                <span vm-field-error>{{ 'members.import.mapping.duplicate' | transloco }}</span>
+              }
               @if (targets()[c.index] === newTarget && newDrafts()[c.index]; as d) {
                 @let err = newErrors()[c.index] ?? {};
                 <div class="grid w-64 grid-cols-[1fr_auto] gap-2">

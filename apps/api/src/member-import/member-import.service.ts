@@ -82,8 +82,9 @@ export class MemberImportService implements OnModuleInit {
     const saved = await this.repo.savedMapping();
     const targets = this.targets(run.mode as ImportMode, options.consentTypes, options.customFields);
     const mapping: ImportMappingData = run.mapping ?? { columns: {}, valueMapping: {} };
+    const suggested = new Set<string>();
     const columns = run.columns.map((header, index) => {
-      const target = run.mapping ? (mapping.columns[index] ?? null) : this.suggest(header, saved?.columns[norm(header)], targets.map((t) => t.key), options.consentTypes, options.customFields);
+      const target = run.mapping ? (mapping.columns[index] ?? null) : this.suggestOnce(suggested, this.suggest(header, saved?.columns[norm(header)], targets.map((t) => t.key), options.consentTypes, options.customFields));
       const values = rows.map((r) => (r.raw[index] ?? '').trim()).filter(Boolean);
       const distinct = [...new Set(values.flatMap((v) => (target === 'ensembles' || this.isMulti(target, options.customFields) ? splitMulti(v) : [v])))].slice(0, IMPORT_LIMITS.distinctValues);
       return { index, header, target, samples: values.slice(0, 3), distinct, suggestedType: suggestFieldType(values) };
@@ -425,6 +426,12 @@ export class MemberImportService implements OnModuleInit {
       ...consentTypes.map((t) => ({ key: `${CONSENT_TARGET_PREFIX}${t.id}`, kind: 'consent' as const, required: false, label: t.name, fieldType: null })),
       ...customFields.map((d) => ({ key: fieldTarget(d.id), kind: 'custom' as const, required: false, label: d.name, fieldType: d.type })),
     ];
+  }
+
+  private suggestOnce(used: Set<string>, target: string | null): string | null {
+    if (!target || used.has(target)) return null;
+    used.add(target);
+    return target;
   }
 
   private suggest(header: string, saved: string | null | undefined, allowed: readonly string[], consentTypes: readonly { id: string; name: string }[], customFields: readonly MemberFieldDef[]): string | null {

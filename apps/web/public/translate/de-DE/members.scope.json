@@ -1246,6 +1246,7 @@
       "field": "Feld",
       "fieldFor": "Feld für Spalte {{ column }}",
       "ignore": "Nicht übernehmen",
+      "duplicate": "Dieses Feld ist schon einer anderen Spalte zugeordnet.",
       "consent": "Einwilligung: {{ name }}",
       "consentShort": "Einwilligung {{ name }}",
       "custom": "{{ name }}",
