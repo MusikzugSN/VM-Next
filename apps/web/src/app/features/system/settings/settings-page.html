@@ -23,7 +23,18 @@
 }
 
 @if (current() === 'fields') {
-  <vm-fields-settings />
+  @if (canScoreFields()) {
+    <section class="flex flex-col gap-4" aria-labelledby="h-fields-scores">
+      <h2 id="h-fields-scores" class="text-title-large">{{ 'system.settings.fields.scores' | transloco }}</h2>
+      <vm-fields-settings />
+    </section>
+  }
+  @if (canMemberFields()) {
+    <section class="flex flex-col gap-4" aria-labelledby="h-fields-members">
+      <h2 id="h-fields-members" class="text-title-large">{{ 'system.settings.fields.members' | transloco }}</h2>
+      <vm-member-fields-settings />
+    </section>
+  }
 } @else if (current() === 'legal') {
   <vm-legal-settings [readonly]="!canEdit()" />
 } @else if (config.error()) {

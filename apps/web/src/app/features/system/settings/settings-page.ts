@@ -12,17 +12,14 @@ import { ClubSettings } from './club-settings';
 import { DefaultsSettings } from './defaults-settings';
 import { FieldsSettings } from './fields-settings';
 import { LegalSettings } from './legal/legal-settings';
+import { MemberFieldsSettings } from './member-fields-settings';
 import { PrintSettings } from './print-settings';
 
 type SettingsTab = 'club' | 'legal' | 'defaults' | 'print' | 'fields';
 
-/**
- * Konfiguration (S-4, S-7): Verein & Anmeldung · Rechtliches · Standardwerte · Drucken · Eigene Felder (tab in `?tab=`).
- * The fields tab is also open to librarians (score.edit), the others need config.view.
- */
 @Component({
   selector: 'vm-system-settings-page',
-  imports: [RouterLink, TranslocoPipe, PageProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, PrintSettings, FieldsSettings],
+  imports: [RouterLink, TranslocoPipe, PageProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, PrintSettings, FieldsSettings, MemberFieldsSettings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
 })
@@ -30,14 +27,15 @@ export class SettingsPage {
   private readonly api = inject(ApiClient);
   private readonly session = inject(SessionStore);
 
-  /** Query parameter. */
   readonly tab = input<string>();
 
   protected readonly path = APP_ROUTES.system.settings;
   protected readonly canView = computed(() => this.session.can('config.view'));
   protected readonly canEdit = computed(() => this.session.can('config.edit'));
+  protected readonly canScoreFields = computed(() => this.session.can('score.edit') || this.session.can('config.edit'));
+  protected readonly canMemberFields = computed(() => this.session.can('member.settings'));
   protected readonly tabs = computed<SettingsTab[]>(() => {
-    const fields = this.session.can('score.edit') || this.session.can('config.edit');
+    const fields = this.canScoreFields() || this.canMemberFields();
     return [...(this.canView() ? (['club', 'legal', 'defaults', 'print'] as const) : []), ...(fields ? (['fields'] as const) : [])];
   });
   protected readonly current = computed<SettingsTab>(() => {

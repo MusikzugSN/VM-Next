@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-  <p class="text-muted-foreground">{{ 'members.settings.fields.hint' | transloco }}</p>
+  <p class="text-muted-foreground">{{ 'system.settings.memberFields.hint' | transloco }}</p>
   <button vm-button type="button" class="w-full shrink-0 md:w-auto" (click)="openDialog(null)">
     <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'fields.create' | transloco }}
   </button>
@@ -8,7 +8,7 @@
 @if (fields.error()) {
   <vm-page-problem [error]="fields.error()" />
 } @else if (items().length === 0 && fields.hasValue()) {
-  <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ 'members.settings.fields.empty' | transloco }}</p>
+  <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ 'system.settings.memberFields.empty' | transloco }}</p>
 } @else {
   <ul vm-card class="overflow-hidden">
     @for (field of items(); track field.id; let first = $first, last = $last, i = $index) {
@@ -20,9 +20,9 @@
             @if (field.options.length) {
               · {{ optionLabels(field) }}
             }
-            · {{ 'members.settings.fields.valueCount' | transloco: { count: field.valueCount } }}
+            · {{ 'system.settings.memberFields.valueCount' | transloco: { count: field.valueCount } }}
           </span>
-          <span class="text-body-medium">{{ 'members.settings.fields.purpose' | transloco: { purpose: field.purpose } }}</span>
+          <span class="text-body-medium">{{ 'system.settings.memberFields.purpose' | transloco: { purpose: field.purpose } }}</span>
         </span>
         <span class="flex gap-1">
           <button vm-icon-button type="button" [zDisabled]="first" (click)="move(i, -1)" [attr.aria-label]="'common.moveUp' | transloco: { name: field.name }">
@@ -31,10 +31,10 @@
           <button vm-icon-button type="button" [zDisabled]="last" (click)="move(i, 1)" [attr.aria-label]="'common.moveDown' | transloco: { name: field.name }">
             <ng-icon name="lucideArrowDown" aria-hidden="true" />
           </button>
-          <button vm-button variant="text" type="button" (click)="openDialog(field)" [attr.aria-label]="'members.settings.fields.editLabel' | transloco: { name: field.name }">
+          <button vm-button variant="text" type="button" (click)="openDialog(field)" [attr.aria-label]="'system.settings.memberFields.editLabel' | transloco: { name: field.name }">
             <ng-icon name="lucidePencil" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.edit' | transloco }}</span>
           </button>
-          <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(field)" [attr.aria-label]="'members.settings.fields.deleteLabel' | transloco: { name: field.name }">
+          <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(field)" [attr.aria-label]="'system.settings.memberFields.deleteLabel' | transloco: { name: field.name }">
             <ng-icon name="lucideTrash2" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.delete' | transloco }}</span>
           </button>
         </span>

@@ -66,7 +66,7 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
 | Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view` |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
-| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` (Tab Eigene Felder auch für Notenwart:innen) |
+| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` (Tab Eigene Felder auch für Notenwart:innen und mit `member.settings`) |
 
 Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links stabil und die Zurück-Taste funktioniert.
 
@@ -375,7 +375,7 @@ Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)
   - Mitglieder kommen über die Benutzer-Seite ins Ensemble; der Tab „Mitglieder“ im Ensemble zeigt sie nur an.
   - Die Besetzung wird mit Checkboxen je Instrument gewählt; ihre Reihenfolge folgt der Reihenfolge der Instrumente und Stimmen.
   - Rechte-Matrix: „Anlegen“, „Bearbeiten“ und „Löschen“ setzen „Sehen“ im selben Bereich mit; wer „Sehen“ abwählt, nimmt dem Bereich alle Rechte.
-  - Den Tab „Eigene Felder“ sehen auch Notenwart:innen (`score.edit`) und alle mit `config.edit`, so wie die API die Feld-Endpunkte freigibt.
+  - Den Tab „Eigene Felder“ sehen auch Notenwart:innen (`score.edit`), alle mit `config.edit` und alle mit `member.settings`. Er hat die Abschnitte „Stücke“ und „Mitglieder“; jede Person sieht nur die Abschnitte, deren Endpunkte die API ihr freigibt.
   - Die Bezeichnungen der Feldtypen liegen jetzt global unter `terms.fieldTypes` (gebraucht von Notenverwaltung und Konfiguration).
 - **Dialoge statt Inline-Formularen (nach Stufe 5):** Anlegen, Hinzufügen, Umbenennen und Bearbeiten ohne eigene Seite laufen immer in einem Dialog, damit die Seite nicht springt.
   - Bausteine: `vm-form-dialog` (Rahmen mit Titel, Formular und Fußzeile), `vm-name-dialog` (ein Namensfeld), `vm-create-in-ensemble-dialog` (Mappe/Event), `vm-field-dialog` (eigenes Feld, aus Stückformular und Konfiguration) und die Stückauswahl in `vm-form-dialog` ohne Absende-Button.

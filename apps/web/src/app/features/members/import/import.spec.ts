@@ -10,8 +10,8 @@ import { of } from 'rxjs';
 import global from '../../../../../public/translate/de-DE/global.json';
 import members from '../../../../../public/translate/de-DE/members.scope.json';
 import { ApiClient } from '../../../core/api/api-client';
-import { ImportFieldsDialog, draftsOf, errorsByColumn } from './import-fields-dialog';
 import { ImportMapping, valueGroupsOf } from './import-mapping';
+import { errorsByColumn, newFieldDraft, newFieldProblems } from './import-new-fields';
 import { ImportPreview } from './import-preview';
 
 registerLocaleData(localeDe);
@@ -132,42 +132,61 @@ describe('Import (V-52, V-53)', () => {
     ]);
   });
 
-  it('offers to create fields for unmapped columns only with the right (V-2, V-52)', async () => {
+  it('offers a new custom field in the field choice only with the right (V-2, V-52)', async () => {
     await setup();
     const fixture = TestBed.createComponent(ImportMapping);
     fixture.componentRef.setInput('mapping', mapping);
     await fixture.whenStable();
-    expect(button(fixture.nativeElement as HTMLElement, 'Felder für 2 Spalten anlegen')).toBeTruthy();
+    const options = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('select')[3].options].map((o) => o.textContent?.trim());
+    expect(options()).toContain('Neues eigenes Feld …');
     fixture.componentRef.setInput('mapping', { ...mapping, canCreateFields: false });
     await fixture.whenStable();
-    expect(button(fixture.nativeElement as HTMLElement, 'Felder für')).toBeUndefined();
+    expect(options()).not.toContain('Neues eigenes Feld …');
   });
 
-  it('creates fields for the selected columns and reports errors per column (V-2, V-52)', async () => {
-    const drafts = draftsOf(mapping.columns.slice(2));
-    expect(drafts.map((d) => [d.index, d.name, d.type, d.selected])).toEqual([
-      [2, 'Gruppe', 'select', true],
-      [3, 'Größe', 'select', true],
-    ]);
-    expect(errorsByColumn(drafts, [{ path: '/body/fields/1/name', code: 'name_taken' }])).toEqual({ 3: { name: 'name_taken' } });
+  it('checks new fields before sending and names errors per column (V-2, V-52)', () => {
+    const drafts = { 2: newFieldDraft(mapping.columns[2], ''), 3: { ...newFieldDraft(mapping.columns[3], 'Bestellung der Vereinsjacken'), name: 'gruppe' } };
+    expect(drafts[2]).toEqual({ name: 'Gruppe', type: 'select', purpose: '' });
+    expect(newFieldProblems([2, 3], drafts)).toEqual({ 2: { purpose: 'too_small' }, 3: { name: 'name_taken' } });
+    expect(errorsByColumn([2, 3], [{ path: '/body/fields/1/name', code: 'name_taken' }])).toEqual({ 3: { name: 'name_taken' } });
+  });
 
-    const post = await setup(vi.fn(() => of({ mapping, created: [{ index: 3, target: `field:${FIELD}`, valueMapping: { M: OPTION, L: null } }] })));
-    const fixture = TestBed.createComponent(ImportFieldsDialog);
-    fixture.componentRef.setInput('runId', RUN);
-    fixture.componentRef.setInput('columns', mapping.columns.slice(3));
-    const created = vi.fn();
-    fixture.componentInstance.created.subscribe(created);
-    fixture.componentInstance.open.set(true);
+  it('creates a new field when checking and maps the column and its values to it (V-2, V-52)', async () => {
+    const post = await setup(
+      vi.fn((url: string) => of(url.includes('create-fields') ? { mapping, created: [{ index: 3, target: `field:${FIELD}`, valueMapping: { M: OPTION, L: null } }] } : preview('ok'))),
+    );
+    const fixture = TestBed.createComponent(ImportMapping);
+    fixture.componentRef.setInput('mapping', mapping);
     await fixture.whenStable();
-    const purpose = document.body.querySelector('textarea') as HTMLTextAreaElement;
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelectorAll('select')[3] as HTMLSelectElement;
+    select.value = 'new';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const purpose = el.querySelector('input[aria-label="Zweck des neuen Felds für Spalte Größe"]') as HTMLInputElement;
     purpose.value = 'Bestellung der Vereinsjacken';
     purpose.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    [...document.body.querySelectorAll<HTMLButtonElement>('button[type="submit"]')].find((b) => b.textContent?.includes('Felder anlegen'))?.click();
-    await vi.waitFor(() => expect(created).toHaveBeenCalled());
-    expect(post).toHaveBeenCalledWith(
+    button(el, 'Prüfen').click();
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post).toHaveBeenNthCalledWith(
+      1,
       expect.stringContaining(`/member-import/${RUN}/create-fields`),
       { fields: [{ index: 3, name: 'Größe', type: 'select', purpose: 'Bestellung der Vereinsjacken' }] },
+      expect.anything(),
+    );
+    expect(post).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining(`/member-import/${RUN}/set-mapping`),
+      expect.objectContaining({
+        columns: [
+          { index: 0, target: 'firstName' },
+          { index: 1, target: 'lastName' },
+          { index: 2, target: null },
+          { index: 3, target: `field:${FIELD}` },
+        ],
+        valueMapping: { [`field:${FIELD}`]: { M: OPTION, L: null } },
+      }),
       expect.anything(),
     );
   });

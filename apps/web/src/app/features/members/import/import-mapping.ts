@@ -3,18 +3,22 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import {
   apiUrl,
   CONSENT_TARGET_PREFIX,
+  createImportFieldsResponseSchema,
+  customFieldTypeSchema,
   FIELD_TARGET_PREFIX,
   importPreviewResponseSchema,
+  MEMBER_FIELD_LIMITS,
+  SHORT_NAME_MAX,
   type CreateImportFieldsResponse,
   type ImportMappingResponse,
   type ImportPreviewResponse,
 } from '@vm-web/shared';
-import { VmButton, VmCard, VmCheckbox, VmSelect, VmTable } from '@vm-web/ui';
+import { VmButton, VmCard, VmCheckbox, VmFieldError, VmInput, VmSelect, VmTable } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
-import { ImportFieldsDialog } from './import-fields-dialog';
+import { errorsByColumn, NEW_FIELD_TARGET, newFieldDraft, newFieldProblems, newFieldsBody, type NewFieldDraft, type NewFieldErrors } from './import-new-fields';
 
 type Target = ImportMappingResponse['targets'][number];
 type Option = { value: string; label: string };
@@ -62,7 +66,7 @@ export function valueGroupsOf(mapping: ImportMappingResponse, targets: Record<nu
 
 @Component({
   selector: 'vm-import-mapping',
-  imports: [TranslocoPipe, VmButton, VmCard, VmCheckbox, VmSelect, VmTable, ImportFieldsDialog],
+  imports: [TranslocoPipe, VmButton, VmCard, VmCheckbox, VmFieldError, VmInput, VmSelect, VmTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './import-mapping.html',
@@ -81,9 +85,15 @@ export class ImportMapping {
   protected readonly save = signal(true);
   protected readonly busy = signal(false);
   protected readonly errors = signal<string[]>([]);
-  protected readonly fieldsOpen = signal(false);
+  protected readonly newTarget = NEW_FIELD_TARGET;
+  protected readonly nameMax = SHORT_NAME_MAX;
+  protected readonly purposeMax = MEMBER_FIELD_LIMITS.purpose.max;
+  protected readonly fieldTypes = customFieldTypeSchema.options;
+  protected readonly newDrafts = signal<Record<number, NewFieldDraft>>({});
+  protected readonly newErrors = signal<NewFieldErrors>({});
+  private lastPurpose = '';
   protected readonly valueGroups = computed(() => valueGroupsOf(this.view(), this.targets()));
-  protected readonly unmapped = computed(() => this.view().columns.filter((c) => !this.targets()[c.index] && c.distinct.length > 0));
+  private readonly newIndexes = computed(() => this.view().columns.filter((c) => this.targets()[c.index] === NEW_FIELD_TARGET).map((c) => c.index));
 
   protected targetText(target: Target): { key: string; params: Record<string, unknown> } {
     if (target.kind === 'consent') return { key: 'members.import.mapping.consent', params: { name: target.label ?? '' } };
@@ -93,6 +103,14 @@ export class ImportMapping {
 
   protected setTarget(index: number, target: string): void {
     this.targets.update((t) => ({ ...t, [index]: target || null }));
+    const column = this.view().columns.find((c) => c.index === index);
+    if (target === NEW_FIELD_TARGET && column && !this.newDrafts()[index]) this.newDrafts.update((d) => ({ ...d, [index]: newFieldDraft(column, this.lastPurpose) }));
+  }
+
+  protected patchNew(index: number, patch: Partial<NewFieldDraft>): void {
+    if (patch.purpose !== undefined) this.lastPurpose = patch.purpose;
+    this.newDrafts.update((d) => ({ ...d, [index]: { ...d[index], ...patch } }));
+    this.newErrors.update((e) => ({ ...e, [index]: {} }));
   }
 
   protected setValue(group: string, value: string, mapped: string): void {
@@ -103,21 +121,45 @@ export class ImportMapping {
     return Object.entries(this.targets()).some(([i, t]) => t === target && Number(i) !== index);
   }
 
-  protected fieldsAdded(result: CreateImportFieldsResponse): void {
+  private fieldsAdded(result: CreateImportFieldsResponse): void {
     const targets = { ...this.targets() };
     const values = { ...this.values() };
     this.view.set(result.mapping);
+    const drafts = { ...this.newDrafts() };
     for (const created of result.created) {
       targets[created.index] = created.target;
+      delete drafts[created.index];
       if (Object.keys(created.valueMapping).length) values[created.target] = created.valueMapping;
     }
     this.targets.set(targets);
     this.values.set(values);
+    this.newDrafts.set(drafts);
     this.fieldsCreated.emit(result.mapping);
+  }
+
+  private async createNewFields(): Promise<boolean> {
+    const indexes = this.newIndexes();
+    if (!indexes.length) return true;
+    const problems = newFieldProblems(indexes, this.newDrafts());
+    this.newErrors.set(problems);
+    if (Object.keys(problems).length) return false;
+    const done = await this.actions.runOnce(() => this.api.post(apiUrl('memberImport', 'createFields', { runId: this.view().runId }), newFieldsBody(indexes, this.newDrafts()), createImportFieldsResponseSchema), {
+      busy: this.busy,
+      success: { key: 'members.import.createFields.created', params: { count: indexes.length } },
+      onProblem: (problem) => {
+        if (!isApiProblem(problem) || problem.code !== 'validation-failed') return false;
+        this.newErrors.set(errorsByColumn(indexes, problem.errors));
+        return true;
+      },
+    });
+    if (!done) return false;
+    this.fieldsAdded(done.value);
+    return true;
   }
 
   protected async submit(): Promise<void> {
     if (this.busy()) return;
+    if (!(await this.createNewFields())) return;
     const m = this.view();
     const body = {
       columns: m.columns.map((c) => ({ index: c.index, target: this.targets()[c.index] ?? null })),

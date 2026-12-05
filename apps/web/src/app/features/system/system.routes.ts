@@ -7,7 +7,6 @@ import { guardedPageFactory, type Crumb } from '../../core/layout/page';
 
 const r = APP_ROUTES.system;
 const section = { key: 'nav.system.section', path: r.users };
-/** List page of each detail page, for the breadcrumbs. */
 const parents: Partial<Record<AppPath, Crumb>> = {
   [r.user]: { key: 'nav.system.users', path: r.users },
   [r.ensemble]: { key: 'nav.system.ensembles', path: r.ensembles },
@@ -16,7 +15,6 @@ const parents: Partial<Record<AppPath, Crumb>> = {
 
 const systemPage = guardedPageFactory(r.root, section, parents);
 
-/** Systemverwaltung (Stufe 5); texts in the `system` scope. */
 export const SYSTEM_ROUTES: Routes = [
   {
     path: '',
@@ -31,8 +29,7 @@ export const SYSTEM_ROUTES: Routes = [
       systemPage(r.ensemble, 'terms.ensemble', requirePermission('ensemble.view'), () => import('./ensembles/ensemble-page').then((m) => m.EnsemblePage)),
       systemPage(r.roles, 'nav.system.roles', requirePermission('role.view'), () => import('./roles/roles-page').then((m) => m.RolesPage)),
       systemPage(r.role, 'terms.role', requirePermission('role.view'), () => import('./roles/role-page').then((m) => m.RolePage)),
-      // Tab „Eigene Felder“ is also for librarians (score.edit).
-      systemPage(r.settings, 'nav.system.settings', requirePermission('config.view', 'score.edit', 'config.edit'), () =>
+      systemPage(r.settings, 'nav.system.settings', requirePermission('config.view', 'score.edit', 'config.edit', 'member.settings'), () =>
         import('./settings/settings-page').then((m) => m.SettingsPage),
       ),
     ],

@@ -5,25 +5,10 @@
     "tabs": {
       "statute": "Satzung & Beitragsordnung",
       "numbers": "Mitgliedsnummern",
-      "fields": "Eigene Felder",
       "checks": "Prüfungen",
       "honors": "Ehrungen & Qualifikationen",
       "privacy": "Datenschutz",
       "join": "Aufnahmeantrag"
-    },
-    "fields": {
-      "hint": "Eigene Felder ergänzen die Stammdaten um Angaben, die euer Verein braucht. Jedes Feld braucht einen Zweck; er erscheint in der Datenschutzerklärung.",
-      "empty": "Noch keine eigenen Felder.",
-      "valueCount": "{{ count }} Mitglieder mit Wert",
-      "purpose": "Zweck: {{ purpose }}",
-      "editLabel": "Feld „{{ name }}“ bearbeiten",
-      "deleteLabel": "Feld „{{ name }}“ löschen",
-      "deleteTitle": "Feld „{{ name }}“ löschen?",
-      "deleteText": "Das Feld verschwindet aus allen Formularen.",
-      "deleteTextValues": "Das Feld verschwindet aus allen Formularen. Die Werte bei {{ count }} Mitgliedern werden gelöscht.",
-      "created": "Feld angelegt",
-      "saved": "Feld gespeichert",
-      "deleted": "Feld gelöscht"
     }
   },
   "statute": {
@@ -1264,7 +1249,12 @@
       "consent": "Einwilligung: {{ name }}",
       "consentShort": "Einwilligung {{ name }}",
       "custom": "{{ name }}",
-      "unmapped": "Nicht zugeordnete Spalten werden verworfen. Für Spalten ohne passendes Feld kannst du eigene Felder anlegen.",
+      "newField": "Neues eigenes Feld …",
+      "newFieldName": "Name des neuen Felds für Spalte {{ column }}",
+      "newFieldType": "Typ des neuen Felds für Spalte {{ column }}",
+      "newFieldPurpose": "Zweck des neuen Felds für Spalte {{ column }}",
+      "newFieldPurposePlaceholder": "Zweck, z. B. Bestellung der Vereinsjacken",
+      "unmapped": "Nicht zugeordnete Spalten werden verworfen. Für Spalten ohne passendes Feld wähle „Neues eigenes Feld …“; es wird beim Prüfen angelegt.",
       "unmappedNoRight": "Nicht zugeordnete Spalten werden verworfen. Eigene Felder legt an, wer die Mitglieder-Einstellungen bearbeiten darf.",
       "save": "Zuordnung für den nächsten Import merken",
       "check": "Prüfen",
@@ -1376,14 +1366,9 @@
       "none": "Noch keine Importe."
     },
     "createFields": {
-      "open": "Felder für {{ count }} Spalten anlegen",
-      "title": "Eigene Felder anlegen",
-      "intro": "Lege für Spalten ohne passendes Feld eigene Felder an. Die Werte aus der Datei werden beim Import übernommen.",
-      "column": "Spalte „{{ column }}“",
-      "purposeForAll": "Zweck für alle übernehmen",
-      "submit": "Felder anlegen",
       "created": "{{ count }} Felder angelegt",
       "errors": {
+        "required": "Gib einen Namen an.",
         "name_taken": "Ein Feld mit diesem Namen gibt es schon.",
         "too_many_options": "Die Spalte hat zu viele verschiedene Werte für eine Auswahl.",
         "no_options": "Die Spalte hat keine Werte für eine Auswahl.",

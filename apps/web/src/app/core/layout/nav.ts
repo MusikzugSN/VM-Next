@@ -125,7 +125,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: 'nav.system.settings',
         path: APP_ROUTES.system.settings,
         icon: 'lucideSettings',
-        access: anyOf('config.view', 'config.edit', 'score.edit'),
+        access: anyOf('config.view', 'config.edit', 'score.edit', 'member.settings'),
       },
     ],
   },

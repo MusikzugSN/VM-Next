@@ -6,12 +6,12 @@ import { lucideArrowDown, lucideArrowUp, lucidePencil, lucidePlus, lucideTrash2 
 import { apiUrl, createdResponseSchema, memberFieldsResponseSchema, type MemberFieldsResponse } from '@vm-web/shared';
 import { VmButton, VmCard, VmIconButton } from '@vm-web/ui';
 
-import { ActionRunner, ConfirmService } from '../../../../core/actions/action-runner';
-import { ApiClient } from '../../../../core/api/api-client';
-import { moveItem } from '../../../../core/util/move-item';
-import { selectOr } from '../../../../core/util/resource-value';
-import { PageProblem } from '../../../../shared/ui/page-problem';
-import { FieldDialog, type FieldDialogValue } from '../../../library/ui/field-dialog';
+import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
+import { ApiClient } from '../../../core/api/api-client';
+import { moveItem } from '../../../core/util/move-item';
+import { selectOr } from '../../../core/util/resource-value';
+import { PageProblem } from '../../../shared/ui/page-problem';
+import { FieldDialog, type FieldDialogValue } from '../../library/ui/field-dialog';
 
 type MemberFieldItem = MemberFieldsResponse['items'][number];
 
@@ -49,10 +49,10 @@ export class MemberFieldsSettings {
     const purpose = value.purpose ?? '';
     const done = field
       ? await this.actions.runOnce(() => this.api.postVoid(apiUrl('memberSettings', 'updateMemberField', { fieldId: field.id }), { name: value.name, required: value.required, purpose, options: value.options }), {
-          success: { key: 'members.settings.fields.saved', params: { name: value.name } },
+          success: { key: 'system.settings.memberFields.saved', params: { name: value.name } },
         })
       : await this.actions.runOnce(() => this.api.post(apiUrl('memberSettings', 'createMemberField'), { ...value, purpose }, createdResponseSchema), {
-          success: { key: 'members.settings.fields.created', params: { name: value.name } },
+          success: { key: 'system.settings.memberFields.created', params: { name: value.name } },
         });
     if (done) this.fields.reload();
     return !!done;
@@ -68,11 +68,11 @@ export class MemberFieldsSettings {
 
   protected async remove(field: MemberFieldItem): Promise<void> {
     const done = await this.confirm.confirmedDelete(
-      'members.settings.fields.deleteTitle',
-      field.valueCount ? 'members.settings.fields.deleteTextValues' : 'members.settings.fields.deleteText',
+      'system.settings.memberFields.deleteTitle',
+      field.valueCount ? 'system.settings.memberFields.deleteTextValues' : 'system.settings.memberFields.deleteText',
       { name: field.name, count: field.valueCount },
       () => this.api.postVoid(apiUrl('memberSettings', 'deleteMemberField', { fieldId: field.id })),
-      { success: { key: 'members.settings.fields.deleted', params: { name: field.name } } },
+      { success: { key: 'system.settings.memberFields.deleted', params: { name: field.name } } },
     );
     if (done) this.fields.reload();
   }
