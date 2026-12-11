@@ -67,20 +67,13 @@ describe('FormsPage (V-47, V-48)', () => {
   it('shows batches with their return rate and the latest returns', async () => {
     const { el } = await render();
     const text = el.textContent ?? '';
-    expect(text).toContain('Alle mit offenen Einwilligungen · 152');
+    expect(text).not.toContain('Serien-PDF erzeugen');
+    expect(text).toContain('Leerformulare');
     expect(text).toContain('Hauptorchester · 64');
     expect(text).toContain('46/64');
     expect(text).toContain('Leon Hofmann');
     expect(text).toContain('erfasst von Sandra');
     expect(el.querySelector(`a[href$="/forms/batches/${BATCH}/pdf"]`)).toBeTruthy();
-  });
-
-  it('issues a batch and offers its PDF', async () => {
-    const { fixture, el, post } = await render();
-    button(el, 'Serien-PDF erzeugen').click();
-    await fixture.whenStable();
-    expect(post).toHaveBeenCalledWith(expect.stringContaining('/forms/issue-batch'), { kind: 'open-consents' }, expect.anything());
-    expect(el.textContent).toContain('Serien-PDF herunterladen (152)');
   });
 
   it('records a scanned paper with yes, no and empty and asks for the guardian below 16', async () => {

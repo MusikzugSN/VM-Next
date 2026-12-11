@@ -23,10 +23,10 @@
                 <span class="sr-only">{{ 'shell.pendingUploads' | transloco }}</span>
               </span>
             }
-            @if (item.badge === 'member-checks' && checksCount() > 0) {
+            @if (item.badge === 'member-tasks' && tasksCount() > 0) {
               <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
-                {{ checksCount() }}
-                <span class="sr-only">{{ 'shell.openChecks' | transloco }}</span>
+                {{ tasksCount() }}
+                <span class="sr-only">{{ 'shell.openTasks' | transloco }}</span>
               </span>
             }
           </a>

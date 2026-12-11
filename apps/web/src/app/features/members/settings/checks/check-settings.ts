@@ -6,7 +6,7 @@ import { VmButton, VmCard, VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../../core/actions/action-runner';
 import { ApiClient } from '../../../../core/api/api-client';
-import { MemberChecksCountStore } from '../../../../core/members/member-checks-count.store';
+import { MemberTasksCountStore } from '../../../../core/members/member-tasks-count.store';
 import { PageProblem } from '../../../../shared/ui/page-problem';
 import { dayMonthInput, parseDayMonth } from '../statute/statute-format';
 
@@ -19,7 +19,7 @@ import { dayMonthInput, parseDayMonth } from '../statute/statute-format';
 export class CheckSettings {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
-  private readonly counts = inject(MemberChecksCountStore);
+  private readonly counts = inject(MemberTasksCountStore);
 
   protected readonly resource = rxResource({ stream: () => this.api.get(apiUrl('memberSettings', 'checkSettings'), checkSettingsSchema) });
   protected readonly text = signal('');

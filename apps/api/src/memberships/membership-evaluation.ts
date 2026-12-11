@@ -88,6 +88,18 @@ export function ownModelFor(content: StatuteContent, from: MembershipModel | und
   return successor ?? content.models.find((m) => !m.group);
 }
 
+export function currentContext<C extends YearEndContext>(ctx: C): C {
+  return { ...ctx, referenceDay: ctx.today, next: ctx.now, current: true };
+}
+
+export function violationCases(record: MembershipRecord, ctx: YearEndContext & { active: boolean }): YearEndCase[] {
+  const current = yearEndCases(record, currentContext(ctx));
+  if (!ctx.active) return current;
+  const key = (c: YearEndCase) => `${c.kind}.${c.membership.id}.${c.person?.id ?? '-'}`;
+  const known = new Set(current.map(key));
+  return [...current, ...yearEndCases(record, ctx).filter((c) => !known.has(key(c)))];
+}
+
 export function caseId(kind: YearEndKind, membershipId: string, entryId: string | null, referenceDay: string): string {
   return `${kind}.${membershipId}.${entryId ?? '-'}.${referenceDay}`;
 }
@@ -98,6 +110,7 @@ export interface YearEndContext {
   now: StatuteContent;
   next: StatuteContent;
   exitedKey: string;
+  current?: boolean;
 }
 
 function fullName(p: Pick<PersonEntry, 'firstName' | 'lastName'>): string {
@@ -125,6 +138,7 @@ export function yearEndCases(record: MembershipRecord, ctx: YearEndContext): Yea
     id: caseId(kind, record.id, person?.entryId ?? null, S),
     kind,
     referenceDay: S,
+    current: !!ctx.current,
     membership: { id: record.id, isGroup: !!modelS?.group, names: shown.map(fullName), hiddenCount: hidden },
     person: person?.readable ? { id: person.memberId, name: fullName(person) } : null,
     values,
@@ -135,13 +149,14 @@ export function yearEndCases(record: MembershipRecord, ctx: YearEndContext): Yea
 
   if (!modelS) return [make('model-removed', null, { model: nextKey }, [])];
 
-  const ageAt = (p: PersonEntry) => (p.birthDate ? ageOn(p.birthDate, S) : null);
+  const ageDay = referenceDayFor(S, ctx.next.ageLimits.referenceDate);
+  const ageAt = (p: PersonEntry) => (p.birthDate ? ageOn(p.birthDate, ageDay) : null);
   const cases: YearEndCase[] = [];
   const successor = modelS.successorKey ? ctx.next.models.find((m) => m.key === modelS.successorKey) : undefined;
 
   if (!modelS.group) {
     for (const person of atS) {
-      if (!outgrowsModel(modelS, person.birthDate, S)) continue;
+      if (!outgrowsModel(modelS, person.birthDate, ageDay)) continue;
       cases.push(make('model-outgrown', person, { model: modelS.name, age: ageAt(person), successor: successor?.name ?? null }, successor ? [action('switch-model', successor)] : [], successor?.annualFeeCents ?? null));
     }
     return cases;
@@ -154,7 +169,7 @@ export function yearEndCases(record: MembershipRecord, ctx: YearEndContext): Yea
   const occupancy = occupancyAt(atS, S, ctx.next, nextKey, !!record.overrideReason);
   const own = ownModelFor(ctx.next, modelS);
   const values = (p: PersonEntry | null) => ({ adults: occupancy.adults, maxAdults: occupancy.maxAdults, children: occupancy.children, maxChildren: occupancy.maxChildren, age: p ? ageAt(p) : null });
-  const changers = occupancy.breaches.length ? atS.filter((p) => roleAt(p, nowRef, ctx.now) !== 'adult' && roleAt(p, S, ctx.next) === 'adult') : [];
+  const changers = occupancy.breaches.length && !ctx.current ? atS.filter((p) => roleAt(p, nowRef, ctx.now) !== 'adult' && roleAt(p, S, ctx.next) === 'adult') : [];
   for (const person of changers) {
     const age = ageAt(person);
     const actions: YearEndCase['actions'] = [];

@@ -1,4 +1,4 @@
-import { addDays, nextReferenceDay, type YearEndCase } from '@vm-web/shared';
+import { addDays, nextReferenceDay, referenceDayFor, type YearEndCase } from '@vm-web/shared';
 import { and, eq } from 'drizzle-orm';
 import { ChecksController } from '../checks/checks.controller';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -13,7 +13,7 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { MembershipsController } from './memberships.controller';
 
 const TIMEZONE = 'Europe/Berlin';
-type Who = 'oskar' | 'yuna' | 'wanda' | 'dora' | 'ada' | 'nina' | 'mix';
+type Who = 'oskar' | 'yuna' | 'wanda' | 'dora' | 'ada' | 'nina' | 'mix' | 'clara';
 
 describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
@@ -69,6 +69,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     ids.nina = await b.user('Nina');
     ids.mix = await b.user('Mix');
     ids.ada = await b.user('Ada', { isAdmin: true });
+    ids.clara = await b.user('Clara');
     await b.member(ids.oskar, ens.orchestra, writer);
     await b.member(ids.yuna, ens.youth, reader);
     await b.member(ids.wanda, ens.youth, writer);
@@ -76,6 +77,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     await b.member(ids.nina, ens.youth, nothing);
     await b.member(ids.mix, ens.orchestra, reader);
     await b.member(ids.mix, ens.youth, writer);
+    await b.member(ids.clara, ens.root, await b.role('Anträge', ['member.applications']));
 
     m.anna = await insertMember('Anna', [ens.orchestra]);
     m.jan = await insertMember('Jan', [ens.orchestra]);
@@ -285,6 +287,26 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       expect((await api('oskar', `checks/year-end/${tom?.id}/resolve`, { action: 'own-membership' })).status).toBe(404);
     });
 
+    it('reports a statute violation that already applies today and resolves it from today', async () => {
+      const lastReference = referenceDayFor(today, '01-01');
+      const ole = await insertMember('Ole', [ens.orchestra], { lastName: 'Alt', birthDate: yearsBefore(lastReference, 19) });
+      const pia = await insertMember('Pia', [ens.orchestra], { lastName: 'Neu', birthDate: yearsBefore(today, 18) });
+      const oles = (await api('oskar', `members/${ole}/create-membership`, { modelKey: 'youth', from: '2020-01-01' })).body.membership;
+      await api('oskar', `members/${pia}/create-membership`, { modelKey: 'youth', from: '2020-01-01' });
+      const cases = await yearEnd();
+      const now = cases.filter((c) => c.person?.id === ole);
+      expect(now).toMatchObject([{ kind: 'model-outgrown', current: true, referenceDay: today }]);
+      expect(cases.find((c) => c.person?.id === pia)).toMatchObject({ kind: 'model-outgrown', current: false, referenceDay: S });
+      expect(cases.findIndex((c) => c.person?.id === ole)).toBeLessThan(cases.findIndex((c) => c.person?.id === pia));
+      expect((await api('oskar', `checks/year-end/${now[0].id}/resolve`, { action: 'switch-model' })).status).toBe(200);
+      const models = await testDb.db.select().from(clubMembershipModels).where(eq(clubMembershipModels.membershipId, oles.id));
+      expect(models.map((r) => [r.modelKey, r.validFrom, r.validTo]).sort()).toEqual([
+        ['active', today, null],
+        ['youth', '2020-01-01', addDays(today, -1)],
+      ]);
+      expect((await yearEnd()).some((c) => c.person?.id === ole)).toBe(false);
+    });
+
     it('switches a single model that someone outgrows', async () => {
       const created = (await api('oskar', `members/${m.jonas}/create-membership`, { modelKey: 'youth', from: '2020-01-01' })).body.membership;
       expect(created.model.isGroup).toBe(false);
@@ -345,12 +367,27 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       expect(items.some((i) => i.member.id === m.yvonne)).toBe(false);
     });
 
-    it('counts open checks for the sidebar only with member.write', async () => {
+    it('counts the open tasks per tile and in total for the sidebar', async () => {
       const summary = (await api('oskar', 'checks/summary')).body;
+      const quality = (await api('oskar', 'checks/data-quality')).body.items as Array<{ kind: string }>;
+      const deadlines = (await api('oskar', 'checks/deadlines')).body.items as Array<{ state: string }>;
+      const violations = (await yearEnd()).length;
+      expect(summary.requests).toEqual({ applications: null, changes: 0 });
+      expect(summary.dataQuality['missing-fields']).toBe(quality.filter((i) => i.kind === 'missing-fields').length);
+      expect(summary.deadlines).toEqual({ expired: deadlines.filter((i) => i.state === 'expired').length, expiring: deadlines.filter((i) => i.state === 'expiring').length });
+      const v = summary.violations;
+      expect(v.limit.current + v.limit.upcoming + v.model.current + v.model.upcoming + v.proof.current + v.proof.upcoming).toBe(violations);
       const counts = (await api('oskar', 'members/nav-counts')).body;
-      expect(counts.checks).toBe(summary.yearEnd.count + summary.dataQuality + summary.deadlines);
-      expect(counts.checks).toBeGreaterThan(0);
-      expect((await api('yuna', 'members/nav-counts')).body).toEqual({ checks: null });
+      expect(summary.honors).toMatchObject({ year: Number(today.slice(0, 4)), withoutConsent: 0 });
+      expect(counts.tasks).toBe(violations + quality.length + deadlines.length + summary.honors.due + summary.honors.proposals + summary.forms.open + summary.forms.expired);
+      expect(counts.tasks).toBeGreaterThan(0);
+      expect((await api('yuna', 'members/nav-counts')).body).toEqual({ tasks: null });
+    });
+
+    it('shows only the requests tile to someone who may only handle applications', async () => {
+      expect((await api('clara', 'checks/summary')).body).toEqual({ requests: { applications: 0, changes: null }, violations: null, dataQuality: null, deadlines: null, honors: null, forms: null });
+      expect((await api('clara', 'members/nav-counts')).body).toEqual({ tasks: 0 });
+      expect((await api('clara', 'checks/year-end')).status).toBe(403);
     });
 
     it('filters the member list by model and shows it', async () => {

@@ -2002,8 +2002,13 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/list`
 
 - **Zweck:** Mitgliederliste, nur sichtbare Mitglieder (`member.read`). · V-1, V-2, V-56
-- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `modelId` (Modell-Schlüssel der heutigen Mitgliedschaft), `hint` (`qualification-expiring` | `qualification-expired`), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
+- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `modelId` (Modell-Schlüssel der heutigen Mitgliedschaft), `hint` (`missing-required` | `qualification-expiring` | `qualification-expired` | `open-consents`; letzteres nur als Filter, nicht in `hints`), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
 - **Response:** `{ "items": [{ "id", "memberNumber": "0012", "name": "Anna Becker", "email": "…" | null, "age": 35 | null, "entryDate": "2009-03-01" | null, "status": { "key": "active", "name": "Aktiv" } | null, "model": { "key": "family", "name": "Familie" } | null, "ensembles": [{ "id", "name" }], "hints": ["qualification-expiring"] }], "nextCursor" }`. Hinweise aus der jüngsten Qualifikation je Typ (V-16). Status, Modell und Namen aus der heute gültigen Fassung (`StatuteService.at`).
+
+#### `GET /internal/v1/members/list-ids`
+
+- **Zweck:** „Alle Treffer auswählen“ in der Liste. · V-47
+- **Query:** wie `list` ohne `cursor` und `limit` · **Response:** `{ "ids": [höchstens 500, in Listenreihenfolge], "total" }`
 
 #### `GET /internal/v1/members/filter-options`
 
@@ -2099,9 +2104,9 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 #### `GET /internal/v1/members/nav-counts`
 
-- **Zweck:** Zahl an „Prüfungen“ in der Seitenleiste. · V-13
+- **Zweck:** Zahl an „Aufgaben“ in der Seitenleiste. · V-13
 - **Rechte:** `@RequireMember()`; ohne `member.write` in einem Ensemble `{ "checks": null }`.
-- **Response:** `{ "checks": 7 }` = Fälle Jahreswechsel (nur wenn aktiv) + Datenqualität + Fristen, berechnet beim Aufruf (siehe [members.md](members.md#seite-prüfungen-v-13-v-42-v-46)). Aufnahmeanträge kommen mit Scheibe 7.
+- **Response:** `{ "tasks": 7 }` = Summe aller Kacheln von `checks/summary`, die man sehen darf, berechnet beim Aufruf (siehe [members.md](members.md#seite-aufgaben-v-13-v-42-v-46)); `null` ohne `member.write` und `member.applications`.
 
 #### `GET /internal/v1/members/{memberId}/membership`
 
@@ -2272,21 +2277,36 @@ Scheibe 3 (V-9 bis V-11, V-14, V-56). Schema: `libs/shared/src/lib/memberships/m
 
 ## 14d. checks – Prüfungen
 
-Seite „Prüfungen“ (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/checks.schema.ts`. Alle Endpunkte tragen `@RequireMember()`, verlangen `member.write` in einem Ensemble (`403`) und berücksichtigen nur Mitglieder, die man schreiben darf. Sie rechnen beim Aufruf; Regeln in [members.md](members.md#seite-prüfungen-v-13-v-42-v-46).
+Seite „Aufgaben“ und ihre Unterseiten (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/checks.schema.ts`. Alle Endpunkte tragen `@RequireMember()`, verlangen `member.write` in einem Ensemble (`403`; `summary` auch mit `member.applications`) und berücksichtigen nur Mitglieder, die man schreiben darf. Sie rechnen beim Aufruf; Regeln in [members.md](members.md#seite-aufgaben-v-13-v-42-v-46).
 
 #### `GET /internal/v1/checks/summary`
 
-- **Response:** `{ "yearEnd": { "active": true, "activeFrom": "2026-10-01", "referenceDay": "2027-01-01", "count": 5 }, "dataQuality": 3, "deadlines": 1 }`
+- **Zweck:** Kacheln der Seite Aufgaben. Jeder Block ist `null` ohne das Recht dafür; `applications` braucht `member.applications`, `changes` und die anderen Blöcke `member.write`. `403` ohne beide Rechte.
+- **Response:**
+
+```json
+{
+  "requests": { "applications": 3, "changes": 2 },
+  "violations": { "active": true, "activeFrom": "2026-10-01", "referenceDay": "2027-01-01", "limit": { "current": 2, "upcoming": 0 }, "model": { "current": 0, "upcoming": 4 }, "proof": { "current": 0, "upcoming": 1 } },
+  "dataQuality": { "missing-fields": 14, "invalid-email": 3, "minor-without-guardian": 2, "no-membership": 1, "open-consents": 3 },
+  "deadlines": { "expired": 3, "expiring": 5 },
+  "honors": { "year": 2026, "due": 4, "withoutConsent": 1, "proposals": 2 },
+  "forms": { "open": 3, "expired": 1 }
+}
+```
+
+`limit` = `limit-exceeded`, `proof` = `proof-expiring`, `model` = die übrigen Arten; `current` = Verstöße von heute, `upcoming` = Fälle zum Stichtag (0, solange nicht aktiv). `honors` zählt fürs laufende Jahr fällige Ehrungen und offene Vorschläge bei schreibbaren Mitgliedern; `withoutConsent` ist die Teilmenge der fälligen ohne nötige Einwilligung.
 
 #### `GET /internal/v1/checks/year-end`
 
-- **Response:** `{ "active", "activeFrom", "referenceDay", "items": [Fall] }` (ohne Fälle, solange nicht aktiv)
+- **Response:** `{ "active", "activeFrom", "referenceDay", "today", "items": [Fall] }`: zuerst die Verstöße von heute (`current: true`, `referenceDay` = heute), dann die Fälle zum Stichtag (erst, wenn aktiv)
 
 ```json
 {
   "id": "limit-exceeded.<membershipId>.<entryId>.2027-01-01",
   "kind": "limit-exceeded",
   "referenceDay": "2027-01-01",
+  "current": false,
   "membership": { "id": "…", "isGroup": true, "names": ["Anna Becker", "Tom Becker"], "hiddenCount": 0 },
   "person": { "id": "…", "name": "Tom Becker" },
   "values": { "adults": 3, "maxAdults": 2, "children": 0, "maxChildren": 3, "age": 18 },
@@ -2301,7 +2321,7 @@ Seite „Prüfungen“ (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/c
 #### `POST /internal/v1/checks/year-end/{caseId}/resolve`
 
 - **Body:** `{ "action": "switch-model" | "own-membership" | "training-exception" | "proof-recorded" }` (eine Aktion des Falls)
-- **Ablauf:** Fall neu rechnen, Aktion ausführen (Modellwechsel ab Stichtag; Austragen zum Vortag und Einzelmitgliedschaft ab Stichtag; Nachweis ab heute). Protokoll wie 14c.
+- **Ablauf:** Fall neu rechnen, Aktion ausführen (Modellwechsel ab Stichtag; Austragen zum Vortag und Einzelmitgliedschaft ab Stichtag; Nachweis ab heute). Bei Verstößen von heute ist der Stichtag heute. Protokoll wie 14c.
 - **Response:** `200` wie `year-end` · **Fehler:** `404` (Fall erledigt, Stichtag vorbei oder Reiter nicht aktiv), `400` (`/body/action`), `403`
 
 #### `GET /internal/v1/checks/data-quality`
@@ -2398,8 +2418,12 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `POST /internal/v1/forms/issue-batch`
 
-- **Body:** `{ "kind": "open-consents" }` · `{ "kind": "ensemble", "ensembleId" }` · `{ "kind": "members", "memberIds": [1–500] }` · **Response:** `{ "batchId", "count" }` · **Fehler:** `400` (niemand oder mehr als 500), `403` (Ensemble ohne `member.write`), `404` (Mitglied nicht änderbar)
-- Erzeugt je Mitglied einen Code (90 Tage) und das Serien-PDF (Einwilligungserklärung mit QR-Code, dahinter die Datenschutzhinweise, wenn die erzeugte Datenschutzerklärung vollständig ist), sortiert nach Ensemble und Name. Das PDF liegt im Dateispeicher und wird nach 90 Tagen gelöscht. Protokoll: Art `export`, Baustein `forms`, je Mitglied.
+- **Body:** `{ "kind": "open-consents" }` · `{ "kind": "ensemble", "ensembleId" }` · `{ "kind": "members", "memberIds": [1–500], "replaceOpen"?: true }` · **Response:** `{ "batchId", "count" }` · **Fehler:** `400` (niemand oder mehr als 500), `403` (Ensemble ohne `member.write`), `404` (Mitglied nicht änderbar)
+- Erzeugt je Mitglied einen Code (90 Tage) und das Serien-PDF (Einwilligungserklärung mit QR-Code, dahinter die Datenschutzhinweise, wenn die erzeugte Datenschutzerklärung vollständig ist), sortiert nach Ensemble und Name. Das PDF liegt im Dateispeicher und wird nach 90 Tagen gelöscht. Protokoll: Art `export`, Baustein `forms`, je Mitglied. Mit `replaceOpen` werden offene Formulare der Mitglieder in derselben Transaktion ungültig.
+
+#### `POST /internal/v1/forms/check-batch`
+
+- **Body:** `{ "memberIds": [1–500] }` · **Response:** `{ "eligible": [ids], "withOpenForm": [ids] }`. `eligible` sind die Mitglieder, für die man ein Formular ausstellen darf (änderbar, nicht ausgetreten, nicht reduziert); `withOpenForm` die davon mit offenem Formular. Grundlage für die Rückfrage „überspringen oder neu ausstellen“.
 
 #### `GET /internal/v1/forms/batches/{batchId}/pdf` 📄 · `GET …/forms/privacy-notice` 📄 · `GET …/forms/blank-application` 📄
 

@@ -258,7 +258,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 
 **Mockups:** `MitgliedMitgliedschaft`, `Mitgliedschaft`, `DialogHinzufuegen`, `Jahreswechsel`, `MitgliedNeu` (Karte „Mitgliedschaft“), `MemberHead` (Reiterleiste), `Sidebar`. Regeln: [members.md](members.md#mitgliedschaften-scheibe-3-v-9-bis-v-14).
 
-- Seitenleiste: „Prüfungen“ mit `member.write` und Zahl aus `members/nav-counts` (`MemberChecksCountStore`, nach jeder Aktion neu geladen). „Mitglieder“ bleibt in Einstellungen und Prüfungen inaktiv.
+- Seitenleiste: „Aufgaben“ mit `member.write` oder `member.applications` und Zahl aus `members/nav-counts` (`MemberTasksCountStore`, nach jeder Aktion und jedem bearbeiteten Antrag neu geladen). Die Seite zeigt Kacheln aus `checks/summary` (`features/members/tasks/task-tiles.ts`); die Unterseiten Satzungsverstöße, Datenqualität und Fristen sind eine Komponente (`member-checks-page`), die ihren Abschnitt aus den Routendaten (`section`) liest. „Mitglieder“ bleibt in Einstellungen und Aufgaben inaktiv.
 - `/members/:memberId?tab=membership`: Reiterleiste „Stammdaten“ und „Mitgliedschaft“ (weitere Reiter mit Scheibe 4 und 5). Ohne Mitgliedschaft: Karte „Keine Mitgliedschaft“ mit „Mitgliedschaft anlegen“ und „Zu bestehender Mitgliedschaft hinzufügen“. Mit Mitgliedschaft: dieselbe Ansicht wie auf der Seite der Mitgliedschaft (`vm-membership-view`, eingebettet) plus Karte „Nachweis in Ausbildung“ mit Dialog (Ablauf vorgeschlagen aus `trainingProofMonths`).
 - Einzelmodelle bleiben unsichtbar (V-9): Die Ansicht zeigt nur „Aktuelles Modell“ mit Beitrag und „Modell wechseln“, keinen Link zur Mitgliedschaft und keine Personenliste. Wechselt eine Einzelmitgliedschaft zu einem Gruppenmodell, erscheint sie ab dann als Gruppe mit Link „Mitgliedschaft öffnen“ und „Person hinzufügen“.
 - `/members/memberships/:membershipId`: Titel aus Modell und Nachnamen der sichtbaren Personen, Beitrag, „seit“, beitragszahlende Person. Hinweise zum Jahreswechsel mit Vorschlag per Klick, Belegung Erwachsene/Kinder jetzt und zum nächsten Stichtag, Regel des Modells, Personen mit Einstufung beider Jahre (Zeilen mit Wechsel markiert), „N weitere Personen“ ohne Namen, Historie. Aktionen (nur `canWrite`) über Dialoge: Person hinzufügen (Mitgliedersuche, bei 409 Vorschlag „Eigene Mitgliedschaft anlegen“), Austragen (optional eigene Einzelmitgliedschaft ab dem Folgetag), Modell wechseln, beitragszahlende Person, Grenze überschreiben mit Grund.
@@ -273,11 +273,11 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 
 **Mockups:** `MitgliedQualifikationen`, `Qualifikationstypen`, `Ehrungsregeln`, `Ehrungen`, `SettingsTabs`, `Sidebar`. Regeln: [members.md](members.md#qualifikationen-ämter--ehrungen-scheibe-4-v-15-bis-v-20).
 
-- Seitenleiste: „Ehrungen“ mit `member.read`.
+- Kein eigener Menüpunkt „Ehrungen“: erreichbar über die Kachel Ehrungen unter Aufgaben (`member.write`).
 - `/members/:memberId?tab=honors`: Reiter „Qualifikationen, Ehrungen & Ämter“ mit Karten Qualifikationen (Tabelle mit Status, Eintragen/Bearbeiten im Dialog mit Vorschlag „gültig bis“, Entfernen mit Rückfrage), Führungszeugnis (nur mit `member.criminal-record`, Einsicht im Dialog, Wiedervorlage + 5 Jahre vorgeschlagen), Ehrungen (vergeben, voraussichtlich, Vorschläge; „Ehrung eintragen“ mit Regel oder freiem Namen) und Ämter (Eintragen mit Namensvorschlägen, Amtszeit beenden).
-- `/members/honors?tab=&year=`: Reiter „Fällig <Jahr>“, „Vorschläge“, „Vergeben“, Jahr wählbar. Fällig: Auswahl und „Ausgewählte als vergeben eintragen“ (Datum, Anlass), Grundlage als Text der Bedingungen, Stand der Einwilligung. Vorschläge: nur die erfüllten Bedingungen, „Zustimmen“, „Nicht jetzt“, „Zur JHV vormerken“ im Dialog mit Begründung (Pflicht je Regel). Exporte (XLSX, PDF, PDF für den Verband) nur mit `member.reports`, als Links mit `download`.
+- `/members/tasks/honors?tab=&year=` (Unterseite von Aufgaben, kein eigener Menüpunkt): Reiter „Fällig <Jahr>“, „Vorschläge“, „Vergeben“, Jahr wählbar. Fällig: Auswahl und „Ausgewählte als vergeben eintragen“ (Datum, Anlass), Grundlage als Text der Bedingungen, Stand der Einwilligung. Vorschläge: nur die erfüllten Bedingungen, „Zustimmen“, „Nicht jetzt“, „Zur JHV vormerken“ im Dialog mit Begründung (Pflicht je Regel). Exporte (XLSX, PDF, PDF für den Verband) nur mit `member.reports`, als Links mit `download`.
 - `/members`: Filter „Hinweis“ und Badges für ablaufende bzw. abgelaufene Qualifikationen.
-- Prüfungen › Fristen & Nachweise: auch Qualifikationen und Wiedervorlagen Führungszeugnis, Sprung auf den Reiter `honors`.
+- Aufgaben › Fristen & Nachweise: auch Qualifikationen und Wiedervorlagen Führungszeugnis, Sprung auf den Reiter `honors`.
 - Einstellungen Mitglieder: Reiter „Ehrungen & Qualifikationen“ mit Umschalter `?section=` für Qualifikationstypen (gruppiert nach Kategorie, Dialog, Vorlage übernehmen, Ausblenden) und Ehrungsregeln (Fassungen wie bei der Satzung, Regel-Dialog mit Art, Bedingungen „alle/eine“, Vergeber, Begründung, Einwilligung und Vorschau je Jahr).
 - Texte im Scope `members` (`qualifications`, `criminalRecord`, `offices`, `honors`, `qualificationTypes`, `honorRules`); Bedingungen als Text über `vm-honor-conditions`.
 
@@ -299,8 +299,8 @@ Regeln: [members.md](members.md#datenschutz--zugang-scheibe-5-v-21-bis-v-30-v-50
 
 Regeln: [members.md](members.md#formulare--qr-code-scheibe-6-v-47-v-48). Mockups: `Formulare`, `Schnellerfassung`, `EinwilligungCode`, `PdfEinwilligung`, `PdfDatenschutzhinweise`, `PdfAufnahmeantrag`.
 
-- Seitenleiste: „Formulare“ mit `member.write`.
-- `/members/forms?code=`: Formular zurücknehmen (Code eingeben oder – wo der Browser `BarcodeDetector` kann – mit der Kamera scannen), Formulare erzeugen (offene Einwilligungen oder Ensemble, danach Download des Serien-PDFs), ausgegebene Serien mit Rücklauf, letzte Eingänge. Die Schnellerfassung ist ein Dialog mit Ja/Nein/leer je Art, „Speichern & nächstes“ öffnet wieder den Scanner.
+- Kein eigener Menüpunkt „Formulare“: erreichbar über die Kachel Formulare unter Aufgaben (`member.write`).
+- `/members/tasks/forms?code=` (Unterseite von Aufgaben, kein eigener Menüpunkt): Formular zurücknehmen (Code eingeben oder – wo der Browser `BarcodeDetector` kann – mit der Kamera scannen), ausgegebene Serien mit Rücklauf, Leerformulare, letzte Eingänge. Formulare erzeugt man in der Mitgliederliste (Auswahl, „Formulare drucken“, Dialog fragt bei offenen Formularen: überspringen oder neu ausstellen). Die Schnellerfassung ist ein Dialog mit Ja/Nein/leer je Art, „Speichern & nächstes“ öffnet wieder den Scanner.
 - `/einwilligung` und `/einwilligung/:code`: öffentlich, ohne Shell (wie Impressum), Scope `consent`, für Telefone gebaut. Geburtsdatum → Schalter je Art → Absenden; angemeldet als das Mitglied direkt; mit Recht Weiterleitung zur Schnellerfassung.
 - Mitglied › Einwilligungen: „Formular drucken“ erzeugt eine Serie für das Mitglied und bietet das PDF an.
 

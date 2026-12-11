@@ -22,5 +22,6 @@ import { PluralPipe } from '../../core/i18n/plural.pipe';
 })
 export class SelectionBar {
   readonly count = input.required<number>();
+  readonly countKey = input('common.selection.count');
   readonly cleared = output<void>();
 }

@@ -92,6 +92,7 @@ export const yearEndCaseSchema = z.object({
   id: yearEndCaseIdSchema,
   kind: z.enum(YEAR_END_KINDS),
   referenceDay: isoDateSchema,
+  current: z.boolean(),
   membership: z.object({ id: idSchema, isGroup: z.boolean(), names: z.array(z.string()), hiddenCount: z.number().int() }),
   person: z.object({ id: idSchema, name: z.string() }).nullable(),
   values: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),

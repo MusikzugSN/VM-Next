@@ -255,6 +255,7 @@ export const API_ROUTES = {
   members: {
     base: 'members',
     list: get('list'),
+    listIds: get('list-ids'),
     filterOptions: get('filter-options'),
     createForm: get('create-form'),
     duplicateCheck: get('duplicate-check'),
@@ -323,6 +324,7 @@ export const API_ROUTES = {
   forms: {
     base: 'forms',
     overview: get('overview'),
+    checkBatch: post('check-batch'),
     issueBatch: post('issue-batch'),
     batchPdf: binary(get('batches/:batchId/pdf')),
     blankApplication: binary(get('blank-application')),

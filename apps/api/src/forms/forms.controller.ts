@@ -5,6 +5,9 @@ import {
   formCodeParamsSchema,
   formLookupQuerySchema,
   formLookupResponseSchema,
+  formBatchCheckBodySchema,
+  formBatchCheckResponseSchema,
+  type FormBatchCheckBody,
   formsOverviewResponseSchema,
   invalidateFormBodySchema,
   invalidateFormResponseSchema,
@@ -38,6 +41,13 @@ export class FormsController {
   @ResponseSchema(formsOverviewResponseSchema)
   overview(@CurrentAccess() access: AccessContext) {
     return this.forms.overview(access);
+  }
+
+  @Post(R.checkBatch.path)
+  @HttpCode(200)
+  @ResponseSchema(formBatchCheckResponseSchema)
+  checkBatch(@CurrentAccess() access: AccessContext, @Body(new Zod(formBatchCheckBodySchema)) body: FormBatchCheckBody) {
+    return this.forms.checkBatch(access, body.memberIds);
   }
 
   @Post(R.issueBatch.path)

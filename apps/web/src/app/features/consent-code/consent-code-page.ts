@@ -76,7 +76,7 @@ export class ConsentCodePage {
   constructor() {
     effect(() => {
       const data = this.data();
-      if (data?.state === 'quick-entry') void this.router.navigate([APP_ROUTES.members.forms], { queryParams: { code: data.code }, replaceUrl: true });
+      if (data?.state === 'quick-entry') void this.router.navigate([APP_ROUTES.members.taskForms], { queryParams: { code: data.code }, replaceUrl: true });
       if (data?.state === 'self') this.choices.set(Object.fromEntries(data.types.map((t) => [t.id, t.current === 'granted'])));
     });
   }

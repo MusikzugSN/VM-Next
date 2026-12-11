@@ -9,6 +9,7 @@ import { MemberAchievementsController } from '../members/member-achievements.con
 import { MembersController } from '../members/members.controller';
 import { LibraryBuilder } from '../testing/library-builder';
 import { MEMBER_TEST_PROVIDERS, registerMemberResolver } from '../testing/member-providers';
+import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { HonorsController } from './honors.controller';
@@ -131,7 +132,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
       expect(added.body.items).toMatchObject([{ type: { name: 'Juleica' }, state: 'expiring' }]);
       const list = (await api('oskar', 'members/list?hint=qualification-expiring')).body.items;
       expect(list.map((r: { id: string }) => r.id)).toEqual([m.anna]);
-      expect(list[0].hints).toEqual(['qualification-expiring']);
+      expect(list[0].hints).toEqual(['missing-required', 'qualification-expiring']);
       const deadlines = (await api('oskar', 'checks/deadlines')).body.items;
       expect(deadlines).toMatchObject([{ kind: 'qualification', label: 'Juleica', member: { id: m.anna }, state: 'expiring', target: 'honors' }]);
     });
@@ -223,6 +224,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
     it('proposes candidates with the fulfilled conditions and records decisions with reason', async () => {
       const proposals = (await api('oskar', `honors/proposals?year=${year}`)).body.items;
       expect(proposals).toMatchObject([{ member: { id: m.jan }, rule: { key: 'merit', reason: 'required' }, state: 'open', reachedOn: `${year - 2}-01-01` }]);
+      const due = ((await api('oskar', `honors/due?year=${year}`)).body.items as Array<{ canWrite: boolean; consent: string }>).filter((d) => d.canWrite);
+      expect((await api('oskar', 'checks/summary')).body.honors).toEqual({ year, due: due.length, withoutConsent: due.filter((d) => d.consent === 'missing').length, proposals: 1 });
+      expect(due.some((d) => d.consent === 'missing')).toBe(true);
       const id = proposals[0].id;
       expect((await api('oskar', `honors/proposals/${id}/decide`, { decision: 'agm', reason: null })).status).toBe(400);
       expect((await api('yuna', `honors/proposals/${id}/decide`, { decision: 'agm', reason: 'x' })).status).toBe(403);
@@ -270,6 +274,18 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
       const honor = added.body.received.find((h: { name: string }) => h.name === 'Ehrenbrief');
       expect(honor).toBeDefined();
       expect((await api('oskar', `members/${m.jan}/honors/${honor.id}/remove`, {})).body.received.some((h: { name: string }) => h.name === 'Ehrenbrief')).toBe(false);
+    });
+
+    it('filters members with open consents and returns all ids of a filtered list', async () => {
+      expect((await api('oskar', 'members/list-ids?hint=open-consents')).body).toEqual({ ids: [], total: 0 });
+      await t.app.get(ConsentRepository).createType({ name: 'Fotos', effects: ['photo-list'], text: 'Fotos dürfen erscheinen.', validFrom: '2020-01-01' });
+      const page = (await api('oskar', 'members/list?hint=open-consents&limit=1')).body;
+      const all = (await api('oskar', 'members/list-ids?hint=open-consents')).body;
+      expect(all.total).toBeGreaterThan(1);
+      expect(all.ids).toHaveLength(all.total);
+      expect(all.ids[0]).toBe(page.items[0].id);
+      expect(all.ids).toContain(m.anna);
+      expect((await api('oskar', 'members/list-ids')).body.total).toBe(all.total);
     });
   });
 });

@@ -1,9 +1,9 @@
 import { addDays } from '@vm-web/shared';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, clubSettings, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
+import { auditEntries, clubSettings, consentForms, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
 import { LegalService } from '../legal/legal.service';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { MaintenanceService } from '../privacy/maintenance.service';
@@ -15,6 +15,7 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { ConsentCodeController } from './consent-code.controller';
 import { CODE_MISS_LIMIT, ConsentCodeService } from './consent-code.service';
 import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
+import { ChecksRepository } from '../checks/checks.repository';
 import { FormsController } from './forms.controller';
 import { FormsRepository } from './forms.repository';
 import { FormsService } from './forms.service';
@@ -264,6 +265,22 @@ describe.skipIf(!TEST_DATABASE_URL)('Formulare und Formular-Code (TEST_DATABASE_
       expect((await api(null, `consent-code/${lost}`)).body).toEqual({ state: 'invalid' });
       expect((await api(null, `consent-code/${codes[codes.length - 1]}`)).body).toMatchObject({ state: 'anonymous' });
       expect((await api('wanda', `forms/${lost}/invalidate`, { reissue: false })).body.code).toBe('form-code-invalid');
+    });
+
+    it('checks a selection and replaces open forms on request', async () => {
+      expect((await api('yuna', 'forms/check-batch', { memberIds: [m.anna] })).status).toBe(403);
+      const check = await api('wanda', 'forms/check-batch', { memberIds: [m.anna, m.bert] });
+      expect(check.body).toEqual({ eligible: [m.bert], withOpenForm: [m.bert] });
+      const tasks = new ChecksRepository(testDb.db);
+      const onlyBert = sql`${members.id} = ${m.bert}`;
+      expect(await tasks.latestForms(onlyBert, today, 'exited')).toEqual([{ memberId: m.bert, state: 'open' }]);
+      const before = (await testDb.db.select().from(consentForms).where(eq(consentForms.memberId, m.bert))).filter((f) => !f.usedAt && !f.invalidatedAt);
+      expect(before.length).toBeGreaterThan(0);
+      expect((await api('wanda', 'forms/issue-batch', { kind: 'members', memberIds: [m.bert], replaceOpen: true })).body.count).toBe(1);
+      const after = (await testDb.db.select().from(consentForms).where(eq(consentForms.memberId, m.bert))).filter((f) => !f.usedAt && !f.invalidatedAt);
+      expect(after).toHaveLength(1);
+      expect(before.some((f) => f.id === after[0].id)).toBe(false);
+      expect(await tasks.latestForms(onlyBert, addDays(today, 91), 'exited')).toEqual([{ memberId: m.bert, state: 'expired' }]);
     });
 
     it('slows down an address that tries many unknown codes', async () => {

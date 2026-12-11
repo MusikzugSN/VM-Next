@@ -103,7 +103,7 @@ describe('ConsentCodePage (V-48)', () => {
   it('forwards people who may record paper to the quick entry', async () => {
     await render({ state: 'quick-entry', code: CODE });
     const router = TestBed.inject(Router);
-    await vi.waitFor(() => expect(router.url).toBe(`/members/forms?code=${CODE}`));
+    await vi.waitFor(() => expect(router.url).toBe(`/members/tasks/forms?code=${CODE}`));
   });
 
   it('explains used and foreign codes', async () => {

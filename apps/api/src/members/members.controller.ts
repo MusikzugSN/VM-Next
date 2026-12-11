@@ -39,6 +39,9 @@ import {
   type ExitMemberBody,
   type ExitPreviewQuery,
   type GuardianInput,
+  type MemberListIdsQuery,
+  memberListIdsQuerySchema,
+  memberListIdsResponseSchema,
   type MemberListQuery,
   type MemberParams,
   type RemoveGuardianBody,
@@ -116,6 +119,13 @@ export class MembersController {
   @ResponseSchema(memberListResponseSchema)
   list(@CurrentAccess() access: AccessContext, @Query(new Zod(memberListQuerySchema)) query: MemberListQuery) {
     return this.members.list(access, query);
+  }
+
+  @RequireMember()
+  @Get(R.listIds.path)
+  @ResponseSchema(memberListIdsResponseSchema)
+  listIds(@CurrentAccess() access: AccessContext, @Query(new Zod(memberListIdsQuerySchema)) query: MemberListIdsQuery) {
+    return this.members.listIds(access, query);
   }
 
   @RequireMember()

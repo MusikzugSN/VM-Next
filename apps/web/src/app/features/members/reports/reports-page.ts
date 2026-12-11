@@ -49,7 +49,7 @@ export class ReportsPage {
 
   protected readonly genders = REPORT_GENDERS;
   protected readonly groups = REPORT_GROUPS;
-  protected readonly honorsPath = APP_ROUTES.members.honors;
+  protected readonly honorsPath = APP_ROUTES.members.taskHonors;
   protected readonly today = new Date().toLocaleDateString('sv-SE');
   protected readonly thisYear = new Date().getFullYear();
   protected readonly years = Array.from({ length: 6 }, (_, i) => this.thisYear + 1 - i);

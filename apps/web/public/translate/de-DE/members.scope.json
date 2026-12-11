@@ -178,7 +178,33 @@
     "hints": {
       "missing-required": "Fehlende Pflichtinformationen",
       "qualification-expiring": "Qualifikation läuft ab",
-      "qualification-expired": "Qualifikation abgelaufen"
+      "qualification-expired": "Qualifikation abgelaufen",
+      "open-consents": "Einwilligungen offen"
+    },
+    "selection": {
+      "count": {
+        "one": "1 Mitglied ausgewählt",
+        "other": "{{ count }} Mitglieder ausgewählt"
+      },
+      "page": "Alle {{ count }} auf dieser Seite sind ausgewählt.",
+      "selectAll": "Alle Treffer auswählen",
+      "all": "Alle {{ total }} Treffer sind ausgewählt.",
+      "limited": "{{ count }} von {{ total }} Treffern sind ausgewählt (höchstens {{ count }} auf einmal).",
+      "printForms": "Formulare drucken"
+    },
+    "printForms": {
+      "title": "Formulare drucken",
+      "ineligible": "Ohne Formular, weil ausgetreten oder nicht änderbar: {{ count }}",
+      "openForms": "Haben schon ein offenes Formular: {{ count }}",
+      "skip": "Überspringen",
+      "replace": "Neu ausstellen, alter Code wird ungültig",
+      "result": "Formulare, die erzeugt werden: {{ count }}",
+      "submit": "Formulare erzeugen",
+      "issued": "Formulare erzeugt.",
+      "done": "Erzeugte Formulare: {{ count }}",
+      "download": "Serien-PDF herunterladen",
+      "failed": "Die Auswahl ließ sich nicht prüfen. Versuch es noch einmal.",
+      "selected": "Ausgewählt: {{ count }}"
     }
   },
   "fields": {
@@ -475,20 +501,33 @@
     "added": "Zur Mitgliedschaft hinzugefügt."
   },
   "checks": {
-    "intro": "Was VM-Web prüft und was du entscheiden musst.",
-    "tabs": {
-      "label": "Art der Prüfung",
-      "year-end": "Jahreswechsel",
+    "titles": {
+      "violations": "Satzungsverstöße",
       "data-quality": "Datenqualität",
       "deadlines": "Fristen & Nachweise"
     },
-    "tabCount": "{{ label }} · {{ count }}",
+    "intros": {
+      "violations": "Mitgliedschaften, die gegen die Satzung verstoßen: schon heute oder ab dem nächsten Stichtag.",
+      "data-quality": "Mitglieder mit fehlenden oder fehlerhaften Angaben.",
+      "deadlines": "Abgelaufene und bald ablaufende Nachweise, Qualifikationen und Wiedervorlagen."
+    },
+    "violations": {
+      "groups": {
+        "limit": "Grenze überschritten",
+        "model": "Modell passt nicht",
+        "proof": "Nachweis fällig"
+      },
+      "split": "{{ current }} jetzt · {{ upcoming }} zum Stichtag",
+      "current": "Jetzt",
+      "currentEmpty": "Heute verstößt keine Mitgliedschaft gegen die Satzung.",
+      "upcoming": "Zum Stichtag {{ date }}"
+    },
     "yearEnd": {
       "intro": "Was sich zum Stichtag {{ date }} an Mitgliedschaften und Beiträgen ändert, nach der Fassung, die dann gilt.",
       "inactive": "Der Jahreswechsel wird ab {{ date }} geprüft.",
       "empty": "Zum Stichtag ändert sich nichts.",
       "membership": "Mitgliedschaft",
-      "what": "Was passiert zum {{ date }}",
+      "what": "Was gilt",
       "fee": "Beitrag",
       "suggestion": "Vorschlag",
       "feeChange": "{{ before }} → {{ after }}",
@@ -515,7 +554,15 @@
         "training-exception": "Ausnahme „in Ausbildung“",
         "proof-recorded": "Nachweis erfasst"
       },
-      "someone": "eine weitere Person"
+      "someone": "eine weitere Person",
+      "textsNow": {
+        "limit-exceeded": "{{ name }} ist {{ age }} und zählt als erwachsen: {{ adults }} Erwachsene, erlaubt sind {{ maxAdults }}.",
+        "limit-exceeded-group": "{{ adults }} Erwachsene und {{ children }} Kinder, erlaubt sind {{ maxAdults }} und {{ maxChildren }}.",
+        "proof-expiring": "Der Ausbildungsnachweis für {{ name }} ({{ age }}) gilt bis {{ until }}.",
+        "model-outgrown": "{{ name }} ist {{ age }} und zu alt für das Modell {{ model }}.",
+        "single-remaining": "Im Modell {{ model }} ist nur noch {{ name }}.",
+        "model-removed": "Das Modell {{ model }} gibt es in der geltenden Satzung nicht mehr."
+      }
     },
     "quality": {
       "empty": "Keine Auffälligkeiten.",
@@ -1033,7 +1080,7 @@
     "importHint": "So lange lässt sich ein Import als Ganzes zurücknehmen."
   },
   "forms": {
-    "intro": "Einwilligungen auf Papier verteilen und zurücknehmen. Mitglieder können den Code auch selbst online einlösen.",
+    "intro": "Ausgegebene Einwilligungen zurücknehmen und den Rücklauf verfolgen. Mitglieder können den Code auch selbst online einlösen.",
     "returnTitle": "Formular zurücknehmen",
     "code": "Formular-Code",
     "openCode": "Öffnen",
@@ -1041,18 +1088,9 @@
     "scanTitle": "QR-Code scannen",
     "scanText": "Halte den QR-Code des Formulars vor die Kamera.",
     "scanFailed": "Die Kamera ließ sich nicht starten. Gib den Code von Hand ein.",
-    "issueTitle": "Formulare erzeugen",
-    "target": "Für",
-    "targets": {
-      "open-consents": "Alle mit offenen Einwilligungen · {{ count }}",
-      "ensemble": "Ein Ensemble"
-    },
-    "ensemble": "Ensemble",
-    "issueHint": "Jedes Formular bekommt einen eigenen Code, gültig 90 Tage. Vorschau:",
+    "issueHint": "Formulare stellst du in der Mitgliederliste aus: Mitglieder auswählen und „Formulare drucken“. Jeder Code gilt 90 Tage.",
     "notice": "Datenschutzhinweise",
     "application": "Aufnahmeantrag (leer)",
-    "issue": "Serien-PDF erzeugen",
-    "issued": "Formulare erzeugt.",
     "download": "Serien-PDF herunterladen ({{ count }})",
     "batchesTitle": "Ausgegebene Formulare",
     "created": "Erzeugt",
@@ -1106,7 +1144,8 @@
       "invalidateTitle": "Code ungültig machen?",
       "invalidateText": "Das Formular von {{ name }} lässt sich dann nicht mehr verwenden. VM-Web stellt gleich ein neues aus.",
       "reissued": "Neues Formular erzeugt."
-    }
+    },
+    "blankTitle": "Leerformulare"
   },
   "applications": {
     "title": "Aufnahmeantrag von {{ name }}",
@@ -1602,5 +1641,50 @@
   "customFields": {
     "title": "Weitere Angaben",
     "hint": "Eigene Felder eures Vereins. Unter jedem Feld steht, wofür ihr die Angabe braucht."
+  },
+  "tasks": {
+    "intro": "Alles, wofür du gerade etwas tun musst.",
+    "open": "Öffnen",
+    "done": "Alles erledigt",
+    "more": "{{ count }} weitere",
+    "tiles": {
+      "requests": "Anträge",
+      "violations": "Satzungsverstöße",
+      "data-quality": "Datenqualität",
+      "deadlines": "Fristen & Nachweise",
+      "honors": "Ehrungen",
+      "forms": "Formulare"
+    },
+    "parts": {
+      "requests": {
+        "applications": "{{ count }} Aufnahmeanträge",
+        "changes": "{{ count }} Änderungsanträge"
+      },
+      "violations": {
+        "limit": "{{ count }} Grenze überschritten",
+        "model": "{{ count }} Modell passt nicht",
+        "proof": "{{ count }} Nachweis fällig"
+      },
+      "data-quality": {
+        "missing-fields": "{{ count }} fehlende Pflichtangaben",
+        "invalid-email": "{{ count }} ungültige E-Mail",
+        "minor-without-guardian": "{{ count }} Minderjährige ohne Erziehungsberechtigte",
+        "no-membership": "{{ count }} ohne Mitgliedschaft",
+        "open-consents": "{{ count }} Einwilligungen offen"
+      },
+      "deadlines": {
+        "expired": "{{ count }} abgelaufen",
+        "expiring": "{{ count }} laufen bald ab"
+      },
+      "honors": {
+        "due": "{{ count }} fällig",
+        "withoutConsent": "{{ count }} ohne Einwilligung",
+        "proposals": "{{ count }} Vorschläge offen"
+      },
+      "forms": {
+        "open": "{{ count }} ohne Rücklauf",
+        "expired": "{{ count }} abgelaufen"
+      }
+    }
   }
 }

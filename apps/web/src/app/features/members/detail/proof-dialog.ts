@@ -5,7 +5,7 @@ import { VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
-import { MemberChecksCountStore } from '../../../core/members/member-checks-count.store';
+import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 
 @Component({
@@ -18,7 +18,7 @@ import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 export class ProofDialog {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
-  private readonly counts = inject(MemberChecksCountStore);
+  private readonly counts = inject(MemberTasksCountStore);
 
   readonly open = model(false);
   readonly memberId = input.required<string>();

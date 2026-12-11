@@ -10,7 +10,7 @@ export interface NavItem {
   readonly exact?: boolean;
   readonly activeFor?: readonly string[];
   readonly inactiveFor?: readonly string[];
-  readonly badge?: 'review' | 'member-checks';
+  readonly badge?: 'review' | 'member-tasks';
 }
 
 export interface NavSection {
@@ -93,17 +93,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     labelKey: 'nav.members.section',
     items: [
+      { labelKey: 'nav.members.tasks', path: APP_ROUTES.members.tasks, icon: 'lucideClipboardCheck', access: anyOf('member.write', 'member.applications'), badge: 'member-tasks' },
       {
         labelKey: 'nav.members.list',
         path: APP_ROUTES.members.root,
         icon: 'lucideContact',
         access: anyOf('member.read'),
-        inactiveFor: [APP_ROUTES.members.settings, APP_ROUTES.members.checks, APP_ROUTES.members.honors, APP_ROUTES.members.requests, APP_ROUTES.members.archive, APP_ROUTES.members.audit, APP_ROUTES.members.forms, APP_ROUTES.members.reports, APP_ROUTES.members.mailing],
+        inactiveFor: [APP_ROUTES.members.settings, APP_ROUTES.members.tasks, APP_ROUTES.members.archive, APP_ROUTES.members.audit, APP_ROUTES.members.reports, APP_ROUTES.members.mailing],
       },
-      { labelKey: 'nav.members.requests', path: APP_ROUTES.members.requests, icon: 'lucideInbox', access: anyOf('member.write', 'member.applications') },
-      { labelKey: 'nav.members.honors', path: APP_ROUTES.members.honors, icon: 'lucideAward', access: anyOf('member.read') },
-      { labelKey: 'nav.members.checks', path: APP_ROUTES.members.checks, icon: 'lucideClipboardCheck', access: anyOf('member.write'), badge: 'member-checks' },
-      { labelKey: 'nav.members.forms', path: APP_ROUTES.members.forms, icon: 'lucideFileText', access: anyOf('member.write') },
       { labelKey: 'nav.members.reports', path: APP_ROUTES.members.reports, icon: 'lucideChartColumn', access: anyOf('member.reports') },
       { labelKey: 'nav.members.mailing', path: APP_ROUTES.members.mailing, icon: 'lucideMail', access: anyOf('member.reports') },
       { labelKey: 'nav.members.archive', path: APP_ROUTES.members.archive, icon: 'lucideArchive', access: anyOf('member.read') },

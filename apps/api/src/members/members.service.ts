@@ -12,8 +12,11 @@ import {
   type MemberCreateFormResponse,
   type MemberFilterOptionsResponse,
   type MemberHeaderResponse,
+  type MemberListIdsQuery,
+  type MemberListIdsResponse,
   type MemberListQuery,
   type MemberListResponse,
+  MEMBER_LIST_IDS_LIMIT,
   type LimitBreach,
   type ValidationError,
 } from '@vm-web/shared';
@@ -90,6 +93,25 @@ export class MembersService {
         ensembles: this.ensembleRefs(access, ensemblesByMember.get(r.id) ?? []),
         hints: [...(Number(r.missingRequired) === 1 && r.statusKey !== EXITED_STATUS_KEY ? (['missing-required'] as const) : []), ...qualificationHints(qualificationsByMember.get(r.id) ?? [], today)],
       }),
+    );
+  }
+
+  async listIds(access: AccessContext, query: MemberListIdsQuery): Promise<MemberListIdsResponse> {
+    this.assertAny(access, 'member.read');
+    return this.repo.listIds(
+      {
+        visible: this.scope.condition(access, 'member.read', members.id),
+        today: this.scope.today(),
+        q: query.q || undefined,
+        ensembleId: query.ensembleId,
+        status: query.status,
+        modelKey: query.modelId,
+        hint: query.hint,
+        showExited: query.showExited ?? false,
+        exitedKey: EXITED_STATUS_KEY,
+        sort: query.sort,
+      },
+      MEMBER_LIST_IDS_LIMIT,
     );
   }
 
