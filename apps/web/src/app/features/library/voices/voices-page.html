@@ -99,7 +99,7 @@
   }
 </div>
 
-<vm-voice-dialog [(open)]="dialogOpen" [target]="dialogTarget()" [groups]="groups()" (saved)="list.reload()" />
+<vm-voice-dialog [(open)]="dialogOpen" [target]="dialogTarget()" [groups]="groups()" (saved)="reload()" />
 <vm-name-dialog
   [(open)]="renameOpen"
   titleKey="library.voices.renameInstrument"

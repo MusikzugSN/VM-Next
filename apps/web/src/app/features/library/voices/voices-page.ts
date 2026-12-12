@@ -18,6 +18,7 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { SearchField } from '../../../shared/ui/search-field';
 import { VoiceDialog, type VoiceDialogTarget } from './voice-dialog';
 import { moveItem } from '../../../core/util/move-item';
+import { VoiceContextStore } from '../../../core/voices/voice-context.store';
 import { filterGroups } from '../../../core/voices/voice-groups';
 import { selectOr } from '../../../core/util/resource-value';
 
@@ -42,6 +43,7 @@ export class VoicesPage {
   private readonly actions = inject(ActionRunner);
   private readonly confirm = inject(ConfirmService);
   private readonly session = inject(SessionStore);
+  private readonly voiceContext = inject(VoiceContextStore);
   protected readonly viewport = inject(ViewportService);
 
   protected readonly canCreate = computed(() => this.session.can('voice.create'));
@@ -61,6 +63,11 @@ export class VoicesPage {
   protected readonly renaming = signal<Group | null>(null);
   protected readonly renameOpen = signal(false);
 
+  protected reload(): void {
+    this.list.reload();
+    this.voiceContext.reloadAll();
+  }
+
   protected create(): void {
     this.dialogTarget.set(null);
     this.dialogOpen.set(true);
@@ -75,7 +82,7 @@ export class VoicesPage {
     const done = await this.confirm.confirmedDelete('library.voices.deleteTitle', 'library.voices.deleteText', { name: voice.name }, () => this.api.postVoid(apiUrl('voices', 'deleteVoice', { voiceId: voice.id })), {
       success: { key: 'library.voices.deleted', params: { name: voice.name } },
     });
-    if (done) this.list.reload();
+    if (done) this.reload();
   }
 
   protected startRename(group: Group): void {
@@ -89,14 +96,14 @@ export class VoicesPage {
     const done = await this.actions.runOnce(() =>
       this.api.postVoid(apiUrl('voices', 'renameInstrument', { instrumentId: group.instrument.id }), { name }),
     );
-    if (done) this.list.reload();
+    if (done) this.reload();
     return !!done;
   };
 
   protected async moveInstrument(index: number, delta: -1 | 1): Promise<void> {
     const ids = moveItem(this.groups().map((g) => g.instrument.id), index, delta);
     const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('voices', 'reorderInstruments'), { instrumentIds: ids }));
-    if (done) this.list.reload();
+    if (done) this.reload();
   }
 
   protected async moveVoice(group: Group, index: number, delta: -1 | 1): Promise<void> {
@@ -104,7 +111,7 @@ export class VoicesPage {
     const done = await this.actions.runOnce(() =>
       this.api.postVoid(apiUrl('voices', 'reorderVoices', { instrumentId: group.instrument.id }), { voiceIds: ids }),
     );
-    if (done) this.list.reload();
+    if (done) this.reload();
   }
 
   protected groupIndex(group: Group): number {

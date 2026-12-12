@@ -66,6 +66,11 @@ export class VoiceContextStore {
   reloadOptions(): void {
     this.optionsResource.reload();
   }
+
+  reloadAll(): void {
+    this.reload();
+    this.reloadOptions();
+  }
 }
 
 function readOverride(): string[] {

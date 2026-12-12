@@ -22,6 +22,7 @@ import { isApiProblem } from '../../core/api/api-problem';
 import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe, pluralKey } from '../../core/i18n/plural.pipe';
 import { ReviewCountStore } from '../../core/review/review-count.store';
+import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ScoreSearchSelect, type ChosenScore } from '../../shared/ui/score-search-select';
 import { VoiceSelect } from '../../shared/ui/voice-select';
 import { UploadSplit, type SplitPart } from './upload-split';
@@ -58,6 +59,7 @@ export class UploadDialog {
   private readonly launcher = inject(UploadLauncher);
   private readonly session = inject(SessionStore);
   private readonly review = inject(ReviewCountStore);
+  private readonly voices = inject(VoiceContextStore);
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
 
@@ -90,6 +92,7 @@ export class UploadDialog {
           this.defaults.set({ scoreId: request.scoreId ?? null, scoreTitle: request.scoreTitle ?? null, voiceId: request.voiceId ?? null });
           this.splitKey.set(null);
           this.progress.set(0);
+          this.voices.reloadOptions();
           this.open.set(true);
         }
       });
