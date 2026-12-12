@@ -197,7 +197,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
 
     it('rolls back only while nobody edited the members', async () => {
       const history = await api('oskar', 'member-import/history');
-      expect(history.body.items[0]).toMatchObject({ id: runId, state: 'committed', canRollback: true, counts: { created: 3 } });
+      expect(history.body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'committed', canRollback: true, counts: { created: 3 } });
       const anna = (await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`))).find((m) => m.firstName === 'Anna');
       const edit = uuidv7();
       await testDb.db.insert(auditEntries).values({ id: edit, at: new Date(Date.now() + 1000), kind: 'change', userId: ids.oskar, userName: 'Oskar', memberId: anna?.id as string, block: 'master-data', field: 'city', oldValue: 'a', newValue: 'b' });
@@ -208,7 +208,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect(await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`))).toEqual([]);
       const memberships = await testDb.db.select().from(clubMemberships);
       expect(memberships).toEqual([]);
-      expect((await api('oskar', 'member-import/history')).body.items[0]).toMatchObject({ state: 'rolled-back', canRollback: false });
+      expect((await api('oskar', 'member-import/history')).body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'rolled-back', canRollback: false });
     });
 
     it('remembers the mapping for the next import', async () => {
