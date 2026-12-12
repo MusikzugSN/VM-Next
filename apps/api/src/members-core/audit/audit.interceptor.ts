@@ -9,7 +9,7 @@ import { AuditRepository, type AuditEntryInput } from './audit.repository';
 
 export function auditEntriesOf(spec: AuditSpec, actor: { userId: string; userName: string; memberId: string | null }, changes: readonly RecordedChange[]): AuditEntryInput[] {
   const base = { kind: spec.kind, userId: actor.userId, userName: actor.userName, block: spec.block };
-  if (spec.kind !== 'change' || changes.length === 0) {
+  if ((spec.kind !== 'change' && spec.kind !== 'mail') || changes.length === 0) {
     const subjects = [...new Set(changes.flatMap((c) => (c.memberId ? [c.memberId] : [])))];
     const memberIds = subjects.length ? subjects : [actor.memberId];
     return memberIds.map((memberId) => ({ ...base, memberId, field: null, oldValue: null, newValue: null }));

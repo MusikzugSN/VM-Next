@@ -18,7 +18,7 @@ export class YearEndText {
   protected readonly textKey = computed(() => {
     const c = this.item();
     const variant = c.kind === 'limit-exceeded' && c.values['age'] === null ? 'limit-exceeded-group' : c.kind;
-    return `members.checks.yearEnd.texts.${variant}`;
+    return `members.checks.yearEnd.${c.current ? 'textsNow' : 'texts'}.${variant}`;
   });
 
   protected params(someone: string): Record<string, unknown> {

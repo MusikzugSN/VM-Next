@@ -6,6 +6,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendar,
   lucideAward,
+  lucideChartColumn,
+  lucideMail,
   lucideClipboardCheck,
   lucideContact,
   lucideUserCog,
@@ -19,7 +21,6 @@ import {
   lucideNetwork,
   lucideArchive,
   lucideFileText,
-  lucideFileUp,
   lucideInbox,
   lucidePrinter,
   lucideScrollText,
@@ -33,7 +34,7 @@ import {
 } from '@ng-icons/lucide';
 
 import { SessionStore } from '../auth/session.store';
-import { MemberChecksCountStore } from '../members/member-checks-count.store';
+import { MemberTasksCountStore } from '../members/member-tasks-count.store';
 import { ReviewCountStore } from '../review/review-count.store';
 import { filter, map } from 'rxjs';
 
@@ -47,8 +48,9 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
       lucideHouse,
       lucideContact,
       lucideArchive,
+      lucideChartColumn,
+      lucideMail,
       lucideFileText,
-      lucideFileUp,
       lucideInbox,
       lucideScrollText,
       lucideUserCog,
@@ -78,7 +80,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
 export class NavList {
   private readonly session = inject(SessionStore);
   private readonly review = inject(ReviewCountStore);
-  private readonly checks = inject(MemberChecksCountStore);
+  private readonly tasks = inject(MemberTasksCountStore);
 
   readonly navigate = output<void>();
 
@@ -93,7 +95,7 @@ export class NavList {
   protected readonly isActive = isActive;
 
   protected readonly reviewCount = this.review.pending;
-  protected readonly checksCount = this.checks.open;
+  protected readonly tasksCount = this.tasks.open;
   protected readonly sections = computed(() => {
     const check = { isMember: this.session.isMember(), isAdmin: this.session.access()?.isAdmin === true, can: (p: Parameters<SessionStore['can']>[0]) => this.session.can(p) };
     return NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => canSee(item.access, check)) })).filter(

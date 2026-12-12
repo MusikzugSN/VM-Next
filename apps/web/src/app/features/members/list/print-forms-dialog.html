@@ -1,0 +1,57 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.list.printForms.title"
+  [descriptionKey]="batch() ? null : 'members.list.printForms.selected'"
+  [titleParams]="{ count: memberIds().length }"
+  [submitKey]="batch() ? null : 'members.list.printForms.submit'"
+  [canSubmit]="recipients().length > 0"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (batch(); as b) {
+  <p>{{ 'members.list.printForms.done' | transloco: { count: b.count } }}</p>
+  <a vm-button class="self-start no-underline" [href]="batchUrl(b.id)" download
+    >{{ 'members.list.printForms.download' | transloco }}</a
+  >
+  } @else if (failed()) {
+  <p class="text-error">{{ 'members.list.printForms.failed' | transloco }}</p>
+  } @else if (check(); as c) { @if (skipped() > 0) {
+  <p class="text-muted-foreground">
+    {{ 'members.list.printForms.ineligible' | transloco: { count: skipped() } }}
+  </p>
+  } @if (c.withOpenForm.length > 0) {
+  <fieldset class="flex flex-col gap-2">
+    <legend class="mb-2 font-medium">
+      {{ 'members.list.printForms.openForms' | transloco: { count:
+      c.withOpenForm.length } }}
+    </legend>
+    <label class="flex items-center gap-2">
+      <input
+        type="radio"
+        name="open-forms"
+        class="accent-primary"
+        [checked]="choice() === 'skip'"
+        (change)="choice.set('skip')"
+      />
+      {{ 'members.list.printForms.skip' | transloco }}
+    </label>
+    <label class="flex items-center gap-2">
+      <input
+        type="radio"
+        name="open-forms"
+        class="accent-primary"
+        [checked]="choice() === 'replace'"
+        (change)="choice.set('replace')"
+      />
+      {{ 'members.list.printForms.replace' | transloco }}
+    </label>
+  </fieldset>
+  }
+  <p class="font-medium">
+    {{ 'members.list.printForms.result' | transloco: { count:
+    recipients().length } }}
+  </p>
+  } @else {
+  <p class="text-muted-foreground">{{ 'common.loading' | transloco }}</p>
+  }
+</vm-form-dialog>

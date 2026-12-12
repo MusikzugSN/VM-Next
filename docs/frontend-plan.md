@@ -62,11 +62,11 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Mitglieder | `/members` | `member.read` |
 | Mitglied anlegen | `/members/new` | `member.write` |
 | Mitglied | `/members/:memberId` (Stammdaten; weitere Tabs folgen mit ihren Scheiben) | `member.read`, Bearbeiten nach `canWrite`/`canDelete` aus `header` |
-| Einstellungen Mitglieder | `/members/settings` (`?tab=numbers`: Mitgliedsnummern; Satzung & Beitragsordnung; weitere Tabs folgen mit ihren Scheiben) | `member.settings` |
+| Satzung & Regeln | `/members/settings` (ohne Reiter: Regeln mit Zeitraum, gruppiert, „Stand am“, „+ Regel hinzufügen“; darunter „Weitere Einstellungen“) | `member.settings` |
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
 | Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view` |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
-| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` (Tab Eigene Felder auch für Notenwart:innen) |
+| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` (Tab Eigene Felder auch für Notenwart:innen und mit `member.settings`) |
 
 Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links stabil und die Zurück-Taste funktioniert.
 
@@ -258,7 +258,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 
 **Mockups:** `MitgliedMitgliedschaft`, `Mitgliedschaft`, `DialogHinzufuegen`, `Jahreswechsel`, `MitgliedNeu` (Karte „Mitgliedschaft“), `MemberHead` (Reiterleiste), `Sidebar`. Regeln: [members.md](members.md#mitgliedschaften-scheibe-3-v-9-bis-v-14).
 
-- Seitenleiste: „Prüfungen“ mit `member.write` und Zahl aus `members/nav-counts` (`MemberChecksCountStore`, nach jeder Aktion neu geladen). „Mitglieder“ bleibt in Einstellungen und Prüfungen inaktiv.
+- Seitenleiste: „Aufgaben“ mit `member.write` oder `member.applications` und Zahl aus `members/nav-counts` (`MemberTasksCountStore`, nach jeder Aktion und jedem bearbeiteten Antrag neu geladen). Die Seite zeigt Kacheln aus `checks/summary` (`features/members/tasks/task-tiles.ts`); die Unterseiten Satzungsverstöße, Datenqualität und Fristen sind eine Komponente (`member-checks-page`), die ihren Abschnitt aus den Routendaten (`section`) liest. „Mitglieder“ bleibt in Einstellungen und Aufgaben inaktiv.
 - `/members/:memberId?tab=membership`: Reiterleiste „Stammdaten“ und „Mitgliedschaft“ (weitere Reiter mit Scheibe 4 und 5). Ohne Mitgliedschaft: Karte „Keine Mitgliedschaft“ mit „Mitgliedschaft anlegen“ und „Zu bestehender Mitgliedschaft hinzufügen“. Mit Mitgliedschaft: dieselbe Ansicht wie auf der Seite der Mitgliedschaft (`vm-membership-view`, eingebettet) plus Karte „Nachweis in Ausbildung“ mit Dialog (Ablauf vorgeschlagen aus `trainingProofMonths`).
 - Einzelmodelle bleiben unsichtbar (V-9): Die Ansicht zeigt nur „Aktuelles Modell“ mit Beitrag und „Modell wechseln“, keinen Link zur Mitgliedschaft und keine Personenliste. Wechselt eine Einzelmitgliedschaft zu einem Gruppenmodell, erscheint sie ab dann als Gruppe mit Link „Mitgliedschaft öffnen“ und „Person hinzufügen“.
 - `/members/memberships/:membershipId`: Titel aus Modell und Nachnamen der sichtbaren Personen, Beitrag, „seit“, beitragszahlende Person. Hinweise zum Jahreswechsel mit Vorschlag per Klick, Belegung Erwachsene/Kinder jetzt und zum nächsten Stichtag, Regel des Modells, Personen mit Einstufung beider Jahre (Zeilen mit Wechsel markiert), „N weitere Personen“ ohne Namen, Historie. Aktionen (nur `canWrite`) über Dialoge: Person hinzufügen (Mitgliedersuche, bei 409 Vorschlag „Eigene Mitgliedschaft anlegen“), Austragen (optional eigene Einzelmitgliedschaft ab dem Folgetag), Modell wechseln, beitragszahlende Person, Grenze überschreiben mit Grund.
@@ -269,15 +269,24 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 - Einstellungen Mitglieder: neuer Reiter „Prüfungen“ mit „Jahreswechsel prüfen ab“ (TT.MM.); in „Satzung & Beitragsordnung“ die Spalte „Wechsel“ (bis Alter, danach) je Modell.
 - Texte im Scope `members` (`membership`, `join`, `checks`, `checkSettings`); `membership-limit-exceeded` und `membership-overlap` global.
 
+## Mitgliederverwaltung – Satzung & Regeln (V-46)
+
+Ersetzt die Reiter von „Einstellungen Mitglieder“; die Reiter-Beschreibungen der Scheiben unten gelten für die übrigen Einstellungen, die vorerst unter „Weitere Einstellungen“ stehen.
+
+- Menüpunkt „Satzung & Regeln“ (`/members/settings`, `member.settings`), ohne Reiter. Regeln: [members.md](members.md) › Satzung & Regeln.
+- Kopf: Feld „Stand am“ (Standard heute) und Knopf „Regel hinzufügen“ mit Menü nach Gruppen (Mitgliedschaft & Beiträge, Stimmrecht, Verband & Links, Ehrungen).
+- Liste je Gruppe als Karte, darin Abschnitte je Art. Eine Zeile je Regel: Name, Kurzbeschreibung, „immer“/„seit …“/„ab …“ und „bis …“; gibt es eine spätere Fassung, steht sie gelb darunter („ab 01.01.2027: 72 € im Jahr“). Regeln, die am Stichtag noch nicht gelten, tragen „Geplant“.
+- Klick öffnet den Dialog der Regel: Fassungen als Zeitleiste (wählbar), bei der geltenden Fassung „Ab Datum ändern“ oder „Korrigieren“, Felder „Gültig ab“ (mit „Gilt schon immer“) und „Gültig bis“ (leer = offen). Beendet eine neue Fassung die alte, steht der Hinweis „Die bisherige Fassung endet am …“ im Dialog. „Ab heute beenden“ und „Fassung löschen“ (nur noch nicht gültige) unten.
+
 ## Mitgliederverwaltung – Qualifikationen, Ämter & Ehrungen (Scheibe 4)
 
 **Mockups:** `MitgliedQualifikationen`, `Qualifikationstypen`, `Ehrungsregeln`, `Ehrungen`, `SettingsTabs`, `Sidebar`. Regeln: [members.md](members.md#qualifikationen-ämter--ehrungen-scheibe-4-v-15-bis-v-20).
 
-- Seitenleiste: „Ehrungen“ mit `member.read`.
+- Kein eigener Menüpunkt „Ehrungen“: erreichbar über die Kachel Ehrungen unter Aufgaben (`member.write`).
 - `/members/:memberId?tab=honors`: Reiter „Qualifikationen, Ehrungen & Ämter“ mit Karten Qualifikationen (Tabelle mit Status, Eintragen/Bearbeiten im Dialog mit Vorschlag „gültig bis“, Entfernen mit Rückfrage), Führungszeugnis (nur mit `member.criminal-record`, Einsicht im Dialog, Wiedervorlage + 5 Jahre vorgeschlagen), Ehrungen (vergeben, voraussichtlich, Vorschläge; „Ehrung eintragen“ mit Regel oder freiem Namen) und Ämter (Eintragen mit Namensvorschlägen, Amtszeit beenden).
-- `/members/honors?tab=&year=`: Reiter „Fällig <Jahr>“, „Vorschläge“, „Vergeben“, Jahr wählbar. Fällig: Auswahl und „Ausgewählte als vergeben eintragen“ (Datum, Anlass), Grundlage als Text der Bedingungen, Stand der Einwilligung. Vorschläge: nur die erfüllten Bedingungen, „Zustimmen“, „Nicht jetzt“, „Zur JHV vormerken“ im Dialog mit Begründung (Pflicht je Regel). Exporte (XLSX, PDF, PDF für den Verband) nur mit `member.reports`, als Links mit `download`.
+- `/members/tasks/honors?tab=&year=` (Unterseite von Aufgaben, kein eigener Menüpunkt): Reiter „Fällig <Jahr>“, „Vorschläge“, „Vergeben“, Jahr wählbar. Fällig: Auswahl und „Ausgewählte als vergeben eintragen“ (Datum, Anlass), Grundlage als Text der Bedingungen, Stand der Einwilligung. Vorschläge: nur die erfüllten Bedingungen, „Zustimmen“, „Nicht jetzt“, „Zur JHV vormerken“ im Dialog mit Begründung (Pflicht je Regel). Exporte (XLSX, PDF, PDF für den Verband) nur mit `member.reports`, als Links mit `download`.
 - `/members`: Filter „Hinweis“ und Badges für ablaufende bzw. abgelaufene Qualifikationen.
-- Prüfungen › Fristen & Nachweise: auch Qualifikationen und Wiedervorlagen Führungszeugnis, Sprung auf den Reiter `honors`.
+- Aufgaben › Fristen & Nachweise: auch Qualifikationen und Wiedervorlagen Führungszeugnis, Sprung auf den Reiter `honors`.
 - Einstellungen Mitglieder: Reiter „Ehrungen & Qualifikationen“ mit Umschalter `?section=` für Qualifikationstypen (gruppiert nach Kategorie, Dialog, Vorlage übernehmen, Ausblenden) und Ehrungsregeln (Fassungen wie bei der Satzung, Regel-Dialog mit Art, Bedingungen „alle/eine“, Vergeber, Begründung, Einwilligung und Vorschau je Jahr).
 - Texte im Scope `members` (`qualifications`, `criminalRecord`, `offices`, `honors`, `qualificationTypes`, `honorRules`); Bedingungen als Text über `vm-honor-conditions`.
 
@@ -299,8 +308,8 @@ Regeln: [members.md](members.md#datenschutz--zugang-scheibe-5-v-21-bis-v-30-v-50
 
 Regeln: [members.md](members.md#formulare--qr-code-scheibe-6-v-47-v-48). Mockups: `Formulare`, `Schnellerfassung`, `EinwilligungCode`, `PdfEinwilligung`, `PdfDatenschutzhinweise`, `PdfAufnahmeantrag`.
 
-- Seitenleiste: „Formulare“ mit `member.write`.
-- `/members/forms?code=`: Formular zurücknehmen (Code eingeben oder – wo der Browser `BarcodeDetector` kann – mit der Kamera scannen), Formulare erzeugen (offene Einwilligungen oder Ensemble, danach Download des Serien-PDFs), ausgegebene Serien mit Rücklauf, letzte Eingänge. Die Schnellerfassung ist ein Dialog mit Ja/Nein/leer je Art, „Speichern & nächstes“ öffnet wieder den Scanner.
+- Kein eigener Menüpunkt „Formulare“: erreichbar über die Kachel Formulare unter Aufgaben (`member.write`).
+- `/members/tasks/forms?code=` (Unterseite von Aufgaben, kein eigener Menüpunkt): Formular zurücknehmen (Code eingeben oder – wo der Browser `BarcodeDetector` kann – mit der Kamera scannen), ausgegebene Serien mit Rücklauf, Leerformulare, letzte Eingänge. Formulare erzeugt man in der Mitgliederliste (Auswahl, „Formulare drucken“, Dialog fragt bei offenen Formularen: überspringen oder neu ausstellen). Die Schnellerfassung ist ein Dialog mit Ja/Nein/leer je Art, „Speichern & nächstes“ öffnet wieder den Scanner.
 - `/einwilligung` und `/einwilligung/:code`: öffentlich, ohne Shell (wie Impressum), Scope `consent`, für Telefone gebaut. Geburtsdatum → Schalter je Art → Absenden; angemeldet als das Mitglied direkt; mit Recht Weiterleitung zur Schnellerfassung.
 - Mitglied › Einwilligungen: „Formular drucken“ erzeugt eine Serie für das Mitglied und bietet das PDF an.
 
@@ -317,9 +326,19 @@ Regeln: [members.md](members.md#online-aufnahme--anträge-scheibe-7-v-31-bis-v-3
 Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
 
 - Seitenleiste: „Import“ mit `member.write`.
-- `/members/import?run=`: Schritte Datei → Zuordnen → Prüfen → Fertig. Datei-Schritt mit Modus, Upload und Link auf die Vorlage. Zuordnen als Tabelle Spalte → Feld und je Wertefeld eine Karte Wert → Schlüssel; „Zuordnung merken“. Prüfen mit Filtern, Familien als Schalter, Zeilen korrigieren (Dialog), überspringen, trotzdem anlegen; „Übernehmen“ erst ohne Fehler. Fertig mit Zahlen, Rücknahmefrist und Serien-PDF.
+- `/members/import?run=`: ohne eigenen Menüpunkt; wie bei den Stücken erreichbar über „Importieren“ neben „Mitglied anlegen“ in der Mitgliederliste (nur mit `member.write`), Brotkrumen zurück zur Liste. Schritte Datei → Zuordnen → Prüfen → Fertig. Datei-Schritt mit Umschalter für den Modus und Dateiauswahl; keine Vorlage, Spalten werden über ihre Namen oder von Hand zugeordnet. Zuordnen als Tabelle Spalte → Feld und je Wertefeld eine Karte Wert → Schlüssel; „Zuordnung merken“. Prüfen mit Filtern, Familien als Schalter, Zeilen korrigieren (Dialog), überspringen, trotzdem anlegen; „Übernehmen“ erst ohne Fehler. Fertig mit Zahlen, Rücknahmefrist und Serien-PDF.
 - Darunter „Bisherige Importe“ mit Fortsetzen und Zurücknehmen.
 - Einstellungen › Datenschutz: Frist für die Rücknahme.
+
+## Mitgliederverwaltung – Berichte & Verteiler (Scheibe 9)
+
+Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45).
+
+- Seitenleiste: „Berichte“ und „Verteiler & E-Mail“ mit `member.reports`.
+- `/members/reports/:report?year=&date=`: links die Berichte nach Jahreshauptversammlung, Verband (mit Link auf die Ehrungsliste) und Verwaltung, rechts Jahr bzw. Stichtag, XLSX und PDF. Mitgliederentwicklung mit Kennzahlen und Balken, Altersstruktur mit Balken und Tabelle, übrige als Tabellen. Hinweis „Unvollständig“ bei `complete: false`.
+- `/members/mailing`: Karte „Empfänger“ mit gespeicherter Liste, Filtern, „notwendig“, „Empfänger ermitteln“ (Anzahl, Ausgenommene mit Grund, Adressen kopieren, XLSX, als Liste speichern). Karte „Nachricht“ (nur `member.mail`) mit Vorlage, Betreff, Text, Platzhaltern, Testmail und „An N senden“ mit Bestätigung. Darunter der Verlauf.
+- `/abbestellen/:token` (öffentlich, Scope `unsubscribe`): erklärt die Folge, erst der Knopf meldet ab.
+- Einstellungen › Satzung › Verband: Altersgruppen der Verbandsstatistik als Obergrenzen.
 
 ## Neue Abhängigkeiten (Freigabe nötig)
 
@@ -365,7 +384,7 @@ Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
   - Mitglieder kommen über die Benutzer-Seite ins Ensemble; der Tab „Mitglieder“ im Ensemble zeigt sie nur an.
   - Die Besetzung wird mit Checkboxen je Instrument gewählt; ihre Reihenfolge folgt der Reihenfolge der Instrumente und Stimmen.
   - Rechte-Matrix: „Anlegen“, „Bearbeiten“ und „Löschen“ setzen „Sehen“ im selben Bereich mit; wer „Sehen“ abwählt, nimmt dem Bereich alle Rechte.
-  - Den Tab „Eigene Felder“ sehen auch Notenwart:innen (`score.edit`) und alle mit `config.edit`, so wie die API die Feld-Endpunkte freigibt.
+  - Den Tab „Eigene Felder“ sehen auch Notenwart:innen (`score.edit`), alle mit `config.edit` und alle mit `member.settings`. Er hat die Abschnitte „Stücke“ und „Mitglieder“; jede Person sieht nur die Abschnitte, deren Endpunkte die API ihr freigibt.
   - Die Bezeichnungen der Feldtypen liegen jetzt global unter `terms.fieldTypes` (gebraucht von Notenverwaltung und Konfiguration).
 - **Dialoge statt Inline-Formularen (nach Stufe 5):** Anlegen, Hinzufügen, Umbenennen und Bearbeiten ohne eigene Seite laufen immer in einem Dialog, damit die Seite nicht springt.
   - Bausteine: `vm-form-dialog` (Rahmen mit Titel, Formular und Fußzeile), `vm-name-dialog` (ein Namensfeld), `vm-create-in-ensemble-dialog` (Mappe/Event), `vm-field-dialog` (eigenes Feld, aus Stückformular und Konfiguration) und die Stückauswahl in `vm-form-dialog` ohne Absende-Button.

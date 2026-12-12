@@ -12,6 +12,7 @@ const models = [
 export const tomCase: YearEndCase = {
   id: `limit-exceeded.${MEMBERSHIP_ID}.01900000-0000-7000-8000-000000000104.2027-01-01`,
   kind: 'limit-exceeded',
+  current: false,
   referenceDay: '2027-01-01',
   membership: { id: MEMBERSHIP_ID, isGroup: true, names: ['Anna Becker', 'Tom Becker'], hiddenCount: 1 },
   person: { id: TOM, name: 'Tom Becker' },

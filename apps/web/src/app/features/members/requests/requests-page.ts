@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { FormDialog } from '../../../shared/ui/form-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { ChangeRequestActions } from '../privacy/change-request-actions';
@@ -29,10 +30,11 @@ export class RequestsPage {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly decisions = inject(ChangeRequestActions);
+  private readonly counts = inject(MemberTasksCountStore);
 
   readonly tab = input<string>();
 
-  protected readonly path = APP_ROUTES.members.requests;
+  protected readonly path = APP_ROUTES.members.taskRequests;
   protected readonly states = REQUEST_STATES;
   protected readonly types = REQUEST_TYPES;
   protected readonly applicationId = signal<string | null>(null);
@@ -68,6 +70,7 @@ export class RequestsPage {
 
   protected applicationDecided(): void {
     this.inbox.reload();
+    this.counts.refresh();
   }
 
   protected async open(id: string): Promise<void> {
@@ -101,5 +104,6 @@ export class RequestsPage {
   private finish(): void {
     this.detailOpen.set(false);
     this.inbox.reload();
+    this.counts.refresh();
   }
 }

@@ -45,7 +45,7 @@ export class HonorsPage {
   readonly tab = input<string>();
   readonly year = input<string>();
 
-  protected readonly path = APP_ROUTES.members.honors;
+  protected readonly path = APP_ROUTES.members.taskHonors;
   protected readonly tabs = HONOR_TABS;
   protected readonly max = HONOR_LIMITS;
   protected readonly thisYear = new Date().getFullYear();

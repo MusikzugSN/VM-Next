@@ -235,7 +235,9 @@
       "deleteTitle": "Feld {{ name }} löschen?",
       "deleteText": "Das Feld und alle seine Werte in den Stücken werden endgültig gelöscht.",
       "deleted": "Feld „{{ name }}“ gelöscht.",
-      "empty": "Noch keine eigenen Felder angelegt."
+      "empty": "Noch keine eigenen Felder angelegt.",
+      "scores": "Stücke",
+      "members": "Mitglieder"
     },
     "legal": {
       "disclaimerTitle": "Muster, keine Rechtsberatung",
@@ -416,6 +418,20 @@
       "removePerson": "Person {{ index }} entfernen",
       "personContact": "Kontaktdaten (optional)",
       "contactComplete": "Anschrift, E-Mail und Telefon"
+    },
+    "memberFields": {
+      "hint": "Eigene Felder ergänzen die Stammdaten um Angaben, die euer Verein braucht. Jedes Feld braucht einen Zweck; er erscheint in der Datenschutzerklärung.",
+      "empty": "Noch keine eigenen Felder.",
+      "valueCount": "{{ count }} Mitglieder mit Wert",
+      "purpose": "Zweck: {{ purpose }}",
+      "editLabel": "Feld „{{ name }}“ bearbeiten",
+      "deleteLabel": "Feld „{{ name }}“ löschen",
+      "deleteTitle": "Feld „{{ name }}“ löschen?",
+      "deleteText": "Das Feld verschwindet aus allen Formularen.",
+      "deleteTextValues": "Das Feld verschwindet aus allen Formularen. Die Werte bei {{ count }} Mitgliedern werden gelöscht.",
+      "created": "Feld angelegt",
+      "saved": "Feld gespeichert",
+      "deleted": "Feld gelöscht"
     }
   },
   "printRules": {

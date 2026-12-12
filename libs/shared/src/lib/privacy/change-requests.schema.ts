@@ -3,7 +3,7 @@ import { APPLICATION_STATES } from '../join/join.schema';
 import { idSchema, isoDateSchema, isoDateTimeSchema } from '../common/ids.schema';
 import { MEMBER_LIMITS } from '../members/member-data.schema';
 
-export const CHANGE_FIELDS = ['lastName', 'email', 'phone', 'street', 'postalCode', 'city'] as const;
+export const CHANGE_FIELDS = ['lastName', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city'] as const;
 export type ChangeField = (typeof CHANGE_FIELDS)[number];
 export const CHANGE_STATES = ['open', 'scheduled', 'applied', 'rejected', 'withdrawn'] as const;
 export const CHANGE_LIMITS = { message: 1000, reason: 500 } as const;
@@ -15,6 +15,7 @@ export const changeValuesSchema = z
     lastName: z.string().trim().min(1).max(MEMBER_LIMITS.name),
     email: z.email().max(MEMBER_LIMITS.email).nullable(),
     phone: text(MEMBER_LIMITS.phone),
+    mobile: text(MEMBER_LIMITS.phone),
     street: text(MEMBER_LIMITS.street),
     postalCode: text(MEMBER_LIMITS.postalCode),
     city: text(MEMBER_LIMITS.city),

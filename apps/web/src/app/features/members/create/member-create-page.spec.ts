@@ -25,6 +25,7 @@ const form: MemberCreateFormResponse = {
   today: '2026-12-01',
   models: familyMembership().models,
   defaultModelKey: 'active',
+  customFields: [],
 };
 
 async function render(full = false) {

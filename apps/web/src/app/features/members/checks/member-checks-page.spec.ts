@@ -4,7 +4,7 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import type { ChecksSummaryResponse, DataQualityResponse, YearEndResponse } from '@vm-web/shared';
+import type { DataQualityResponse, YearEndResponse } from '@vm-web/shared';
 import { of } from 'rxjs';
 
 import global from '../../../../../public/translate/de-DE/global.json';
@@ -16,24 +16,23 @@ import { MemberChecksPage } from './member-checks-page';
 
 registerLocaleData(localeDe);
 
-const summary: ChecksSummaryResponse = { yearEnd: { active: true, activeFrom: '2026-10-01', referenceDay: '2027-01-01', count: 1 }, dataQuality: 1, deadlines: 0 };
-const yearEnd = (active: boolean): YearEndResponse => ({ active, activeFrom: '2026-10-01', referenceDay: '2027-01-01', items: active ? [tomCase] : [] });
+const outgrown = { ...tomCase, id: tomCase.id.replace('limit-exceeded', 'model-outgrown').replace('2027-01-01', '2026-11-15'), kind: 'model-outgrown' as const, current: true, referenceDay: '2026-11-15', values: { model: 'Jugend', age: 19, successor: 'Aktiv' }, actions: [] };
+const yearEnd = (active: boolean): YearEndResponse => ({ active, activeFrom: '2026-10-01', referenceDay: '2027-01-01', today: '2026-11-15', items: active ? [outgrown, tomCase] : [outgrown] });
 const quality: DataQualityResponse = { items: [{ id: `missing-fields.${ANNA}`, kind: 'missing-fields', member: { id: ANNA, name: 'Anna Becker' }, fields: ['birthDate', 'city'], target: 'master-data' }] };
 
-async function render(tab?: string, active = true) {
+async function render(section?: string, active = true) {
   setViewportWidth(1440);
   const posts: Array<{ url: string; body: unknown }> = [];
   const api = {
     get: (url: string) => {
-      if (url.endsWith('/summary')) return of(summary);
       if (url.endsWith('/year-end')) return of(yearEnd(active));
       if (url.endsWith('/data-quality')) return of(quality);
-      if (url.endsWith('/nav-counts')) return of({ checks: 2 });
+      if (url.endsWith('/nav-counts')) return of({ tasks: 2 });
       return of({ items: [] });
     },
     post: (url: string, body: unknown) => {
       posts.push({ url, body });
-      return of({ ...yearEnd(true), items: [] });
+      return of({ ...yearEnd(true), items: [outgrown] });
     },
   };
   await TestBed.configureTestingModule({
@@ -48,21 +47,25 @@ async function render(tab?: string, active = true) {
     providers: [provideRouter([]), { provide: ApiClient, useValue: api }, { provide: LOCALE_ID, useValue: 'de-DE' }],
   }).compileComponents();
   const fixture = TestBed.createComponent(MemberChecksPage);
-  if (tab) fixture.componentRef.setInput('tab', tab);
+  if (section) fixture.componentRef.setInput('section', section);
   await fixture.whenStable();
   return { fixture, posts, el: fixture.nativeElement as HTMLElement };
 }
 
 describe('MemberChecksPage (V-13, V-42)', () => {
-  it('shows the tabs with their counts and the year-end cases with fee and suggestions', async () => {
+  it('shows current violations first and the year-end cases with fee and suggestions', async () => {
     const { el } = await render();
-    const tabs = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(tabs).toEqual(['Jahreswechsel · 1', 'Datenqualität · 1', 'Fristen & Nachweise']);
-    const text = el.textContent ?? '';
-    expect(text).toContain('Grenze überschritten');
-    expect(text).toContain('Tom Becker wird 18');
-    expect(text).toMatch(/60\s€ bei eigener Mitgliedschaft/);
-    expect(text).toContain('Ausnahme „in Ausbildung“');
+    expect(el.querySelector('h1')?.textContent).toContain('Satzungsverstöße');
+    const headings = [...el.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+    expect(headings).toEqual(['Jetzt', 'Zum Stichtag 01.01.2027']);
+    const [now, upcoming] = [...el.querySelectorAll('section')];
+    expect(now.textContent).toContain('Tom Becker ist 19 und zu alt für das Modell Jugend.');
+    expect(upcoming.textContent).toContain('Grenze überschritten');
+    expect(upcoming.textContent).toContain('Tom Becker wird 18');
+    expect(upcoming.textContent).toMatch(/60\s€ bei eigener Mitgliedschaft/);
+    expect(upcoming.textContent).toContain('Ausnahme „in Ausbildung“');
+    expect(el.textContent).toContain('0 jetzt · 1 zum Stichtag');
+    expect(el.textContent).toContain('1 jetzt · 0 zum Stichtag');
   });
 
   it('runs a suggestion by click', async () => {
@@ -75,8 +78,9 @@ describe('MemberChecksPage (V-13, V-42)', () => {
     expect(el.textContent).toContain('Zum Stichtag ändert sich nichts.');
   });
 
-  it('tells when the year-end check starts', async () => {
+  it('shows current violations all year and tells when the year-end check starts', async () => {
     const { el } = await render(undefined, false);
+    expect(el.textContent).toContain('zu alt für das Modell Jugend');
     expect(el.textContent).toContain('Der Jahreswechsel wird ab 01.10.2026 geprüft.');
   });
 

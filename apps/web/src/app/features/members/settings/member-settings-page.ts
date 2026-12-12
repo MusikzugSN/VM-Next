@@ -1,32 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ROUTES } from '@vm-web/shared';
 
 import { CheckSettings } from './checks/check-settings';
-import { HonorSettings } from './honors/honor-settings';
+import { QualificationTypesSettings } from './honors/qualification-types-settings';
+import { JoinSettingsComponent } from './join/join-settings';
 import { MemberNumberSettings } from './numbers/member-number-settings';
 import { ConsentTypesSettings } from './privacy/consent-types-settings';
 import { RetentionSettings } from './privacy/retention-settings';
-import { JoinSettingsComponent } from './join/join-settings';
-import { StatuteSettings } from './statute/statute-settings';
-
-type MemberSettingsTab = 'statute' | 'honors' | 'numbers' | 'checks' | 'privacy' | 'join';
+import { RulesSettings } from './rules/rules-settings';
 
 @Component({
   selector: 'vm-member-settings-page',
-  imports: [RouterLink, TranslocoPipe, StatuteSettings, MemberNumberSettings, CheckSettings, HonorSettings, ConsentTypesSettings, RetentionSettings, JoinSettingsComponent],
+  imports: [TranslocoPipe, RulesSettings, MemberNumberSettings, CheckSettings, QualificationTypesSettings, ConsentTypesSettings, RetentionSettings, JoinSettingsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-6' },
   templateUrl: './member-settings-page.html',
 })
-export class MemberSettingsPage {
-  readonly tab = input<string>();
-  readonly section = input<string>();
-
-  protected readonly path = APP_ROUTES.members.settings;
-  protected readonly tabs: readonly MemberSettingsTab[] = ['statute', 'honors', 'numbers', 'checks', 'privacy', 'join'];
-  protected readonly current = computed<MemberSettingsTab>(() => {
-    const wanted = this.tab() as MemberSettingsTab;
-    return this.tabs.includes(wanted) ? wanted : this.tabs[0];
-  });
-}
+export class MemberSettingsPage {}

@@ -15,6 +15,9 @@ export const memberRelations = mysqlTable(
     lastName: varchar('last_name', { length: 100 }),
     phone: varchar('phone', { length: 64 }),
     email: varchar('email', { length: 255 }),
+    street: varchar('street', { length: 255 }),
+    postalCode: varchar('postal_code', { length: 16 }),
+    city: varchar('city', { length: 100 }),
     createdAt: timestamp('created_at', { fsp: 6 }).notNull().defaultNow(),
   },
   (t) => [

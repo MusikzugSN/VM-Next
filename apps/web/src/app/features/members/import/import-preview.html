@@ -56,7 +56,15 @@
           <td class="px-3 py-2"><span vm-badge [tone]="tone(r.state)">{{ 'members.import.states.' + r.state | transloco }}</span></td>
           <td class="px-3 py-2 text-body-small">
             @for (e of r.errors; track e.field + e.code) {
-              <span class="block text-destructive-ink">{{ fieldLabelKey(e.field) | transloco: { name: consentName(e.field) } }}: {{ 'members.import.errors.' + e.code | transloco }}</span>
+              <span class="block text-destructive-ink">{{ fieldLabelKey(e.field) | transloco: { name: targetName(e.field) } }}: {{ 'members.import.errors.' + e.code | transloco }}</span>
+            }
+            @if (r.warnings.length && r.state !== 'skipped') {
+              <span class="block text-warning-ink">
+                {{ 'members.import.warnings.title' | transloco }}:
+                @for (w of r.warnings; track w.field + w.code; let last = $last) {
+                  {{ fieldLabelKey(w.field) | transloco: { name: targetName(w.field) } }}{{ w.code === 'missing' ? '' : ' (' + ('members.import.warnings.' + w.code | transloco) + ')' }}{{ last ? '' : ', ' }}
+                }
+              </span>
             }
             @if (r.duplicateOf; as d) {
               <span class="block">{{ 'members.import.preview.duplicateOf' | transloco }} <a [routerLink]="memberPath(d.id)">{{ d.name }} ({{ d.memberNumber }})</a></span>
@@ -65,7 +73,7 @@
               <span class="block text-muted-foreground">{{ 'members.import.preview.matched' | transloco: { name: mm.name, number: mm.memberNumber } }}</span>
             }
             @for (c of r.changes; track c.field) {
-              <span class="block">{{ fieldLabelKey(c.field) | transloco: { name: consentName(c.field) } }}: <span class="text-muted-foreground line-through">{{ c.before ?? '–' }}</span> → <span class="font-medium">{{ c.after ?? '–' }}</span></span>
+              <span class="block">{{ fieldLabelKey(c.field) | transloco: { name: targetName(c.field) } }}: <span class="text-muted-foreground line-through">{{ c.before ?? '–' }}</span> → <span class="font-medium">{{ c.after ?? '–' }}</span></span>
             }
             @if (r.familyKey) {
               <span class="block text-muted-foreground">{{ 'members.import.preview.family' | transloco }}</span>
@@ -113,7 +121,7 @@
     <div class="grid gap-3 sm:grid-cols-2">
       @for (entry of editValues() | keyvalue; track entry.key) {
         <label vm-field>
-          <span vm-field-label>{{ fieldLabelKey(entry.key) | transloco: { name: consentName(entry.key) } }}</span>
+          <span vm-field-label>{{ fieldLabelKey(entry.key) | transloco: { name: targetName(entry.key) } }}</span>
           <input vm-input type="text" [value]="entry.value" (input)="setEdit(entry.key, $any($event.target).value)" />
         </label>
       }

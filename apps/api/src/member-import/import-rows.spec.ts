@@ -17,7 +17,7 @@ const context = (overrides: Partial<ImportContext> = {}): ImportContext => ({
   ensembleIds: [ENSEMBLE],
   consentTypeIds: [TYPE],
   existing: [
-    { id: 'm1', memberNumber: '0001', firstName: 'Anna', lastName: 'Alt', birthDate: '1980-01-01', gender: null, email: 'anna@example.org', phone: null, street: 'Weg 1', postalCode: '74388', city: 'Talheim', entryDate: '2000-01-01' },
+    { id: 'm1', memberNumber: '0001', firstName: 'Anna', lastName: 'Alt', birthDate: '1980-01-01', gender: null, email: 'anna@example.org', phone: null, mobile: null, street: 'Weg 1', postalCode: '74388', city: 'Talheim', entryDate: '2000-01-01' },
   ],
   acceptedFamilies: {},
   ...overrides,
@@ -33,14 +33,16 @@ describe('evaluateRows (V-53)', () => {
     expect(r.data).toMatchObject({ statusKey: 'passive', ensembleIds: [ENSEMBLE], consents: [{ consentTypeId: TYPE, decision: 'granted' }], consentDate: '2026-03-01', fields: { birthDate: '1990-05-09' } });
   });
 
-  it('reports wrong dates, mail, unknown values, missing consent date and guardians of minors', () => {
+  it('reports wrong dates, mail, unknown values and missing consent date, and only warns about missing required info', () => {
     const [r] = evaluateRows([row(['', 'Kim', '', '31.02.2015', '', '', '', 'Z', 'XX', 'ja', '', '', '', 'kein-mail'])], context());
     expect(r.state).toBe('error');
     expect(r.errors.map((e) => `${e.field}:${e.code}`).sort()).toEqual(
       ['birthDate:invalid_date', 'consentDate:required', 'email:invalid_email', 'ensembles:unknown_value', 'lastName:required', 'status:unknown_value'].sort(),
     );
     const [child] = evaluateRows([row(['', 'Kim', 'Kind', '2015-01-01', '', '', '', 'A', '', '', '', '', '', ''])], context());
-    expect(child.errors).toEqual([{ field: 'guardianLastName', code: 'guardian_required' }]);
+    expect(child).toMatchObject({ state: 'ok', errors: [] });
+    expect(child.warnings.map((w) => `${w.field}:${w.code}`)).toEqual(['guardianLastName:guardian_missing', 'entryDate:missing', 'street:missing', 'postalCode:missing', 'city:missing']);
+    expect(child.data?.guardian).toBeNull();
   });
 
   it('finds duplicates by number or name and birth date, also within the file', () => {
@@ -57,7 +59,7 @@ describe('evaluateRows (V-53)', () => {
   it('flags a name without birth date as possible duplicate, but not a different birth date', () => {
     const existing = [
       ...context().existing,
-      { id: 'm2', memberNumber: '0002', firstName: 'Ole', lastName: 'Ohne', birthDate: null, gender: null, email: null, phone: null, street: null, postalCode: null, city: null, entryDate: null },
+      { id: 'm2', memberNumber: '0002', firstName: 'Ole', lastName: 'Ohne', birthDate: null, gender: null, email: null, phone: null, mobile: null, street: null, postalCode: null, city: null, entryDate: null },
     ];
     const names = context({ existing, mapping: { columns: { 0: 'firstName', 1: 'lastName' }, valueMapping: {} } });
     const [anna, ole, neu] = evaluateRows([row(['Anna', 'Alt']), row(['ole', 'OHNE']), row(['Neu', 'Person'])], names);

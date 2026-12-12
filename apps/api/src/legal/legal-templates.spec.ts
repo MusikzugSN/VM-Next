@@ -11,7 +11,7 @@ import { isVerified, loadSupervisoryAuthorities } from './supervisory-authoritie
 
 const ALL_MODULES = LEGAL_MODULES.map((m) => m.key);
 
-function render(document: LegalDocument, full: boolean, imprint = FULL_IMPRINT, privacy = FULL_PRIVACY) {
+function render(document: LegalDocument, full: boolean, imprint = FULL_IMPRINT, privacy = FULL_PRIVACY, memberFields: { name: string; purpose: string }[] = []) {
   const template = loadShippedTemplate(document);
   const source = document === 'privacy' ? composePrivacyTemplate(template, ALL_MODULES) : template.main;
   const context = buildLegalContext({
@@ -19,6 +19,7 @@ function render(document: LegalDocument, full: boolean, imprint = FULL_IMPRINT, 
     privacy: full ? privacy : EMPTY_PRIVACY_DATA,
     authority: full ? TEST_AUTHORITIES.BW : undefined,
     activeModules: ALL_MODULES,
+    memberFields,
     session: { idleDays: 14, maxDays: 90 },
     asOf: '2026-11-24',
     templateVersion: template.version,
@@ -51,6 +52,12 @@ describe('shipped legal templates (S-7)', () => {
 
   it('adds the member management section (V-26)', () => {
     expect(render('privacy', true).markdown).toContain('## Mitgliederverwaltung');
+  });
+
+  it('lists custom member fields with their purpose (V-2, V-26)', () => {
+    expect(render('privacy', true).markdown).not.toContain('weiteren Angaben');
+    const html = markdownToHtml(render('privacy', true, FULL_IMPRINT, FULL_PRIVACY, [{ name: 'Kleidergröße', purpose: 'Bestellung der Vereinskleidung' }]).markdown);
+    expect(html).toContain('<strong>Kleidergröße</strong>: Bestellung der Vereinskleidung');
   });
 
   it('shows „Stand“ and the template version', () => {

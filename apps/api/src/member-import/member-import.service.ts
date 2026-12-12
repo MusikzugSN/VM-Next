@@ -1,24 +1,29 @@
-import { Inject, Injectable, type OnModuleInit, StreamableFile } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import {
   CONSENT_TARGET_PREFIX,
+  FIELD_TARGET_PREFIX,
   EXITED_STATUS_KEY,
   IMPORT_DATE_FIELDS,
   IMPORT_FIELDS,
   IMPORT_LIMITS,
+  IMPORT_UPDATE_FIELDS,
   IMPORT_VALUE_FIELDS,
   MEMBER_GENDERS,
+  type CreateImportFieldsBody,
+  type CreateImportFieldsResponse,
   type ImportCommitResponse,
   type ImportField,
   type ImportHistoryResponse,
   type ImportMappingResponse,
   type ImportMode,
+  type ImportUploadBody,
+  type CreateMemberBody,
   type ImportPreviewQuery,
   type ImportPreviewResponse,
   type ImportUploadResponse,
   type ResolveImportRowBody,
   type SetImportMappingBody,
 } from '@vm-web/shared';
-import { readFile, rm } from 'node:fs/promises';
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -29,12 +34,15 @@ import { StatuteService } from '../member-settings/statute.service';
 import { MembersService } from '../members/members.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
-import { DocumentService } from '../members-core/documents/document.service';
 import { MemberScopeService } from '../members-core/member-scope.service';
-import { ImportFileError, parseImportFile } from './import-parser';
+import { toImportTable } from './import-table';
 import { evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
-import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, IMPORT_TEMPLATE } from './import-texts';
+import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, consentHeader } from './import-texts';
 import { MaintenanceService } from '../privacy/maintenance.service';
+import type { FieldDef } from '../common/custom-fields';
+import { MemberFieldsRepository, type MemberFieldDef } from '../member-settings/member-fields.repository';
+import { MemberFieldsService } from '../member-settings/member-fields.service';
+import { fieldTarget, optionLabels, splitMulti, suggestFieldType, suggestOption } from './import-custom-fields';
 import { MemberImportRepository, type ImportRunRow } from './member-import.repository';
 
 export const STALLED_COMMIT_MINUTES = 30;
@@ -48,38 +56,24 @@ export class MemberImportService implements OnModuleInit {
     @Inject(ConsentRepository) private readonly consents: ConsentRepository,
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(RetentionService) private readonly retention: RetentionService,
-    @Inject(DocumentService) private readonly documents: DocumentService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(MaintenanceService) private readonly maintenance: MaintenanceService,
+    @Inject(MemberFieldsRepository) private readonly fieldValues: MemberFieldsRepository,
+    @Inject(MemberFieldsService) private readonly fields: MemberFieldsService,
   ) {}
 
   onModuleInit(): void {
     this.maintenance.register('stalledImportsReleased', () => this.releaseStalled());
   }
 
-  async template(access: AccessContext): Promise<StreamableFile> {
+  async upload(access: AccessContext, user: AccessUser, body: ImportUploadBody): Promise<ImportUploadResponse> {
     this.assertWriter(access);
-    const types = (await this.consents.types()).filter((t) => t.archivedAt === null);
-    const headers = [...IMPORT_FIELDS.map((f) => IMPORT_FIELD_LABELS[f]), ...types.map((t) => IMPORT_TEMPLATE.consent(t.name))];
-    const xlsx = await this.documents.xlsx([{ name: IMPORT_TEMPLATE.sheet, columns: headers.map((header) => ({ header, width: Math.max(12, header.length + 2) })), rows: [] }]);
-    return new StreamableFile(xlsx, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', disposition: `attachment; filename="${IMPORT_TEMPLATE.file}"` });
-  }
-
-  async upload(access: AccessContext, user: AccessUser, mode: ImportMode, file: { path: string; originalname: string; size: number } | undefined): Promise<ImportUploadResponse> {
-    this.assertWriter(access);
-    if (!file) throw ProblemException.validation([{ path: '/body/file', code: 'required' }]);
-    try {
-      const table = await parseImportFile(await readFile(file.path), file.originalname, IMPORT_LIMITS);
-      const runId = uuidv7();
-      await this.repo.createRun({ id: runId, mode, fileName: file.originalname.slice(0, 255), columns: table.columns, createdBy: user.id, createdByName: user.name }, table.rows);
-      return { runId, columns: table.columns, rowCount: table.rows.length };
-    } catch (error) {
-      if (error instanceof ImportFileError) throw new ProblemException(400, 'import-invalid-file', error.message);
-      throw error;
-    } finally {
-      await rm(file.path, { force: true });
-    }
+    const table = toImportTable(body.columns, body.rows);
+    if (!table.rows.length) throw new ProblemException(400, 'import-invalid-file', 'No data row');
+    const runId = uuidv7();
+    await this.repo.createRun({ id: runId, mode: body.mode, fileName: body.fileName, columns: table.columns, createdBy: user.id, createdByName: user.name }, table.rows);
+    return { runId, columns: table.columns, rowCount: table.rows.length };
   }
 
   async mapping(access: AccessContext, user: AccessUser, runId: string): Promise<ImportMappingResponse> {
@@ -87,18 +81,19 @@ export class MemberImportService implements OnModuleInit {
     const rows = await this.repo.rows(runId);
     const options = await this.options(access);
     const saved = await this.repo.savedMapping();
-    const targets = this.targets(run.mode as ImportMode, options.consentTypes);
+    const targets = this.targets(run.mode as ImportMode, options.consentTypes, options.customFields);
     const mapping: ImportMappingData = run.mapping ?? { columns: {}, valueMapping: {} };
+    const suggested = new Set<string>();
     const columns = run.columns.map((header, index) => {
-      const target = run.mapping ? (mapping.columns[index] ?? null) : this.suggest(header, saved?.columns[norm(header)], targets.map((t) => t.key), options.consentTypes);
+      const target = run.mapping ? (mapping.columns[index] ?? null) : this.suggestOnce(suggested, this.suggest(header, saved?.columns[norm(header)], targets.map((t) => t.key), options.consentTypes, options.customFields));
       const values = rows.map((r) => (r.raw[index] ?? '').trim()).filter(Boolean);
-      const distinct = [...new Set(values.flatMap((v) => (target === 'ensembles' ? v.split(/[,;/]/).map((p) => p.trim()).filter(Boolean) : [v])))].slice(0, IMPORT_LIMITS.distinctValues);
-      return { index, header, target, samples: values.slice(0, 3), distinct };
+      const distinct = [...new Set(values.flatMap((v) => (target === 'ensembles' || this.isMulti(target, options.customFields) ? splitMulti(v) : [v])))].slice(0, IMPORT_LIMITS.distinctValues);
+      return { index, header, target, samples: values.slice(0, 3), distinct, suggestedType: suggestFieldType(values) };
     });
     const valueMapping: Record<string, Record<string, string | null>> = {};
     for (const column of columns) {
       const field = column.target?.startsWith(CONSENT_TARGET_PREFIX) ? 'consent' : (column.target as string | null);
-      if (!field || !(IMPORT_VALUE_FIELDS as readonly string[]).concat('consent').includes(field)) continue;
+      if (!field || !(IMPORT_VALUE_FIELDS as readonly string[]).concat('consent').includes(field) && !this.optionField(field, options.customFields)) continue;
       const table = (valueMapping[field] ??= {});
       const allowed = field === 'ensembles' ? new Set(options.ensembles.map((e) => e.id)) : null;
       const usable = (id: string | null | undefined) => (id === undefined || id === null || !allowed || allowed.has(id) ? id : undefined);
@@ -120,8 +115,10 @@ export class MemberImportService implements OnModuleInit {
           { value: 'yes', label: 'yes' },
           { value: 'no', label: 'no' },
         ],
+        fields: Object.fromEntries(options.customFields.filter((d) => d.options.length).map((d) => [fieldTarget(d.id), d.options.map((o) => ({ value: o.id, label: o.label }))])),
       },
       valueMapping,
+      canCreateFields: access.has('member.settings'),
     };
   }
 
@@ -129,7 +126,7 @@ export class MemberImportService implements OnModuleInit {
     const run = await this.ownRun(access, user, runId);
     if (run.state !== 'uploaded' && run.state !== 'validated') throw ProblemException.conflict('import-not-ready', 'Run already committed');
     const options = await this.options(access);
-    const allowed = new Set(this.targets(run.mode as ImportMode, options.consentTypes).map((t) => t.key));
+    const allowed = new Set(this.targets(run.mode as ImportMode, options.consentTypes, options.customFields).map((t) => t.key));
     const errors: { path: string; code: string }[] = [];
     const used = new Set<string>();
     body.columns.forEach((c, i) => {
@@ -151,6 +148,33 @@ export class MemberImportService implements OnModuleInit {
       await this.repo.saveMapping(saved);
     }
     return this.preview(access, user, runId, { filter: 'all' });
+  }
+
+  async createFields(access: AccessContext, user: AccessUser, runId: string, body: CreateImportFieldsBody): Promise<CreateImportFieldsResponse> {
+    const run = await this.ownRun(access, user, runId);
+    if (run.state !== 'uploaded' && run.state !== 'validated') throw ProblemException.conflict('import-not-ready', 'Run already committed');
+    const seen = new Set<number>();
+    const errors = body.fields.flatMap((f, i) => {
+      const invalid = f.index >= run.columns.length || seen.has(f.index);
+      seen.add(f.index);
+      return invalid ? [{ path: `/body/fields/${i}/index`, code: 'invalid_value' }] : [];
+    });
+    if (errors.length) throw ProblemException.validation(errors);
+    const rows = await this.repo.rows(runId);
+    const valuesOf = (index: number) => rows.map((r) => (r.raw[index] ?? '').trim()).filter(Boolean);
+    const created = await this.fields.createMany(
+      body.fields.map((f) => ({ name: f.name, type: f.type, required: false, purpose: f.purpose, options: optionLabels(f.type, valuesOf(f.index)) })),
+      (i) => `/body/fields/${i}`,
+    );
+    return {
+      mapping: await this.mapping(access, user, runId),
+      created: body.fields.map((f, i) => {
+        const options = created[i].options;
+        const parts = [...new Set(valuesOf(f.index).flatMap((v) => (f.type === 'multiselect' ? splitMulti(v) : [v])))];
+        const valueMapping = options.length ? Object.fromEntries(parts.map((v) => [v, options.find((o) => norm(o.label) === norm(v))?.id ?? null])) : {};
+        return { index: f.index, target: fieldTarget(created[i].id), valueMapping };
+      }),
+    };
   }
 
   async preview(access: AccessContext, user: AccessUser, runId: string, query: ImportPreviewQuery): Promise<ImportPreviewResponse> {
@@ -178,6 +202,7 @@ export class MemberImportService implements OnModuleInit {
         name: r.name,
         values: r.values,
         errors: r.errors,
+        warnings: r.warnings,
         duplicateOf: r.duplicateOf ? { id: r.duplicateOf.id, name: `${r.duplicateOf.firstName} ${r.duplicateOf.lastName}`, memberNumber: r.duplicateOf.memberNumber } : null,
         matched: r.matched ? { id: r.matched.id, name: `${r.matched.firstName} ${r.matched.lastName}`, memberNumber: r.matched.memberNumber } : null,
         changes: r.changes,
@@ -194,7 +219,8 @@ export class MemberImportService implements OnModuleInit {
     if (body.action === 'skip') await this.repo.updateRow(runId, body.rowId, { skipped: true });
     else if (body.action === 'include') await this.repo.updateRow(runId, body.rowId, { skipped: false, included: true });
     else {
-      const targets = new Set(this.targets(run.mode as ImportMode, (await this.options(access)).consentTypes).map((t) => t.key as string));
+      const options = await this.options(access);
+      const targets = new Set(this.targets(run.mode as ImportMode, options.consentTypes, options.customFields).map((t) => t.key as string));
       if (Object.keys(body.values).some((k) => !targets.has(k))) throw ProblemException.validation([{ path: '/body/values', code: 'invalid_value' }]);
       await this.repo.updateRow(runId, body.rowId, { edits: { ...(row.edits ?? {}), ...body.values }, skipped: false });
     }
@@ -217,7 +243,7 @@ export class MemberImportService implements OnModuleInit {
     const results: { rowId: string; memberId: string; previous: Record<string, string | null> | null }[] = [];
     try {
       if (run.mode === 'create') await this.commitCreate(access, user, run, rows, context, results);
-      else await this.commitUpdate(user, rows, results);
+      else await this.commitUpdate(user, rows, context.customFields ?? [], results);
     } catch (error) {
       await this.abandonCommit(run, claimedAt);
       throw error;
@@ -311,8 +337,9 @@ export class MemberImportService implements OnModuleInit {
             statusKey: d.statusKey,
             guardians: d.guardian ? [{ kind: 'person', ...d.guardian }] : [],
             membership,
+            customFields: d.customFields as CreateMemberBody['customFields'],
           },
-          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom },
+          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom, enforceRequiredFields: false },
         )
         .catch((error: unknown) => {
           if (error instanceof ProblemException) throw new ProblemException(409, 'import-not-ready', `Row ${row.rowNumber}: ${error.message}`, error.errors?.map((e) => ({ path: `/rows/${row.rowNumber}${e.path.replace(/^\/body/, '')}`, code: e.code })));
@@ -328,14 +355,19 @@ export class MemberImportService implements OnModuleInit {
     }
   }
 
-  private async commitUpdate(user: AccessUser, rows: EvaluatedRow[], results: { rowId: string; memberId: string; previous: Record<string, string | null> | null }[]): Promise<void> {
+  private async commitUpdate(user: AccessUser, rows: EvaluatedRow[], customFields: readonly FieldDef[], results: { rowId: string; memberId: string; previous: Record<string, string | null> | null }[]): Promise<void> {
+    const names = new Map(customFields.map((d) => [fieldTarget(d.id), d.name]));
     for (const row of rows) {
       if (row.state !== 'ok' || !row.matched || !row.data) continue;
-      const changes = Object.fromEntries(row.changes.filter((c) => !c.field.startsWith(CONSENT_TARGET_PREFIX)).map((c) => [c.field, c.after]));
-      const previous = Object.keys(changes).length ? await this.repo.updateMember(row.matched.id, changes) : {};
+      const master = row.changes.filter((c) => !c.field.startsWith(CONSENT_TARGET_PREFIX) && !c.field.startsWith(FIELD_TARGET_PREFIX));
+      const custom = row.changes.filter((c) => c.field.startsWith(FIELD_TARGET_PREFIX));
+      const changes = Object.fromEntries(master.map((c) => [c.field, c.after]));
+      const customChanges = Object.fromEntries(custom.map((c) => { const id = c.field.slice(FIELD_TARGET_PREFIX.length); return [id, row.data?.customFields[id] ?? null]; }));
+      const previous = master.length || custom.length ? await this.repo.updateMember(row.matched.id, changes, customChanges) : {};
       if (previous === null) continue;
       await this.repo.recordRow(row.id, row.matched.id, previous);
-      this.audit.diff(previous, changes, { memberId: row.matched.id });
+      this.audit.diff(Object.fromEntries(master.map((c) => [c.field, previous[c.field] ?? null])), changes, { memberId: row.matched.id });
+      for (const c of custom) this.audit.change({ field: `custom.${names.get(c.field) ?? c.field}`, oldValue: c.before, newValue: c.after, memberId: row.matched.id });
       await this.recordConsents(row.matched.id, user.id, row.data.consents, row.data.consentDate);
       results.push({ rowId: row.id, memberId: row.matched.id, previous });
     }
@@ -365,7 +397,9 @@ export class MemberImportService implements OnModuleInit {
       existing: await this.repo.existing(this.scope.condition(access, run.mode === 'update' ? 'member.write' : 'member.read', members.id)),
       acceptedFamilies: run.families ?? {},
       takenNumbers: await this.repo.takenNumbers(),
+      customFields: options.customFields,
     };
+    if (run.mode === 'update') context.existingCustomValues = await this.fieldValues.valuesOf(context.existing.map((m) => m.id));
     return { rows: evaluateRows(await this.repo.rows(run.id), context), context };
   }
 
@@ -377,29 +411,40 @@ export class MemberImportService implements OnModuleInit {
       models: content.models,
       ensembles,
       consentTypes: (await this.consents.types()).filter((t) => t.archivedAt === null).map((t) => ({ id: t.id, name: t.name })),
+      customFields: await this.fieldValues.definitions(),
     };
   }
 
-  private targets(mode: ImportMode, consentTypes: readonly { id: string; name: string }[]): ImportMappingResponse['targets'] {
-    const fields = mode === 'update' ? IMPORT_FIELDS.filter((f) => ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate', 'consentDate'].includes(f)) : IMPORT_FIELDS;
+  private targets(mode: ImportMode, consentTypes: readonly { id: string; name: string }[], customFields: readonly MemberFieldDef[]): ImportMappingResponse['targets'] {
+    const fields = mode === 'update' ? IMPORT_FIELDS.filter((f) => (IMPORT_UPDATE_FIELDS as readonly string[]).includes(f)) : IMPORT_FIELDS;
     return [
       ...fields.map((key) => ({
         key,
         kind: (IMPORT_DATE_FIELDS as readonly string[]).includes(key) ? ('date' as const) : (IMPORT_VALUE_FIELDS as readonly string[]).includes(key) ? ('value' as const) : ('text' as const),
         required: mode === 'create' && (key === 'firstName' || key === 'lastName'),
         label: null,
+        fieldType: null,
       })),
-      ...consentTypes.map((t) => ({ key: `${CONSENT_TARGET_PREFIX}${t.id}`, kind: 'consent' as const, required: false, label: t.name })),
+      ...consentTypes.map((t) => ({ key: `${CONSENT_TARGET_PREFIX}${t.id}`, kind: 'consent' as const, required: false, label: t.name, fieldType: null })),
+      ...customFields.map((d) => ({ key: fieldTarget(d.id), kind: 'custom' as const, required: false, label: d.name, fieldType: d.type })),
     ];
   }
 
-  private suggest(header: string, saved: string | null | undefined, allowed: readonly string[], consentTypes: readonly { id: string; name: string }[]): string | null {
+  private suggestOnce(used: Set<string>, target: string | null): string | null {
+    if (!target || used.has(target)) return null;
+    used.add(target);
+    return target;
+  }
+
+  private suggest(header: string, saved: string | null | undefined, allowed: readonly string[], consentTypes: readonly { id: string; name: string }[], customFields: readonly MemberFieldDef[]): string | null {
     if (saved !== undefined) return saved && allowed.includes(saved) ? saved : null;
     const h = norm(header);
     const field = (Object.entries(IMPORT_HEADER_ALIASES) as [ImportField, readonly string[]][]).find(([key, aliases]) => norm(IMPORT_FIELD_LABELS[key]) === h || aliases.includes(h))?.[0];
     if (field && allowed.includes(field)) return field;
-    const consent = consentTypes.find((t) => h === norm(t.name) || h === norm(IMPORT_TEMPLATE.consent(t.name)));
-    return consent ? `${CONSENT_TARGET_PREFIX}${consent.id}` : null;
+    const consent = consentTypes.find((t) => h === norm(t.name) || h === norm(consentHeader(t.name)));
+    if (consent) return `${CONSENT_TARGET_PREFIX}${consent.id}`;
+    const custom = customFields.find((d) => norm(d.name) === h);
+    return custom ? fieldTarget(custom.id) : null;
   }
 
   private suggestValue(field: string, value: string, options: Awaited<ReturnType<MemberImportService['options']>>): string | null {
@@ -409,7 +454,17 @@ export class MemberImportService implements OnModuleInit {
     if (field === 'status') return options.statuses.find((s) => norm(s.name) === v || s.key === v)?.key ?? null;
     if (field === 'model') return options.models.find((m) => norm(m.name) === v || m.key === v)?.key ?? null;
     if (field === 'ensembles') return options.ensembles.find((e) => norm(e.name) === v)?.id ?? null;
-    return null;
+    const def = this.optionField(field, options.customFields);
+    return def ? suggestOption(def, value) : null;
+  }
+
+  private optionField(target: string | null, customFields: readonly MemberFieldDef[]): MemberFieldDef | undefined {
+    if (!target?.startsWith(FIELD_TARGET_PREFIX)) return undefined;
+    return customFields.find((d) => fieldTarget(d.id) === target && (d.type === 'select' || d.type === 'multiselect'));
+  }
+
+  private isMulti(target: string | null, customFields: readonly MemberFieldDef[]): boolean {
+    return this.optionField(target, customFields)?.type === 'multiselect';
   }
 
   private async ownRun(access: AccessContext, user: AccessUser, runId: string): Promise<ImportRunRow> {

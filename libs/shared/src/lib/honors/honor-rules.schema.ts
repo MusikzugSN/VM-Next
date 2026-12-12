@@ -1,6 +1,6 @@
 import * as z from 'zod';
-import { idSchema, isoDateSchema, shortNameSchema } from '../common/ids.schema';
-import { statuteKeySchema, statuteVersionItemSchema } from '../member-settings/statute.schema';
+import { idSchema, shortNameSchema } from '../common/ids.schema';
+import { statuteKeySchema } from '../member-settings/statute.schema';
 
 export const HONOR_LIMITS = {
   rules: 50,
@@ -66,34 +66,6 @@ export const honorRulesContentSchema = z
     );
   });
 export type HonorRulesContent = z.infer<typeof honorRulesContentSchema>;
-
-export const honorRulesQuerySchema = z.object({ versionId: idSchema.optional() });
-export type HonorRulesQuery = z.infer<typeof honorRulesQuerySchema>;
-
-export const honorRulesResponseSchema = z.object({
-  version: statuteVersionItemSchema.nullable(),
-  versions: z.array(statuteVersionItemSchema),
-  rules: z.array(honorRuleSchema),
-  previous: z.array(honorRuleSchema).nullable(),
-  qualificationTypes: z.array(z.object({ id: idSchema, name: z.string() })),
-  offices: z.array(z.string()),
-});
-export type HonorRulesResponse = z.infer<typeof honorRulesResponseSchema>;
-
-export const createHonorRuleVersionBodySchema = z.object({
-  validFrom: isoDateSchema,
-  note: z.string().trim().min(1).max(HONOR_LIMITS.note).nullable().default(null),
-});
-export type CreateHonorRuleVersionBody = z.infer<typeof createHonorRuleVersionBodySchema>;
-
-export const honorRuleVersionParamsSchema = z.object({ versionId: idSchema });
-export type HonorRuleVersionParams = z.infer<typeof honorRuleVersionParamsSchema>;
-
-export const saveHonorRuleBodySchema = z.object({ previousKey: statuteKeySchema.nullable(), rule: honorRuleSchema });
-export type SaveHonorRuleBody = z.infer<typeof saveHonorRuleBodySchema>;
-
-export const removeHonorRuleBodySchema = z.object({ key: statuteKeySchema });
-export type RemoveHonorRuleBody = z.infer<typeof removeHonorRuleBodySchema>;
 
 export const previewHonorRuleBodySchema = z.object({ rule: honorRuleSchema });
 export type PreviewHonorRuleBody = z.infer<typeof previewHonorRuleBodySchema>;

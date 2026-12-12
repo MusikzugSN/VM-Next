@@ -33,13 +33,15 @@ Dieses Dokument beschreibt die Regeln, auf denen alle weiteren Scheiben aufbauen
 - Änderungen: Der Service meldet die geänderten Felder über `AuditRecorder.change(...)` oder `AuditRecorder.diff(vorher, nachher)`; jeder Eintrag trägt Feld, alten und neuen Wert. Meldet der Service nichts, entsteht ein Eintrag ohne Feld.
 - Fehlgeschlagene Aufrufe (4xx, 5xx) erzeugen keinen Eintrag.
 
-## Fassungen (V-46)
+## Satzung & Regeln (V-46)
 
-- Eine Fassung gilt ab `valid_from` (Kalendertag in `APP_TIMEZONE`) bis zum Tag vor der nächsten.
-- **Geplant** (`valid_from` nach heute) ist änderbar und löschbar, **aktuell** und **abgelöst** sind schreibgeschützt. Neue Fassungen beginnen frühestens morgen; so wird keine Vergangenheit umgeschrieben.
-- Eine neue Fassung ist eine Kopie der Fassung, die an ihrem ersten Tag sonst gälte.
-- Berechnungen fragen `StatuteService.at(datum)`. Vor der ersten Fassung gilt die früheste; ohne jede Fassung die Voreinstellungen in `statute-defaults.ts` (Standardvorlage aus V-5, V-6, V-10).
-- Schlüssel (`key`) von Modellen, Status und Austrittsgründen bleiben über Fassungen gleich; spätere Daten verweisen auf den Schlüssel, nicht auf den Namen. Der Status `exited` ist immer vorhanden.
+- Satzung, Beitragsordnung und Ehrungsregeln sind einzelne **Regeln** (Modell, Status, Austrittsgrund, Kündigungsfrist, Altersgrenzen, Stimmrecht, Verband, Links, Ehrungsregel). Jede Regel hat eine oder mehrere **Fassungen** mit „gültig von“ und „gültig bis“ (offen = ohne Ende), Kalendertage in `APP_TIMEZONE`.
+- Dieselbe Regel behält ihren Schlüssel (`key`) über alle Fassungen: Ändert sich nur der Beitrag von „Aktiv“ ab 01.01., ist das eine neue Fassung derselben Regel, und alle Mitgliedschaften bleiben bei „Aktiv“.
+- **Ab Datum ändern** legt eine neue Fassung an; die bisherige endet am Vortag. **Korrigieren** ändert eine Fassung rückwirkend und steht im Protokoll.
+- **Löschen** geht nur, solange eine Fassung noch nicht gilt; was gilt oder galt, lässt sich nur beenden. Gibt es von einer Art nur eine Regel (Kündigungsfrist, Altersgrenzen, Stimmrecht, Verband, Links), beendet eine neue Fassung die alte, und die Seite weist darauf hin.
+- Endet ein Modell, das noch Mitgliedschaften hat, zeigt die Prüfung die betroffenen Mitgliedschaften als Satzungsverstoß (`model-removed`).
+- Die mitgelieferten Regeln (`statute-defaults.ts`, `honor-defaults.ts`; Standardvorlage aus V-5, V-6, V-10, V-18) gelten immer, bis sie geändert werden.
+- Berechnungen fragen `StatuteService.at(datum)` bzw. `HonorRulesService.at(datum)`; beide setzen den Inhalt aus den Fassungen zusammen, die an dem Tag gelten. Eine Änderung wird abgelehnt, wenn der Inhalt an irgendeinem Tag ungültig würde, z. B. ohne Status `exited`.
 
 ## Einwilligungen (V-21)
 
@@ -53,7 +55,7 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 
 ### Mitgliedsnummer (V-2)
 
-- Format: Vorsatz plus Zahl mit fester Stellenzahl (`M-00120`), einstellbar unter „Einstellungen Mitglieder › Mitgliedsnummern“.
+- Format: Vorsatz plus Zahl mit fester Stellenzahl (`M-00120`), einstellbar unter „Satzung & Regeln“.
 - Vergabe beim Anlegen in derselben Transaktion: Die Zeile `member_settings` wird mit `FOR UPDATE` gesperrt, die nächste freie Nummer genommen und der Zähler erhöht. Parallele Anlagen warten aufeinander; der Unique-Index auf `members.member_number` ist die zweite Sicherung.
 - Die Nummer ist nach dem Anlegen fest. Ändern (etwa für Importe mit alten Nummern) kommt mit dem Import (Scheibe 8).
 
@@ -76,7 +78,7 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 ### Erziehungsberechtigte und Notfallkontakte (V-3, V-4)
 
 - Minderjährig heißt jünger als 18 am heutigen Tag (`MINOR_AGE`). Minderjährige brauchen mindestens eine erziehungsberechtigte Person: beim Anlegen (`400`), beim Entfernen der letzten (`409 guardian-required`) und wenn ein geändertes Geburtsdatum die Person minderjährig macht und niemand verknüpft ist.
-- Eine erziehungsberechtigte Person ist entweder ein Mitglied (nur sichtbare lassen sich verknüpfen) oder eine Person mit Name, Telefon und E-Mail.
+- Eine erziehungsberechtigte Person ist entweder ein Mitglied (nur sichtbare lassen sich verknüpfen) oder eine Person mit Name, Telefon, E-Mail und – falls abweichend vom Mitglied – Anschrift.
 - Wird ein Mitglied gelöscht, das erziehungsberechtigt ist, bleibt die Verknüpfung als Person mit seinen Kontaktdaten erhalten.
 - Notfallkontakte sind freiwillig und für alle sichtbar, die das Mitglied lesen dürfen.
 
@@ -89,9 +91,16 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 - Lesend protokolliert: Kopf, Stammdaten, Ensembles, Status-Historie und die Austrittsvorschau, jeder Aufruf einzeln. Die Liste nicht.
 - Ändernd: je Feld alt → neu. Ensembles als Feld `ensembles.<Name>`, Status als `status.status`/`status.validFrom`, Austritt als `exit.*`, Löschen als `member`. Beim Anlegen trägt jeder Eintrag schon die neue Mitglieds-ID.
 
-### Eigene Felder (V-2) – bewusst verschoben
+### Eigene Felder (V-2)
 
-Eigene Felder für Mitglieder (mit Pflichtangabe Zweck) kommen als eigene Folgeaufgabe. Das Feldsystem der Stücke (N-2, `field_definitions`) kennt keine Entität und keinen Zweck; es braucht dafür eine Erweiterung, eine Verwaltung unter „Einstellungen Mitglieder“ und die Anzeige in den Datenschutzhinweisen (V-26, V-47). Das ist ein eigener Schnitt durch Schema, Einstellungen und beide Formulare und passt besser vor Scheibe 5 (Datenschutz).
+Eigene Felder für Mitglieder teilen sich mit den Stücken (N-2) die Tabelle `field_definitions`; die Spalte `entity` sagt, wofür ein Feld gilt (`0` Stück, `1` Mitglied, `FIELD_ENTITY`). Namen sind je Entität eindeutig, ohne Groß- und Kleinschreibung. Die Werte stehen in `member_field_values` (eine Zeile je Mitglied und gesetztem Feld, `value` JSON wie bei Stücken).
+
+- **Zweck ist Pflicht** (10 bis 500 Zeichen). Er steht im Formular unter dem Feld und in der Datenschutzerklärung im Abschnitt Mitgliederverwaltung als Liste „Name: Zweck“ (V-26, V-47). Ein neues, umbenanntes oder gelöschtes Feld ändert den Stand der Datenschutzerklärung.
+- **Verwaltung** unter Konfiguration → „Eigene Felder“, Abschnitt „Mitglieder“, mit `member.settings`. Derselbe Tab zeigt im Abschnitt „Stücke“ die Felder der Stücke für alle mit `score.edit` oder `config.edit`; jede Person sieht nur die Abschnitte, für die sie das Recht hat. Möglich sind: anlegen, bearbeiten, verschieben, löschen. Der Typ bleibt nach dem Anlegen fest. Beim Löschen eines Felds oder einer Auswahl verschwinden die zugehörigen Werte; der Dialog nennt, wie viele Mitglieder einen Wert haben.
+- **Pflichtfelder** gelten nur in den Formularen Anlegen und Stammdaten. Import und Online-Aufnahmeantrag legen Mitglieder auch ohne Wert an, damit ein neues Pflichtfeld keinen laufenden Import oder offenen Antrag blockiert.
+- **Protokoll:** Werte als Feld `custom.<Name>` im Baustein der Stammdaten; Änderungen an den Feldern selbst im Baustein `member-fields`.
+- **Datenauskunft und Archiv:** Die Auskunft (V-27) enthält „Weitere Angaben“ mit Name, Wert und Zweck. Die Reduktion im Archiv (V-23) löscht die Werte.
+- Der Online-Aufnahmeantrag fragt eigene Felder nicht ab.
 
 ## Mitgliedschaften (Scheibe 3: V-9 bis V-14)
 
@@ -106,7 +115,7 @@ Endpunkte: [api.md › 14c](api.md#14c-memberships--mitgliedschaften) und [14d](
 
 ### Belegung und Stichtag (V-10)
 
-- Das Alter gilt zum Stichtag `referenceDate` der Fassung (Standard 01.01.). Für ein Datum ist das der letzte Stichtag bis zu diesem Datum (`referenceDayFor`), für den Jahreswechsel der nächste nach heute (`nextReferenceDay`). Ein Stichtag 29.02. fällt in anderen Jahren auf den 28.02.
+- Das Alter gilt zum Stichtag `referenceDate` der Fassung (Standard 01.01.). Für ein Datum ist das der letzte Stichtag bis zu diesem Datum (`referenceDayFor`), für den Jahreswechsel der nächste nach heute (`nextReferenceDay`). Ein Stichtag 29.02. fällt in anderen Jahren auf den 28.02. und zählt dort schon als erreicht.
 - **Kind** ist, wer am Stichtag jünger als `childUntil` ist. Genau 18 am Stichtag heißt erwachsen.
 - **In Ausbildung** ist, wer am Stichtag mindestens `childUntil`, aber jünger als `trainingUntil` ist und einen Nachweis hat, der den Stichtag einschließt (`provedOn` ≤ Stichtag ≤ `until`). Ein Nachweis, der genau am Stichtag abläuft, zählt noch. In Ausbildung zählt als Kind.
 - Ohne Geburtsdatum zählt eine Person als erwachsen.
@@ -139,22 +148,25 @@ Wählbar sind die aktuellen, lesbaren Personen der Gruppe und erziehungsberechti
 - Ändern (Modell, Zahler, Grenze) braucht `member.write` für mindestens eine aktuelle Person, sonst `403`. Hinzufügen und Austragen brauchen zusätzlich `member.write` für die Person selbst; eine nicht lesbare Person ist ein `400` auf `/body/memberId`.
 - Die Gruppensuche liefert nur Gruppenmodelle mit mindestens einer lesbaren, noch nicht ausgetragenen Person; gesucht wird nur in lesbaren Namen.
 
-### Seite Prüfungen (V-13, V-42, V-46)
+### Seite Aufgaben (V-13, V-42, V-46)
 
-- Alle Reiter zeigen nur Mitglieder bzw. Mitgliedschaften mit mindestens einer Person, die man **schreiben** darf, und verlangen `member.write` in einem Ensemble. Die Endpunkte rechnen beim Aufruf; einen Hintergrundjob gibt es noch nicht.
-- **Jahreswechsel** rechnet jede Mitgliedschaft zum nächsten Stichtag mit der Fassung, die dann gilt (`StatuteService.at(Stichtag)`). Fälle:
+- Menüpunkt **Aufgaben** (`/members/tasks`) steht als erster Eintrag der Gruppe Mitglieder und ersetzt die früheren Menüpunkte „Prüfungen“ und „Anträge“. Die Seite zeigt fünf Kacheln mit Zahl und bis zu drei Teilzahlen (größte zuerst, der Rest als „N weitere“): **Anträge** (Aufnahme-, Änderungsanträge), **Satzungsverstöße**, **Datenqualität**, **Fristen & Nachweise**, **Ehrungen**, **Formulare**. Jede Kachel führt auf ihre Unterseite (`/members/tasks/requests`, `…/violations`, `…/data-quality`, `…/deadlines`) mit Brotkrumen zurück. Rot sind Satzungsverstöße, die heute gelten, abgelaufene Fristen und Minderjährige ohne erziehungsberechtigte Person; gelb bald ablaufende Fristen. Kacheln ohne offene Fälle bleiben stehen und zeigen „Alles erledigt“. Die Kachel Ehrungen führt auf die Seite Ehrungen (`/members/tasks/honors`, kein eigener Menüpunkt mehr; mit `member.read` weiter über die Adresse erreichbar); sie zählt für das laufende Jahr fällige, noch nicht verliehene Ehrungen und offene Vorschläge (ohne „Zur JHV vorgemerkt“) bei Mitgliedern, die man schreiben darf, und nennt fällige ohne nötige Einwilligung gelb als Teilzahl. Die Kachel Formulare führt auf „Formulare & Rücklauf“ (`/members/tasks/forms`, kein eigener Menüpunkt) und zählt je Mitglied das jüngste Formular: offen ohne Rücklauf, oder rot abgelaufen bzw. gesperrt ohne Rücklauf, solange dem Mitglied noch eine Einwilligung fehlt. Ein neues Formular, ein Austritt oder das Erfassen aller Einwilligungen auf anderem Weg nimmt es heraus; ein ohne Ersatz ungültig gemachtes Formular zählt nicht.
+- Man sieht nur Kacheln, für die man das Recht hat: Anträge mit `member.applications` (Aufnahme) bzw. `member.write` (Änderungen), alle anderen, auch Ehrungen, mit `member.write`. Wer nur `member.applications` hat, sieht also nur die Kachel Anträge.
+- Alle Unterseiten außer Anträge zeigen nur Mitglieder bzw. Mitgliedschaften mit mindestens einer Person, die man **schreiben** darf, und verlangen `member.write` in einem Ensemble. Die Endpunkte rechnen beim Aufruf; einen Hintergrundjob gibt es noch nicht.
+- **Satzungsverstöße** (früher Reiter Jahreswechsel) rechnet jede Mitgliedschaft zweimal: **jetzt**, also heute mit der geltenden Fassung (Alter zum letzten Stichtag `referenceDayFor(heute)`), und **zum nächsten Stichtag** mit der Fassung, die dann gilt (`StatuteService.at(Stichtag)`). Verstöße von heute stehen oben und rot; ein Fall, der heute schon gilt, erscheint zum Stichtag nicht noch einmal. Fälle:
   - `limit-exceeded`: Grenze am Stichtag überschritten (ohne Ausnahme). Ein Fall je Person, die bis dahin vom Kind zum Erwachsenen wird, mit den Vorschlägen „Ausnahme in Ausbildung“ bzw. „Nachweis erfasst“ (wenn jünger als `trainingUntil`) und „Eigene Mitgliedschaft“. Ohne solche Person ein Fall ohne Vorschlag.
   - `proof-expiring`: Nachweis gilt heute, aber nicht mehr am Stichtag, und die Person ist dann im Alter dafür.
   - `model-outgrown`: Einzelmodell mit `untilAge`, das die Person am Stichtag erreicht. Vorschlag: Wechsel zum Folgemodell `successorKey`.
   - `single-remaining`: Gruppenmodell mit nur einer Person am Stichtag (etwa nach einem Austritt). Vorschlag: Wechsel zum Folgemodell.
   - `model-removed`: Das Modell steht in der Fassung zum Stichtag nicht mehr.
 - `untilAge` und `successorKey` sind neue, optionale Felder eines Modells in der Satzung (Voreinstellung: Jugend bis 18, danach Aktiv; Familie danach Aktiv). „Eigene Mitgliedschaft“ nimmt das Folgemodell, sonst das erste Einzelmodell.
+- Bei Verstößen von heute ist der Stichtag in Fall-ID und Vorschlägen das heutige Datum; `limit-exceeded` gibt es dann nur als Fall ohne Person und ohne Vorschlag, `proof-expiring` gar nicht (abgelaufene Nachweise stehen unter Fristen).
 - **Fall-ID** `<art>.<mitgliedschaft>.<eintrag der person | ->.<stichtag>`: ohne gespeicherten Zustand ableitbar. `resolve` rechnet den Fall neu; ist er erledigt oder hat sich der Stichtag geändert, antwortet es `404`. Die Person steht über die Zeile in `club_membership_members` im Schlüssel, damit die ID keine Mitglieds-ID einer nicht lesbaren Person verrät.
 - Vorschläge: `switch-model` ab Stichtag, `own-membership` trägt die Person zum Vortag des Stichtags aus und legt ab dem Stichtag eine Einzelmitgliedschaft an, `training-exception`/`proof-recorded` erfassen einen Nachweis ab heute mit Ablauf heute + `trainingProofMonths` (minus einen Tag).
-- Der Reiter ist ab „Jahreswechsel prüfen ab“ aktiv (Einstellung in `member_settings`, Standard `10-01`): gemeint ist das letzte Vorkommen dieses Datums vor dem nächsten Stichtag. Vorher liefert `year-end` `active: false` und keine Fälle; die Hinweise an Mitgliedschaft und Person folgen derselben Regel.
+- Die Fälle zum Stichtag erscheinen ab „Jahreswechsel prüfen ab“ (Einstellung in `member_settings`, Standard `10-01`): gemeint ist das letzte Vorkommen dieses Datums vor dem nächsten Stichtag. Vorher liefert `year-end` `active: false` und nur die Verstöße von heute; die Hinweise an Mitgliedschaft und Person folgen derselben Regel.
 - **Datenqualität:** fehlende Angaben (Geburtsdatum, Eintritt, Straße, PLZ, Ort), ungültige E-Mail-Adresse (Prüfung wie im Formular), Minderjährige ohne erziehungsberechtigte Person, Mitglieder ohne aktuelle Mitgliedschaft; Ausgetretene nicht. Offene Einwilligungen kommen mit Scheibe 5.
 - **Fristen & Nachweise:** in dieser Scheibe Ausbildungsnachweise, die abgelaufen sind oder in den nächsten 60 Tagen ablaufen, solange die Person jünger als `trainingUntil` ist. Qualifikationen und Führungszeugnis kommen in Scheibe 4 als weitere `kind` in dieselbe Liste.
-- **Zahl in der Seitenleiste** (`members/nav-counts`): Summe der drei Reiter (Jahreswechsel nur, wenn aktiv), nur mit `member.write`, sonst `null`. Ein Cache ist nicht nötig: Die Abfragen laufen über die sichtbaren Mitglieder eines Vereins (wenige hundert), mit vier Abfragen für den Jahreswechsel und je einer für Datenqualität und Fristen; die Seitenleiste lädt die Zahl einmal beim Start und nach Aktionen, nicht bei jeder Navigation. Ein Cache müsste zudem je Person (Sichtbarkeit) gehalten und bei jeder Änderung an Mitgliedern, Fassungen und Einstellungen verworfen werden. Mit dem Hintergrundjob „Prüfungen rechnen“ lässt sich das später ersetzen.
+- **Zahl in der Seitenleiste** (`members/nav-counts`): Summe aller Kacheln, die man sehen darf (Fälle zum Stichtag nur, wenn aktiv); ohne `member.write` und `member.applications` `null`. Ein Cache ist nicht nötig: Die Abfragen laufen über die sichtbaren Mitglieder eines Vereins (wenige hundert), mit vier Abfragen für die Satzungsverstöße und je einer für Datenqualität, Fristen und Anträge; die Seitenleiste lädt die Zahl einmal beim Start und nach Aktionen, nicht bei jeder Navigation. Ein Cache müsste zudem je Person (Sichtbarkeit) gehalten und bei jeder Änderung an Mitgliedern, Fassungen und Einstellungen verworfen werden. Mit dem Hintergrundjob „Prüfungen rechnen“ lässt sich das später ersetzen.
 
 ### Protokoll
 
@@ -169,7 +181,7 @@ Endpunkte: [api.md › 14a](api.md#qualifikationstypen-v-15), [14b](api.md#14b-m
 
 - Typen haben keine Fassungen; Änderungen stehen im Protokoll. Die Vorlage aus V-15 übernimmt „Vorlage übernehmen“; schon vorhandene Namen bleiben unverändert. Ausgeblendete Typen lassen sich nicht neu eintragen, vorhandene Einträge und Hinweise bleiben.
 - Je Mitglied und Typ zählt die **jüngste** Qualifikation (spätestes `valid_until`, unbegrenzt vor allem anderen). Eine Erneuerung beendet so den Hinweis der alten.
-- **Läuft ab** (`expiring`): `valid_until` liegt zwischen heute und heute + Erinnerung des Typs (ohne Erinnerung erst am Tag selbst; unter Prüfungen gelten dann 2 Monate). **Abgelaufen**: vor heute. Beides erscheint am Mitglied, als Hinweis und Filter in der Liste und unter Prüfungen › Fristen & Nachweise.
+- **Läuft ab** (`expiring`): `valid_until` liegt zwischen heute und heute + Erinnerung des Typs (ohne Erinnerung erst am Tag selbst; unter Prüfungen gelten dann 2 Monate). **Abgelaufen**: vor heute. Beides erscheint am Mitglied, als Hinweis und Filter in der Liste und unter Aufgaben › Fristen & Nachweise.
 
 ### Führungszeugnis (V-17)
 
@@ -181,7 +193,7 @@ Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: ange
 
 ### Ehrungen (V-18, V-19)
 
-- **Regeln** stehen je Fassung als geprüftes JSON in `honor_rule_versions` (wie die Satzung). Ein Jahr rechnet mit der Fassung, die am 01.01. dieses Jahres gilt (vor der ersten: die früheste, ohne Fassung die Voreinstellungen in `honor-defaults.ts`).
+- **Regeln** sind Regeln mit Zeitraum der Art `honor-rule` in `rules` (wie die Satzung, siehe `docs/api.md` „Satzung & Regeln“). Ein Jahr rechnet mit den Regeln, die am 01.01. dieses Jahres gelten; die Voreinstellungen aus `honor-defaults.ts` gelten immer, bis sie geändert werden.
 - **Jahre ohne Unterbrechungen:** Die Zeiträume (aktive Status nach `countsAsActive` der heutigen Satzung, alle Status außer `exited`, Ämter) werden zusammengeführt. Erreicht ist N Jahre nach dem ersten Beginn, verschoben um die Tage jeder Lücke. Ein durchgehender Zeitraum ab 01.03.2017 erreicht 10 Jahre am 01.03.2027; eine Lücke von einem Jahr verschiebt um 365 bzw. 366 Tage.
 - **Bedingungen:** `age` am Geburtstag, `qualification` am ersten Erwerb (unabhängig vom Ablauf), `honor` am Datum der Vergabe. `all` nimmt das späteste, `any` das früheste Datum; fehlt bei `all` eines, ist die Regel nicht erreicht.
 - **Fällig** (Pflicht) ist eine Ehrung im Jahr, in dem sie erreicht wird, solange sie nicht vergeben ist und das Mitglied an dem Tag nicht ausgetreten ist. Frühere Jahre lassen sich über die Jahresauswahl ansehen.
@@ -253,7 +265,7 @@ Endpunkte: [api.md › 14i, 14j](api.md#14i-forms--formulare--rücklauf). Code: 
 
 ### Serien-PDF und Rücklauf
 
-- „Alle mit offenen Einwilligungen“: nicht ausgetretene, änderbare Mitglieder, denen zu mindestens einer aktiven Einwilligungsart eine Entscheidung fehlt und die kein offenes Formular haben. Daneben ein Ensemble oder einzelne Mitglieder (am Mitglied „Formular drucken“).
+- Formulare entstehen in der Mitgliederliste: Mitglieder auswählen (Checkbox je Zeile, „alle auf dieser Seite“, danach „Alle Treffer auswählen“ bis 500 nach Filter) und „Formulare drucken“. Der Hinweis-Filter „Einwilligungen offen“ findet Mitglieder, denen zu mindestens einer aktiven Einwilligungsart eine Entscheidung fehlt. Vor dem Erzeugen prüft `forms/check-batch` die Auswahl: Ausgetretene und nicht änderbare Mitglieder fallen heraus; wer schon ein offenes Formular hat, wird übersprungen oder bekommt ein neues (`replaceOpen`, der alte Code wird in derselben Transaktion ungültig). Am Mitglied bleibt „Formular drucken“. Die Serien-Arten `open-consents` und `ensemble` gibt es in der API weiter, die Oberfläche erzeugt sie nicht mehr.
 - Je Mitglied eine Einwilligungserklärung (vorausgefüllt mit Name, Mitgliedsnummer, Ausstellungsdatum, ohne Geburtsdatum; Ja/Nein je Art; Unterschriftsfelder auch für Erziehungsberechtigte), dahinter die Datenschutzhinweise. Die Hinweise sind die erzeugte Datenschutzerklärung (S-7) als PDF; ohne vollständige Erklärung fehlt das Beiblatt und die Vorschau meldet `privacy-notice-unavailable`.
 - Das Serien-PDF liegt 90 Tage im Dateispeicher (Wartungsjob `formPdfsRemoved`), danach nur noch die Statistik.
 - Schnellerfassung: je Art Ja, Nein oder leer; leer schreibt nichts. Gespeichert als `paper` mit Eingangsdatum und erfassender Person. „Code ungültig machen“ stellt sofort ein neues Formular aus.
@@ -277,7 +289,7 @@ Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](a
 
 ### Einstellungen (V-31)
 
-- Standardmäßig aus; einschalten nur mit eingerichtetem E-Mail-Versand. Name, Geburtsdatum und E-Mail sind immer Pflicht; Anschrift, Telefon, Geschlecht und Instrument je Pflicht, optional oder ausgeblendet. Eigene Felder kommen mit dem Feldsystem für Mitglieder.
+- Standardmäßig aus; einschalten nur mit eingerichtetem E-Mail-Versand. Name, Geburtsdatum und E-Mail sind immer Pflicht; Anschrift, Telefon, Geschlecht und Instrument je Pflicht, optional oder ausgeblendet. Eigene Felder fragt der Antrag nicht ab.
 - Wählbare Modelle und abgefragte Einwilligungen (auch „Zugang zu VM-Web“) aus der heutigen Satzung bzw. den Einwilligungsarten. Satzung und Beitragsordnung werden aus den Links der Satzungsfassung verlinkt und müssen bestätigt werden.
 - Start-Status beim Annehmen; ohne Wahl der erste Status der Satzung. Frist für unbestätigte Anträge (Standard 7 Tage).
 
@@ -304,12 +316,12 @@ Einstellungen: Baustein `join-settings`. Detail lesen, annehmen, ablehnen: Baust
 
 ## Import (Scheibe 8: V-51 bis V-55)
 
-Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`, Datei lesen in `import-parser.ts` (XLSX über den Streaming-Leser von `exceljs`, CSV selbst; das Lesen bricht ab, sobald die Zeilen- oder Spaltengrenze überschritten ist). CSV ohne BOM, das kein gültiges UTF-8 ist, wird als Windows-1252 gelesen. Zahlenzellen mit Nullen-Format (z. B. `00000` für PLZ) behalten führende Nullen. Gespeicherte Zuordnungen bieten nur eigene Ensembles an; der Verlauf zeigt nur eigene Läufe (Admins alle).
+Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/src/member-import/`; Prüfung als reine Funktion in `import-rows.ts`. Importiert wird nur CSV, aus Excel speichert man als „CSV (Trennzeichen-getrennt)“. Wie beim Stück-Import liest der Browser die Datei (`apps/web/src/app/shared/csv/csv.ts`: Trennzeichen `;`, `,` oder Tab, erkannt an der Kopfzeile; was kein gültiges UTF-8 ist, wird als Windows-1252 gelesen), lässt Spalten ohne Namen und ohne Daten weg, übernimmt Zellen mit mehr als 500 Zeichen leer (die Seite nennt sie mit Zeile und Spalte; meist ein Freitextfeld oder ein fehlendes Anführungszeichen), prüft die Grenzen und schickt nur Kopfzeile und Zellen; eine Dateigröße zählt nicht. Die API bereinigt die Zeilen in `import-table.ts` und speichert sie in `import_rows`. Werte bleiben Text, führende Nullen (PLZ, Mitgliedsnummer) also erhalten. Gespeicherte Zuordnungen bieten nur eigene Ensembles an; der Verlauf zeigt nur eigene Läufe (Admins alle).
 
 ### Ablauf
 
-1. **Hochladen** (XLSX oder CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
-2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen.
+1. **Hochladen** (CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
+2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen. Eigene Felder (V-2, V-52) stehen als Ziel zur Wahl; bei Auswahlfeldern werden die Werte wie beim Geschlecht zugeordnet, bei Mehrfachauswahl getrennt an `,`, `;` und `/`. Wer `member.settings` hat, wählt wie beim Stück-Import in der Feldauswahl einer Spalte „Neues eigenes Feld …“ und gibt darunter Name, Typ und Zweck an: Name aus dem Spaltennamen, Typ vorgeschlagen aus den Werten (Datum, Zahl, Ja/Nein, Auswahl bei wenigen sich wiederholenden Werten, sonst Text), Zweck Pflicht (vorbelegt mit dem zuletzt eingegebenen). Die Felder entstehen beim Klick auf „Prüfen“, vor der Prüfung der Zuordnung; Auswahlwerte entstehen aus den Werten der Spalte. Beim Ergänzen werden geänderte eigene Felder wie Stammdaten übernommen und bei der Rücknahme zurückgesetzt.
 3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei (auch dieselbe Mitgliedsnummer oder beim Ergänzen dasselbe Mitglied zweimal), Mitgliedsnummer schon vergeben (auch außerhalb des eigenen Bereichs). Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
 4. **Übernehmen:** nur ohne offene Fehler und Doppelte. Jede Zeile läuft durch dasselbe Anlegen wie das Formular (Herkunft `import:<Lauf>`, Mitgliedsnummer aus der Datei oder die nächste freie, Ensembles, Status, Mitgliedschaft, erziehungsberechtigte Person). Angenommene Familien bekommen eine gemeinsame Mitgliedschaft im Gruppenmodell. Einwilligungen nur mit Datum, mit der Textfassung zu diesem Datum und Form `import`; ohne Datum bleiben sie offen und wirken wie „Nein“. Es entstehen keine Konten (V-27).
 5. **Abschluss:** Serien-PDF für alle neu angelegten Mitglieder (V-55).
@@ -320,7 +332,7 @@ Gefunden wird über die Mitgliedsnummer, sonst über Name und Geburtsdatum, nur 
 
 ### Historie
 
-Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Startdatum: „Status seit“, sonst „Eintritt“, sonst heute. Ab diesem Tag gelten Status, Ensembles und Mitgliedschaft; daraus rechnen Ehrungen (V-18) die Jahre. Mehrere Historienzeilen je Person und eigene Felder (V-52) sind noch nicht möglich.
+Statt einer vollständigen Status- und Modellhistorie nimmt der Import ein Startdatum: „Status seit“, sonst „Eintritt“, sonst heute. Ab diesem Tag gelten Status, Ensembles und Mitgliedschaft; daraus rechnen Ehrungen (V-18) die Jahre. Mehrere Historienzeilen je Person sind noch nicht möglich.
 
 ### Rücknahme
 
@@ -329,3 +341,43 @@ Ein Lauf lässt sich als Ganzes zurücknehmen, solange die Frist (`import_rollba
 Schlägt das Anlegen mitten im Lauf fehl (z. B. Grenze einer Familien-Mitgliedschaft), entfernt der Import die bis dahin angelegten Mitglieder wieder und meldet die Zeile. Eine einzige Datenbank-Transaktion über alle Zeilen ist es nicht, weil jede Zeile das normale Anlegen nutzt.
 
 Während der Übernahme steht der Lauf auf `committing`; jede übernommene Zeile wird sofort mit ihrem Mitglied (und beim Ergänzen den alten Werten) gespeichert. Bricht der Prozess ab (Neustart, Speicher), gilt ein Lauf nach 30 Minuten in `committing` als hängengeblieben: beim nächsten Aufruf des Laufs oder im täglichen Wartungslauf (`stalledImportsReleased`) werden die angelegten Mitglieder (Herkunft `import:<Lauf>`) gelöscht bzw. die alten Werte zurückgeschrieben, und der Lauf steht wieder in der Vorschau.
+
+## Berichte & Kommunikation (Scheibe 9: V-35 bis V-45)
+
+Endpunkte: [api.md › 14m](api.md#14m-reports--berichte) und [14n](api.md#14n-mailing--empfängerlisten--e-mail). Code: `apps/api/src/reports/` (Rechenkern als reine Funktionen in `report-engine.ts`) und `apps/api/src/mailing/`.
+
+### Wer was sieht (V-56)
+
+Berichte und Empfängerlisten brauchen `member.reports`, Versand und Vorlagen `member.mail`. Gerechnet wird mit den Mitgliedern, die in Ensembles mit `member.reports` (bzw. `member.mail`) **und** `member.read` sichtbar sind, Mitglieder ohne Ensemble eingeschlossen. Fehlt eines der Rechte in irgendeinem Ensemble, ist das Ergebnis `complete: false`; die Oberfläche und das PDF sagen „unvollständig“.
+
+### Berichte
+
+| Bericht | Stichtag | Regel |
+|---|---|---|
+| Verbandsstatistik (V-35) | Datum | Bestand (Status am Tag, nicht `exited`) nach Altersgruppe, Geschlecht (w/m/d/ohne Angabe) und aktiv/passiv (`countsAsActive` des Status). Die Altersgruppen sind Obergrenzen in der Satzung (`federation.ageGroups`, Standard 18, 27, 40, 60); die letzte Gruppe ist offen. Ohne Geburtsdatum eigene Zeile. |
+| Mitgliederentwicklung (V-36) | Jahr | Bestand am 31.12. des Vorjahres („01.01.“) und am 31.12.; Eintritte = Wechsel von „kein Status“ oder `exited` in einen anderen Status im Jahr (auch Wiedereintritte, damit die Bilanz aufgeht); Austritte = Austrittstag (Tag vor dem Status `exited`) im Jahr, Grund `deceased` zählt als Todesfall. Gründe mit Namen aus der Fassung zum Jahresende. |
+| Altersstruktur (V-37) | Datum | Bestand in festen Gruppen bis 15, 16–25 … ab 66; Durchschnittsalter auf eine Stelle, jüngstes und ältestes Mitglied. |
+| Geburtstage & Jubiläen (V-38) | Jahr | Runde Geburtstage (ab 10 alle Zehner, ab 65 auch Fünfer) und Vereinsjahre (Zehner und 25), wenn die Person am Tag Mitglied ist; nur mit Einwilligung der Wirkung `birthday-list`, die übrigen nur als Zahl. 29.02. fällt in anderen Jahren auf den 28.02. |
+| Stimmrechtsliste (V-39) | Datum | Status mit `canVote` und Alter ≥ `voting.minAge`; ohne Geburtsdatum nicht aufgeführt, solange ein Mindestalter gilt. Alphabetisch nach Nachname; das PDF hat Spalten „Anwesend“ und „Unterschrift“. |
+| Ehrungsliste (V-40) | Jahr | bleibt `honors/export` (Scheibe 4), die Berichte-Seite verlinkt darauf. |
+| Qualifikationen (V-41) | Datum | je Mitglied und Art die neueste Qualifikation mit Stand gültig/läuft ab/abgelaufen; Führungszeugnisse nur mit `member.criminal-record`. |
+| Datenqualität (V-42) | heute | wie die Seite Prüfungen, aber im Berichte-Umfang, plus abgelaufene Nachweise. Neu auch auf Prüfungen: „Einwilligungen nicht erfasst“, wenn für eine aktive Einwilligungsart keine Entscheidung vorliegt. |
+
+Jeder Bericht lässt sich als PDF und XLSX herunterladen (V-43). Der Export wird mit Art `export`, Baustein `reports` protokolliert; Berichte mit Personen (Stimmrecht, Geburtstage, Qualifikationen, Datenqualität) schreiben je Person einen Eintrag.
+
+### Empfängerlisten (V-44)
+
+Filter: Ensembles, Status, Mitgliedschaftsmodell, Alter von/bis, nur Stimmberechtigte, Qualifikation läuft ab (Stand nicht „gültig“) und Empfänger (Mitglieder, Erziehungsberechtigte, beide). Ausgetretene sind nie dabei. Ungültige Adressen (Prüfung wie bei den Stammdaten, ohne Zeilenumbrüche) werden mit Grund ausgenommen. Ohne Einwilligung „E-Mail-Versand“ (Wirkung `email`) wird ein Mitglied ausgenommen, außer die Mitteilung ist als **notwendig** markiert (z. B. Einladung zur Jahreshauptversammlung); ohne Adresse ebenfalls, beides mit Grund. Gleiche Adressen werden zusammengefasst, Erziehungsberechtigte bekommen eine E-Mail für alle Kinder (`{kind_vorname}` = „Anna und Ben“).
+
+Das Ermitteln protokolliert je Person einen Lesezugriff, der XLSX-Export einen Export. Gespeicherte Listen halten nur den Filter; gleicher Name überschreibt.
+
+### Versand (V-45)
+
+- Vorlagen mit Betreff, Text, „notwendig“ und den Platzhaltern `{anrede}` („Liebe Anna“, „Lieber Ben“, sonst „Hallo Kim“), `{vorname}`, `{nachname}`, `{kind_vorname}`; unbekannte Platzhalter werden abgelehnt.
+- „Senden“ legt die Sendung mit allen Empfänger:innen in `mail_send_recipients` an und antwortet sofort. Eine Warteschlange im API-Prozess verschickt in Paketen zu 20 (alle 30 s und direkt nach dem Senden), versucht es bei Fehlern bis zu dreimal und holt Zeilen zurück, die länger als 10 Minuten in Arbeit hängen. Scheitert eine E-Mail, gibt der Lauf die übrigen Zeilen des Pakets sofort wieder frei (ohne Versuch zu zählen) und macht beim nächsten Durchgang weiter. Bei Rundmails wird die Einwilligung vor dem Versand noch einmal geprüft.
+- Rundmails bekommen einen Abmeldelink `/abbestellen/<token>`. Das Token (192 Bit) steht als SHA-256 in der Datenbank; der Klartext nur, bis die E-Mail verschickt ist. Erst der Knopf auf der Seite ruft `POST mailing/unsubscribe` auf (Mail-Scanner öffnen Links vorab). Das widerruft für alle Mitglieder der E-Mail die Einwilligungen mit Wirkung `email` (Form `online`, Person „Abmeldelink“), soweit sie nicht schon widerrufen sind; ein erneuter Klick holt Fehlendes nach. Höchstens 30 Versuche je Adresse und Stunde.
+- Protokoll: je Mitglied ein Eintrag Art `mail`, Baustein `mailing`, mit Liste (alt) und Betreff (neu). Der Verlauf zeigt wer, wann, Liste, Betreff, gesendet und fehlgeschlagen.
+- Testmail an die eigene Adresse des Kontos, Betreff mit „[Test]“.
+- Empfängerzeilen werden 180 Tage nach der Sendung im täglichen Wartungslauf (`mailRecipientsAnonymized`) geleert (Adresse, Mitglieder, Platzhalter, Token); die Zahlen im Verlauf bleiben, alte Abmeldelinks gelten dann nicht mehr.
+- „Notwendig“ darf jede Person mit `member.mail` setzen; Verlauf und Protokoll zeigen es. Listen und Vorlagen sind für alle mit dem Recht gemeinsam, gleicher Name überschreibt.
+

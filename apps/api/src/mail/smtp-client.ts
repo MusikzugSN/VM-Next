@@ -102,12 +102,12 @@ function encodeHeader(value: string): string {
 }
 
 function address(value: string): string {
-  const match = /<([^>]+)>/.exec(value);
+  const match = /<([^<>]+)>/.exec(value);
   return (match ? match[1] : value).trim();
 }
 
 function displayAddress(value: string): string {
-  const match = /^(.*)<([^>]+)>\s*$/.exec(value);
+  const match = /^([^<]*)<([^<>]+)>$/.exec(value.trim());
   if (!match || !match[1].trim()) return value.trim();
   return `${encodeHeader(match[1].trim().replace(/^"|"$/g, ''))} <${match[2].trim()}>`;
 }
@@ -148,6 +148,7 @@ function upgrade(socket: Socket, host: string): Promise<TLSSocket> {
 }
 
 export async function sendSmtp(options: SmtpOptions, message: MailMessage): Promise<void> {
+  if ([message.to, message.from].some((address) => /[\r\n]/.test(address))) throw new Error('Line break in mail address');
   const timeout = options.timeoutMs ?? 15_000;
   const helo = options.helo ?? 'vm-web';
   const conn = new Connection(await open(options));

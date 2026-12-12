@@ -1,6 +1,6 @@
 import { Pipe, type PipeTransform } from '@angular/core';
 
-import { dayMonthInput } from '../settings/statute/statute-format';
+import { dayMonthInput } from '../settings/rules/rule-input';
 
 @Pipe({ name: 'dayMonth' })
 export class DayMonthPipe implements PipeTransform {

@@ -1,0 +1,39 @@
+<div>
+  <h1 class="text-headline-small">{{ 'pages.memberTasks' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'members.tasks.intro' | transloco }}</p>
+</div>
+
+@if (summary.error()) {
+  <vm-page-problem [error]="summary.error()" />
+} @else if (tiles(); as list) {
+  <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    @for (t of list; track t.key) {
+      <li class="flex">
+        <a [routerLink]="t.path" vm-card class="flex w-full flex-col gap-2 p-4 text-foreground no-underline">
+          <span class="flex items-center gap-2 text-label-large text-muted-foreground">
+            <ng-icon [name]="t.icon" size="var(--mat-sys-icon-size-md)" aria-hidden="true" />
+            {{ 'members.tasks.tiles.' + t.key | transloco }}
+          </span>
+          <span class="text-headline-medium tabular-nums" [class.text-muted-foreground]="t.total === 0">{{ t.total }}</span>
+          @if (t.total === 0) {
+            <span class="text-body-small text-muted-foreground">{{ 'members.tasks.done' | transloco }}</span>
+          } @else {
+            <ul class="flex flex-col text-body-small text-muted-foreground">
+              @for (p of t.parts; track p.key) {
+                <li [class.text-error]="p.tone === 'error'" [class.text-warning-ink]="p.tone === 'warning'">
+                  {{ 'members.tasks.parts.' + p.key | transloco: { count: p.count } }}
+                </li>
+              }
+              @if (t.more > 0) {
+                <li>{{ 'members.tasks.more' | transloco: { count: t.more } }}</li>
+              }
+            </ul>
+          }
+          <span class="mt-auto pt-2 text-label-large text-primary">{{ 'members.tasks.open' | transloco }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

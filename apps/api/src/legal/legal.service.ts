@@ -29,7 +29,7 @@ import { markdownToHtml } from './legal-markdown';
 import { activeModules, composePrivacyTemplate } from './legal-modules';
 import { escapeMarkdownInline, parseTemplate, renderTemplate, TemplateError } from './legal-renderer';
 import { LEGAL_TEMPLATES, type ILegalTemplateSource } from './legal-template-source';
-import { LEGAL_DOCUMENTS, LEGAL_STORE, type ILegalStore, type LegalState } from './legal.store';
+import { LEGAL_DOCUMENTS, LEGAL_STORE, type ILegalStore, type LegalMemberField, type LegalState } from './legal.store';
 
 interface RenderInput {
   document: LegalDocument;
@@ -37,6 +37,7 @@ interface RenderInput {
   imprint: ImprintData;
   privacy: PrivacyData;
   active: readonly LegalModuleKey[];
+  memberFields: readonly LegalMemberField[];
   asOf: string;
   preview: boolean;
 }
@@ -60,7 +61,8 @@ export class LegalService {
     const active = await this.activeModules();
     if (this.missing(document, state).length) return { mode: 'unavailable' };
 
-    const asOf = await this.ensureAsOf(document, state, active);
+    const memberFields = await this.store.memberFields();
+    const asOf = await this.ensureAsOf(document, state, active, memberFields);
     let rendered: { html: string; missing: string[] };
     try {
       rendered = this.render({
@@ -69,6 +71,7 @@ export class LegalService {
         imprint: state.imprintData,
         privacy: state.privacyData,
         active,
+        memberFields,
         asOf,
         preview: false,
       });
@@ -90,9 +93,10 @@ export class LegalService {
     const row = state.documents.privacy;
     if (row.mode !== 'generated' || !row.acceptedTemplate || this.missing('privacy', state).length) return null;
     const active = await this.activeModules();
-    const asOf = await this.ensureAsOf('privacy', state, active);
+    const memberFields = await this.store.memberFields();
+    const asOf = await this.ensureAsOf('privacy', state, active, memberFields);
     try {
-      const { markdown, missing } = this.renderMarkdown({ document: 'privacy', template: row.acceptedTemplate, imprint: state.imprintData, privacy: state.privacyData, active, asOf, preview: false });
+      const { markdown, missing } = this.renderMarkdown({ document: 'privacy', template: row.acceptedTemplate, imprint: state.imprintData, privacy: state.privacyData, active, memberFields, asOf, preview: false });
       return missing.length ? null : markdown;
     } catch (error) {
       if (error instanceof TemplateError) return null;
@@ -171,6 +175,7 @@ export class LegalService {
       imprint: body.imprintData,
       privacy: body.privacyData,
       active,
+      memberFields: await this.store.memberFields(),
       asOf: this.today(),
       preview: true,
     });
@@ -235,6 +240,7 @@ export class LegalService {
       privacy: input.privacy,
       authority: input.privacy.state ? this.templates.authorities()[input.privacy.state] : undefined,
       activeModules: input.active,
+      memberFields: input.memberFields,
       session: { idleDays: this.config.get('SESSION_IDLE_TTL_DAYS'), maxDays: this.config.get('SESSION_ABSOLUTE_TTL_DAYS') },
       asOf: input.asOf,
       templateVersion: input.template.version,
@@ -244,7 +250,7 @@ export class LegalService {
     });
   }
 
-  private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[]): Promise<string> {
+  private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[], memberFields: readonly LegalMemberField[]): Promise<string> {
     const row = state.documents[document];
     const hash = createHash('sha256')
       .update(
@@ -254,6 +260,7 @@ export class LegalService {
           privacy: document === 'privacy' ? state.privacyData : null,
           authority: document === 'privacy' && state.privacyData.state ? this.templates.authorities()[state.privacyData.state] : null,
           active: document === 'privacy' ? active : null,
+          memberFields: document === 'privacy' && active.includes('members') && memberFields.length ? memberFields : undefined,
           session: document === 'privacy' ? [this.config.get('SESSION_IDLE_TTL_DAYS'), this.config.get('SESSION_ABSOLUTE_TTL_DAYS')] : null,
         }),
       )
@@ -267,10 +274,11 @@ export class LegalService {
   private async refreshAsOf(): Promise<void> {
     const state = await this.store.get();
     const active = await this.activeModules();
+    const memberFields = await this.store.memberFields();
     for (const document of LEGAL_DOCUMENTS) {
       const row = state.documents[document];
       if (row.mode === 'generated' && row.acceptedTemplate && !this.missing(document, state).length) {
-        await this.ensureAsOf(document, state, active);
+        await this.ensureAsOf(document, state, active, memberFields);
       }
     }
   }

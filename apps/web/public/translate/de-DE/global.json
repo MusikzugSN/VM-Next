@@ -27,14 +27,12 @@
     "members": {
       "section": "Mitglieder",
       "list": "Mitglieder",
-      "settings": "Einstellungen Mitglieder",
-      "checks": "Prüfungen",
-      "honors": "Ehrungen",
-      "requests": "Anträge",
+      "settings": "Satzung & Regeln",
+      "tasks": "Aufgaben",
       "archive": "Archiv",
       "audit": "Protokoll",
-      "forms": "Formulare",
-      "import": "Import"
+      "reports": "Berichte",
+      "mailing": "Verteiler & E-Mail"
     },
     "print": {
       "section": "Drucken",
@@ -164,11 +162,15 @@
     "form-code-mismatch": "Das Geburtsdatum passt nicht zu diesem Formular.",
     "form-code-invalid": "Dieser Code ist nicht mehr gültig.",
     "privacy-notice-unavailable": "Die Datenschutzhinweise lassen sich erst erzeugen, wenn die Datenschutzerklärung in den Einstellungen vollständig ist.",
-    "mail-not-configured": "Für den Online-Antrag braucht VM-Web einen eingerichteten E-Mail-Versand. Wende dich an die Person, die VM-Web betreibt.",
+    "mail-not-configured": "Dafür braucht VM-Web einen eingerichteten E-Mail-Versand. Wende dich an die Person, die VM-Web betreibt.",
+    "mail-no-address": "Zu deinem Konto ist keine E-Mail-Adresse hinterlegt.",
     "rate-limited": "Zu viele Anfragen in kurzer Zeit. Bitte versuche es später noch einmal.",
-    "import-invalid-file": "Die Datei lässt sich nicht lesen. Nutze eine XLSX- oder CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
+    "import-invalid-file": "Die Datei enthält keine Zeile mit Daten. Nutze eine CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
     "import-not-ready": "Der Import ist noch nicht bereit. Prüfe die Zuordnung und die Vorschau.",
-    "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet."
+    "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet.",
+    "rule-version-order": "Eine neue Fassung muss nach der letzten beginnen. Ändere sonst die bestehende Fassung über „Korrigieren“.",
+    "rule-overlap": "Die Zeiträume dieser Regel überschneiden sich mit einer anderen Fassung.",
+    "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
   },
   "validation": {
     "required": "Pflichtfeld",
@@ -186,14 +188,16 @@
     "po_box": "Bitte die Anschrift des Vereinssitzes angeben, kein Postfach.",
     "too_short": "Zu kurz",
     "too_many_pages": "Die PDF hat zu viele Seiten.",
-    "not_eea": "Nur Standorte in der EU oder im EWR sind möglich."
+    "not_eea": "Nur Standorte in der EU oder im EWR sind möglich.",
+    "invalid_option": "Diesen Wert gibt es nicht mehr.",
+    "unknown_option": "Diesen Wert gibt es nicht mehr."
   },
   "shell": {
     "breadcrumbs": "Brotkrumen",
     "openNavigation": "Navigation öffnen",
     "mobileNavigation": "Hauptziele",
     "pendingUploads": "ungeprüfte Uploads",
-    "openChecks": "offene Prüfungen",
+    "openTasks": "offene Aufgaben",
     "userMenu": "Benutzermenü {{ name }}",
     "voice": {
       "label": "Aktive Stimme: {{ voices }}. Stimme wechseln",
@@ -230,7 +234,10 @@
     "newMember": "Mitglied anlegen",
     "member": "Mitglied",
     "membership": "Mitgliedschaft",
-    "memberChecks": "Prüfungen",
+    "memberTasks": "Aufgaben",
+    "memberViolations": "Satzungsverstöße",
+    "memberDataQuality": "Datenqualität",
+    "memberDeadlines": "Fristen & Nachweise",
     "memberHonors": "Ehrungen",
     "memberRequests": "Anträge",
     "memberArchive": "Archiv",
@@ -238,7 +245,10 @@
     "memberForms": "Formulare & Rücklauf",
     "consentCode": "Einwilligungen",
     "join": "Aufnahmeantrag",
-    "memberImport": "Import"
+    "memberImport": "Mitglieder importieren",
+    "memberReports": "Berichte",
+    "memberMailing": "Empfängerlisten & E-Mail",
+    "unsubscribe": "E-Mails abbestellen"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",
@@ -334,7 +344,10 @@
     "options": "Auswahlwerte",
     "optionsHint": "Ein Wert pro Zeile. Umbenannte Werte gelten als neu.",
     "required": "Pflichtfeld",
-    "requiredHint": "Ein Stück lässt sich dann nur mit einem Wert in diesem Feld speichern."
+    "requiredHint": "Ein Stück lässt sich dann nur mit einem Wert in diesem Feld speichern.",
+    "purpose": "Zweck",
+    "purposeHint": "Wofür braucht ihr diese Angabe? Mindestens {{ min }} Zeichen. Der Zweck steht in der Datenschutzerklärung und neben dem Feld.",
+    "requiredHintMember": "Ein Mitglied lässt sich dann nur mit einem Wert in diesem Feld anlegen oder speichern."
   },
   "print": {
     "title": {

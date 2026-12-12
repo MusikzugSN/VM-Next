@@ -6,7 +6,7 @@ import { apiUrl, memberMembershipResponseSchema, type MemberMembershipResponse, 
 import { VmButton, VmCard } from '@vm-web/ui';
 
 import { ApiClient } from '../../../core/api/api-client';
-import { MemberChecksCountStore } from '../../../core/members/member-checks-count.store';
+import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { MembershipView } from '../membership/membership-view';
 import { JoinMembershipDialog } from '../ui/join-membership-dialog';
@@ -22,7 +22,7 @@ import { ProofDialog } from './proof-dialog';
 })
 export class MemberMembership {
   private readonly api = inject(ApiClient);
-  private readonly counts = inject(MemberChecksCountStore);
+  private readonly counts = inject(MemberTasksCountStore);
 
   readonly memberId = input.required<string>();
   readonly name = input.required<string>();

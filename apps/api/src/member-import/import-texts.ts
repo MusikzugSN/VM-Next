@@ -6,6 +6,7 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   lastName: 'Nachname',
   email: 'E-Mail',
   phone: 'Telefon',
+  mobile: 'Handy',
   street: 'Straße',
   postalCode: 'PLZ',
   city: 'Ort',
@@ -13,6 +14,9 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   guardianLastName: 'Erziehungsberechtigte Person Nachname',
   guardianPhone: 'Erziehungsberechtigte Person Telefon',
   guardianEmail: 'Erziehungsberechtigte Person E-Mail',
+  guardianStreet: 'Erziehungsberechtigte Person Straße',
+  guardianPostalCode: 'Erziehungsberechtigte Person PLZ',
+  guardianCity: 'Erziehungsberechtigte Person Ort',
   birthDate: 'Geburtsdatum',
   entryDate: 'Eintritt',
   statusSince: 'Status seit',
@@ -23,18 +27,15 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   ensembles: 'Ensembles',
 };
 
-export const IMPORT_TEMPLATE = {
-  sheet: 'Mitglieder',
-  file: 'mitglieder-vorlage.xlsx',
-  consent: (name: string) => `Einwilligung: ${name}`,
-};
+export const consentHeader = (name: string) => `Einwilligung: ${name}`;
 
 export const IMPORT_HEADER_ALIASES: Record<ImportField, readonly string[]> = {
   memberNumber: ['mitgliedsnummer', 'mitglieds-nr', 'mitgliedsnr', 'mitglied nr', 'nr', 'nummer', 'member number'],
   firstName: ['vorname', 'first name', 'firstname'],
   lastName: ['nachname', 'name', 'familienname', 'last name', 'lastname'],
   email: ['e-mail', 'email', 'mail', 'e-mail-adresse'],
-  phone: ['telefon', 'tel', 'handy', 'mobil', 'phone'],
+  phone: ['telefon', 'tel', 'telefon privat', 'festnetz', 'phone'],
+  mobile: ['handy', 'mobil', 'mobiltelefon', 'mobilnummer', 'handynummer', 'telefon mobil', 'mobile'],
   street: ['straße', 'strasse', 'str', 'straße und hausnummer', 'anschrift', 'adresse'],
   postalCode: ['plz', 'postleitzahl'],
   city: ['ort', 'wohnort', 'stadt'],
@@ -42,6 +43,9 @@ export const IMPORT_HEADER_ALIASES: Record<ImportField, readonly string[]> = {
   guardianLastName: ['erziehungsberechtigte', 'erziehungsberechtigter', 'eltern', 'erziehungsberechtigte person nachname'],
   guardianPhone: ['telefon eltern', 'erziehungsberechtigte person telefon'],
   guardianEmail: ['e-mail eltern', 'erziehungsberechtigte person e-mail'],
+  guardianStreet: ['straße eltern', 'strasse eltern', 'erziehungsberechtigte person straße'],
+  guardianPostalCode: ['plz eltern', 'erziehungsberechtigte person plz'],
+  guardianCity: ['ort eltern', 'erziehungsberechtigte person ort'],
   birthDate: ['geburtsdatum', 'geboren', 'geb.', 'geburtstag'],
   entryDate: ['eintritt', 'eintrittsdatum', 'mitglied seit', 'beitritt'],
   statusSince: ['status seit', 'aktiv seit'],

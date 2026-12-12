@@ -24,7 +24,7 @@ import { SessionStore } from '../../../../core/auth/session.store';
 import { PluralPipe } from '../../../../core/i18n/plural.pipe';
 import { TreeLabelPipe } from '../../../../shared/ui/tree-label.pipe';
 import { LibraryOptions } from '../../library-options';
-import { readCsvFile, type CsvTable } from './csv';
+import { readCsvFile, type CsvTable } from '../../../../shared/csv/csv';
 import {
   buildImportBody,
   examples,

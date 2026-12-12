@@ -1,18 +1,72 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, CONSENT_TARGET_PREFIX, importPreviewResponseSchema, type ImportMappingResponse, type ImportPreviewResponse } from '@vm-web/shared';
-import { VmButton, VmCard, VmCheckbox, VmSelect, VmTable } from '@vm-web/ui';
+import {
+  apiUrl,
+  CONSENT_TARGET_PREFIX,
+  createImportFieldsResponseSchema,
+  customFieldTypeSchema,
+  FIELD_TARGET_PREFIX,
+  importPreviewResponseSchema,
+  MEMBER_FIELD_LIMITS,
+  SHORT_NAME_MAX,
+  type CreateImportFieldsResponse,
+  type ImportMappingResponse,
+  type ImportPreviewResponse,
+} from '@vm-web/shared';
+import { VmButton, VmCard, VmCheckbox, VmFieldError, VmInput, VmSelect, VmTable } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
+import { errorsByColumn, NEW_FIELD_TARGET, newFieldDraft, newFieldProblems, newFieldsBody, type NewFieldDraft, type NewFieldErrors } from './import-new-fields';
 
-type ValueField = 'gender' | 'status' | 'model' | 'ensembles' | 'consent';
+type Target = ImportMappingResponse['targets'][number];
+type Option = { value: string; label: string };
+
+export interface ValueGroup {
+  key: string;
+  kind: 'gender' | 'status' | 'model' | 'ensembles' | 'consent' | 'custom';
+  name: string;
+  values: string[];
+  options: Option[];
+}
+
 const VALUE_FIELDS: readonly string[] = ['gender', 'status', 'model', 'ensembles'];
+const MULTI = /[,;/]/;
+
+function partsOf(distinct: readonly string[], multi: boolean): string[] {
+  return multi ? distinct.flatMap((v) => v.split(MULTI).map((p) => p.trim()).filter(Boolean)) : [...distinct];
+}
+
+export function valueGroupsOf(mapping: ImportMappingResponse, targets: Record<number, string | null>): ValueGroup[] {
+  const byKey = new Map(mapping.targets.map((t) => [t.key, t]));
+  const groups = new Map<string, ValueGroup>();
+  for (const column of mapping.columns) {
+    const key = targets[column.index];
+    if (!key) continue;
+    const target = byKey.get(key);
+    let group: Omit<ValueGroup, 'values'> | null = null;
+    let multi = false;
+    if (key.startsWith(CONSENT_TARGET_PREFIX)) group = { key: 'consent', kind: 'consent', name: '', options: mapping.values.consent };
+    else if (VALUE_FIELDS.includes(key)) {
+      const kind = key as ValueGroup['kind'];
+      group = { key, kind, name: '', options: mapping.values[kind as 'gender'] };
+      multi = key === 'ensembles';
+    } else if (key.startsWith(FIELD_TARGET_PREFIX) && (target?.fieldType === 'select' || target?.fieldType === 'multiselect')) {
+      group = { key, kind: 'custom', name: target.label ?? '', options: mapping.values.fields[key] ?? [] };
+      multi = target.fieldType === 'multiselect';
+    }
+    if (!group) continue;
+    const existing = groups.get(group.key) ?? { ...group, values: [] };
+    existing.values = [...new Set([...existing.values, ...partsOf(column.distinct, multi)])];
+    groups.set(group.key, existing);
+  }
+  return [...groups.values()];
+}
 
 @Component({
   selector: 'vm-import-mapping',
-  imports: [TranslocoPipe, VmButton, VmCard, VmCheckbox, VmSelect, VmTable],
+  imports: [TranslocoPipe, VmButton, VmCard, VmCheckbox, VmFieldError, VmInput, VmSelect, VmTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './import-mapping.html',
@@ -23,58 +77,93 @@ export class ImportMapping {
 
   readonly mapping = input.required<ImportMappingResponse>();
   readonly checked = output<ImportPreviewResponse>();
+  readonly fieldsCreated = output<ImportMappingResponse>();
 
-  protected readonly targets = signal<Record<number, string | null>>({});
-  protected readonly values = signal<Record<string, Record<string, string | null>>>({});
+  protected readonly view = linkedSignal(() => this.mapping());
+  protected readonly targets = linkedSignal<Record<number, string | null>>(() => Object.fromEntries(this.view().columns.map((c) => [c.index, c.target])));
+  protected readonly values = linkedSignal<Record<string, Record<string, string | null>>>(() => structuredClone(this.view().valueMapping));
   protected readonly save = signal(true);
   protected readonly busy = signal(false);
   protected readonly errors = signal<string[]>([]);
-  protected readonly valueGroups = computed(() => {
-    const m = this.mapping();
-    const groups = new Map<ValueField, Set<string>>();
-    for (const column of m.columns) {
-      const target = this.targets()[column.index];
-      if (!target) continue;
-      const field: ValueField | null = target.startsWith(CONSENT_TARGET_PREFIX) ? 'consent' : VALUE_FIELDS.includes(target) ? (target as ValueField) : null;
-      if (!field) continue;
-      const set = groups.get(field) ?? new Set<string>();
-      const parts = field === 'ensembles' ? column.distinct.flatMap((v) => v.split(/[,;/]/).map((p) => p.trim()).filter(Boolean)) : column.distinct;
-      parts.forEach((v) => set.add(v));
-      groups.set(field, set);
-    }
-    return [...groups].map(([field, set]) => ({ field, values: [...set], options: m.values[field] }));
-  });
+  protected readonly newTarget = NEW_FIELD_TARGET;
+  protected readonly nameMax = SHORT_NAME_MAX;
+  protected readonly purposeMax = MEMBER_FIELD_LIMITS.purpose.max;
+  protected readonly fieldTypes = customFieldTypeSchema.options;
+  protected readonly newDrafts = signal<Record<number, NewFieldDraft>>({});
+  protected readonly newErrors = signal<NewFieldErrors>({});
+  private lastPurpose = '';
+  protected readonly valueGroups = computed(() => valueGroupsOf(this.view(), this.targets()));
+  private readonly newIndexes = computed(() => this.view().columns.filter((c) => this.targets()[c.index] === NEW_FIELD_TARGET).map((c) => c.index));
 
-  constructor() {
-    effect(() => {
-      const m = this.mapping();
-      this.targets.set(Object.fromEntries(m.columns.map((c) => [c.index, c.target])));
-      this.values.set(structuredClone(m.valueMapping));
-    });
-  }
-
-  protected targetLabel(target: ImportMappingResponse['targets'][number]): string {
-    return target.label ?? '';
+  protected targetText(target: Target): { key: string; params: Record<string, unknown> } {
+    if (target.kind === 'consent') return { key: 'members.import.mapping.consent', params: { name: target.label ?? '' } };
+    if (target.kind === 'custom') return { key: 'members.import.mapping.custom', params: { name: target.label ?? '' } };
+    return { key: `members.import.fields.${target.key}`, params: {} };
   }
 
   protected setTarget(index: number, target: string): void {
     this.targets.update((t) => ({ ...t, [index]: target || null }));
+    const column = this.view().columns.find((c) => c.index === index);
+    if (target === NEW_FIELD_TARGET && column && !this.newDrafts()[index]) this.newDrafts.update((d) => ({ ...d, [index]: newFieldDraft(column, this.lastPurpose) }));
   }
 
-  protected setValue(field: string, value: string, mapped: string): void {
-    this.values.update((v) => ({ ...v, [field]: { ...(v[field] ?? {}), [value]: mapped || null } }));
+  protected patchNew(index: number, patch: Partial<NewFieldDraft>): void {
+    if (patch.purpose !== undefined) this.lastPurpose = patch.purpose;
+    this.newDrafts.update((d) => ({ ...d, [index]: { ...d[index], ...patch } }));
+    this.newErrors.update((e) => ({ ...e, [index]: {} }));
+  }
+
+  protected setValue(group: string, value: string, mapped: string): void {
+    this.values.update((v) => ({ ...v, [group]: { ...(v[group] ?? {}), [value]: mapped || null } }));
   }
 
   protected taken(target: string, index: number): boolean {
     return Object.entries(this.targets()).some(([i, t]) => t === target && Number(i) !== index);
   }
 
+  private fieldsAdded(result: CreateImportFieldsResponse): void {
+    const targets = { ...this.targets() };
+    const values = { ...this.values() };
+    this.view.set(result.mapping);
+    const drafts = { ...this.newDrafts() };
+    for (const created of result.created) {
+      targets[created.index] = created.target;
+      delete drafts[created.index];
+      if (Object.keys(created.valueMapping).length) values[created.target] = created.valueMapping;
+    }
+    this.targets.set(targets);
+    this.values.set(values);
+    this.newDrafts.set(drafts);
+    this.fieldsCreated.emit(result.mapping);
+  }
+
+  private async createNewFields(): Promise<boolean> {
+    const indexes = this.newIndexes();
+    if (!indexes.length) return true;
+    const problems = newFieldProblems(indexes, this.newDrafts());
+    this.newErrors.set(problems);
+    if (Object.keys(problems).length) return false;
+    const done = await this.actions.runOnce(() => this.api.post(apiUrl('memberImport', 'createFields', { runId: this.view().runId }), newFieldsBody(indexes, this.newDrafts()), createImportFieldsResponseSchema), {
+      busy: this.busy,
+      success: { key: 'members.import.createFields.created', params: { count: indexes.length } },
+      onProblem: (problem) => {
+        if (!isApiProblem(problem) || problem.code !== 'validation-failed') return false;
+        this.newErrors.set(errorsByColumn(indexes, problem.errors));
+        return true;
+      },
+    });
+    if (!done) return false;
+    this.fieldsAdded(done.value);
+    return true;
+  }
+
   protected async submit(): Promise<void> {
     if (this.busy()) return;
-    const m = this.mapping();
+    if (!(await this.createNewFields())) return;
+    const m = this.view();
     const body = {
       columns: m.columns.map((c) => ({ index: c.index, target: this.targets()[c.index] ?? null })),
-      valueMapping: Object.fromEntries(this.valueGroups().map((g) => [g.field, Object.fromEntries(g.values.map((v) => [v, this.values()[g.field]?.[v] ?? null]))])),
+      valueMapping: Object.fromEntries(this.valueGroups().map((g) => [g.key, Object.fromEntries(g.values.map((v) => [v, this.values()[g.key]?.[v] ?? null]))])),
       saveMapping: this.save(),
     };
     this.errors.set([]);
@@ -82,7 +171,7 @@ export class ImportMapping {
       busy: this.busy,
       onProblem: (problem) => {
         if (isApiProblem(problem) && problem.code === 'validation-failed') {
-          this.errors.set(problem.errors.map((e) => e.code));
+          this.errors.set([...new Set(problem.errors.map((e) => e.code))]);
           return true;
         }
         return false;

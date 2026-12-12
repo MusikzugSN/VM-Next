@@ -44,7 +44,7 @@ export class DataExportRepository {
         .where(eq(clubMembershipMembers.memberId, memberId))
         .orderBy(asc(clubMembershipModels.validFrom)),
       this.db
-        .select({ firstName: memberRelations.firstName, lastName: memberRelations.lastName, phone: memberRelations.phone, email: memberRelations.email, mFirst: guardian.firstName, mLast: guardian.lastName })
+        .select({ firstName: memberRelations.firstName, lastName: memberRelations.lastName, phone: memberRelations.phone, email: memberRelations.email, street: memberRelations.street, postalCode: memberRelations.postalCode, city: memberRelations.city, mFirst: guardian.firstName, mLast: guardian.lastName })
         .from(memberRelations)
         .leftJoin(guardian, eq(guardian.id, memberRelations.guardianMemberId))
         .where(eq(memberRelations.memberId, memberId)),

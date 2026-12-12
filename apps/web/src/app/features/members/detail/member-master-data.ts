@@ -11,12 +11,14 @@ import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { draftOf, emptyDraft, fieldsOf, sameDraft, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
+import { MemberCustomFields } from '../ui/member-custom-fields';
+import { customInputOf, customValuesOf, sameCustomInput, type CustomFieldInput } from '../ui/custom-field-input';
 import { EmergencyContactsCard } from './emergency-contacts-card';
 import { GuardiansCard } from './guardians-card';
 
 @Component({
   selector: 'vm-member-master-data',
-  imports: [TranslocoPipe, VmButton, PageProblem, MemberFields, GuardiansCard, EmergencyContactsCard],
+  imports: [TranslocoPipe, VmButton, PageProblem, MemberFields, MemberCustomFields, GuardiansCard, EmergencyContactsCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './member-master-data.html',
@@ -37,11 +39,12 @@ export class MemberMasterData {
   });
   protected readonly data = signal<MemberMasterDataResponse | null>(null);
   protected readonly draft = signal<MemberDraft>(emptyDraft());
+  protected readonly custom = signal<CustomFieldInput>({});
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly busy = signal(false);
   protected readonly dirty = computed(() => {
     const data = this.data();
-    return !!data && !sameDraft(draftOf(data), this.draft());
+    return !!data && (!sameDraft(draftOf(data), this.draft()) || !sameCustomInput(customInputOf(data.customFieldDefinitions, data.customFields), this.custom()));
   });
 
   constructor() {
@@ -56,19 +59,27 @@ export class MemberMasterData {
   protected apply(data: MemberMasterDataResponse): void {
     this.data.set(data);
     this.draft.set(draftOf(data));
+    this.custom.set(customInputOf(data.customFieldDefinitions, data.customFields));
   }
 
   protected reset(): void {
     const data = this.data();
-    if (data) this.draft.set(draftOf(data));
+    if (data) this.apply(data);
     this.errors.set({});
   }
 
   protected async save(): Promise<void> {
-    if (!this.dirty() || this.busy()) return;
+    const data = this.data();
+    if (!data || !this.dirty() || this.busy()) return;
     this.errors.set({});
+    const custom = customValuesOf(data.customFieldDefinitions, this.custom());
+    if (Object.keys(custom.errors).length) {
+      this.errors.set(custom.errors);
+      this.focusInvalid(this.host.nativeElement);
+      return;
+    }
     const done = await this.actions.runOnce(
-      () => this.api.post(apiUrl('members', 'updateMasterData', { memberId: this.memberId() }), fieldsOf(this.draft()), memberMasterDataResponseSchema),
+      () => this.api.post(apiUrl('members', 'updateMasterData', { memberId: this.memberId() }), { ...fieldsOf(this.draft()), customFields: custom.values }, memberMasterDataResponseSchema),
       { busy: this.busy, success: { key: 'members.detail.saved' }, onProblem: fieldProblemHandler(this.errors, () => this.focusInvalid(this.host.nativeElement)) },
     );
     if (done) {

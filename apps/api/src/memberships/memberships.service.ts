@@ -36,7 +36,7 @@ import { CheckSettingsService } from '../member-settings/check-settings.service'
 import { StatuteService } from '../member-settings/statute.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { MemberScopeService } from '../members-core/member-scope.service';
-import { exceedsAt, modelAt, modelRef, modelRefs, occupancyAt, personsAt, personsFrom, proofOf, roleAt, statusAt, yearEndCases, type YearEndContext } from './membership-evaluation';
+import { currentContext, exceedsAt, modelAt, modelRef, modelRefs, occupancyAt, personsAt, personsFrom, proofOf, roleAt, statusAt, violationCases, yearEndCases, type YearEndContext } from './membership-evaluation';
 import { MembershipsRepository, type MembershipRecord, type PersonEntry, type Visibility } from './memberships.repository';
 
 function fullName(p: Pick<PersonEntry, 'firstName' | 'lastName'>): string {
@@ -282,25 +282,32 @@ export class MembershipsService {
   async yearEnd(access: AccessContext): Promise<YearEndResponse> {
     this.assertAny(access, 'member.write');
     const ctx = await this.yearEndContext();
-    const items = ctx.active ? await this.allCases(access, ctx) : [];
-    return { active: ctx.active, activeFrom: ctx.activeFrom, referenceDay: ctx.referenceDay, items };
+    const items = await this.allCases(access, ctx);
+    return { active: ctx.active, activeFrom: ctx.activeFrom, referenceDay: ctx.referenceDay, today: ctx.today, items };
   }
 
-  async allCases(access: AccessContext, ctx: YearEndContext): Promise<YearEndCase[]> {
+  async allCases(access: AccessContext, ctx: YearEndContext & { active: boolean }): Promise<YearEndCase[]> {
     const visibility = this.visibility(access);
     const ids = await this.repo.withPerson(visibility.writable, ctx.today);
     const records = await this.repo.records(ids, visibility);
     const order = ['limit-exceeded', 'proof-expiring', 'model-outgrown', 'single-remaining', 'model-removed'];
     return records
-      .flatMap((r) => yearEndCases(r, ctx))
-      .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (a.membership.names[0] ?? '').localeCompare(b.membership.names[0] ?? '', 'de') || a.id.localeCompare(b.id));
+      .flatMap((r) => violationCases(r, ctx))
+      .sort(
+        (a, b) =>
+          Number(b.current) - Number(a.current) ||
+          order.indexOf(a.kind) - order.indexOf(b.kind) ||
+          (a.membership.names[0] ?? '').localeCompare(b.membership.names[0] ?? '', 'de') ||
+          a.id.localeCompare(b.id),
+      );
   }
 
   async resolve(access: AccessContext, userId: string, caseId: string, action: YearEndAction): Promise<YearEndResponse> {
     this.assertAny(access, 'member.write');
-    const ctx = await this.yearEndContext();
+    const yearEndCtx = await this.yearEndContext();
     const [, membershipId, entryId, referenceDay] = caseId.split('.');
-    if (!ctx.active || referenceDay !== ctx.referenceDay) throw ProblemException.notFound();
+    const ctx = referenceDay === yearEndCtx.today ? currentContext(yearEndCtx) : yearEndCtx;
+    if (!ctx.current && (!ctx.active || referenceDay !== ctx.referenceDay)) throw ProblemException.notFound();
     const record = await this.writableRecord(access, membershipId);
     const found = yearEndCases(record, ctx).find((c) => c.id === caseId);
     if (!found) throw ProblemException.notFound();

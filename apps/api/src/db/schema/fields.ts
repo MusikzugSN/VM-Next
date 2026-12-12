@@ -1,24 +1,28 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { boolean, timestamp, index, int, json, mysqlEnum, mysqlTable, primaryKey, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { scores } from './scores';
 
 const FIELD_TYPES = ['text', 'number', 'date', 'select', 'multiselect', 'link', 'boolean'] as const;
 
-/** Custom fields of scores (N-2, N-3); values live in `score_field_values`. */
+export const FIELD_ENTITY = { score: 0, member: 1 } as const;
+export type FieldEntity = (typeof FIELD_ENTITY)[keyof typeof FIELD_ENTITY];
+
 export const fieldDefinitions = mysqlTable(
   'field_definitions',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
+    entity: int('entity').notNull(),
     name: varchar('name', { length: 255 }).notNull(),
+    nameKey: varchar('name_key', { length: 255 }).generatedAlwaysAs((): SQL => sql`lower(${fieldDefinitions.name})`, { mode: 'virtual' }),
     type: mysqlEnum('type', FIELD_TYPES).notNull(),
     required: boolean('required').notNull().default(false),
+    purpose: varchar('purpose', { length: 500 }),
     position: int('position').notNull(),
     createdAt: timestamp('created_at', { fsp: 6 }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex('field_definitions_name_idx').on(sql`lower(${t.name})`)],
+  (t) => [uniqueIndex('field_definitions_entity_name_idx').on(t.entity, t.nameKey)],
 );
 
-/** Options of `select` / `multiselect` fields. */
 export const fieldOptions = mysqlTable(
   'field_options',
   {
@@ -32,11 +36,6 @@ export const fieldOptions = mysqlTable(
   (t) => [uniqueIndex('field_options_label_idx').on(t.fieldId, sql`lower(${t.label})`)],
 );
 
-/**
- * One row per non-empty custom field value of a score (N-2). Replaces a JSON blob on `scores` so
- * values stay queryable without JSON path operators: `value` holds whatever `custom-fields.ts`
- * normalizes for the field's type (string, number, boolean, or a string array for multiselect).
- */
 export const scoreFieldValues = mysqlTable(
   'score_field_values',
   {

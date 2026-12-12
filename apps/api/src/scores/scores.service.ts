@@ -25,7 +25,7 @@ import { MeRepository } from '../me/me.repository';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { completenessOf } from './completeness';
-import { displayValue, validateCustomValues, type FieldDef } from './custom-fields';
+import { displayValue, validateCustomValues, type FieldDef } from '../common/custom-fields';
 import { afterCursor, buildFilters, buildSort, searchSql } from './score-query';
 import { hasClubTag } from '../common/sql';
 import { ScoresRepository, type ScoreRow } from './scores.repository';
@@ -33,7 +33,6 @@ import { readOrNotFound } from '../storage/read-or-not-found';
 
 const EXPORT_MAX_ROWS = 10_000;
 
-/** Library: score table, details, completeness, sheets (N-1..N-5, N-9). */
 @Injectable()
 export class ScoresService {
   private readonly logger = new Logger('Scores');
@@ -44,8 +43,6 @@ export class ScoresService {
     @Inject(ClubSettingsRepository) private readonly settings: ClubSettingsRepository,
     @Inject(FILE_STORAGE) private readonly storage: IFileStorage,
   ) {}
-
-  // --- table (N-1, N-3, N-4) ----------------------------------------------------------------------------------
 
   async table(query: ScoreTableQuery): Promise<ScoreTableResponse> {
     const fields = await this.repo.fields();
@@ -68,7 +65,6 @@ export class ScoresService {
     };
   }
 
-  /** CSV export with the same filters (N-3, F-10): fixed fields, custom fields, tags, completeness. */
   async export(query: ScoreTableExportQuery): Promise<string> {
     const fields = await this.repo.fields();
     const ensemble = await this.completenessEnsemble(query.ensembleId);
@@ -93,8 +89,6 @@ export class ScoresService {
     }
     return csv;
   }
-
-  // --- details (N-1, N-2, N-17) -------------------------------------------------------------------------------
 
   async details(scoreId: string): Promise<ScoreDetailsResponse> {
     const score = await this.repo.score(scoreId);
@@ -128,8 +122,6 @@ export class ScoresService {
     const files = await this.repo.deleteScore(scoreId);
     await this.removeFiles(files);
   }
-
-  // --- completeness, sheets, folders (N-4, N-5, N-9) ----------------------------------------------------------
 
   async completeness(scoreId: string, ensembleId: string | undefined): Promise<ScoreCompletenessResponse> {
     await this.requireScore(scoreId);
@@ -179,8 +171,6 @@ export class ScoresService {
     await this.removeFiles([key]);
   }
 
-  // --- options --------------------------------------------------------------------------------------------------
-
   async ensembleOptions(): Promise<ScoreEnsembleOptionsResponse> {
     const [items, settings] = await Promise.all([this.repo.ensemblesWithLineup(), this.settings.get()]);
     return { items, defaultEnsembleId: settings.defaultEnsembleId };
@@ -190,8 +180,6 @@ export class ScoresService {
     return { items: await this.repo.allClubTags() };
   }
 
-  // --- helpers ----------------------------------------------------------------------------------------------
-
   private plan(query: ScoreTableExportQuery, fields: FieldDef[], ensembleId: string | null) {
     const byId = new Map(fields.map((f) => [f.id, f]));
     const where: SQL[] = buildFilters(query.filter ?? [], byId, ensembleId);
@@ -200,7 +188,6 @@ export class ScoresService {
     return { where, plan: buildSort(query.sort, query.dir, byId, ensembleId) };
   }
 
-  /** The given ensemble (404 if unknown) or the configured default ensemble (F-5). */
   private async completenessEnsemble(ensembleId: string | undefined) {
     const id = ensembleId ?? (await this.settings.get()).defaultEnsembleId;
     if (!id) return undefined;
@@ -232,7 +219,6 @@ export class ScoresService {
     }));
   }
 
-  /** Validates custom fields (N-2) and club tags (404 for unknown tags). */
   private async validate(body: CreateScoreBody | UpdateScoreDetailsBody) {
     const { values, errors } = validateCustomValues(await this.repo.fields(), body.customFields);
     if (errors.length) throw ProblemException.validation(errors);
@@ -260,7 +246,6 @@ function fixedOf(s: CreateScoreBody | ScoreRow) {
   };
 }
 
-/** Numeric sort values may come back from the driver as strings; booleans become 'true'/'false'. */
 function cursorValue(value: string | number | boolean | null): string | number | null {
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   return value;

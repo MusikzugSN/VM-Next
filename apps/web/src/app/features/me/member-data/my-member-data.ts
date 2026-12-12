@@ -57,7 +57,7 @@ export class MyMemberData {
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   protected readonly deciding = signal<string | null>(null);
-  protected readonly draft = signal<Draft>({ lastName: '', email: '', phone: '', street: '', postalCode: '', city: '' });
+  protected readonly draft = signal<Draft>({ lastName: '', email: '', phone: '', mobile: '', street: '', postalCode: '', city: '' });
   protected readonly validFrom = signal('');
   protected readonly message = signal('');
   protected readonly changes = computed(() => {
@@ -80,7 +80,7 @@ export class MyMemberData {
   protected startChange(): void {
     if (!this.data.hasValue()) return;
     const { member, today } = this.data.value();
-    this.draft.set({ lastName: member.lastName, email: member.email ?? '', phone: member.phone ?? '', street: member.street ?? '', postalCode: member.postalCode ?? '', city: member.city ?? '' });
+    this.draft.set({ lastName: member.lastName, email: member.email ?? '', phone: member.phone ?? '', mobile: member.mobile ?? '', street: member.street ?? '', postalCode: member.postalCode ?? '', city: member.city ?? '' });
     this.validFrom.set(today);
     this.message.set('');
     this.open.set(true);

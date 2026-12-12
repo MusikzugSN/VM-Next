@@ -20,7 +20,7 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 12. [tags – Vereins-Tags](#12-tags--vereins-tags)
 13. [print – Drucken](#13-print--drucken)
 14. [system – Systemverwaltung](#14-system--systemverwaltung)
-14a. [member-settings – Einstellungen Mitglieder](#14a-member-settings--einstellungen-mitglieder)
+14a. [member-settings – Satzung & Regeln](#14a-member-settings--satzung--regeln)
 14b. [members – Mitglieder](#14b-members--mitglieder)
 14c. [memberships – Mitgliedschaften](#14c-memberships--mitgliedschaften)
 14d. [checks – Prüfungen](#14d-checks--prüfungen)
@@ -157,7 +157,7 @@ Das Admin-Kennzeichen besteht jede Prüfung. Sichtbarkeit ohne Recht: Elemente, 
 | `member.applications` | „Aufnahmeanträge bearbeiten“ (V-34) | Verein |
 | `member.reports` | „Berichte & Verteiler“, nur mit lesbaren Mitgliedern | Ensemble |
 | `member.mail` | „E-Mails versenden“, nur an lesbare Mitglieder | Ensemble |
-| `member.settings` | „Einstellungen Mitglieder“ (alle Tabs der Einstellungen) | Verein |
+| `member.settings` | „Satzung & Regeln“ und die übrigen Einstellungen der Mitgliederverwaltung | Verein |
 
 **Mitglieder (V-56):** Ein Mitglied ist sichtbar, wenn das Recht in einem seiner aktiven Ensembles gilt (Zuordnung ohne Ende oder mit Ende ab heute); ein Mitglied ohne aktives Ensemble sieht jede Person, die das Recht in irgendeinem Ensemble hat. Endpunkte an einem Mitglied prüfen das mit `@RequirePermission(p, { memberFrom: 'param:memberId' })`: unsichtbar → `404`, sichtbar ohne das Recht → `403`. Listen filtern in SQL über `MemberScopeService` (siehe [members.md](members.md)). Die eingeschlossenen Rechte (`member.write` → `member.read` …) rechnet `AccessContext` aus; `auth/session` liefert sie mit.
 
@@ -205,7 +205,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
+Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -629,7 +629,7 @@ Alle mit `@RequireMember()`. Ohne verknüpftes Mitglied: `404 no-member-linked`.
 
 #### `GET /internal/v1/me/change-requests` · `POST …/change-requests/create` · `POST …/change-requests/{requestId}/withdraw`
 
-- **Body (create):** `{ "changes": { "lastName"?, "email"?, "phone"?, "street"?, "postalCode"?, "city"? }, "validFrom", "message" | null }` · **Response:** `{ "items": [Antrag] }` · **Fehler (withdraw):** `404` (nicht offen)
+- **Body (create):** `{ "changes": { "lastName"?, "email"?, "phone"?, "mobile"?, "street"?, "postalCode"?, "city"? }, "validFrom", "message" | null }` · **Response:** `{ "items": [Antrag] }` · **Fehler (withdraw):** `404` (nicht offen)
 
 #### `GET /internal/v1/me/data-export?format=pdf|json` 📄
 
@@ -1807,11 +1807,33 @@ Fehlende Kontaktangaben heißen `imprint.contact.address|email|phone` bzw. `impr
 
 ---
 
-## 14a. member-settings – Einstellungen Mitglieder
+## 14a. member-settings – Satzung & Regeln
 
-Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beitragsordnung (V-46): eine Fassung ist **geplant**, solange `validFrom` nach heute liegt (Zeitzone `APP_TIMEZONE`), und nur dann änderbar; danach ist sie **aktuell** (die jüngste gültige) oder **abgelöst** und schreibgeschützt. Alle Änderungen landen im Protokoll (`audit_entries`, Baustein `statute`, Feld `<validFrom>.<Abschnitt>` mit altem und neuem Wert als JSON). Schema: `libs/shared/src/lib/member-settings/statute.schema.ts`.
+Alle Endpunkte brauchen `member.settings` (Verein).
 
-**Inhalt einer Fassung** (`statuteContentSchema`, V-5, V-6, V-7, V-10, V-49):
+### Regeln mit Zeitraum (V-46, V-5, V-6, V-7, V-10, V-18, V-49)
+
+Satzung, Beitragsordnung und Ehrungsregeln bestehen aus einzelnen **Regeln** (Tabelle `rules`). Eine Regel hat eine Art (`kind`), einen Schlüssel (`key`) und eine oder mehrere **Fassungen** mit `validFrom` und `validTo` (`null` = offen). Die Fassungen einer Regel überschneiden sich nicht. Schema: `libs/shared/src/lib/member-settings/rules.schema.ts`.
+
+| Art | Gruppe | Anzahl | Inhalt (`data`) |
+|---|---|---|---|
+| `model` | `membership` | mehrere | Mitgliedschaftsmodell ohne `key` |
+| `status` | `membership` | mehrere | Mitgliedsstatus ohne `key` |
+| `exit-reason` | `membership` | mehrere | `{ "name" }` |
+| `notice` | `membership` | eine | Kündigungsfrist |
+| `age-limits` | `membership` | eine | Altersgrenzen |
+| `voting` | `rights` | eine | `{ "minAge" }` |
+| `federation` | `rights` | eine | Verband |
+| `links` | `rights` | eine | Links zu Satzung und Beitragsordnung |
+| `honor-rule` | `honors` | mehrere | Ehrungsregel ohne `key` |
+
+Bei Arten mit einer Regel ist `key` gleich der Art. Bei den übrigen entsteht `key` beim Anlegen aus dem Namen (`Fördernde` → `foerdernde`, belegt → `foerdernde-2`) und bleibt danach gleich: Mitglieder, Mitgliedschaften und Ehrungen verweisen darauf. Die mitgelieferten Regeln gelten **immer** (`validFrom` = `1900-01-01`, `RULE_SINCE_ALWAYS`) und werden beim ersten Lesen angelegt.
+
+`StatuteService.at(Tag)` setzt den `statuteContentSchema`-Inhalt (Beispiel unten) aus den Fassungen zusammen, die an dem Tag gelten; `HonorRulesService.at(Tag)` ebenso die Ehrungsregeln. Fehlt für eine Art mit einer Regel an einem Tag jede Fassung, gilt die Voreinstellung. Jede Änderung wird abgelehnt (`409 rules-invalid`), wenn der Inhalt an einem Tag ungültig würde: kein Status `exited`, ein `successorKey` oder eine Ehrungsbedingung `honor` auf eine Regel, die an dem Tag nicht gilt, doppelte Schlüssel. Endet ein Modell, das noch Mitgliedschaften hat, ist das erlaubt; die Prüfung zum Jahreswechsel zeigt es als Satzungsverstoß (`model-removed`).
+
+Zustand einer Fassung (zum heutigen Tag, Zeitzone `APP_TIMEZONE`): `planned` (beginnt nach heute), `current` (gilt heute), `past` (beendet). Alle Änderungen landen im Protokoll (`audit_entries`, Baustein `statute`, Feld `<kind>.<key>.<Feld>`, z. B. `voting.voting.minAge`, mit altem und neuem Wert).
+
+**Inhalt der Satzung zu einem Tag** (`statuteContentSchema`):
 
 ```json
 {
@@ -1821,39 +1843,31 @@ Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beit
   "notice": { "amount": 6, "unit": "weeks", "until": "quarter-end" },
   "exitReasons": [{ "key": "relocation", "name": "Umzug" }],
   "voting": { "minAge": 16 },
-  "federation": { "name": "Blasmusikverband", "automaticMembership": true, "reportedFields": ["name", "birthDate", "entryDate", "status"] },
+  "federation": { "name": "Blasmusikverband", "automaticMembership": true, "reportedFields": ["name", "birthDate", "entryDate", "status"], "ageGroups": [18, 27, 40, 60] },
   "links": { "statuteUrl": "https://example.org/satzung.pdf", "feeRulesUrl": null }
 }
 ```
 
-`key` ist je Liste eindeutig und bleibt über Fassungen gleich (Mitglieder verweisen später darauf). `untilAge` (optional): Wer am Stichtag so alt ist, wächst aus dem Modell heraus; `successorKey` (optional, ein anderes Modell der Fassung): Vorschlag der Prüfung zum Jahreswechsel, wenn jemand herauswächst oder in einer Gruppe nur eine Person bleibt (Scheibe 3). Ältere Fassungen ohne die Felder lesen sich als `null`. `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. Der Status `exited` ist Pflicht. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. Links nur `http(s)`.
+`untilAge` (optional): Wer am Stichtag so alt ist, wächst aus dem Modell heraus; `successorKey` (optional, ein anderes Modell): Vorschlag der Prüfung zum Jahreswechsel, wenn jemand herauswächst oder in einer Gruppe nur eine Person bleibt. `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. `ageGroups`: aufsteigende Obergrenzen der Altersgruppen für die Verbandsstatistik (höchstens 12, die letzte Gruppe ist offen). Links nur `http(s)`.
 
-#### `GET /internal/v1/member-settings/statute/versions`
+#### `GET /internal/v1/member-settings/rules`
 
-- **Zweck:** Fassungen für die Auswahl, neueste zuerst. · V-46
-- **Response:** `{ "items": [{ "id": "…", "validFrom": "2027-01-01", "state": "planned", "note": "JHV 14.03.2026" }] }`; `state`: `planned` | `current` | `superseded`
+- **Zweck:** Alle Regeln mit ihren Fassungen für die Seite „Satzung & Regeln“. · V-46
+- **Response:** `{ "today": "2026-12-11", "items": [{ "kind": "model", "key": "active", "versions": [{ "id", "validFrom": "1900-01-01", "validTo": "2026-12-31", "state": "current", "data": {…} }, { "id", "validFrom": "2027-01-01", "validTo": null, "state": "planned", "data": {…} }] }], "qualificationTypes": [{ "id", "name" }], "offices": ["Vorsitz"] }`. Fassungen je Regel aufsteigend.
 
-#### `GET /internal/v1/member-settings/statute/{versionId}`
+#### `POST /internal/v1/member-settings/rules/save`
 
-- **Zweck:** Inhalt einer Fassung und der Vorgängerfassung (für die Markierung der Unterschiede). · V-5 bis V-7, V-10, V-46, V-49
-- **Response:** `{ "id", "validFrom", "state", "note", "content": {…}, "previous": { "validFrom", "content" } | null }`
+- **Zweck:** Regel anlegen, ab einem Tag ändern oder eine Fassung korrigieren. · V-46
+- **Body:** `{ "kind", "key": null | "active", "mode": "from" | "correct", "versionId": null | "…", "validFrom": "2027-01-01", "validTo": null, "data": {…} }`
+  - `mode: "from"`, `key: null`: neue Regel (bei Arten mit einer Regel: neue Fassung).
+  - `mode: "from"` mit `key`: neue Fassung ab `validFrom`; sie muss nach der letzten Fassung beginnen. Die letzte Fassung endet am Vortag, wenn sie bis dahin offen war.
+  - `mode: "correct"`: ändert die Fassung `versionId` rückwirkend (Inhalt und Zeitraum), auch eine, die schon gilt.
+- **Response:** `200` wie `GET rules` · **Fehler:** `400 validation-failed` (`data` passt nicht zur Art, `validTo` vor `validFrom`), `404` (Regel oder Fassung unbekannt), `409 rule-version-order`, `409 rule-overlap`, `409 rules-invalid`
 
-#### `POST /internal/v1/member-settings/statute/create-version`
+#### `POST /internal/v1/member-settings/rules/{versionId}/delete`
 
-- **Zweck:** Neue Fassung ab `validFrom` als Kopie der Fassung, die an diesem Tag sonst gälte (vor allen Fassungen: der frühesten; ohne Fassung: Voreinstellungen). · V-46
-- **Body:** `{ "validFrom": "2027-01-01", "note": "JHV 14.03.2026" }` (`note` optional, max. 200)
-- **Response:** `201 { "id": "…" }` · **Fehler:** `400 validation-failed` (`/body/validFrom`, `too_small`: nicht nach heute), `409 version-date-taken`
-
-#### `POST /internal/v1/member-settings/statute/{versionId}/save`
-
-- **Zweck:** Geplante Fassung als Ganzes speichern (Inhalt, Datum, Beschluss). · V-46
-- **Body:** `{ "validFrom": "2027-01-01", "note": null, "content": {…} }`
-- **Response:** `200` wie `GET statute/{versionId}` · **Fehler:** `400 validation-failed`, `409 version-not-planned`, `409 version-date-taken`
-
-#### `POST /internal/v1/member-settings/statute/{versionId}/discard`
-
-- **Zweck:** Geplante Fassung löschen. · V-46
-- **Response:** `204` · **Fehler:** `409 version-not-planned`
+- **Zweck:** Fassung löschen, solange sie noch nicht gilt; die Fassung davor gilt wieder so lange wie die gelöschte. Fassungen, die gelten oder galten, lassen sich nur beenden (`correct` mit `validTo`). · V-46
+- **Response:** `200` wie `GET rules` · **Fehler:** `404`, `409 version-not-planned`, `409 rules-invalid`
 
 ### Mitgliedsnummern (V-2)
 
@@ -1903,7 +1917,7 @@ Ohne Fassungen (V-46); Änderungen im Protokoll (Baustein `qualification-types`)
 
 ### Ehrungsregeln (V-18, V-46)
 
-Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **geplante** Fassungen sind änderbar. Ohne Fassung gelten die Voreinstellungen (Bronze/Silber/Gold nach 10/20/30 aktiven Jahren vom Verband, Vereinsehrung nach 25/40 Jahren Mitgliedschaft). Protokoll im Baustein `honor-rules`. Schema: `libs/shared/src/lib/honors/honor-rules.schema.ts`.
+Ehrungsregeln sind Regeln der Art `honor-rule` (siehe oben). Mitgeliefert: Bronze/Silber/Gold nach 10/20/30 aktiven Jahren vom Verband, Vereinsehrung nach 25/40 Jahren Mitgliedschaft. Schema: `libs/shared/src/lib/honors/honor-rules.schema.ts`.
 
 ```json
 {
@@ -1913,28 +1927,7 @@ Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **
 }
 ```
 
-`kind`: `mandatory` | `proposal`; `awardedBy`: `federation` | `club`; `reason` (nur bei Vorschlägen): `required` | `optional`; `combinator`: `all` | `any`. Bedingungen (1–10): `active-years`, `member-years`, `office-years` (`offices` leer = alle Ämter), `qualification` (`typeId`), `age`, `honor` (`ruleKey` einer anderen Regel derselben Fassung). `key` bleibt über Fassungen gleich und lässt sich nicht ändern.
-
-#### `GET /internal/v1/member-settings/honor-rules`
-
-- **Query:** `versionId` (Standard: heute gültige, sonst früheste Fassung)
-- **Response:** `{ "version": { "id", "validFrom", "state", "note" } | null, "versions": […], "rules": [Regel], "previous": [Regel] | null, "qualificationTypes": [{ "id", "name" }], "offices": ["Vorsitz"] }`
-
-#### `POST /internal/v1/member-settings/honor-rules/create-version`
-
-- **Body:** `{ "validFrom", "note" }` (nach heute) · **Response:** `201 { "id" }` (Kopie der dann gültigen Regeln) · **Fehler:** `400`, `409 version-date-taken`
-
-#### `POST /internal/v1/member-settings/honor-rules/{versionId}/save-rule`
-
-- **Body:** `{ "previousKey": null | "merit", "rule": Regel }` (`null` legt an) · **Response:** `200` wie GET · **Fehler:** `400` (ungültig, Schlüssel doppelt oder geändert), `404`, `409 version-not-planned`
-
-#### `POST /internal/v1/member-settings/honor-rules/{versionId}/remove-rule`
-
-- **Body:** `{ "key" }` · **Response:** `200` wie GET · **Fehler:** `400` (eine andere Regel verweist darauf), `404`, `409 version-not-planned`
-
-#### `POST /internal/v1/member-settings/honor-rules/{versionId}/discard`
-
-- **Response:** `204` · **Fehler:** `409 version-not-planned`
+`kind`: `mandatory` | `proposal`; `awardedBy`: `federation` | `club`; `reason` (nur bei Vorschlägen): `required` | `optional`; `combinator`: `all` | `any`. Bedingungen (1–10): `active-years`, `member-years`, `office-years` (`offices` leer = alle Ämter), `qualification` (`typeId`), `age`, `honor` (`ruleKey` einer anderen Regel, die am selben Tag gilt).
 
 #### `POST /internal/v1/member-settings/honor-rules/preview`
 
@@ -1961,6 +1954,26 @@ Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **
 
 - **Body:** `{ "enabled", "fields": { "address" | "phone" | "gender" | "instrument": "required" | "optional" | "hidden" }, "modelKeys", "consentTypeIds", "startStatusKey" | null, "confirmDays" (1–60) }` · **Response:** `{ "settings", "mailConfigured", "publicUrl", "models", "consentTypes", "statuses" }` · **Fehler:** `409 mail-not-configured` (einschalten ohne `SMTP_HOST`/`MAIL_FROM`), `400` (unbekanntes Modell, Einwilligung, Status). Name, Geburtsdatum und E-Mail sind immer Pflicht. Gespeichert als JSON in `member_settings.join_settings`; Änderungen im Protokoll (Baustein `join-settings`).
 
+### Eigene Felder (V-2)
+
+Schema: `libs/shared/src/lib/member-settings/member-fields.schema.ts`. Felder in `field_definitions` mit `entity = 1`, Werte in `member_field_values`. Änderungen im Protokoll (Baustein `member-fields`). Regeln: [members.md](members.md#eigene-felder-v-2).
+
+#### `GET /internal/v1/member-settings/member-fields`
+
+- **Response:** `{ "items": [{ "id", "name", "type", "required", "position", "options": [{ "id", "label" }], "purpose", "valueCount" }] }`
+
+#### `POST /internal/v1/member-settings/member-fields/create`
+
+- **Body:** wie beim Stück-Feld plus `"purpose"` (10–500 Zeichen) · **Response:** `201 { "id" }` · **Fehler:** `400` (`name_taken`, Auswahl ohne Werte); höchstens 200 Felder
+
+#### `POST /internal/v1/member-settings/member-fields/{fieldId}/update`
+
+- **Body:** wie beim Stück-Feld plus `"purpose"`; Typ bleibt fest, fehlende Auswahlwerte werden mit ihren Werten gelöscht · **Response:** `204` · **Fehler:** `404`, `400` (`unknown_option`, `name_taken`)
+
+#### `POST /internal/v1/member-settings/member-fields/{fieldId}/delete` · `POST …/member-fields/reorder`
+
+- Löschen entfernt die Werte (Kaskade) · Reorder-Body `{ "fieldIds": [...] }` · **Response:** `204`
+
 ### Aufbewahrung (V-23, V-25)
 
 #### `GET /internal/v1/member-settings/retention` · `POST …/retention/save`
@@ -1982,8 +1995,13 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/list`
 
 - **Zweck:** Mitgliederliste, nur sichtbare Mitglieder (`member.read`). · V-1, V-2, V-56
-- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `modelId` (Modell-Schlüssel der heutigen Mitgliedschaft), `hint` (`qualification-expiring` | `qualification-expired`), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
+- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `modelId` (Modell-Schlüssel der heutigen Mitgliedschaft), `hint` (`missing-required` | `qualification-expiring` | `qualification-expired` | `open-consents`; letzteres nur als Filter, nicht in `hints`), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
 - **Response:** `{ "items": [{ "id", "memberNumber": "0012", "name": "Anna Becker", "email": "…" | null, "age": 35 | null, "entryDate": "2009-03-01" | null, "status": { "key": "active", "name": "Aktiv" } | null, "model": { "key": "family", "name": "Familie" } | null, "ensembles": [{ "id", "name" }], "hints": ["qualification-expiring"] }], "nextCursor" }`. Hinweise aus der jüngsten Qualifikation je Typ (V-16). Status, Modell und Namen aus der heute gültigen Fassung (`StatuteService.at`).
+
+#### `GET /internal/v1/members/list-ids`
+
+- **Zweck:** „Alle Treffer auswählen“ in der Liste. · V-47
+- **Query:** wie `list` ohne `cursor` und `limit` · **Response:** `{ "ids": [höchstens 500, in Listenreihenfolge], "total" }`
 
 #### `GET /internal/v1/members/filter-options`
 
@@ -2004,7 +2022,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `POST /internal/v1/members/create`
 
 - **Zweck:** Mitglied anlegen. · V-2, V-3, V-56
-- **Body:** `membership`: `{ "kind": "new", "modelKey": "active" }`, `{ "kind": "join", "membershipId" }` oder `null` (Standard; ohne Mitgliedschaft). Stammdaten (`firstName`, `lastName` Pflicht; `birthDate`, `gender` `female|male|diverse`, `email`, `phone`, `street`, `postalCode`, `city`, `entryDate` – jeweils `null` erlaubt), `ensembleIds` (nur eigene `member.write`-Ensembles, nicht archiviert, oder leer), `statusKey` (Status der Fassung zum Eintritt, nicht `exited`), `guardians`: `[{ "kind": "member", "memberId" } | { "kind": "person", "firstName", "lastName", "phone", "email" }]` (max. 5)
+- **Body:** `membership`: `{ "kind": "new", "modelKey": "active" }`, `{ "kind": "join", "membershipId" }` oder `null` (Standard; ohne Mitgliedschaft). Stammdaten (`firstName`, `lastName` Pflicht; `birthDate`, `gender` `female|male|diverse`, `email`, `phone`, `mobile` (Handy, darf fehlen), `street`, `postalCode`, `city`, `entryDate` – jeweils `null` erlaubt), `ensembleIds` (nur eigene `member.write`-Ensembles, nicht archiviert, oder leer), `statusKey` (Status der Fassung zum Eintritt, nicht `exited`), `guardians`: `[{ "kind": "member", "memberId" } | { "kind": "person", "firstName", "lastName", "phone", "email", "street"?, "postalCode"?, "city"? }]` (max. 5)
 - **Ablauf:** Status, Ensembles und Mitgliedschaft gelten ab `entryDate` (ohne Eintritt ab heute). Mitgliedsnummer siehe 14a. `join` prüft die Grenzen wie `memberships/{id}/add-person` in derselben Transaktion; bei Überschreitung wird nichts angelegt (V-11).
 - **Response:** `201 { "id" }` · **Fehler:** `403` (fremdes Ensemble), `400 validation-failed`: `/body/guardians` `too_small` (minderjährig ohne erziehungsberechtigte Person), `/body/guardians/<i>/memberId` `invalid_value` (Mitglied nicht sichtbar), `/body/statusKey` `invalid_value`, `/body/membership/modelKey` bzw. `/body/membership/membershipId` `invalid_value` (Modell nicht in der Fassung, Mitgliedschaft nicht sichtbar); `409 membership-limit-exceeded`
 
@@ -2016,7 +2034,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/{memberId}/master-data`
 
 - **Zweck:** Stammdaten, Erziehungsberechtigte, Mündel, Notfallkontakte. · V-2 bis V-4
-- **Response:** Stammdaten wie beim Anlegen plus `id`, `memberNumber`, `isMinor`, `guardians: [{ "id" (Verknüpfung), "memberId" | null, "name", "phone", "email", "isMember" }]`, `wards: [{ "id", "name" }]` (Mitglieder, für die diese Person erziehungsberechtigt ist), `emergencyContacts: [{ "name", "phone", "relation" }]`. `memberId` und `wards` nur, soweit das verknüpfte Mitglied sichtbar ist; der Name einer erziehungsberechtigten Person gehört zu den Daten des Mitglieds und steht immer da.
+- **Response:** Stammdaten wie beim Anlegen plus `id`, `memberNumber`, `isMinor`, `guardians: [{ "id" (Verknüpfung), "memberId" | null, "name", "phone", "email", "street", "postalCode", "city", "isMember" }]` (bei verknüpften Mitgliedern deren Handy, sonst Telefon, und deren Anschrift), `wards: [{ "id", "name" }]` (Mitglieder, für die diese Person erziehungsberechtigt ist), `emergencyContacts: [{ "name", "phone", "relation" }]`. `memberId` und `wards` nur, soweit das verknüpfte Mitglied sichtbar ist; der Name einer erziehungsberechtigten Person gehört zu den Daten des Mitglieds und steht immer da.
 
 #### `POST /internal/v1/members/{memberId}/update-master-data`
 
@@ -2025,7 +2043,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 #### `POST /internal/v1/members/{memberId}/add-guardian`
 
-- **Body:** `{ "kind": "member", "memberId" }` oder `{ "kind": "person", "firstName", "lastName", "phone", "email" }`
+- **Body:** `{ "kind": "member", "memberId" }` oder `{ "kind": "person", "firstName", "lastName", "phone", "email", "street"?, "postalCode"?, "city"? }` (Anschrift nur, wenn sie von der des Mitglieds abweicht)
 - **Response:** `200` wie `master-data` · **Fehler:** `400` (`/body/memberId`, Mitglied nicht sichtbar), `409 conflict` (schon verknüpft oder das Mitglied selbst)
 
 #### `POST /internal/v1/members/{memberId}/remove-guardian`
@@ -2079,9 +2097,9 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 #### `GET /internal/v1/members/nav-counts`
 
-- **Zweck:** Zahl an „Prüfungen“ in der Seitenleiste. · V-13
+- **Zweck:** Zahl an „Aufgaben“ in der Seitenleiste. · V-13
 - **Rechte:** `@RequireMember()`; ohne `member.write` in einem Ensemble `{ "checks": null }`.
-- **Response:** `{ "checks": 7 }` = Fälle Jahreswechsel (nur wenn aktiv) + Datenqualität + Fristen, berechnet beim Aufruf (siehe [members.md](members.md#seite-prüfungen-v-13-v-42-v-46)). Aufnahmeanträge kommen mit Scheibe 7.
+- **Response:** `{ "tasks": 7 }` = Summe aller Kacheln von `checks/summary`, die man sehen darf, berechnet beim Aufruf (siehe [members.md](members.md#seite-aufgaben-v-13-v-42-v-46)); `null` ohne `member.write` und `member.applications`.
 
 #### `GET /internal/v1/members/{memberId}/membership`
 
@@ -2252,21 +2270,36 @@ Scheibe 3 (V-9 bis V-11, V-14, V-56). Schema: `libs/shared/src/lib/memberships/m
 
 ## 14d. checks – Prüfungen
 
-Seite „Prüfungen“ (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/checks.schema.ts`. Alle Endpunkte tragen `@RequireMember()`, verlangen `member.write` in einem Ensemble (`403`) und berücksichtigen nur Mitglieder, die man schreiben darf. Sie rechnen beim Aufruf; Regeln in [members.md](members.md#seite-prüfungen-v-13-v-42-v-46).
+Seite „Aufgaben“ und ihre Unterseiten (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/checks.schema.ts`. Alle Endpunkte tragen `@RequireMember()`, verlangen `member.write` in einem Ensemble (`403`; `summary` auch mit `member.applications`) und berücksichtigen nur Mitglieder, die man schreiben darf. Sie rechnen beim Aufruf; Regeln in [members.md](members.md#seite-aufgaben-v-13-v-42-v-46).
 
 #### `GET /internal/v1/checks/summary`
 
-- **Response:** `{ "yearEnd": { "active": true, "activeFrom": "2026-10-01", "referenceDay": "2027-01-01", "count": 5 }, "dataQuality": 3, "deadlines": 1 }`
+- **Zweck:** Kacheln der Seite Aufgaben. Jeder Block ist `null` ohne das Recht dafür; `applications` braucht `member.applications`, `changes` und die anderen Blöcke `member.write`. `403` ohne beide Rechte.
+- **Response:**
+
+```json
+{
+  "requests": { "applications": 3, "changes": 2 },
+  "violations": { "active": true, "activeFrom": "2026-10-01", "referenceDay": "2027-01-01", "limit": { "current": 2, "upcoming": 0 }, "model": { "current": 0, "upcoming": 4 }, "proof": { "current": 0, "upcoming": 1 } },
+  "dataQuality": { "missing-fields": 14, "invalid-email": 3, "minor-without-guardian": 2, "no-membership": 1, "open-consents": 3 },
+  "deadlines": { "expired": 3, "expiring": 5 },
+  "honors": { "year": 2026, "due": 4, "withoutConsent": 1, "proposals": 2 },
+  "forms": { "open": 3, "expired": 1 }
+}
+```
+
+`limit` = `limit-exceeded`, `proof` = `proof-expiring`, `model` = die übrigen Arten; `current` = Verstöße von heute, `upcoming` = Fälle zum Stichtag (0, solange nicht aktiv). `honors` zählt fürs laufende Jahr fällige Ehrungen und offene Vorschläge bei schreibbaren Mitgliedern; `withoutConsent` ist die Teilmenge der fälligen ohne nötige Einwilligung.
 
 #### `GET /internal/v1/checks/year-end`
 
-- **Response:** `{ "active", "activeFrom", "referenceDay", "items": [Fall] }` (ohne Fälle, solange nicht aktiv)
+- **Response:** `{ "active", "activeFrom", "referenceDay", "today", "items": [Fall] }`: zuerst die Verstöße von heute (`current: true`, `referenceDay` = heute), dann die Fälle zum Stichtag (erst, wenn aktiv)
 
 ```json
 {
   "id": "limit-exceeded.<membershipId>.<entryId>.2027-01-01",
   "kind": "limit-exceeded",
   "referenceDay": "2027-01-01",
+  "current": false,
   "membership": { "id": "…", "isGroup": true, "names": ["Anna Becker", "Tom Becker"], "hiddenCount": 0 },
   "person": { "id": "…", "name": "Tom Becker" },
   "values": { "adults": 3, "maxAdults": 2, "children": 0, "maxChildren": 3, "age": 18 },
@@ -2281,7 +2314,7 @@ Seite „Prüfungen“ (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/c
 #### `POST /internal/v1/checks/year-end/{caseId}/resolve`
 
 - **Body:** `{ "action": "switch-model" | "own-membership" | "training-exception" | "proof-recorded" }` (eine Aktion des Falls)
-- **Ablauf:** Fall neu rechnen, Aktion ausführen (Modellwechsel ab Stichtag; Austragen zum Vortag und Einzelmitgliedschaft ab Stichtag; Nachweis ab heute). Protokoll wie 14c.
+- **Ablauf:** Fall neu rechnen, Aktion ausführen (Modellwechsel ab Stichtag; Austragen zum Vortag und Einzelmitgliedschaft ab Stichtag; Nachweis ab heute). Bei Verstößen von heute ist der Stichtag heute. Protokoll wie 14c.
 - **Response:** `200` wie `year-end` · **Fehler:** `404` (Fall erledigt, Stichtag vorbei oder Reiter nicht aktiv), `400` (`/body/action`), `403`
 
 #### `GET /internal/v1/checks/data-quality`
@@ -2378,8 +2411,12 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `POST /internal/v1/forms/issue-batch`
 
-- **Body:** `{ "kind": "open-consents" }` · `{ "kind": "ensemble", "ensembleId" }` · `{ "kind": "members", "memberIds": [1–500] }` · **Response:** `{ "batchId", "count" }` · **Fehler:** `400` (niemand oder mehr als 500), `403` (Ensemble ohne `member.write`), `404` (Mitglied nicht änderbar)
-- Erzeugt je Mitglied einen Code (90 Tage) und das Serien-PDF (Einwilligungserklärung mit QR-Code, dahinter die Datenschutzhinweise, wenn die erzeugte Datenschutzerklärung vollständig ist), sortiert nach Ensemble und Name. Das PDF liegt im Dateispeicher und wird nach 90 Tagen gelöscht. Protokoll: Art `export`, Baustein `forms`, je Mitglied.
+- **Body:** `{ "kind": "open-consents" }` · `{ "kind": "ensemble", "ensembleId" }` · `{ "kind": "members", "memberIds": [1–500], "replaceOpen"?: true }` · **Response:** `{ "batchId", "count" }` · **Fehler:** `400` (niemand oder mehr als 500), `403` (Ensemble ohne `member.write`), `404` (Mitglied nicht änderbar)
+- Erzeugt je Mitglied einen Code (90 Tage) und das Serien-PDF (Einwilligungserklärung mit QR-Code, dahinter die Datenschutzhinweise, wenn die erzeugte Datenschutzerklärung vollständig ist), sortiert nach Ensemble und Name. Das PDF liegt im Dateispeicher und wird nach 90 Tagen gelöscht. Protokoll: Art `export`, Baustein `forms`, je Mitglied. Mit `replaceOpen` werden offene Formulare der Mitglieder in derselben Transaktion ungültig.
+
+#### `POST /internal/v1/forms/check-batch`
+
+- **Body:** `{ "memberIds": [1–500] }` · **Response:** `{ "eligible": [ids], "withOpenForm": [ids] }`. `eligible` sind die Mitglieder, für die man ein Formular ausstellen darf (änderbar, nicht ausgetreten, nicht reduziert); `withOpenForm` die davon mit offenem Formular. Grundlage für die Rückfrage „überspringen oder neu ausstellen“.
 
 #### `GET /internal/v1/forms/batches/{batchId}/pdf` 📄 · `GET …/forms/privacy-notice` 📄 · `GET …/forms/blank-application` 📄
 
@@ -2435,21 +2472,23 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Service verlangt `member.write` in einem Ensemble. Ein Lauf gehört der Person, die ihn hochgeladen hat (Admins sehen alle; sonst `404`). Code: `apps/api/src/member-import/`, Schemas `libs/shared/src/lib/member-import/`. Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
 
-#### `GET /internal/v1/member-import/template` 📄
+#### `POST /internal/v1/member-import/upload`
 
-- XLSX mit einer Kopfzeile: alle Felder und je aktive Einwilligungsart eine Spalte „Einwilligung: <Name>“.
-
-#### `POST /internal/v1/member-import/upload?mode=create|update` (multipart, Feld `file`)
-
-- **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 import-invalid-file` (nicht XLSX/CSV, keine Datenzeile, mehr als 2000 Zeilen oder 60 Spalten), `413` (über 2 MB). CSV mit `;`, `,` oder Tab, UTF-8 oder Latin-1.
+- **Body:** `{ "mode": "create" | "update", "fileName", "columns": ["Vorname", …], "rows": [["Anna", …], …] }`. Die CSV liest der Browser selbst (wie beim Stück-Import) und schickt nur Kopfzeile und Zellen; höchstens 2000 Zeilen, 500 Spalten und 500 Zeichen je Zelle (`IMPORT_LIMITS`). Spalten ohne Namen und ohne Daten lässt der Browser schon beim Lesen weg (Alt-Systeme und Excel hängen oft leere Spalten an); Zellen mit mehr als 500 Zeichen schickt er leer und nennt sie mit Zeile und Spalte. Die Anfrage darf wie beim Stück-Import bis 10 MB groß sein. Die API trimmt Zellen, benennt leere Spaltennamen „Spalte n“ und lässt leere Zeilen weg.
+- **Response:** `{ "runId", "columns", "rowCount" }` · **Fehler:** `400 validation-failed` (Grenzen überschritten), `400 import-invalid-file` (keine Zeile mit Daten), `413` (über 10 MB).
 
 #### `GET /internal/v1/member-import/{runId}/mapping`
 
-- **Response:** `{ "runId", "mode", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent", "required", "label" }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }] }, "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`.
+- **Response:** `{ "runId", "mode", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct", "suggestedType" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent" | "custom", "required", "label", "fieldType" | null }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }], "fields": { "field:<id>": [{ "value", "label" }] } }, "canCreateFields", "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`. Eigene Felder (V-2) haben den Schlüssel `field:<id>`; `suggestedType` ist der vorgeschlagene Feldtyp für eine neue Spalte, `canCreateFields` = Recht `member.settings`.
 
 #### `POST /internal/v1/member-import/{runId}/set-mapping`
 
 - **Body:** `{ "columns": [{ "index", "target" | null }], "valueMapping": { "<Feld>": { "<Wert>": "<Schlüssel>" | null } }, "saveMapping" }` · **Response:** wie `preview` · **Fehler:** `400` (`missing_firstName`, `missing_lastName`, im Modus `update` `missing_match`; Feld doppelt), `409 import-not-ready` (schon übernommen)
+
+#### `POST /internal/v1/member-import/{runId}/create-fields`
+
+- **Recht:** `member.settings` (V-2, V-52). Legt eigene Mitgliederfelder für Spalten an; Auswahlwerte aus den Werten der Spalte.
+- **Body:** `{ "fields": [{ "index", "name", "type", "purpose" }] }` · **Response:** `200 { "mapping": wie GET mapping, "created": [{ "index", "target": "field:<id>", "valueMapping": { "<Wert>": "<Auswahl-ID>" } }] }` · **Fehler:** `400` je Feld unter `/body/fields/<i>/…`: `name_taken`, `too_many_options` (über 100 Werte), `no_options`, `invalid_value` (Spalte doppelt oder unbekannt); `409 import-not-ready`. Die Zuordnung selbst speichert erst `set-mapping`. Protokoll im Baustein `member-fields`.
 
 #### `GET /internal/v1/member-import/{runId}/preview?filter=all|error|duplicate|family|unmatched|ok`
 
@@ -2474,6 +2513,40 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 `POST forms/issue-batch` nimmt zusätzlich `{ "kind": "import", "importRunId" }` und erzeugt das Serien-PDF für alle Mitglieder eines übernommenen Erstimports (V-55).
 
 ---
+
+## 14m. reports – Berichte
+
+`@RequireMember()`; der Service verlangt `member.reports` in mindestens einem Ensemble (`403`). Alle Antworten tragen `complete` (siehe [members.md › Berichte](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)). V-35 bis V-43.
+
+| Endpunkt | Query | Response |
+|---|---|---|
+| `GET reports/catalog` | – | `{ "items": [{ "key", "group": "agm" \| "federation" \| "admin" }], "complete", "canHonors" }` |
+| `GET reports/association-stats` | `date` | `{ "date", "groups": [{ "group": { "min", "max" \| null }, "active", "passive", "total" }], "withoutBirthDate", "totals" }`, Geschlechter `{ "female", "male", "diverse", "unknown" }` |
+| `GET reports/development` | `year` | `{ "year", "startCount", "endCount", "entries", "exits", "deaths", "net", "exitReasons": [{ "key", "name", "count" }] }` |
+| `GET reports/age-structure` | `date` | `{ "date", "groups": [{ "group", "counts", "total" }], "withoutBirthDate", "averageAge", "youngest", "oldest" }` |
+| `GET reports/birthdays-anniversaries` | `year` | `{ "year", "items": [{ "member", "kind": "birthday" \| "anniversary", "on", "years" }], "withoutConsent" }` |
+| `GET reports/voting-list` | `date` | `{ "date", "minAge", "items": [{ "member" ("Nachname, Vorname"), "status", "birthDate" }], "notListed": [{ "reason": "status" \| "age" \| "no-birth-date", "count" }] }` |
+| `GET reports/qualifications` | `date` | `{ "date", "items": [{ "member", "qualification", "acquiredOn", "validUntil", "state" }], "criminalRecords": [...] \| null }` (nur mit `member.criminal-record`) |
+| `GET reports/data-quality` | – | `{ "quality": [wie checks/data-quality], "expired": [Fristen mit Stand abgelaufen] }` |
+| `GET reports/{report}/export` 📄 | `format=pdf\|xlsx`, `year`, `date` | Datei; Protokoll `export`, Baustein `reports` |
+
+## 14n. mailing – Empfängerlisten & E-Mail
+
+`@RequireMember()`; Filter, Empfänger, Listen brauchen `member.reports`, Vorlagen, Versand, Testmail und Verlauf `member.mail` (`403`). V-44, V-45.
+
+Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge" | null, "maxAge" | null, "votingOnly", "qualificationTypeId" | null, "target": "members" | "guardians" | "both" }`.
+
+| Endpunkt | Body | Response / Fehler |
+|---|---|---|
+| `GET mailing/filter-options` | – | `{ "ensembles", "statuses", "models", "qualificationTypes", "mailConfigured", "canSend" }` |
+| `POST mailing/recipients/resolve` | `{ "filter", "necessary" }` | `{ "complete", "recipients": [{ "email", "name", "via": "member" \| "guardian", "forNames" }], "excluded": [{ "member", "reason": "no-email" \| "no-consent" }] }`; Protokoll `read` je Person |
+| `POST mailing/recipients/export` 📄 | wie resolve | XLSX (Empfänger, Ausgenommen); Protokoll `export` |
+| `GET mailing/lists` · `POST lists/save` · `POST lists/{listId}/delete` | `{ "name", "filter" }` | `{ "items": [{ "id", "name", "filter", "updatedAt", "updatedBy" }] }`; gleicher Name überschreibt |
+| `GET mailing/templates` · `POST templates/save` · `POST templates/{templateId}/delete` | `{ "id" \| null, "name", "subject", "body", "necessary" }` | `{ "items": [...] }` · `409 name-taken`, `400 unknown_placeholder` |
+| `POST mailing/send` | `{ "filter", "listId" \| null, "subject", "body", "necessary" }` | `{ "sendId", "recipients" }` · `409 mail-not-configured`, `400` (`/body/filter` `too_small`: keine Empfänger); Protokoll `mail` je Mitglied |
+| `POST mailing/test` | `{ "subject", "body", "necessary" }` | `{ "sentTo" }` · `409 mail-no-address`, `409`/`502 mail-not-configured` |
+| `GET mailing/history` | – | `{ "items": [{ "id", "createdAt", "by", "listName", "subject", "necessary", "recipients", "sent", "failed", "state": "queued" \| "sending" \| "done" }] }` |
+| `POST mailing/unsubscribe` 🌐 | `{ "token" }` | `{ "unsubscribedOn" }` · `404` (unbekanntes Token), `429 rate-limited`. Ein zweiter Aufruf mit demselben Token antwortet wieder `200` |
 
 ## 15. Übersicht
 

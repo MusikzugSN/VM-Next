@@ -5,11 +5,15 @@ import {
   type GuardianInput,
   type MemberEnsemblesResponse,
   type MemberMasterDataResponse,
-  type MemberMasterFields,
+  type UpdateMasterDataBody,
+  memberMasterFieldsSchema,
   type UpdateEmergencyContactsBody,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
+import { checkCustomValues, displayValuesByName } from '../common/custom-fields';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import { MemberFieldsRepository } from '../member-settings/member-fields.repository';
+import { toMemberField } from '../member-settings/member-fields.service';
 import { members } from '../db/schema';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { MemberScopeService } from '../members-core/member-scope.service';
@@ -25,12 +29,19 @@ export class MemberRecordsService {
     @Inject(MembersRepository) private readonly members: MembersRepository,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(MemberFieldsRepository) private readonly fields: MemberFieldsRepository,
   ) {}
 
   async masterData(access: AccessContext, memberId: string): Promise<MemberMasterDataResponse> {
     const row = await this.repo.member(memberId);
     if (!row) throw ProblemException.notFound();
-    const [guardians, wards, emergencyContacts] = await Promise.all([this.repo.guardians(memberId), this.repo.wards(memberId), this.repo.emergencyContacts(memberId)]);
+    const [guardians, wards, emergencyContacts, definitions, values] = await Promise.all([
+      this.repo.guardians(memberId),
+      this.repo.wards(memberId),
+      this.repo.emergencyContacts(memberId),
+      this.fields.definitions(),
+      this.fields.valuesOf([memberId]),
+    ]);
     const visible = await this.members.visibleIds(this.scope.condition(access, 'member.read', members.id), [
       ...guardians.flatMap((g) => (g.guardianMemberId ? [g.guardianMemberId] : [])),
       ...wards.map((w) => w.id),
@@ -45,20 +56,30 @@ export class MemberRecordsService {
         id: g.id,
         memberId: g.guardianMemberId && visible.has(g.guardianMemberId) ? g.guardianMemberId : null,
         name: `${g.memberFirstName ?? g.firstName ?? ''} ${g.memberLastName ?? g.lastName ?? ''}`.trim(),
-        phone: g.guardianMemberId ? g.memberPhone : g.phone,
+        phone: g.guardianMemberId ? (g.memberMobile ?? g.memberPhone) : g.phone,
         email: g.guardianMemberId ? g.memberEmail : g.email,
+        street: g.guardianMemberId ? g.memberStreet : g.street,
+        postalCode: g.guardianMemberId ? g.memberPostalCode : g.postalCode,
+        city: g.guardianMemberId ? g.memberCity : g.city,
         isMember: g.guardianMemberId !== null,
       })),
       wards: wards.filter((w) => visible.has(w.id)).map((w) => ({ id: w.id, name: fullName(w) })),
       emergencyContacts,
+      customFieldDefinitions: definitions.map(toMemberField),
+      customFields: (values.get(memberId) ?? {}) as MemberMasterDataResponse['customFields'],
     };
   }
 
-  async updateMasterData(access: AccessContext, memberId: string, fields: MemberMasterFields): Promise<MemberMasterDataResponse> {
-    const result = await this.repo.updateMasterData(memberId, fields, this.scope.today());
+  async updateMasterData(access: AccessContext, memberId: string, body: UpdateMasterDataBody): Promise<MemberMasterDataResponse> {
+    const fields = memberMasterFieldsSchema.parse(body);
+    const definitions = body.customFields ? await this.fields.definitions() : [];
+    const custom = body.customFields ? checkCustomValues(definitions, body.customFields, { enforceRequired: true }) : null;
+    if (custom?.errors.length) throw ProblemException.validation(custom.errors);
+    const result = await this.repo.updateMasterData(memberId, fields, this.scope.today(), custom ? { fieldIds: definitions.map((d) => d.id), values: custom.values } : null);
     if (result === 'not-found') throw ProblemException.notFound();
     if (result === 'guardian-required') throw ProblemException.conflict('guardian-required', 'A minor needs at least one guardian');
     this.audit.diff(result.before, fields);
+    if (custom) this.audit.diff(displayValuesByName(definitions, result.beforeCustom), displayValuesByName(definitions, custom.values), { prefix: 'custom' });
     return this.masterData(access, memberId);
   }
 
@@ -75,6 +96,9 @@ export class MemberRecordsService {
             lastName: input.lastName,
             phone: input.phone,
             email: input.email,
+            street: input.street,
+            postalCode: input.postalCode,
+            city: input.city,
           };
     const result = await this.repo.addGuardian(memberId, guardian);
     if (result === 'not-found') throw ProblemException.notFound();

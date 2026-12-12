@@ -72,4 +72,8 @@ describe('SMTP client (V-32)', () => {
     expect(raw).toContain('Date: Wed, 02 Dec 2026 10:00:00 +0000');
     expect(raw.split('\r\n\r\n')[1].split('\r\n').every((line) => line.length <= 76)).toBe(true);
   });
+
+  it('refuses addresses with line breaks before connecting', async () => {
+    await expect(sendSmtp({ host: '127.0.0.1', port: 1, security: 'none', user: undefined, password: undefined }, { from: 'vm@example.org', to: 'a@example.org\r\nRCPT TO:<b@example.org>', subject: 'x', text: 'y' })).rejects.toThrow('Line break');
+  });
 });

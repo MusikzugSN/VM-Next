@@ -1,6 +1,8 @@
 import { Inject, Injectable, StreamableFile } from '@nestjs/common';
 import type { DataExportQuery } from '@vm-web/shared';
+import { displayValue } from '../common/custom-fields';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import { MemberFieldsRepository } from '../member-settings/member-fields.repository';
 import { StatuteService } from '../member-settings/statute.service';
 import type { DocumentBlock } from '../members-core/documents/document.service';
 import { DocumentService } from '../members-core/documents/document.service';
@@ -10,7 +12,7 @@ import { MemberConsentsService } from './member-consents.service';
 import { PRIVACY_EXPORT_TEXTS } from './privacy-export-texts';
 
 const t = PRIVACY_EXPORT_TEXTS.dataExport;
-const MASTER_FIELDS = ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate'] as const;
+const MASTER_FIELDS = ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate'] as const;
 
 @Injectable()
 export class DataExportService {
@@ -20,6 +22,7 @@ export class DataExportService {
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(DocumentService) private readonly documents: DocumentService,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
+    @Inject(MemberFieldsRepository) private readonly fields: MemberFieldsRepository,
   ) {}
 
   async raw(memberId: string) {
@@ -32,13 +35,16 @@ export class DataExportService {
     const content = await this.statute.at(this.scope.today());
     const consents = await this.consents.items(memberId, { includeArchived: true });
     const m = raw.member;
+    const [definitions, values] = await Promise.all([this.fields.definitions(), this.fields.valuesOf([memberId])]);
+    const own = values.get(memberId) ?? {};
     return {
       createdOn: this.scope.today(),
       member: Object.fromEntries([...MASTER_FIELDS.map((f) => [f, m[f]]), ['trainingProofUntil', m.trainingProofUntil]]),
+      customFields: definitions.filter((d) => own[d.id] !== undefined).map((d) => ({ name: d.name, value: d.type === 'boolean' ? t.booleans[String(own[d.id]) as 'true' | 'false'] : displayValue(d, own[d.id]), purpose: d.purpose })),
       statuses: raw.statuses.map((s) => ({ status: content.statuses.find((x) => x.key === s.statusKey)?.name ?? s.statusKey, validFrom: s.validFrom, validTo: s.validTo })),
       ensembles: raw.assignments,
       memberships: raw.memberships.map((x) => ({ model: content.models.find((mm) => mm.key === x.modelKey)?.name ?? x.modelKey, validFrom: x.modelFrom > x.from ? x.modelFrom : x.from, validTo: x.modelTo ?? x.to })),
-      guardians: raw.relations.map((r) => ({ name: `${r.mFirst ?? r.firstName ?? ''} ${r.mLast ?? r.lastName ?? ''}`.trim(), phone: r.phone, email: r.email })),
+      guardians: raw.relations.map((r) => ({ name: `${r.mFirst ?? r.firstName ?? ''} ${r.mLast ?? r.lastName ?? ''}`.trim(), phone: r.phone, email: r.email, address: [r.street, [r.postalCode, r.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || null })),
       emergencyContacts: raw.emergency.map((e) => ({ name: e.name, phone: e.phone, relation: e.relation })),
       qualifications: raw.qualifications.map((q) => ({ name: q.name, acquiredOn: q.acquiredOn, validUntil: q.validUntil })),
       criminalRecord: options.criminalRecord ? raw.criminal.map((c) => ({ inspectedOn: c.inspectedOn, inspectedBy: c.inspectedBy, issuedOn: c.issuedOn, resubmitOn: c.resubmitOn })) : undefined,
@@ -71,10 +77,11 @@ export class DataExportService {
     ];
     return [
       ...section(s.master, c.field, [...MASTER_FIELDS.map((f) => [t.fields[f], data.member[f]]), [t.fields.trainingProof, data.member['trainingProofUntil']]]),
+      ...section(s.customFields, c.customField, data.customFields.map((x) => [x.name, x.value, x.purpose])),
       ...section(s.status, c.period, data.statuses.map((x) => [x.status, x.validFrom, x.validTo])),
       ...section(s.ensembles, c.period, data.ensembles.map((x) => [x.name, x.validFrom, x.validTo])),
       ...section(s.membership, c.period, data.memberships.map((x) => [x.model, x.validFrom, x.validTo])),
-      ...section(s.guardians, c.contact, data.guardians.map((x) => [x.name, x.phone, x.email])),
+      ...section(s.guardians, c.contact, data.guardians.map((x) => [x.name, x.phone, [x.email, x.address].filter(Boolean).join(' · ')])),
       ...section(s.emergency, c.contact, data.emergencyContacts.map((x) => [x.name, x.phone, x.relation])),
       ...section(s.qualifications, c.qualification, data.qualifications.map((x) => [x.name, x.acquiredOn, x.validUntil])),
       ...(data.criminalRecord ? section(s.criminalRecord, c.criminal, data.criminalRecord.map((x) => [x.inspectedOn, x.inspectedBy, x.issuedOn, x.resubmitOn])) : []),

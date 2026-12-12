@@ -1,105 +1,34 @@
 {
   "settings": {
-    "intro": "Regeln aus Satzung und Beitragsordnung, nach denen VM-Web Mitglieder, Fristen und Stimmrecht berechnet.",
-    "sections": "Bereiche der Einstellungen",
-    "tabs": {
-      "statute": "Satzung & Beitragsordnung",
-      "numbers": "Mitgliedsnummern",
-      "checks": "Prüfungen",
-      "honors": "Ehrungen & Qualifikationen",
-      "privacy": "Datenschutz",
-      "join": "Aufnahmeantrag"
-    }
+    "more": "Weitere Einstellungen"
   },
   "statute": {
-    "version": "Fassung",
-    "versionOption": "gültig ab {{ date }} · {{ state }}",
-    "states": {
-      "planned": "Geplant",
-      "current": "Aktuell",
-      "superseded": "Abgelöst"
-    },
-    "newVersion": "Neue Fassung anlegen",
-    "noVersions": "Noch keine Fassung angelegt. Bis dahin rechnet VM-Web mit den Voreinstellungen.",
-    "hintPlanned": "Du bearbeitest die Fassung ab {{ date }}. Bis dahin gilt die aktuelle Fassung. Was sich gegenüber der Vorgängerfassung ändert, ist markiert.",
-    "hintReadonly": "Diese Fassung gilt schon und lässt sich nicht mehr ändern. Für Änderungen legst du eine neue Fassung an.",
-    "validFrom": "Gültig ab",
-    "note": "Beschluss",
-    "notePlaceholder": "z. B. Jahreshauptversammlung am 14.03.2026",
-    "changed": "geändert",
-    "new": "neu",
-    "previously": "vorher {{ value }}",
-    "yes": "Ja",
-    "no": "Nein",
-    "actions": "Aktionen",
-    "save": "Fassung speichern",
-    "saved": "Fassung gespeichert.",
-    "reset": "Änderungen verwerfen",
-    "discard": "Fassung löschen",
-    "discardTitle": "Fassung löschen?",
-    "discardText": "Die geplante Fassung ab {{ date }} wird gelöscht.",
-    "discarded": "Fassung gelöscht.",
-    "invalid": "Bitte prüfe die markierten Angaben.",
-    "create": {
-      "title": "Neue Fassung anlegen",
-      "description": "Die neue Fassung übernimmt alles aus der Fassung, die bis dahin gilt. Danach passt du an, was sich ändert.",
-      "validFromHint": "Frühestens morgen. Bis zu diesem Tag kannst du die Fassung noch ändern.",
-      "created": "Fassung angelegt."
-    },
     "models": {
-      "title": "Mitgliedschaftsmodelle & Beiträge",
-      "name": "Modell",
-      "nameLabel": "Name von Modell {{ n }}",
       "fee": "Beitrag / Jahr",
-      "feeLabel": "Beitrag pro Jahr für {{ name }} in Euro",
       "feeIsMinimum": "Mindestbeitrag",
-      "free": "frei",
-      "from": "ab {{ fee }}",
-      "group": "Gruppe",
       "isGroup": "Gruppenmodell",
       "maxAdults": "max. Erwachsene",
       "maxChildren": "max. Kinder",
       "groupSummary": "max. {{ adults }} Erwachsene, {{ children }} Kinder",
       "due": "Fällig",
-      "dueLabel": "Fällig am (TT.MM.) für {{ name }}",
-      "yearly": "jährlich zum {{ date }}",
-      "add": "Modell anlegen",
-      "remove": "Modell „{{ name }}“ entfernen",
       "hint": "Beitrag leer lassen, wenn es keine Angabe gibt; 0 heißt beitragsfrei. Fällig als TT.MM., leer für keine Fälligkeit.",
-      "feeNote": "Beiträge sind hier nur Angaben. Abrechnung und Beitragsliste kommen mit dem Modul Kasse.",
-      "change": "Wechsel",
       "untilAge": "bis Alter",
-      "untilAgeLabel": "{{ name }} gilt bis zu diesem Alter",
       "successor": "danach",
-      "successorLabel": "Modell nach {{ name }}",
       "noSuccessor": "kein Vorschlag",
-      "changeSummary": "bis {{ age }}, danach {{ successor }}",
       "untilSummary": "bis {{ age }}",
-      "successorSummary": "danach {{ successor }}",
       "changeHint": "„bis Alter“: Wer am Stichtag so alt ist, wächst aus dem Modell heraus. „danach“ schlägt die Prüfung zum Jahreswechsel vor, auch wenn in einer Gruppe nur noch eine Person bleibt."
     },
     "ageLimits": {
-      "title": "Altersgrenzen für Gruppenmodelle",
       "childUntil": "Kind bis (Jahre)",
       "trainingUntil": "In Ausbildung bis (Jahre)",
       "referenceDate": "Stichtag für das Alter (TT.MM.)",
       "proofMonths": "Nachweis gilt (Monate)"
     },
     "statuses": {
-      "title": "Status",
-      "name": "Status",
-      "nameLabel": "Name von Status {{ n }}",
       "countsAsActive": "Zählt als aktiv",
-      "countsAsActiveLabel": "{{ name }} zählt als aktiv",
-      "canVote": "Kann stimmberechtigt sein",
-      "canVoteLabel": "{{ name }} kann stimmberechtigt sein",
-      "add": "Status hinzufügen",
-      "remove": "Status „{{ name }}“ entfernen",
-      "exitedHint": "Den Status nach dem Austritt kannst du umbenennen, aber nicht entfernen."
+      "canVote": "Kann stimmberechtigt sein"
     },
     "notice": {
-      "title": "Kündigung & Austritt",
-      "period": "Kündigungsfrist",
       "amount": "Dauer",
       "unit": "Einheit",
       "units": {
@@ -113,21 +42,12 @@
         "quarter-end": "Quartalsende",
         "half-year-end": "Halbjahresende",
         "year-end": "Jahresende"
-      },
-      "reasons": "Austrittsgründe",
-      "noReasons": "Keine Austrittsgründe angelegt.",
-      "newReason": "Neuer Austrittsgrund",
-      "addReason": "Hinzufügen",
-      "removeReason": "Austrittsgrund „{{ name }}“ entfernen"
+      }
     },
     "voting": {
-      "title": "Stimmrecht",
-      "minAge": "Stimmberechtigt ab (Jahre)",
-      "statuses": "Stimmberechtigt sind alle Status mit „Kann stimmberechtigt sein“: {{ names }}.",
-      "none": "Kein Status ist stimmberechtigt."
+      "minAge": "Stimmberechtigt ab (Jahre)"
     },
     "federation": {
-      "title": "Dachverband",
       "name": "Verband",
       "automatic": "Mitglieder sind automatisch Mitglied im Verband",
       "automaticHint": "Laut Satzung. Dann ist die Meldung ohne Einwilligung möglich (Art. 6 Abs. 1 lit. b DSGVO).",
@@ -141,10 +61,11 @@
         "instrument": "Instrument"
       },
       "hint": "Steht so in den Datenschutzhinweisen. Was darüber hinausgeht (z. B. Ehrungen), braucht weiter die Einwilligung „Weitergabe an den Verband“.",
-      "hintOff": "Ohne automatische Mitgliedschaft gehen nur Bestandszahlen ohne Namen an den Verband."
+      "hintOff": "Ohne automatische Mitgliedschaft gehen nur Bestandszahlen ohne Namen an den Verband.",
+      "ageGroups": "Altersgruppen für die Verbandsstatistik",
+      "ageGroupsHint": "Obergrenzen mit Komma getrennt, z. B. „18, 27, 40, 60“. Daraus werden:"
     },
     "links": {
-      "title": "Satzung & Beitragsordnung",
       "statuteUrl": "Satzung (Link)",
       "feeRulesUrl": "Beitragsordnung (Link)",
       "hint": "Erscheinen im Aufnahmeantrag zur Bestätigung und in der Datenschutzerklärung."
@@ -153,6 +74,7 @@
   "list": {
     "intro": "Alle Mitglieder, die du in deinen Ensembles sehen darfst – auch ohne Konto.",
     "create": "Mitglied anlegen",
+    "import": "Importieren",
     "search": "Mitglieder suchen",
     "searchPlaceholder": "Name, E-Mail oder Mitgliedsnummer",
     "allEnsembles": "Alle Ensembles",
@@ -173,8 +95,35 @@
     "hint": "Hinweis",
     "allHints": "Alle",
     "hints": {
+      "missing-required": "Fehlende Pflichtinformationen",
       "qualification-expiring": "Qualifikation läuft ab",
-      "qualification-expired": "Qualifikation abgelaufen"
+      "qualification-expired": "Qualifikation abgelaufen",
+      "open-consents": "Einwilligungen offen"
+    },
+    "selection": {
+      "count": {
+        "one": "1 Mitglied ausgewählt",
+        "other": "{{ count }} Mitglieder ausgewählt"
+      },
+      "page": "Alle {{ count }} auf dieser Seite sind ausgewählt.",
+      "selectAll": "Alle Treffer auswählen",
+      "all": "Alle {{ total }} Treffer sind ausgewählt.",
+      "limited": "{{ count }} von {{ total }} Treffern sind ausgewählt (höchstens {{ count }} auf einmal).",
+      "printForms": "Formulare drucken"
+    },
+    "printForms": {
+      "title": "Formulare drucken",
+      "ineligible": "Ohne Formular, weil ausgetreten oder nicht änderbar: {{ count }}",
+      "openForms": "Haben schon ein offenes Formular: {{ count }}",
+      "skip": "Überspringen",
+      "replace": "Neu ausstellen, alter Code wird ungültig",
+      "result": "Formulare, die erzeugt werden: {{ count }}",
+      "submit": "Formulare erzeugen",
+      "issued": "Formulare erzeugt.",
+      "done": "Erzeugte Formulare: {{ count }}",
+      "download": "Serien-PDF herunterladen",
+      "failed": "Die Auswahl ließ sich nicht prüfen. Versuch es noch einmal.",
+      "selected": "Ausgewählt: {{ count }}"
     }
   },
   "fields": {
@@ -194,6 +143,7 @@
     "entryDate": "Eintritt",
     "email": "E-Mail",
     "phone": "Telefon",
+    "mobile": "Handy",
     "street": "Straße und Hausnummer",
     "postalCode": "PLZ",
     "city": "Ort",
@@ -233,7 +183,8 @@
     "none": "Keine erziehungsberechtigte Person hinterlegt.",
     "wards": "Erziehungsberechtigt für",
     "added": "{{ name }} ist verknüpft.",
-    "removed": "Verknüpfung mit {{ name }} gelöst."
+    "removed": "Verknüpfung mit {{ name }} gelöst.",
+    "addressHint": "Anschrift nur angeben, wenn sie von der des Mitglieds abweicht."
   },
   "emergency": {
     "title": "Notfallkontakte",
@@ -334,7 +285,8 @@
       "honors": "Qualifikationen, Ehrungen & Ämter",
       "privacy": "Einwilligungen & Zugang",
       "audit": "Protokoll"
-    }
+    },
+    "missingRequiredHint": "Es fehlen Geburtsdatum, Eintritt, Anschrift, ein Pflichtfeld oder bei Minderjährigen die erziehungsberechtigte Person. Ergänze sie in den Stammdaten."
   },
   "numbers": {
     "intro": "VM-Web vergibt Mitgliedsnummern fortlaufend. Ist eine Nummer schon vergeben, nimmt es die nächste freie.",
@@ -346,7 +298,7 @@
     "saved": "Mitgliedsnummern gespeichert."
   },
   "checkSettings": {
-    "intro": "Ab wann der Reiter Jahreswechsel unter Prüfungen rechnet, jedes Jahr vor dem Stichtag.",
+    "intro": "Ab wann die Satzungsverstöße zum nächsten Stichtag unter Aufgaben rechnen, jedes Jahr vor dem Stichtag.",
     "yearEndFrom": "Jahreswechsel prüfen ab (TT.MM.)",
     "yearEndFromHint": "Standard ist der 01.10.",
     "saved": "Einstellung gespeichert."
@@ -468,20 +420,33 @@
     "added": "Zur Mitgliedschaft hinzugefügt."
   },
   "checks": {
-    "intro": "Was VM-Web prüft und was du entscheiden musst.",
-    "tabs": {
-      "label": "Art der Prüfung",
-      "year-end": "Jahreswechsel",
+    "titles": {
+      "violations": "Satzungsverstöße",
       "data-quality": "Datenqualität",
       "deadlines": "Fristen & Nachweise"
     },
-    "tabCount": "{{ label }} · {{ count }}",
+    "intros": {
+      "violations": "Mitgliedschaften, die gegen die Satzung verstoßen: schon heute oder ab dem nächsten Stichtag.",
+      "data-quality": "Mitglieder mit fehlenden oder fehlerhaften Angaben.",
+      "deadlines": "Abgelaufene und bald ablaufende Nachweise, Qualifikationen und Wiedervorlagen."
+    },
+    "violations": {
+      "groups": {
+        "limit": "Grenze überschritten",
+        "model": "Modell passt nicht",
+        "proof": "Nachweis fällig"
+      },
+      "split": "{{ current }} jetzt · {{ upcoming }} zum Stichtag",
+      "current": "Jetzt",
+      "currentEmpty": "Heute verstößt keine Mitgliedschaft gegen die Satzung.",
+      "upcoming": "Zum Stichtag {{ date }}"
+    },
     "yearEnd": {
       "intro": "Was sich zum Stichtag {{ date }} an Mitgliedschaften und Beiträgen ändert, nach der Fassung, die dann gilt.",
       "inactive": "Der Jahreswechsel wird ab {{ date }} geprüft.",
       "empty": "Zum Stichtag ändert sich nichts.",
       "membership": "Mitgliedschaft",
-      "what": "Was passiert zum {{ date }}",
+      "what": "Was gilt",
       "fee": "Beitrag",
       "suggestion": "Vorschlag",
       "feeChange": "{{ before }} → {{ after }}",
@@ -508,7 +473,15 @@
         "training-exception": "Ausnahme „in Ausbildung“",
         "proof-recorded": "Nachweis erfasst"
       },
-      "someone": "eine weitere Person"
+      "someone": "eine weitere Person",
+      "textsNow": {
+        "limit-exceeded": "{{ name }} ist {{ age }} und zählt als erwachsen: {{ adults }} Erwachsene, erlaubt sind {{ maxAdults }}.",
+        "limit-exceeded-group": "{{ adults }} Erwachsene und {{ children }} Kinder, erlaubt sind {{ maxAdults }} und {{ maxChildren }}.",
+        "proof-expiring": "Der Ausbildungsnachweis für {{ name }} ({{ age }}) gilt bis {{ until }}.",
+        "model-outgrown": "{{ name }} ist {{ age }} und zu alt für das Modell {{ model }}.",
+        "single-remaining": "Im Modell {{ model }} ist nur noch {{ name }}.",
+        "model-removed": "Das Modell {{ model }} gibt es in der geltenden Satzung nicht mehr."
+      }
     },
     "quality": {
       "empty": "Keine Auffälligkeiten.",
@@ -519,7 +492,8 @@
         "missing-fields": "Fehlende Angaben",
         "invalid-email": "Ungültige E-Mail-Adresse",
         "minor-without-guardian": "Minderjährig ohne erziehungsberechtigte Person",
-        "no-membership": "Keine Mitgliedschaft"
+        "no-membership": "Keine Mitgliedschaft",
+        "open-consents": "Einwilligungen nicht erfasst"
       },
       "fields": {
         "birthDate": "Geburtsdatum",
@@ -707,11 +681,6 @@
     }
   },
   "qualificationTypes": {
-    "sections": {
-      "label": "Unterbereich",
-      "types": "Qualifikationstypen",
-      "rules": "Ehrungsregeln"
-    },
     "intro": "Was dein Verein an Abzeichen, Lehrgängen und Nachweisen erfasst. Ohne Fassungen; Änderungen stehen im Protokoll.",
     "add": "Typ anlegen",
     "template": "Vorlage übernehmen",
@@ -746,12 +715,6 @@
     "archiveOk": "Ausblenden"
   },
   "honorRules": {
-    "intro": "Pflicht: wird fällig, sobald die Bedingungen erfüllt sind. Vorschlag: VM-Web schlägt Kandidat:innen vor, der Vorstand entscheidet. Unterbrechungen zählen nicht.",
-    "defaults": "Noch keine Fassung angelegt. Bis dahin rechnet VM-Web mit diesen Voreinstellungen.",
-    "add": "Regel anlegen",
-    "addTitle": "Ehrungsregel anlegen",
-    "editTitle": "{{ name }} bearbeiten",
-    "honor": "Ehrung",
     "kind": "Art",
     "kinds": {
       "mandatory": "Pflicht",
@@ -793,16 +756,9 @@
     },
     "consentRequired": "Einwilligung zur Weitergabe nötig",
     "consentHint": "Ohne sie fehlt das Mitglied im Export für den Verband.",
-    "preview": "Nach dieser Regel: {{ text }}",
     "previewItem": "{{ year }}: {{ count }}",
     "previewDue": "fällig",
-    "previewProposed": "Vorschläge",
-    "remove": "{{ name }} entfernen",
-    "removeTitle": "Regel entfernen?",
-    "removeText": "{{ name }} wird aus der geplanten Fassung entfernt.",
-    "saved": "Regel gespeichert.",
-    "removed": "Regel entfernt.",
-    "readonly": "Diese Fassung gilt schon. Für Änderungen legst du eine neue Fassung an."
+    "previewProposed": "Vorschläge"
   },
   "consents": {
     "title": "Einwilligungen",
@@ -1025,7 +981,7 @@
     "importHint": "So lange lässt sich ein Import als Ganzes zurücknehmen."
   },
   "forms": {
-    "intro": "Einwilligungen auf Papier verteilen und zurücknehmen. Mitglieder können den Code auch selbst online einlösen.",
+    "intro": "Ausgegebene Einwilligungen zurücknehmen und den Rücklauf verfolgen. Mitglieder können den Code auch selbst online einlösen.",
     "returnTitle": "Formular zurücknehmen",
     "code": "Formular-Code",
     "openCode": "Öffnen",
@@ -1033,18 +989,9 @@
     "scanTitle": "QR-Code scannen",
     "scanText": "Halte den QR-Code des Formulars vor die Kamera.",
     "scanFailed": "Die Kamera ließ sich nicht starten. Gib den Code von Hand ein.",
-    "issueTitle": "Formulare erzeugen",
-    "target": "Für",
-    "targets": {
-      "open-consents": "Alle mit offenen Einwilligungen · {{ count }}",
-      "ensemble": "Ein Ensemble"
-    },
-    "ensemble": "Ensemble",
-    "issueHint": "Jedes Formular bekommt einen eigenen Code, gültig 90 Tage. Vorschau:",
+    "issueHint": "Formulare stellst du in der Mitgliederliste aus: Mitglieder auswählen und „Formulare drucken“. Jeder Code gilt 90 Tage.",
     "notice": "Datenschutzhinweise",
     "application": "Aufnahmeantrag (leer)",
-    "issue": "Serien-PDF erzeugen",
-    "issued": "Formulare erzeugt.",
     "download": "Serien-PDF herunterladen ({{ count }})",
     "batchesTitle": "Ausgegebene Formulare",
     "created": "Erzeugt",
@@ -1098,7 +1045,8 @@
       "invalidateTitle": "Code ungültig machen?",
       "invalidateText": "Das Formular von {{ name }} lässt sich dann nicht mehr verwenden. VM-Web stellt gleich ein neues aus.",
       "reissued": "Neues Formular erzeugt."
-    }
+    },
+    "blankTitle": "Leerformulare"
   },
   "applications": {
     "title": "Aufnahmeantrag von {{ name }}",
@@ -1163,14 +1111,15 @@
     "models": "Wählbare Mitgliedschaftsmodelle",
     "from": "ab",
     "consents": "Abgefragte Einwilligungen",
-    "noConsents": "Lege zuerst Einwilligungen im Reiter „Datenschutz“ an.",
+    "noConsents": "Lege zuerst oben unter „Einwilligungen“ welche an.",
     "after": "Nach dem Annehmen",
     "startStatus": "Start-Status",
     "statusFirst": "Erster Status der Satzung",
     "confirmDays": "Tage für die Bestätigung per E-Mail",
-    "statuteHint": "Satzung und Beitragsordnung werden aus dem Reiter „Satzung“ verlinkt und müssen bestätigt werden. Unbestätigte Anträge werden nach der Frist gelöscht."
+    "statuteHint": "Satzung und Beitragsordnung werden aus der Regel „Satzung & Beitragsordnung (Links)“ verlinkt und müssen bestätigt werden. Unbestätigte Anträge werden nach der Frist gelöscht."
   },
   "import": {
+    "title": "Mitglieder importieren",
     "intro": "Mitglieder aus einer Tabelle übernehmen oder bestehende Mitglieder um Spalten ergänzen.",
     "steps": {
       "label": "Schritte des Imports",
@@ -1192,9 +1141,23 @@
     "upload": {
       "title": "Datei hochladen",
       "mode": "Was willst du tun?",
-      "file": "Datei (XLSX oder CSV)",
-      "hint": "Höchstens {{ mb }} MB und {{ rows }} Zeilen, erste Zeile mit Spaltennamen.",
-      "template": "Vorlage mit allen Feldern herunterladen",
+      "chooseFile": "CSV-Datei wählen",
+      "noFile": "Noch keine Datei ausgewählt.",
+      "fileInfo": "{{ rows }} Zeilen, {{ columns }} Spalten, Trennzeichen „{{ delimiter }}“, {{ encoding }}",
+      "problems": {
+        "read": "„{{ name }}“ ließ sich nicht als CSV lesen.",
+        "empty": "„{{ name }}“ braucht eine Kopfzeile und mindestens eine Zeile mit Daten.",
+        "rows": "„{{ name }}“ hat mehr als {{ rows }} Zeilen. Teile die Datei auf.",
+        "columns": "„{{ name }}“ hat mehr als {{ columns }} Spalten.",
+        "size": "„{{ name }}“ ist zu groß. Lösche Spalten, die du nicht brauchst, oder teile die Datei auf."
+      },
+      "ignored": {
+        "title": "Zellen mit mehr als {{ length }} Zeichen bleiben leer ({{ count }}):",
+        "cell": "Zeile {{ line }}, Spalte „{{ column }}“",
+        "more": "… und {{ count }} weitere",
+        "hint": "Steht dort viel Text aus mehreren Zeilen, fehlt in der Datei vermutlich ein Anführungszeichen. Prüfe dann die Zeilenzahl oben."
+      },
+      "hint": "Höchstens {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt).",
       "submit": "Hochladen"
     },
     "fields": {
@@ -1203,6 +1166,7 @@
       "lastName": "Nachname",
       "email": "E-Mail",
       "phone": "Telefon",
+      "mobile": "Handy",
       "street": "Straße",
       "postalCode": "PLZ",
       "city": "Ort",
@@ -1210,6 +1174,9 @@
       "guardianLastName": "Erziehungsberechtigte Person: Nachname",
       "guardianPhone": "Erziehungsberechtigte Person: Telefon",
       "guardianEmail": "Erziehungsberechtigte Person: E-Mail",
+      "guardianStreet": "Erziehungsberechtigte Person: Straße",
+      "guardianPostalCode": "Erziehungsberechtigte Person: PLZ",
+      "guardianCity": "Erziehungsberechtigte Person: Ort",
       "birthDate": "Geburtsdatum",
       "entryDate": "Eintritt",
       "statusSince": "Status seit",
@@ -1227,9 +1194,17 @@
       "field": "Feld",
       "fieldFor": "Feld für Spalte {{ column }}",
       "ignore": "Nicht übernehmen",
+      "duplicate": "Dieses Feld ist schon einer anderen Spalte zugeordnet.",
       "consent": "Einwilligung: {{ name }}",
       "consentShort": "Einwilligung {{ name }}",
-      "unmapped": "Nicht zugeordnete Spalten werden verworfen. Eigene Felder für Mitglieder gibt es noch nicht.",
+      "custom": "{{ name }}",
+      "newField": "Neues eigenes Feld …",
+      "newFieldName": "Name des neuen Felds für Spalte {{ column }}",
+      "newFieldType": "Typ des neuen Felds für Spalte {{ column }}",
+      "newFieldPurpose": "Zweck des neuen Felds für Spalte {{ column }}",
+      "newFieldPurposePlaceholder": "Zweck, z. B. Bestellung der Vereinsjacken",
+      "unmapped": "Nicht zugeordnete Spalten werden verworfen. Für Spalten ohne passendes Feld wähle „Neues eigenes Feld …“; es wird beim Prüfen angelegt.",
+      "unmappedNoRight": "Nicht zugeordnete Spalten werden verworfen. Eigene Felder legt an, wer die Mitglieder-Einstellungen bearbeiten darf.",
       "save": "Zuordnung für den nächsten Import merken",
       "check": "Prüfen",
       "errors": {
@@ -1245,6 +1220,7 @@
       "model": "Werte für Mitgliedschaft",
       "ensembles": "Werte für Ensembles",
       "consent": "Werte für Einwilligungen",
+      "custom": "Werte für {{ name }}",
       "none": "Nicht übernehmen",
       "consentOptions": {
         "yes": "Erteilt",
@@ -1276,7 +1252,15 @@
       "too_long": "zu lang",
       "duplicate_in_file": "steht doppelt in der Datei",
       "invalid_value": "ungültig",
-      "number_taken": "Diese Mitgliedsnummer ist schon vergeben."
+      "number_taken": "Diese Mitgliedsnummer ist schon vergeben.",
+      "invalid_number": "keine Zahl",
+      "invalid_format": "Format ungültig"
+    },
+    "warnings": {
+      "title": "Fehlende Pflichtinformationen",
+      "missing": "fehlt",
+      "guardian_missing": "unter 18, wird ohne erziehungsberechtigte Person angelegt",
+      "guardian_incomplete": "Vor- oder Nachname fehlt, wird nicht übernommen"
     },
     "preview": {
       "title": "Prüfen",
@@ -1335,6 +1319,387 @@
       "rollbackText": "Alle Änderungen aus {{ file }} werden rückgängig gemacht; angelegte Mitglieder werden gelöscht.",
       "rolledBack": "Import zurückgenommen.",
       "none": "Noch keine Importe."
+    },
+    "createFields": {
+      "created": "{{ count }} Felder angelegt",
+      "errors": {
+        "required": "Gib einen Namen an.",
+        "name_taken": "Ein Feld mit diesem Namen gibt es schon.",
+        "too_many_options": "Die Spalte hat zu viele verschiedene Werte für eine Auswahl.",
+        "no_options": "Die Spalte hat keine Werte für eine Auswahl.",
+        "invalid_value": "Diese Spalte gibt es nicht."
+      }
+    }
+  },
+  "ageGroups": {
+    "upTo": "bis {{ max }}",
+    "range": "{{ min }}–{{ max }}",
+    "from": "ab {{ min }}"
+  },
+  "reports": {
+    "navLabel": "Berichte",
+    "groups": {
+      "agm": "Jahreshauptversammlung",
+      "federation": "Verband",
+      "admin": "Verwaltung"
+    },
+    "names": {
+      "development": "Mitgliederentwicklung",
+      "age-structure": "Altersstruktur",
+      "voting-list": "Stimmrechtsliste",
+      "birthdays-anniversaries": "Geburtstage & Jubiläen",
+      "association-stats": "Verbandsstatistik",
+      "qualifications": "Qualifikationsübersicht",
+      "data-quality": "Datenqualität"
+    },
+    "intros": {
+      "development": "Bestand am Jahresanfang und -ende mit Eintritten, Austritten und Todesfällen.",
+      "age-structure": "Verteilung der Mitglieder nach Alter und Geschlecht.",
+      "voting-list": "Alle Stimmberechtigten zum Versammlungstag, alphabetisch. Das PDF hat Spalten zum Abhaken und Unterschreiben.",
+      "birthdays-anniversaries": "Runde Geburtstage und Vereinsjubiläen im Jahr – nur von Mitgliedern mit Einwilligung in die Geburtstagsliste.",
+      "association-stats": "Bestand zum Stichtag für die jährliche Meldung an den Verband.",
+      "qualifications": "Gültige und ablaufende Qualifikationen der Mitglieder.",
+      "data-quality": "Fehlende Angaben, offene Einwilligungen und abgelaufene Nachweise."
+    },
+    "dates": {
+      "age-structure": "Stand am",
+      "voting-list": "Versammlung am",
+      "association-stats": "Stichtag",
+      "qualifications": "Stand am"
+    },
+    "year": "Jahr",
+    "xlsx": "XLSX",
+    "pdf": "PDF",
+    "incomplete": "Unvollständig: Du siehst nur die Mitglieder der Ensembles, für die du Berichte erstellen darfst.",
+    "honorsLink": "Ehrungsliste",
+    "member": "Mitglied",
+    "total": "Gesamt",
+    "ageGroup": "Altersgruppe",
+    "noBirthDate": "ohne Geburtsdatum",
+    "withoutBirthDate": "{{ count }} ohne Geburtsdatum.",
+    "empty": "Keine Einträge.",
+    "genders": {
+      "female": "w",
+      "male": "m",
+      "diverse": "d",
+      "unknown": "o. A."
+    },
+    "states": {
+      "valid": "gültig",
+      "expiring": "läuft ab",
+      "expired": "abgelaufen"
+    },
+    "development": {
+      "start": "Bestand 01.01.",
+      "entries": "Eintritte",
+      "exits": "Austritte",
+      "deaths": "Todesfälle",
+      "end": "Bestand 31.12.",
+      "net": "Veränderung {{ net }}",
+      "chart": "Von {{ start }} auf {{ end }} Mitglieder",
+      "reasons": "Austritte nach Grund",
+      "noReason": "ohne Angabe"
+    },
+    "age": {
+      "summary": "Durchschnittsalter {{ average }} Jahre · jüngstes Mitglied {{ youngest }}, ältestes {{ oldest }}."
+    },
+    "association": {
+      "total": "Mitglieder gesamt",
+      "active": "Aktiv",
+      "passive": "Passiv",
+      "hint": "„Aktiv“ sind alle Status mit „zählt als aktiv“. Die Altersgruppen stellst du unter Einstellungen › Satzung ein."
+    },
+    "birthdays": {
+      "date": "Datum",
+      "occasion": "Anlass",
+      "kinds": {
+        "birthday": "{{ years }}. Geburtstag",
+        "anniversary": "{{ years }} Jahre im Verein"
+      },
+      "withoutConsent": "{{ count }} weitere Personen haben ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste."
+    },
+    "voting": {
+      "summary": "{{ count }} stimmberechtigt (ab {{ minAge }} Jahren)",
+      "number": "Nr.",
+      "status": "Status",
+      "born": "Geboren",
+      "notListed": {
+        "status": "{{ count }} mit Status ohne Stimmrecht",
+        "age": "{{ count }} zu jung",
+        "no-birth-date": "{{ count }} ohne Geburtsdatum"
+      }
+    },
+    "qualifications": {
+      "name": "Qualifikation",
+      "acquired": "Erworben",
+      "validUntil": "Gültig bis",
+      "state": "Stand",
+      "criminal": "Führungszeugnisse",
+      "inspected": "Eingesehen",
+      "resubmit": "Wiedervorlage"
+    },
+    "quality": {
+      "expired": "{{ label }} abgelaufen am {{ date }}",
+      "deadlines": {
+        "training-proof": "Ausbildungsnachweis",
+        "qualification": "Qualifikation",
+        "criminal-record": "Führungszeugnis"
+      }
+    }
+  },
+  "mailing": {
+    "intro": "Liste filtern, exportieren oder direkt eine E-Mail an alle schicken.",
+    "logged": "Jede Sendung steht im Protokoll: wer, wann, an welche Liste und mit welchem Betreff.",
+    "filter": {
+      "target": "Empfänger",
+      "targets": {
+        "members": "Mitglieder selbst",
+        "guardians": "Erziehungsberechtigte",
+        "both": "Mitglieder und Erziehungsberechtigte"
+      },
+      "ensembles": "Ensembles",
+      "statuses": "Status",
+      "models": "Mitgliedschaft",
+      "minAge": "Alter ab",
+      "maxAge": "Alter bis",
+      "votingOnly": "Nur Stimmberechtigte",
+      "qualification": "Qualifikation läuft ab",
+      "anyQualification": "egal"
+    },
+    "necessary": {
+      "label": "Notwendige Mitteilung",
+      "hint": "Zum Beispiel die Einladung zur Jahreshauptversammlung: geht auch an Mitglieder ohne Einwilligung „E-Mail-Versand“ und hat keinen Abmeldelink."
+    },
+    "recipients": {
+      "title": "1 · Empfänger",
+      "resolve": "Empfänger ermitteln",
+      "count": "{{ count }} Empfänger:innen",
+      "incomplete": "Nur aus den Ensembles, für die du das Recht hast.",
+      "excluded": "{{ count }} ausgenommen – ansehen",
+      "show": "Empfänger:innen anzeigen",
+      "for": "für {{ names }}",
+      "reasons": {
+        "no-email": "keine E-Mail-Adresse",
+        "no-consent": "keine Einwilligung „E-Mail-Versand“",
+        "invalid-email": "ungültige E-Mail-Adresse"
+      },
+      "copy": "Adressen kopieren",
+      "copied": "{{ count }} Adressen kopiert.",
+      "xlsx": "XLSX"
+    },
+    "lists": {
+      "label": "Gespeicherte Liste",
+      "none": "Keine – eigener Filter",
+      "save": "Als Liste speichern",
+      "saveTitle": "Liste speichern",
+      "name": "Name der Liste",
+      "saved": "Liste gespeichert.",
+      "deleteTitle": "Liste „{{ name }}“ löschen?",
+      "deleteText": "Der Filter wird gelöscht. Gesendete E-Mails bleiben im Verlauf."
+    },
+    "templates": {
+      "label": "Vorlage",
+      "none": "Keine Vorlage",
+      "save": "Als Vorlage speichern",
+      "saveTitle": "Vorlage speichern",
+      "name": "Name der Vorlage",
+      "saved": "Vorlage gespeichert.",
+      "deleteTitle": "Vorlage „{{ name }}“ löschen?",
+      "deleteText": "Die Vorlage wird gelöscht."
+    },
+    "message": {
+      "title": "2 · Nachricht",
+      "subject": "Betreff",
+      "body": "Text",
+      "placeholders": "Platzhalter: {{ placeholders }}. Bei Rundmails wird ein Abmeldelink angehängt.",
+      "test": "Testmail an mich",
+      "testSent": "Testmail an {{ email }} geschickt.",
+      "sendTo": "An {{ count }} senden",
+      "send": "Senden",
+      "resolveFirst": "Ermittle zuerst die Empfänger:innen.",
+      "confirmTitle": "E-Mail an {{ count }} Empfänger:innen senden?",
+      "confirmText": "„{{ subject }}“ wird jetzt verschickt. Das lässt sich nicht zurücknehmen.",
+      "queued": "Die E-Mail an {{ count }} Empfänger:innen wird verschickt."
+    },
+    "history": {
+      "title": "Verlauf",
+      "empty": "Noch keine Sendungen.",
+      "when": "Wann",
+      "by": "Von",
+      "list": "Liste",
+      "ownFilter": "eigener Filter",
+      "recipients": "Gesendet",
+      "sentOf": "{{ sent }} von {{ total }}",
+      "state": "Stand",
+      "states": {
+        "queued": "wartet",
+        "sending": "wird verschickt",
+        "done": "fertig"
+      },
+      "failed": "{{ count }} fehlgeschlagen"
+    }
+  },
+  "customFields": {
+    "title": "Weitere Angaben",
+    "hint": "Eigene Felder eures Vereins. Unter jedem Feld steht, wofür ihr die Angabe braucht."
+  },
+  "tasks": {
+    "intro": "Alles, wofür du gerade etwas tun musst.",
+    "open": "Öffnen",
+    "done": "Alles erledigt",
+    "more": "{{ count }} weitere",
+    "tiles": {
+      "requests": "Anträge",
+      "violations": "Satzungsverstöße",
+      "data-quality": "Datenqualität",
+      "deadlines": "Fristen & Nachweise",
+      "honors": "Ehrungen",
+      "forms": "Formulare"
+    },
+    "parts": {
+      "requests": {
+        "applications": "{{ count }} Aufnahmeanträge",
+        "changes": "{{ count }} Änderungsanträge"
+      },
+      "violations": {
+        "limit": "{{ count }} Grenze überschritten",
+        "model": "{{ count }} Modell passt nicht",
+        "proof": "{{ count }} Nachweis fällig"
+      },
+      "data-quality": {
+        "missing-fields": "{{ count }} fehlende Pflichtangaben",
+        "invalid-email": "{{ count }} ungültige E-Mail",
+        "minor-without-guardian": "{{ count }} Minderjährige ohne Erziehungsberechtigte",
+        "no-membership": "{{ count }} ohne Mitgliedschaft",
+        "open-consents": "{{ count }} Einwilligungen offen"
+      },
+      "deadlines": {
+        "expired": "{{ count }} abgelaufen",
+        "expiring": "{{ count }} laufen bald ab"
+      },
+      "honors": {
+        "due": "{{ count }} fällig",
+        "withoutConsent": "{{ count }} ohne Einwilligung",
+        "proposals": "{{ count }} Vorschläge offen"
+      },
+      "forms": {
+        "open": "{{ count }} ohne Rücklauf",
+        "expired": "{{ count }} abgelaufen"
+      }
+    }
+  },
+  "rules": {
+    "intro": "Was in Satzung und Beitragsordnung steht und nach welchen Regeln VM-Web ehrt. Jede Regel gilt in einem Zeitraum; Änderungen legst du ab einem Datum an.",
+    "date": "Stand am",
+    "add": "Regel hinzufügen",
+    "plain": "{{ text }}",
+    "always": "immer",
+    "from": "ab {{ date }}",
+    "since": "seit {{ date }}",
+    "until": "bis {{ date }}",
+    "saved": "Regel gespeichert.",
+    "deleted": "Fassung gelöscht.",
+    "groups": {
+      "membership": "Mitgliedschaft & Beiträge",
+      "rights": "Stimmrecht, Verband & Links",
+      "honors": "Ehrungen"
+    },
+    "sections": {
+      "model": "Mitgliedschaftsmodelle",
+      "status": "Status",
+      "exit-reason": "Austrittsgründe",
+      "notice": "Kündigungsfrist",
+      "age-limits": "Altersgrenzen",
+      "voting": "Stimmrecht",
+      "federation": "Dachverband",
+      "links": "Links",
+      "honor-rule": "Ehrungsregeln"
+    },
+    "kinds": {
+      "notice": "Kündigungsfrist",
+      "age-limits": "Altersgrenzen für Gruppenmodelle",
+      "voting": "Stimmrecht",
+      "federation": "Dachverband",
+      "links": "Satzung & Beitragsordnung (Links)"
+    },
+    "addKind": {
+      "model": "Mitgliedschaftsmodell",
+      "status": "Status",
+      "exit-reason": "Austrittsgrund",
+      "notice": "Kündigungsfrist ändern",
+      "age-limits": "Altersgrenzen ändern",
+      "voting": "Stimmrecht ändern",
+      "federation": "Dachverband ändern",
+      "links": "Links ändern",
+      "honor-rule": "Ehrungsregel"
+    },
+    "states": {
+      "planned": "Geplant",
+      "current": "Gilt",
+      "past": "Beendet"
+    },
+    "summary": {
+      "free": "beitragsfrei",
+      "fee": "{{ fee }} im Jahr",
+      "feeFrom": "ab {{ fee }} im Jahr",
+      "active": "zählt als aktiv",
+      "canVote": "kann stimmberechtigt sein",
+      "notice": {
+        "weeks": "{{ amount }} Wochen",
+        "months": "{{ amount }} Monate"
+      },
+      "until": {
+        "any-day": "zu jedem Tag",
+        "month-end": "zum Monatsende",
+        "quarter-end": "zum Quartalsende",
+        "half-year-end": "zum Halbjahresende",
+        "year-end": "zum Jahresende"
+      },
+      "ageLimits": "Kind bis {{ child }}, in Ausbildung bis {{ training }}, Stichtag {{ date }}",
+      "voting": "stimmberechtigt ab {{ age }} Jahren",
+      "noFederation": "kein Verband eingetragen",
+      "automatic": "automatische Mitgliedschaft",
+      "links": "{{ count }} von 2 Links eingetragen",
+      "honor": {
+        "mandatory": "Pflicht",
+        "proposal": "Vorschlag"
+      },
+      "changed": "geändert"
+    },
+    "fields": {
+      "name": "Name",
+      "votingHint": "Welche Status stimmberechtigt sein können, stellst du beim Status ein."
+    },
+    "dialog": {
+      "add": {
+        "model": "Mitgliedschaftsmodell anlegen",
+        "status": "Status anlegen",
+        "exit-reason": "Austrittsgrund anlegen",
+        "honor-rule": "Ehrungsregel anlegen",
+        "notice": "Kündigungsfrist",
+        "age-limits": "Altersgrenzen",
+        "voting": "Stimmrecht",
+        "federation": "Dachverband",
+        "links": "Links"
+      },
+      "versions": "Fassungen",
+      "mode": "Was möchtest du tun?",
+      "modes": {
+        "from": "Ab Datum ändern",
+        "correct": "Korrigieren"
+      },
+      "correctHint": "Korrigieren ändert diese Fassung rückwirkend, auch für die Vergangenheit. Die Änderung steht im Protokoll.",
+      "plannedHint": "Diese Fassung gilt noch nicht. Du kannst sie ändern oder löschen.",
+      "validFrom": "Gültig ab",
+      "validTo": "Gültig bis",
+      "validToHint": "Leer lassen, wenn die Regel offen gilt.",
+      "always": "Gilt schon immer",
+      "endsPrevious": "Die bisherige Fassung endet am {{ date }}.",
+      "endsSingle": "Es gibt nur eine Regel dieser Art. Die bisherige endet am {{ date }}.",
+      "end": "Ab heute beenden",
+      "delete": "Fassung löschen",
+      "deleteTitle": "Fassung löschen?",
+      "deleteText": "Die Fassung ab {{ date }} wird gelöscht. Die Fassung davor gilt dann weiter."
     }
   }
 }

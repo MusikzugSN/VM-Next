@@ -1,0 +1,426 @@
+<div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+  <nav [attr.aria-label]="'members.reports.navLabel' | transloco" class="flex flex-col gap-1 lg:w-60 lg:shrink-0">
+    @for (entry of byGroup(); track entry.group) {
+      @if (entry.keys.length) {
+        <span class="px-3 pt-3 pb-1 text-label-medium text-muted-foreground">{{ groupLabel(entry.group) | transloco }}</span>
+        @for (key of entry.keys; track key) {
+          <a
+            [routerLink]="reportLink(key)"
+            [queryParams]="periodQuery()"
+            [attr.aria-current]="current() === key ? 'page' : null"
+            class="flex min-h-target items-center rounded-md px-3 no-underline"
+            [class]="current() === key ? 'bg-primary/10 font-semibold text-primary' : 'text-foreground hover:bg-muted'"
+            >{{ 'members.reports.names.' + key | transloco }}</a
+          >
+        }
+        @if (entry.group === 'federation' && catalog.value()?.canHonors) {
+          <a [routerLink]="honorsPath" class="flex min-h-target items-center rounded-md px-3 text-foreground no-underline hover:bg-muted">{{ 'members.reports.honorsLink' | transloco }}</a>
+        }
+      }
+    }
+  </nav>
+
+  <section class="flex min-w-0 flex-1 flex-col gap-4">
+    <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h1 class="text-headline-small">{{ 'members.reports.names.' + current() | transloco }}</h1>
+        <p class="mt-1 text-muted-foreground">{{ 'members.reports.intros.' + current() | transloco }}</p>
+      </div>
+      <div class="flex flex-wrap items-end gap-2">
+        @if (usesYear()) {
+          <label vm-field class="w-28">
+            <span vm-field-label>{{ 'members.reports.year' | transloco }}</span>
+            <select vm-select (change)="setYear($any($event.target).value)">
+              @for (y of years; track y) {
+                <option [value]="y" [selected]="y === selectedYear()">{{ y }}</option>
+              }
+            </select>
+          </label>
+        } @else if (usesDate()) {
+          <label vm-field class="w-44">
+            <span vm-field-label>{{ 'members.reports.dates.' + current() | transloco }}</span>
+            <input vm-input type="date" [value]="selectedDate()" (change)="setDate($any($event.target).value)" />
+          </label>
+        }
+        <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('xlsx')" download>{{ 'members.reports.xlsx' | transloco }}</a>
+        <a vm-button class="no-underline" [href]="exportUrl('pdf')" download>{{ 'members.reports.pdf' | transloco }}</a>
+      </div>
+    </div>
+
+    @if (!complete()) {
+      <p vm-card class="border-warning bg-warning/10 p-3" role="note">{{ 'members.reports.incomplete' | transloco }}</p>
+    }
+
+    @switch (current()) {
+      @case ('development') {
+        @if (development.error()) {
+          <vm-page-problem [error]="development.error()" />
+        } @else if (development.value(); as d) {
+          <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div vm-card class="p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.start' | transloco }}</div>
+              <div class="text-title-large tabular-nums">{{ d.startCount }}</div>
+            </div>
+            <div vm-card class="p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.entries' | transloco }}</div>
+              <div class="text-title-large text-success tabular-nums">+{{ d.entries }}</div>
+            </div>
+            <div vm-card class="p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.exits' | transloco }}</div>
+              <div class="text-title-large text-destructive tabular-nums">−{{ d.exits }}</div>
+            </div>
+            <div vm-card class="p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.deaths' | transloco }}</div>
+              <div class="text-title-large text-destructive tabular-nums">−{{ d.deaths }}</div>
+            </div>
+            <div vm-card class="border-primary p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.end' | transloco }}</div>
+              <div class="text-title-large tabular-nums">{{ d.endCount }}</div>
+              <div class="text-body-small text-muted-foreground">{{ 'members.reports.development.net' | transloco: { net: (d.net > 0 ? '+' : '') + d.net } }}</div>
+            </div>
+          </div>
+          <div vm-card class="flex flex-col gap-3 p-4" role="img" [attr.aria-label]="'members.reports.development.chart' | transloco: { start: d.startCount, end: d.endCount }">
+            @for (bar of [
+              { key: 'start', from: 0, value: d.startCount, tone: 'bg-primary' },
+              { key: 'entries', from: d.startCount, value: d.entries, tone: 'bg-success' },
+              { key: 'exits', from: d.startCount + d.entries - d.exits, value: d.exits, tone: 'bg-destructive' },
+              { key: 'deaths', from: d.startCount + d.entries - d.exits - d.deaths, value: d.deaths, tone: 'bg-destructive' },
+              { key: 'end', from: 0, value: d.endCount, tone: 'bg-primary' }
+            ]; track bar.key) {
+              <div class="grid grid-cols-[8rem_minmax(0,1fr)_3rem] items-center gap-3 text-body-medium" aria-hidden="true">
+                <span>{{ 'members.reports.development.' + bar.key | transloco }}</span>
+                <div class="h-4">
+                  <div class="h-full rounded-sm" [class]="bar.tone" [style.margin-left]="percent(bar.from, developmentMax())" [style.width]="percent(bar.value, developmentMax())"></div>
+                </div>
+                <span class="text-end tabular-nums">{{ bar.value }}</span>
+              </div>
+            }
+          </div>
+          @if (d.exitReasons.length) {
+            <div vm-card class="p-4">
+              <h2 class="text-title-medium">{{ 'members.reports.development.reasons' | transloco }}</h2>
+              <ul class="mt-2 flex flex-col gap-1">
+                @for (r of d.exitReasons; track r.key) {
+                  <li class="flex justify-between gap-4">
+                    <span>{{ r.name ?? r.key ?? ('members.reports.development.noReason' | transloco) }}</span><span class="tabular-nums">{{ r.count }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      }
+
+      @case ('age-structure') {
+        @if (ageStructure.error()) {
+          <vm-page-problem [error]="ageStructure.error()" />
+        } @else if (ageStructure.value(); as a) {
+          <div vm-card class="flex flex-col gap-3 p-4">
+            @for (g of a.groups; track g.group.min) {
+              <div class="grid grid-cols-[6rem_minmax(0,1fr)_3rem] items-center gap-3 text-body-medium">
+                <vm-age-group-label [group]="g.group" />
+                <div class="h-4" aria-hidden="true"><div class="h-full rounded-sm bg-primary" [style.width]="percent(g.total, ageMax())"></div></div>
+                <span class="text-end tabular-nums">{{ g.total }}</span>
+              </div>
+            }
+          </div>
+          <p class="text-muted-foreground">
+            @if (a.averageAge !== null) {
+              {{ 'members.reports.age.summary' | transloco: { average: (a.averageAge | number: '1.1-1'), youngest: a.youngest, oldest: a.oldest } }}
+            }
+            @if (a.withoutBirthDate) {
+              {{ 'members.reports.withoutBirthDate' | transloco: { count: a.withoutBirthDate } }}
+            }
+          </p>
+          <div vm-card class="overflow-x-auto">
+            <table vm-table>
+              <thead>
+                <tr>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.ageGroup' | transloco }}</th>
+                  @for (g of genders; track g) {
+                    <th scope="col" class="px-4 py-3 text-end">{{ 'members.reports.genders.' + g | transloco }}</th>
+                  }
+                  <th scope="col" class="px-4 py-3 text-end">{{ 'members.reports.total' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of a.groups; track g.group.min) {
+                  <tr>
+                    <th scope="row" class="px-4 py-3 text-start font-medium"><vm-age-group-label [group]="g.group" /></th>
+                    @for (gender of genders; track gender) {
+                      <td class="px-4 py-3 text-end tabular-nums">{{ g.counts[gender] }}</td>
+                    }
+                    <td class="px-4 py-3 text-end font-semibold tabular-nums">{{ g.total }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      @case ('association-stats') {
+        @if (association.error()) {
+          <vm-page-problem [error]="association.error()" />
+        } @else if (association.value(); as s) {
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div vm-card class="p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.association.total' | transloco }}</div>
+              <div class="text-title-large tabular-nums">{{ s.totals.total }}</div>
+            </div>
+            <div vm-card class="p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.association.active' | transloco }}</div>
+              <div class="text-title-large tabular-nums">{{ sum(s.totals.active) }}</div>
+            </div>
+            <div vm-card class="p-4">
+              <div class="text-label-medium text-muted-foreground">{{ 'members.reports.association.passive' | transloco }}</div>
+              <div class="text-title-large tabular-nums">{{ sum(s.totals.passive) }}</div>
+            </div>
+          </div>
+          <div vm-card class="overflow-x-auto">
+            <table vm-table>
+              <thead>
+                <tr>
+                  <th scope="col" rowspan="2" class="px-4 py-3 text-start">{{ 'members.reports.ageGroup' | transloco }}</th>
+                  <th scope="colgroup" [attr.colspan]="genders.length" class="px-4 py-2 text-center">{{ 'members.reports.association.active' | transloco }}</th>
+                  <th scope="colgroup" [attr.colspan]="genders.length" class="px-4 py-2 text-center">{{ 'members.reports.association.passive' | transloco }}</th>
+                  <th scope="col" rowspan="2" class="px-4 py-3 text-end">{{ 'members.reports.total' | transloco }}</th>
+                </tr>
+                <tr>
+                  @for (side of ['active', 'passive']; track side) {
+                    @for (g of genders; track g) {
+                      <th scope="col" class="px-3 py-2 text-end">{{ 'members.reports.genders.' + g | transloco }}</th>
+                    }
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of s.groups; track row.group.min) {
+                  <tr>
+                    <th scope="row" class="px-4 py-3 text-start font-medium"><vm-age-group-label [group]="row.group" /></th>
+                    @for (g of genders; track g) {
+                      <td class="px-3 py-3 text-end tabular-nums">{{ row.active[g] }}</td>
+                    }
+                    @for (g of genders; track g) {
+                      <td class="px-3 py-3 text-end tabular-nums">{{ row.passive[g] }}</td>
+                    }
+                    <td class="px-4 py-3 text-end font-semibold tabular-nums">{{ row.total }}</td>
+                  </tr>
+                }
+                @if (s.withoutBirthDate.total) {
+                  <tr>
+                    <th scope="row" class="px-4 py-3 text-start font-medium">{{ 'members.reports.noBirthDate' | transloco }}</th>
+                    @for (g of genders; track g) {
+                      <td class="px-3 py-3 text-end tabular-nums">{{ s.withoutBirthDate.active[g] }}</td>
+                    }
+                    @for (g of genders; track g) {
+                      <td class="px-3 py-3 text-end tabular-nums">{{ s.withoutBirthDate.passive[g] }}</td>
+                    }
+                    <td class="px-4 py-3 text-end font-semibold tabular-nums">{{ s.withoutBirthDate.total }}</td>
+                  </tr>
+                }
+                <tr class="bg-muted/50">
+                  <th scope="row" class="px-4 py-3 text-start font-semibold">{{ 'members.reports.total' | transloco }}</th>
+                  @for (g of genders; track g) {
+                    <td class="px-3 py-3 text-end font-semibold tabular-nums">{{ s.totals.active[g] }}</td>
+                  }
+                  @for (g of genders; track g) {
+                    <td class="px-3 py-3 text-end font-semibold tabular-nums">{{ s.totals.passive[g] }}</td>
+                  }
+                  <td class="px-4 py-3 text-end font-semibold tabular-nums">{{ s.totals.total }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-body-medium text-muted-foreground">{{ 'members.reports.association.hint' | transloco }}</p>
+        }
+      }
+
+      @case ('birthdays-anniversaries') {
+        @if (birthdays.error()) {
+          <vm-page-problem [error]="birthdays.error()" />
+        } @else if (birthdays.value(); as b) {
+          @if (b.withoutConsent) {
+            <p class="text-muted-foreground">{{ 'members.reports.birthdays.withoutConsent' | transloco: { count: b.withoutConsent } }}</p>
+          }
+          @if (b.items.length) {
+            <div vm-card class="overflow-x-auto">
+              <table vm-table>
+                <thead>
+                  <tr>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.birthdays.date' | transloco }}</th>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.member' | transloco }}</th>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.birthdays.occasion' | transloco }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (i of b.items; track i.member.id + i.kind) {
+                    <tr>
+                      <td class="px-4 py-3 tabular-nums">{{ i.on | date: 'dd.MM.' }}</td>
+                      <td class="px-4 py-3"><a [routerLink]="memberLink(i.member.id)">{{ i.member.name }}</a></td>
+                      <td class="px-4 py-3">{{ 'members.reports.birthdays.kinds.' + i.kind | transloco: { years: i.years } }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="text-muted-foreground">{{ 'members.reports.empty' | transloco }}</p>
+          }
+        }
+      }
+
+      @case ('voting-list') {
+        @if (votingList.error()) {
+          <vm-page-problem [error]="votingList.error()" />
+        } @else if (votingList.value(); as v) {
+          <p>
+            {{ 'members.reports.voting.summary' | transloco: { count: v.items.length, minAge: v.minAge } }}
+            @for (n of v.notListed; track n.reason) {
+              <span class="ms-1 text-muted-foreground">· {{ 'members.reports.voting.notListed.' + n.reason | transloco: { count: n.count } }}</span>
+            }
+          </p>
+          <div vm-card class="overflow-x-auto">
+            <table vm-table>
+              <thead>
+                <tr>
+                  <th scope="col" class="w-12 px-4 py-3 text-end">{{ 'members.reports.voting.number' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.member' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.voting.status' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.voting.born' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of v.items; track i.member.id; let n = $index) {
+                  <tr>
+                    <td class="px-4 py-3 text-end text-muted-foreground tabular-nums">{{ n + 1 }}</td>
+                    <td class="px-4 py-3"><a [routerLink]="memberLink(i.member.id)">{{ i.member.name }}</a></td>
+                    <td class="px-4 py-3">{{ i.status }}</td>
+                    <td class="px-4 py-3 tabular-nums">{{ i.birthDate | date: 'dd.MM.yyyy' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      @case ('qualifications') {
+        @if (qualifications.error()) {
+          <vm-page-problem [error]="qualifications.error()" />
+        } @else if (qualifications.value(); as q) {
+          @if (q.items.length) {
+            <div vm-card class="overflow-x-auto">
+              <table vm-table>
+                <thead>
+                  <tr>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.member' | transloco }}</th>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.qualifications.name' | transloco }}</th>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.qualifications.acquired' | transloco }}</th>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.qualifications.validUntil' | transloco }}</th>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.qualifications.state' | transloco }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (i of q.items; track i.member.id + i.qualification) {
+                    <tr>
+                      <td class="px-4 py-3"><a [routerLink]="memberLink(i.member.id)">{{ i.member.name }}</a></td>
+                      <td class="px-4 py-3">{{ i.qualification }}</td>
+                      <td class="px-4 py-3 tabular-nums">{{ i.acquiredOn | date: 'dd.MM.yyyy' }}</td>
+                      <td class="px-4 py-3 tabular-nums">{{ i.validUntil | date: 'dd.MM.yyyy' }}</td>
+                      <td class="px-4 py-3">
+                        <span vm-badge [tone]="i.state === 'valid' ? 'success' : i.state === 'expiring' ? 'warning' : 'error'">{{ 'members.reports.states.' + i.state | transloco }}</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="text-muted-foreground">{{ 'members.reports.empty' | transloco }}</p>
+          }
+          @if (q.criminalRecords; as records) {
+            <h2 class="mt-2 text-title-medium">{{ 'members.reports.qualifications.criminal' | transloco }}</h2>
+            @if (records.length) {
+              <div vm-card class="overflow-x-auto">
+                <table vm-table>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.member' | transloco }}</th>
+                      <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.qualifications.inspected' | transloco }}</th>
+                      <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.qualifications.resubmit' | transloco }}</th>
+                      <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.qualifications.state' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of records; track c.member.id) {
+                      <tr>
+                        <td class="px-4 py-3"><a [routerLink]="memberLink(c.member.id)">{{ c.member.name }}</a></td>
+                        <td class="px-4 py-3 tabular-nums">{{ c.inspectedOn | date: 'dd.MM.yyyy' }}</td>
+                        <td class="px-4 py-3 tabular-nums">{{ c.resubmitOn | date: 'dd.MM.yyyy' }}</td>
+                        <td class="px-4 py-3">
+                          <span vm-badge [tone]="c.state === 'valid' ? 'success' : c.state === 'expiring' ? 'warning' : 'error'">{{ 'members.reports.states.' + c.state | transloco }}</span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="text-muted-foreground">{{ 'members.reports.empty' | transloco }}</p>
+            }
+          }
+        }
+      }
+
+      @case ('data-quality') {
+        @if (dataQuality.error()) {
+          <vm-page-problem [error]="dataQuality.error()" />
+        } @else if (dataQuality.value(); as q) {
+          @if (q.quality.length || q.expired.length) {
+            <div vm-card class="overflow-x-auto">
+              <table vm-table>
+                <thead>
+                  <tr>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.reports.member' | transloco }}</th>
+                    <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.quality.issue' | transloco }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (i of q.quality; track i.id) {
+                    <tr>
+                      <td class="px-4 py-3">
+                        <a [routerLink]="memberLink(i.member.id)" [queryParams]="targetQuery(i.target)">{{ i.member.name }}</a>
+                      </td>
+                      <td class="px-4 py-3">
+                        {{ 'members.checks.quality.kinds.' + i.kind | transloco }}
+                        @if (i.fields.length) {
+                          <span class="text-muted-foreground"
+                            >:
+                            @for (f of i.fields; track f) {
+                              {{ 'members.checks.quality.fields.' + f | transloco }}@if (!$last) {, }
+                            }
+                          </span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                  @for (e of q.expired; track e.id) {
+                    <tr>
+                      <td class="px-4 py-3">
+                        <a [routerLink]="memberLink(e.member.id)" [queryParams]="targetQuery(e.target)">{{ e.member.name }}</a>
+                      </td>
+                      <td class="px-4 py-3">{{ 'members.reports.quality.expired' | transloco: { label: e.label ?? ('members.reports.quality.deadlines.' + e.kind | transloco), date: (e.dueOn | date: 'dd.MM.yyyy') } }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="text-muted-foreground">{{ 'members.checks.quality.empty' | transloco }}</p>
+          }
+        }
+      }
+    }
+  </section>
+</div>

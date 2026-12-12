@@ -4,13 +4,16 @@ import {
   IMPORT_DATE_FIELDS,
   IMPORT_UPDATE_FIELDS,
   isMinorOn,
+  REQUIRED_MEMBER_FIELDS,
   type ImportField,
   type ImportMode,
   type ImportRowState,
   type MemberGender,
 } from '@vm-web/shared';
+import { displayValue, type FieldDef } from '../common/custom-fields';
 import type { ImportMappingData } from '../db/schema';
-import { parseImportDate } from './import-parser';
+import { fieldTarget, parseCustomValue } from './import-custom-fields';
+import { parseImportDate } from './import-table';
 
 export interface ExistingMember {
   id: string;
@@ -21,6 +24,7 @@ export interface ExistingMember {
   gender: string | null;
   email: string | null;
   phone: string | null;
+  mobile: string | null;
   street: string | null;
   postalCode: string | null;
   city: string | null;
@@ -40,6 +44,8 @@ export interface ImportContext {
   existing: readonly ExistingMember[];
   acceptedFamilies: Readonly<Record<string, boolean>>;
   takenNumbers?: ReadonlySet<string>;
+  customFields?: readonly FieldDef[];
+  existingCustomValues?: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
 }
 
 export interface StoredRow {
@@ -53,14 +59,15 @@ export interface StoredRow {
 
 export interface CreateData {
   memberNumber: string | null;
-  fields: { firstName: string; lastName: string; birthDate: string | null; gender: MemberGender | null; email: string | null; phone: string | null; street: string | null; postalCode: string | null; city: string | null; entryDate: string | null };
+  fields: { firstName: string; lastName: string; birthDate: string | null; gender: MemberGender | null; email: string | null; phone: string | null; mobile: string | null; street: string | null; postalCode: string | null; city: string | null; entryDate: string | null };
   statusKey: string;
   statusFrom: string;
   modelKey: string | null;
   ensembleIds: string[];
-  guardian: { firstName: string; lastName: string; phone: string | null; email: string | null } | null;
+  guardian: { firstName: string; lastName: string; phone: string | null; email: string | null; street: string | null; postalCode: string | null; city: string | null } | null;
   consents: { consentTypeId: string; decision: 'granted' | 'revoked' }[];
   consentDate: string | null;
+  customFields: Record<string, unknown>;
 }
 
 export interface EvaluatedRow {
@@ -70,6 +77,7 @@ export interface EvaluatedRow {
   name: string;
   values: Record<string, string | null>;
   errors: { field: string; code: string }[];
+  warnings: { field: string; code: string }[];
   duplicateOf: ExistingMember | null;
   matched: ExistingMember | null;
   changes: { field: string; before: string | null; after: string | null }[];
@@ -78,8 +86,8 @@ export interface EvaluatedRow {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LIMITS: Partial<Record<ImportField, number>> = { memberNumber: 32, firstName: 100, lastName: 100, email: 255, phone: 64, street: 255, postalCode: 16, city: 100, guardianFirstName: 100, guardianLastName: 100, guardianPhone: 64, guardianEmail: 255 };
-const MASTER: readonly (keyof CreateData['fields'])[] = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'street', 'postalCode', 'city', 'entryDate'];
+const LIMITS: Partial<Record<ImportField, number>> = { memberNumber: 32, firstName: 100, lastName: 100, email: 255, phone: 64, mobile: 64, street: 255, postalCode: 16, city: 100, guardianFirstName: 100, guardianLastName: 100, guardianPhone: 64, guardianEmail: 255, guardianStreet: 255, guardianPostalCode: 16, guardianCity: 100 };
+const MASTER: readonly (keyof CreateData['fields'])[] = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate'];
 
 const norm = (value: string | null | undefined) => (value ?? '').trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 const nameKey = (first: string, last: string, birth: string | null) => `${norm(first)}|${norm(last)}|${birth ?? ''}`;
@@ -162,7 +170,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   const firstName = text('firstName') ?? '';
   const lastName = text('lastName') ?? '';
   const name = `${firstName} ${lastName}`.trim();
-  const base = { id: row.id, rowNumber: row.rowNumber, name, values, duplicateOf: null, matched: null, changes: [], familyKey: null };
+  const base = { id: row.id, rowNumber: row.rowNumber, name, values, warnings: [] as EvaluatedRow['warnings'], duplicateOf: null, matched: null, changes: [], familyKey: null };
   if (row.skipped) return { ...base, state: 'skipped', errors, data: null };
 
   const birthDate = date('birthDate');
@@ -188,6 +196,14 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   }
   if (consents.length && !consentDate) errors.push({ field: 'consentDate', code: 'required' });
 
+  const customFields: Record<string, unknown> = {};
+  const mappedFields = (context.customFields ?? []).filter((def) => fieldTarget(def.id) in values);
+  for (const def of mappedFields) {
+    const parsed = parseCustomValue(def, values[fieldTarget(def.id)] ?? null, context.mapping);
+    if ('code' in parsed) errors.push({ field: fieldTarget(def.id), code: parsed.code });
+    else customFields[def.id] = parsed.value;
+  }
+
   const fields: CreateData['fields'] = {
     firstName,
     lastName,
@@ -195,6 +211,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
     gender: (gender ?? null) as MemberGender | null,
     email,
     phone: text('phone'),
+    mobile: text('mobile'),
     street: text('street'),
     postalCode: text('postalCode'),
     city: text('city'),
@@ -217,8 +234,15 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
       if ((key === 'firstName' || key === 'lastName') && !after) continue;
       if (after !== before) changes.push({ field, before, after });
     }
+    const current = context.existingCustomValues?.get(matched.id) ?? {};
+    for (const def of mappedFields) {
+      if (!(def.id in customFields)) continue;
+      const before = displayValue(def, current[def.id]) || null;
+      const after = displayValue(def, customFields[def.id]) || null;
+      if (before !== after) changes.push({ field: fieldTarget(def.id), before, after });
+    }
     for (const consent of consents) changes.push({ field: `${CONSENT_TARGET_PREFIX}${consent.consentTypeId}`, before: null, after: consent.decision });
-    const data: CreateData = { memberNumber: matched.memberNumber, fields, statusKey: '', statusFrom: context.today, modelKey: null, ensembleIds: [], guardian: null, consents, consentDate };
+    const data: CreateData = { memberNumber: matched.memberNumber, fields, statusKey: '', statusFrom: context.today, modelKey: null, ensembleIds: [], guardian: null, consents, consentDate, customFields };
     const state: ImportRowState = errors.length ? 'error' : changes.length ? 'ok' : 'unchanged';
     return { ...base, name: name || `${matched.firstName} ${matched.lastName}`, matched, state, errors, changes, data };
   }
@@ -237,9 +261,13 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   }
   const guardianFirst = text('guardianFirstName');
   const guardianLast = text('guardianLastName');
-  const guardian = guardianFirst || guardianLast ? { firstName: guardianFirst ?? '', lastName: guardianLast ?? '', phone: text('guardianPhone'), email: guardianEmail } : null;
-  if (guardian && (!guardian.firstName || !guardian.lastName)) errors.push({ field: 'guardianLastName', code: 'required' });
-  if (isMinorOn(birthDate, context.today) && !guardian) errors.push({ field: 'guardianLastName', code: 'guardian_required' });
+  const warnings = base.warnings;
+  const guardianComplete = !!guardianFirst && !!guardianLast;
+  if ((guardianFirst || guardianLast) && !guardianComplete) warnings.push({ field: 'guardianLastName', code: 'guardian_incomplete' });
+  const guardian = guardianFirst && guardianLast ? { firstName: guardianFirst, lastName: guardianLast, phone: text('guardianPhone'), email: guardianEmail, street: text('guardianStreet'), postalCode: text('guardianPostalCode'), city: text('guardianCity') } : null;
+  if (isMinorOn(birthDate, context.today) && !guardian) warnings.push({ field: 'guardianLastName', code: 'guardian_missing' });
+  for (const field of REQUIRED_MEMBER_FIELDS) if (!fields[field]) warnings.push({ field, code: 'missing' });
+  for (const def of context.customFields ?? []) if (def.required && customFields[def.id] === undefined) warnings.push({ field: fieldTarget(def.id), code: 'missing' });
   if (memberNumber && !/^[\p{L}\p{N}._/-]+$/u.test(memberNumber)) errors.push({ field: 'memberNumber', code: 'invalid_value' });
   const number = memberNumber?.toLowerCase();
   if (number && lookup.seenNumbers.has(number)) errors.push({ field: 'memberNumber', code: 'duplicate_in_file' });
@@ -256,6 +284,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
     guardian,
     consents,
     consentDate,
+    customFields,
   };
   const key = nameKey(firstName, lastName, birthDate);
   const inFile = !!firstName && !!lastName && seen.has(key);

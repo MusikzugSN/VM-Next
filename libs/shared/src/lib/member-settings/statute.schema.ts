@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { idParam, idSchema, isoDateSchema, shortNameSchema } from '../common/ids.schema';
+import { shortNameSchema } from '../common/ids.schema';
 
 export const STATUTE_LIMITS = {
   models: 30,
@@ -13,7 +13,10 @@ export const STATUTE_LIMITS = {
   noticeAmount: 24,
   age: 99,
   proofMonths: 120,
+  ageGroups: 12,
 } as const;
+
+export const DEFAULT_FEDERATION_AGE_GROUPS = [18, 27, 40, 60] as const;
 
 export const EXITED_STATUS_KEY = 'exited';
 
@@ -87,6 +90,10 @@ export const federationSchema = z.object({
   name: z.string().trim().min(1).max(STATUTE_LIMITS.federationName).nullable(),
   automaticMembership: z.boolean(),
   reportedFields: z.array(federationFieldSchema).max(FEDERATION_FIELDS.length),
+  ageGroups: z
+    .array(z.number().int().min(0).max(STATUTE_LIMITS.age))
+    .max(STATUTE_LIMITS.ageGroups)
+    .default([...DEFAULT_FEDERATION_AGE_GROUPS]),
 });
 export type Federation = z.infer<typeof federationSchema>;
 
@@ -129,6 +136,9 @@ export const statuteContentSchema = z
     if (!content.statuses.some((s) => s.key === EXITED_STATUS_KEY)) {
       ctx.addIssue({ code: 'custom', path: ['statuses'], message: `status "${EXITED_STATUS_KEY}" is required` });
     }
+    content.federation.ageGroups.forEach((limit, index) => {
+      if (index > 0 && limit <= content.federation.ageGroups[index - 1]) ctx.addIssue({ code: 'custom', path: ['federation', 'ageGroups', index], message: 'not ascending' });
+    });
     if (new Set(content.federation.reportedFields).size !== content.federation.reportedFields.length) {
       ctx.addIssue({ code: 'custom', path: ['federation', 'reportedFields'], message: 'duplicate field' });
     }
@@ -137,41 +147,3 @@ export const statuteContentSchema = z
     }
   });
 export type StatuteContent = z.infer<typeof statuteContentSchema>;
-
-export const versionStateSchema = z.enum(['planned', 'current', 'superseded']);
-export type VersionState = z.infer<typeof versionStateSchema>;
-
-const noteSchema = z.string().trim().min(1).max(STATUTE_LIMITS.note).nullable();
-
-export const statuteVersionItemSchema = z.object({
-  id: idSchema,
-  validFrom: isoDateSchema,
-  state: versionStateSchema,
-  note: z.string().nullable(),
-});
-export type StatuteVersionItem = z.infer<typeof statuteVersionItemSchema>;
-
-export const statuteVersionsResponseSchema = z.object({ items: z.array(statuteVersionItemSchema) });
-export type StatuteVersionsResponse = z.infer<typeof statuteVersionsResponseSchema>;
-
-export const statuteVersionParamsSchema = idParam('versionId');
-export type StatuteVersionParams = z.infer<typeof statuteVersionParamsSchema>;
-
-export const statuteVersionDetailsResponseSchema = statuteVersionItemSchema.extend({
-  content: statuteContentSchema,
-  previous: z.object({ validFrom: isoDateSchema, content: statuteContentSchema }).nullable(),
-});
-export type StatuteVersionDetails = z.infer<typeof statuteVersionDetailsResponseSchema>;
-
-export const createStatuteVersionBodySchema = z.object({
-  validFrom: isoDateSchema,
-  note: noteSchema.default(null),
-});
-export type CreateStatuteVersionBody = z.infer<typeof createStatuteVersionBodySchema>;
-
-export const saveStatuteVersionBodySchema = z.object({
-  validFrom: isoDateSchema,
-  note: noteSchema,
-  content: statuteContentSchema,
-});
-export type SaveStatuteVersionBody = z.infer<typeof saveStatuteVersionBodySchema>;

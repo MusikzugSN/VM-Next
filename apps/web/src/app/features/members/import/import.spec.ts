@@ -10,7 +10,8 @@ import { of } from 'rxjs';
 import global from '../../../../../public/translate/de-DE/global.json';
 import members from '../../../../../public/translate/de-DE/members.scope.json';
 import { ApiClient } from '../../../core/api/api-client';
-import { ImportMapping } from './import-mapping';
+import { ImportMapping, valueGroupsOf } from './import-mapping';
+import { errorsByColumn, newFieldDraft, newFieldProblems } from './import-new-fields';
 import { ImportPreview } from './import-preview';
 
 registerLocaleData(localeDe);
@@ -18,6 +19,8 @@ registerLocaleData(localeDe);
 const RUN = '01900000-0000-7000-8000-000000001301';
 const ENSEMBLE = '01900000-0000-7000-8000-000000001302';
 const ROW = '01900000-0000-7000-8000-000000001303';
+const FIELD = '01900000-0000-7000-8000-000000001304';
+const OPTION = '01900000-0000-7000-8000-000000001305';
 
 const mapping: ImportMappingResponse = {
   runId: RUN,
@@ -25,16 +28,19 @@ const mapping: ImportMappingResponse = {
   fileName: 'mitglieder.csv',
   rowCount: 2,
   columns: [
-    { index: 0, header: 'Vorname', target: 'firstName', samples: ['Anna'], distinct: ['Anna', 'Bert'] },
-    { index: 1, header: 'Nachname', target: 'lastName', samples: ['Neu'], distinct: ['Neu'] },
-    { index: 2, header: 'Gruppe', target: null, samples: ['HO'], distinct: ['HO', 'JO'] },
+    { index: 0, header: 'Vorname', target: 'firstName', samples: ['Anna'], distinct: ['Anna', 'Bert'], suggestedType: 'text' },
+    { index: 1, header: 'Nachname', target: 'lastName', samples: ['Neu'], distinct: ['Neu'], suggestedType: 'text' },
+    { index: 2, header: 'Gruppe', target: null, samples: ['HO'], distinct: ['HO', 'JO'], suggestedType: 'select' },
+    { index: 3, header: 'Größe', target: null, samples: ['M'], distinct: ['M', 'L'], suggestedType: 'select' },
   ],
   targets: [
-    { key: 'firstName', kind: 'text', required: true, label: null },
-    { key: 'lastName', kind: 'text', required: true, label: null },
-    { key: 'ensembles', kind: 'value', required: false, label: null },
+    { key: 'firstName', kind: 'text', required: true, label: null, fieldType: null },
+    { key: 'lastName', kind: 'text', required: true, label: null, fieldType: null },
+    { key: 'ensembles', kind: 'value', required: false, label: null, fieldType: null },
+    { key: `field:${FIELD}`, kind: 'custom', required: false, label: 'Jackengröße', fieldType: 'select' },
   ],
-  values: { gender: [], status: [], model: [], ensembles: [{ value: ENSEMBLE, label: 'Hauptorchester' }], consent: [] },
+  values: { gender: [], status: [], model: [], ensembles: [{ value: ENSEMBLE, label: 'Hauptorchester' }], consent: [], fields: { [`field:${FIELD}`]: [{ value: OPTION, label: 'M' }] } },
+  canCreateFields: true,
   valueMapping: {},
 };
 
@@ -45,10 +51,10 @@ const preview = (state: ImportPreviewResponse['rows'][number]['state']): ImportP
   counts: { ok: state === 'ok' ? 1 : 0, error: state === 'error' ? 1 : 0, duplicate: 0, unmatched: 0, unchanged: 0, skipped: 0, families: 0 },
   families: [],
   familyModel: null,
-  rows: [{ id: ROW, rowNumber: 2, state, name: 'Kim Kind', values: { firstName: 'Kim', lastName: 'Kind' }, errors: state === 'error' ? [{ field: 'guardianLastName', code: 'guardian_required' }] : [], duplicateOf: null, matched: null, changes: [], familyKey: null }],
+  rows: [{ id: ROW, rowNumber: 2, state, name: 'Kim Kind', values: { firstName: 'Kim', lastName: 'Kind' }, errors: state === 'error' ? [{ field: 'guardianLastName', code: 'guardian_required' }] : [], warnings: [], duplicateOf: null, matched: null, changes: [], familyKey: null }],
 });
 
-async function setup(post = vi.fn((url: string) => of(url.includes('commit') ? { created: 1, updated: 0, skipped: 0, memberIds: [], rollbackUntil: '2026-12-09T10:00:00.000Z' } : preview('ok')))) {
+async function setup(post: (url: string) => unknown = vi.fn((url: string) => of(url.includes('commit') ? { created: 1, updated: 0, skipped: 0, memberIds: [], rollbackUntil: '2026-12-09T10:00:00.000Z' } : preview('ok')))) {
   await TestBed.configureTestingModule({
     imports: [TranslocoTestingModule.forRoot({ langs: { 'de-DE': global, 'members/de-DE': members }, translocoConfig: { availableLangs: ['de-DE'], defaultLang: 'de-DE' }, preloadLangs: true })],
     providers: [provideRouter([]), { provide: ApiClient, useValue: { post } }, { provide: LOCALE_ID, useValue: 'de-DE' }],
@@ -70,7 +76,7 @@ describe('Import (V-52, V-53)', () => {
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(el.textContent).toContain('Werte für Ensembles');
-    const valueSelect = el.querySelectorAll('select')[3] as HTMLSelectElement;
+    const valueSelect = el.querySelectorAll('select')[4] as HTMLSelectElement;
     valueSelect.value = ENSEMBLE;
     valueSelect.dispatchEvent(new Event('change'));
     button(el, 'Prüfen').click();
@@ -82,6 +88,7 @@ describe('Import (V-52, V-53)', () => {
           { index: 0, target: 'firstName' },
           { index: 1, target: 'lastName' },
           { index: 2, target: 'ensembles' },
+          { index: 3, target: null },
         ],
         valueMapping: { ensembles: { HO: ENSEMBLE, JO: null } },
         saveMapping: true,
@@ -115,5 +122,72 @@ describe('Import (V-52, V-53)', () => {
     await fixture.whenStable();
     await vi.waitFor(() => expect(committed).toHaveBeenCalledWith(expect.objectContaining({ created: 1 })));
     expect(post).toHaveBeenCalledWith(expect.stringContaining(`/member-import/${RUN}/commit`), {}, expect.anything());
+  });
+
+  it('groups values of custom select fields under the field target (V-52)', () => {
+    const groups = valueGroupsOf(mapping, { 0: 'firstName', 2: 'ensembles', 3: `field:${FIELD}` });
+    expect(groups.map((g) => [g.key, g.kind, g.name, g.values])).toEqual([
+      ['ensembles', 'ensembles', '', ['HO', 'JO']],
+      [`field:${FIELD}`, 'custom', 'Jackengröße', ['M', 'L']],
+    ]);
+  });
+
+  it('offers a new custom field in the field choice only with the right (V-2, V-52)', async () => {
+    await setup();
+    const fixture = TestBed.createComponent(ImportMapping);
+    fixture.componentRef.setInput('mapping', mapping);
+    await fixture.whenStable();
+    const options = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('select')[3].options].map((o) => o.textContent?.trim());
+    expect(options()).toContain('Neues eigenes Feld …');
+    fixture.componentRef.setInput('mapping', { ...mapping, canCreateFields: false });
+    await fixture.whenStable();
+    expect(options()).not.toContain('Neues eigenes Feld …');
+  });
+
+  it('checks new fields before sending and names errors per column (V-2, V-52)', () => {
+    const drafts = { 2: newFieldDraft(mapping.columns[2], ''), 3: { ...newFieldDraft(mapping.columns[3], 'Bestellung der Vereinsjacken'), name: 'gruppe' } };
+    expect(drafts[2]).toEqual({ name: 'Gruppe', type: 'select', purpose: '' });
+    expect(newFieldProblems([2, 3], drafts)).toEqual({ 2: { purpose: 'too_small' }, 3: { name: 'name_taken' } });
+    expect(errorsByColumn([2, 3], [{ path: '/body/fields/1/name', code: 'name_taken' }])).toEqual({ 3: { name: 'name_taken' } });
+  });
+
+  it('creates a new field when checking and maps the column and its values to it (V-2, V-52)', async () => {
+    const post = await setup(
+      vi.fn((url: string) => of(url.includes('create-fields') ? { mapping, created: [{ index: 3, target: `field:${FIELD}`, valueMapping: { M: OPTION, L: null } }] } : preview('ok'))),
+    );
+    const fixture = TestBed.createComponent(ImportMapping);
+    fixture.componentRef.setInput('mapping', mapping);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelectorAll('select')[3] as HTMLSelectElement;
+    select.value = 'new';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const purpose = el.querySelector('input[aria-label="Zweck des neuen Felds für Spalte Größe"]') as HTMLInputElement;
+    purpose.value = 'Bestellung der Vereinsjacken';
+    purpose.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button(el, 'Prüfen').click();
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining(`/member-import/${RUN}/create-fields`),
+      { fields: [{ index: 3, name: 'Größe', type: 'select', purpose: 'Bestellung der Vereinsjacken' }] },
+      expect.anything(),
+    );
+    expect(post).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining(`/member-import/${RUN}/set-mapping`),
+      expect.objectContaining({
+        columns: [
+          { index: 0, target: 'firstName' },
+          { index: 1, target: 'lastName' },
+          { index: 2, target: null },
+          { index: 3, target: `field:${FIELD}` },
+        ],
+        valueMapping: { [`field:${FIELD}`]: { M: OPTION, L: null } },
+      }),
+      expect.anything(),
+    );
   });
 });

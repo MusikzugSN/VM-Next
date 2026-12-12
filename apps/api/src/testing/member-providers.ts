@@ -6,7 +6,8 @@ import { CheckSettingsRepository } from '../member-settings/check-settings.repos
 import { CheckSettingsService } from '../member-settings/check-settings.service';
 import { MemberNumberRepository } from '../member-settings/member-number.repository';
 import { MemberNumberService } from '../member-settings/member-number.service';
-import { StatuteRepository } from '../member-settings/statute.repository';
+import { RulesRepository } from '../member-settings/rules.repository';
+import { RulesService } from '../member-settings/rules.service';
 import { StatuteService } from '../member-settings/statute.service';
 import { MemberRecordsRepository } from '../members/member-records.repository';
 import { MemberRecordsService } from '../members/member-records.service';
@@ -21,7 +22,6 @@ import { MemberScopeService } from '../members-core/member-scope.service';
 import { MembershipsRepository } from '../memberships/memberships.repository';
 import { HonorsRepository } from '../honors/honors.repository';
 import { HonorsService } from '../honors/honors.service';
-import { HonorRulesRepository } from '../member-settings/honor-rules.repository';
 import { HonorRulesService } from '../member-settings/honor-rules.service';
 import { QualificationTypesRepository } from '../member-settings/qualification-types.repository';
 import { QualificationTypesService } from '../member-settings/qualification-types.service';
@@ -63,6 +63,8 @@ import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { ApplicationsRepository } from '../join/applications.repository';
 import { ApplicationsService } from '../join/applications.service';
 import { JoinService } from '../join/join.service';
+import { MemberFieldsRepository } from '../member-settings/member-fields.repository';
+import { MemberFieldsService } from '../member-settings/member-fields.service';
 import type { TestApp } from './test-app';
 
 export const MEMBER_TEST_PROVIDERS = [
@@ -75,10 +77,14 @@ export const MEMBER_TEST_PROVIDERS = [
   MembershipsRepository,
   ChecksService,
   ChecksRepository,
+  ApplicationsRepository,
+  ChangeRequestsService,
+  ChangeRequestsRepository,
+  PrivacyRepository,
+  VisibilityRepository,
   HonorsService,
   HonorsRepository,
   HonorRulesService,
-  HonorRulesRepository,
   QualificationTypesService,
   QualificationTypesRepository,
   MemberAchievementsService,
@@ -90,7 +96,8 @@ export const MEMBER_TEST_PROVIDERS = [
   ClubSettingsRepository,
   { provide: FILE_STORAGE, useValue: {} },
   StatuteService,
-  StatuteRepository,
+  RulesService,
+  RulesRepository,
   MemberNumberService,
   MemberNumberRepository,
   CheckSettingsService,
@@ -101,6 +108,8 @@ export const MEMBER_TEST_PROVIDERS = [
   RetentionRepository,
   JoinSettingsService,
   JoinSettingsRepository,
+  MemberFieldsService,
+  MemberFieldsRepository,
   MailService,
   { provide: MAIL_TRANSPORT, useValue: null },
   MemberScopeService,
@@ -117,13 +126,9 @@ export function privacyTestProviders(fetcher: FetchLike, accessToken: string | n
     { provide: IdpTokenService, useValue: { accessToken: async () => accessToken } },
     IdentityProviderService,
     MemberLinkRepository,
-    PrivacyRepository,
-    VisibilityRepository,
     AccountRepository,
     AccountService,
     MemberConsentsService,
-    ChangeRequestsRepository,
-    ChangeRequestsService,
     ArchiveRepository,
     ArchiveService,
     AuditViewRepository,

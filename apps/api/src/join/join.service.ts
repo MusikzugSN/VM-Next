@@ -91,8 +91,7 @@ export class JoinService implements OnModuleInit {
     if (errors.length) throw ProblemException.validation(errors);
 
     const consents = await this.offeredConsents(settings, today);
-    const versions = await this.statute.versions();
-    const statuteFrom = versions.items.filter((v) => v.validFrom <= today).sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0]?.validFrom ?? null;
+    const statuteFrom = await this.statute.currentSince(today);
     const token = newToken();
     const submitted = values as JoinSubmitBody;
     const data = {

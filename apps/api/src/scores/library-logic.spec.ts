@@ -4,7 +4,7 @@ import { csvCell, csvLine } from '../common/files/csv';
 import { contentDisposition, sheetFileName, uniqueNames } from '../common/files/download-names';
 import { loadLineupTemplate, lineupTemplateSchema } from '../seed/lineup-template';
 import { completenessOf } from './completeness';
-import { displayValue, pruneValues, validateCustomValues, type FieldDef } from './custom-fields';
+import { displayValue, pruneValues, validateCustomValues, type FieldDef } from '../common/custom-fields';
 
 const OPT_EASY = '00000000-0000-7000-8000-00000000000a';
 const OPT_HARD = '00000000-0000-7000-8000-00000000000b';

@@ -1,6 +1,12 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import {
   API_ROUTES,
+  createdResponseSchema,
+  rulesResponseSchema,
+  ruleVersionParamsSchema,
+  saveRuleBodySchema,
+  type RuleVersionParams,
+  type SaveRuleBody,
   consentTypeParamsSchema,
   consentTypesResponseSchema,
   newConsentTextBodySchema,
@@ -13,39 +19,28 @@ import {
   type NewConsentTextBody,
   type Retention,
   type SaveConsentTypeBody,
-  createHonorRuleVersionBodySchema,
-  honorRulesQuerySchema,
-  honorRulesResponseSchema,
-  honorRuleVersionParamsSchema,
   previewHonorRuleBodySchema,
   previewHonorRuleResponseSchema,
   qualificationTypeParamsSchema,
   qualificationTypesResponseSchema,
-  removeHonorRuleBodySchema,
-  saveHonorRuleBodySchema,
   saveQualificationTypeBodySchema,
-  type CreateHonorRuleVersionBody,
-  type HonorRulesQuery,
-  type HonorRuleVersionParams,
   type PreviewHonorRuleBody,
   type QualificationTypeParams,
-  type RemoveHonorRuleBody,
-  type SaveHonorRuleBody,
   type SaveQualificationTypeBody,
   checkSettingsSchema,
   type CheckSettings,
-  createdResponseSchema,
-  createStatuteVersionBodySchema,
   memberNumberSettingsResponseSchema,
   memberNumberSettingsSchema,
-  saveStatuteVersionBodySchema,
-  statuteVersionDetailsResponseSchema,
-  statuteVersionParamsSchema,
-  statuteVersionsResponseSchema,
-  type CreateStatuteVersionBody,
   type MemberNumberSettings,
-  type SaveStatuteVersionBody,
-  type StatuteVersionParams,
+  createMemberFieldBodySchema,
+  memberFieldParamsSchema,
+  memberFieldsResponseSchema,
+  reorderFieldsBodySchema,
+  updateMemberFieldBodySchema,
+  type CreateMemberFieldBody,
+  type MemberFieldParams,
+  type ReorderFieldsBody,
+  type UpdateMemberFieldBody,
 } from '@vm-web/shared';
 import type { AccessUser } from '../access/access.repository';
 import { CurrentUser, RequirePermission } from '../access/decorators';
@@ -55,11 +50,12 @@ import { Audit } from '../members-core/audit/audit.decorator';
 import { CONSENT_TYPES_AUDIT_BLOCK, ConsentTypesService } from './consent-types.service';
 import { RETENTION_AUDIT_BLOCK, RetentionService } from './retention.service';
 import { JOIN_SETTINGS_AUDIT_BLOCK, JoinSettingsService } from './join-settings.service';
-import { HONOR_RULES_AUDIT_BLOCK, HonorRulesService } from './honor-rules.service';
+import { HonorRulesService } from './honor-rules.service';
 import { QUALIFICATION_TYPES_AUDIT_BLOCK, QualificationTypesService } from './qualification-types.service';
 import { CHECK_SETTINGS_AUDIT_BLOCK, CheckSettingsService } from './check-settings.service';
 import { MEMBER_NUMBER_AUDIT_BLOCK, MemberNumberService } from './member-number.service';
-import { STATUTE_AUDIT_BLOCK, StatuteService } from './statute.service';
+import { RULES_AUDIT_BLOCK, RulesService } from './rules.service';
+import { MEMBER_FIELDS_AUDIT_BLOCK, MemberFieldsService } from './member-fields.service';
 
 const R = API_ROUTES.memberSettings;
 
@@ -67,7 +63,7 @@ const R = API_ROUTES.memberSettings;
 @Controller(R.base)
 export class MemberSettingsController {
   constructor(
-    @Inject(StatuteService) private readonly statute: StatuteService,
+    @Inject(RulesService) private readonly rules: RulesService,
     @Inject(MemberNumberService) private readonly memberNumber: MemberNumberService,
     @Inject(CheckSettingsService) private readonly checks: CheckSettingsService,
     @Inject(QualificationTypesService) private readonly qualificationTypes: QualificationTypesService,
@@ -75,40 +71,29 @@ export class MemberSettingsController {
     @Inject(ConsentTypesService) private readonly consentTypes: ConsentTypesService,
     @Inject(RetentionService) private readonly retention: RetentionService,
     @Inject(JoinSettingsService) private readonly join: JoinSettingsService,
+    @Inject(MemberFieldsService) private readonly fields: MemberFieldsService,
   ) {}
 
-  @Get(R.statuteVersions.path)
-  @ResponseSchema(statuteVersionsResponseSchema)
-  versions() {
-    return this.statute.versions();
+  @Get(R.rules.path)
+  @ResponseSchema(rulesResponseSchema)
+  ruleList() {
+    return this.rules.list();
   }
 
-  @Get(R.statuteVersion.path)
-  @ResponseSchema(statuteVersionDetailsResponseSchema)
-  version(@Param(new Zod(statuteVersionParamsSchema)) p: StatuteVersionParams) {
-    return this.statute.details(p.versionId);
-  }
-
-  @Post(R.createStatuteVersion.path)
-  @Audit('change', STATUTE_AUDIT_BLOCK)
-  @ResponseSchema(createdResponseSchema)
-  create(@Body(new Zod(createStatuteVersionBodySchema)) body: CreateStatuteVersionBody, @CurrentUser() user: AccessUser) {
-    return this.statute.create(body, user.id);
-  }
-
-  @Post(R.saveStatuteVersion.path)
+  @Post(R.saveRule.path)
   @HttpCode(200)
-  @Audit('change', STATUTE_AUDIT_BLOCK)
-  @ResponseSchema(statuteVersionDetailsResponseSchema)
-  save(@Param(new Zod(statuteVersionParamsSchema)) p: StatuteVersionParams, @Body(new Zod(saveStatuteVersionBodySchema)) body: SaveStatuteVersionBody) {
-    return this.statute.save(p.versionId, body);
+  @Audit('change', RULES_AUDIT_BLOCK)
+  @ResponseSchema(rulesResponseSchema)
+  saveRule(@Body(new Zod(saveRuleBodySchema)) body: SaveRuleBody, @CurrentUser() user: AccessUser) {
+    return this.rules.save(body, user.id);
   }
 
-  @Post(R.discardStatuteVersion.path)
-  @Audit('change', STATUTE_AUDIT_BLOCK)
-  @HttpCode(204)
-  async discard(@Param(new Zod(statuteVersionParamsSchema)) p: StatuteVersionParams) {
-    await this.statute.discard(p.versionId);
+  @Post(R.deleteRuleVersion.path)
+  @HttpCode(200)
+  @Audit('change', RULES_AUDIT_BLOCK)
+  @ResponseSchema(rulesResponseSchema)
+  deleteRuleVersion(@Param(new Zod(ruleVersionParamsSchema)) p: RuleVersionParams, @CurrentUser() user: AccessUser) {
+    return this.rules.deleteVersion(p.versionId, user.id);
   }
 
   @Get(R.memberNumber.path)
@@ -169,47 +154,11 @@ export class MemberSettingsController {
     return this.qualificationTypes.archive(p.typeId);
   }
 
-  @Get(R.honorRules.path)
-  @ResponseSchema(honorRulesResponseSchema)
-  honorRuleDetails(@Query(new Zod(honorRulesQuerySchema)) query: HonorRulesQuery) {
-    return this.honorRules.details(query.versionId);
-  }
-
-  @Post(R.createHonorRuleVersion.path)
-  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
-  @ResponseSchema(createdResponseSchema)
-  createHonorRuleVersion(@Body(new Zod(createHonorRuleVersionBodySchema)) body: CreateHonorRuleVersionBody, @CurrentUser() user: AccessUser) {
-    return this.honorRules.create(body, user.id);
-  }
-
   @Post(R.previewHonorRule.path)
   @HttpCode(200)
   @ResponseSchema(previewHonorRuleResponseSchema)
   previewHonorRule(@Body(new Zod(previewHonorRuleBodySchema)) body: PreviewHonorRuleBody) {
     return this.honorRules.preview(body.rule);
-  }
-
-  @Post(R.saveHonorRule.path)
-  @HttpCode(200)
-  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
-  @ResponseSchema(honorRulesResponseSchema)
-  saveHonorRule(@Param(new Zod(honorRuleVersionParamsSchema)) p: HonorRuleVersionParams, @Body(new Zod(saveHonorRuleBodySchema)) body: SaveHonorRuleBody) {
-    return this.honorRules.saveRule(p.versionId, body);
-  }
-
-  @Post(R.removeHonorRule.path)
-  @HttpCode(200)
-  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
-  @ResponseSchema(honorRulesResponseSchema)
-  removeHonorRule(@Param(new Zod(honorRuleVersionParamsSchema)) p: HonorRuleVersionParams, @Body(new Zod(removeHonorRuleBodySchema)) body: RemoveHonorRuleBody) {
-    return this.honorRules.removeRule(p.versionId, body.key);
-  }
-
-  @Post(R.discardHonorRuleVersion.path)
-  @HttpCode(204)
-  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
-  async discardHonorRuleVersion(@Param(new Zod(honorRuleVersionParamsSchema)) p: HonorRuleVersionParams) {
-    await this.honorRules.discard(p.versionId);
   }
 
   @Get(R.consentTypes.path)
@@ -260,5 +209,39 @@ export class MemberSettingsController {
   @ResponseSchema(joinSettingsResponseSchema)
   saveJoinSettings(@Body(new Zod(joinSettingsSchema)) body: JoinSettings) {
     return this.join.save(body);
+  }
+
+  @Get(R.memberFields.path)
+  @ResponseSchema(memberFieldsResponseSchema)
+  memberFields() {
+    return this.fields.list();
+  }
+
+  @Post(R.createMemberField.path)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  @ResponseSchema(createdResponseSchema)
+  createMemberField(@Body(new Zod(createMemberFieldBodySchema)) body: CreateMemberFieldBody) {
+    return this.fields.create(body);
+  }
+
+  @Post(R.updateMemberField.path)
+  @HttpCode(204)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  async updateMemberField(@Param(new Zod(memberFieldParamsSchema)) p: MemberFieldParams, @Body(new Zod(updateMemberFieldBodySchema)) body: UpdateMemberFieldBody) {
+    await this.fields.update(p.fieldId, body);
+  }
+
+  @Post(R.deleteMemberField.path)
+  @HttpCode(204)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  async deleteMemberField(@Param(new Zod(memberFieldParamsSchema)) p: MemberFieldParams) {
+    await this.fields.delete(p.fieldId);
+  }
+
+  @Post(R.reorderMemberFields.path)
+  @HttpCode(204)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  async reorderMemberFields(@Body(new Zod(reorderFieldsBodySchema)) body: ReorderFieldsBody) {
+    await this.fields.reorder(body.fieldIds);
   }
 }

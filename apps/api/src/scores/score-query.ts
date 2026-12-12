@@ -2,20 +2,16 @@ import type { ScoreColumn, ScoreFilter, ValidationError } from '@vm-web/shared';
 import { sql, type SQL } from 'drizzle-orm';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { scores } from '../db/schema';
-import type { FieldDef } from './custom-fields';
+import type { FieldDef } from '../common/custom-fields';
 import { likePattern } from '../common/sql';
 
 type Kind = 'text' | 'number' | 'date' | 'boolean' | 'select' | 'multiselect' | 'completeness';
 
 interface Column {
   kind: Kind;
-  /** Raw value (text, numeric …) used for filters. */
   value: SQL;
-  /** Value used for ordering; `null` handled by the null flag. */
   sort: SQL;
-  /** SQL cast of the sort value in cursors. */
   cast: 'char' | 'decimal' | 'unsigned';
-  /** Whether the value is empty (null or empty string / no stored row). */
   empty: SQL;
   fieldKey?: string;
 }
@@ -38,7 +34,6 @@ const OPERATORS: Record<Kind, ScoreFilter['op'][]> = {
   completeness: [],
 };
 
-/** Present lineup voices of a score (sort by completeness, N-4). */
 export function presentCountSql(ensembleId: string | null): SQL {
   if (!ensembleId) return sql`0`;
   return sql`(select count(*) from ensemble_lineup_voices lv
@@ -46,12 +41,10 @@ export function presentCountSql(ensembleId: string | null): SQL {
                where lv.ensemble_id = ${ensembleId})`;
 }
 
-/** The JSON value of one custom field of this row, via a correlated subquery (no column to join on). */
 function fieldValueSql(key: string): SQL {
   return sql`(select v.value from score_field_values v where v.score_id = ${scores.id} and v.field_id = ${key})`;
 }
 
-/** Resolves a column name (fixed or `field:<id>`) to SQL, or `undefined` for unknown fields. */
 export function resolveColumn(column: ScoreColumn, fields: ReadonlyMap<string, FieldDef>, ensembleId: string | null): Column | undefined {
   if (column in FIXED_TEXT) {
     const col = FIXED_TEXT[column as keyof typeof FIXED_TEXT];
@@ -69,8 +62,6 @@ export function resolveColumn(column: ScoreColumn, fields: ReadonlyMap<string, F
   const def = fields.get(key);
   if (!def) return undefined;
   const raw = fieldValueSql(key);
-  // json_unquote() returns utf8mb4_bin (case-sensitive) regardless of the column's own collation
-  // (there is no column here, it's an extracted JSON scalar) — restore case-insensitive comparison.
   const text = sql`json_unquote(${raw}) collate utf8mb4_0900_ai_ci`;
   const empty = sql`not exists (select 1 from score_field_values v where v.score_id = ${scores.id} and v.field_id = ${key})`;
   switch (def.type) {
@@ -109,7 +100,6 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 const isString = (v: unknown): v is string => typeof v === 'string';
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-/** SQL for one filter condition; throws 400 with a pointer into `filter` on misuse. */
 function filterSql(f: ScoreFilter, col: Column, index: number): SQL {
   const at = (field: 'op' | 'value', code: string): ValidationError => ({ path: `/query/filter/${index}/${field}`, code });
   if (!OPERATORS[col.kind].includes(f.op)) throw ProblemException.validation([at('op', 'unsupported_operator')]);
@@ -166,7 +156,6 @@ function filterSql(f: ScoreFilter, col: Column, index: number): SQL {
   }
 }
 
-/** All filter conditions (AND); unknown custom fields are a 400 on `/query/filter/<i>/column`. */
 export function buildFilters(filters: readonly ScoreFilter[], fields: ReadonlyMap<string, FieldDef>, ensembleId: string | null): SQL[] {
   return filters.map((f, i) => {
     const col = resolveColumn(f.column, fields, ensembleId);
@@ -175,7 +164,6 @@ export function buildFilters(filters: readonly ScoreFilter[], fields: ReadonlyMa
   });
 }
 
-/** Full text over fixed text fields and string-typed custom field values. */
 export function searchSql(q: string): SQL {
   const p = likePattern(q);
   return sql`(${scores.title} like ${p} or ${scores.composer} like ${p} or ${scores.arranger} like ${p}
@@ -185,7 +173,6 @@ export function searchSql(q: string): SQL {
 }
 
 export interface SortPlan {
-  /** Selected as `sortEmpty` (0/1) and `sortValue` for the cursor. */
   emptyFlag: SQL<number>;
   value: SQL;
   cast: Column['cast'];
@@ -193,7 +180,6 @@ export interface SortPlan {
   orderBy: SQL[];
 }
 
-/** Sort by any column; empty values always last, ties broken by id. */
 export function buildSort(column: ScoreColumn, dir: 'asc' | 'desc', fields: ReadonlyMap<string, FieldDef>, ensembleId: string | null): SortPlan {
   const col = resolveColumn(column, fields, ensembleId);
   if (!col) throw ProblemException.validation([{ path: '/query/sort', code: 'unknown_field' }]);
@@ -208,13 +194,11 @@ export function buildSort(column: ScoreColumn, dir: 'asc' | 'desc', fields: Read
   };
 }
 
-/** Keyset condition „after the cursor row“ matching `buildSort`'s order. */
 export function afterCursor(plan: SortPlan, cursor: readonly (string | number | null)[]): SQL {
   const [empty, value, id] = cursor;
   const cmp = plan.dir === 'asc' ? sql`>` : sql`<`;
   const idAfter = sql`${scores.id} ${cmp} ${id}`;
   if (empty === 1) {
-    // within the empty block only the id decides
     return sql`(${plan.emptyFlag} = 1 and ${idAfter})`;
   }
   const typed = sql`cast(${value} as ${sql.raw(plan.cast)})`;

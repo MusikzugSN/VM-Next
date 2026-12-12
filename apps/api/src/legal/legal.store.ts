@@ -12,7 +12,8 @@ import {
 } from '@vm-web/shared';
 import { httpUrlOrNull } from '../common/url';
 import { DATABASE, type Database } from '../db/database';
-import { legalData, legalDocuments, members, type AcceptedLegalTemplate } from '../db/schema';
+import { asc, eq } from 'drizzle-orm';
+import { FIELD_ENTITY, fieldDefinitions, legalData, legalDocuments, members, type AcceptedLegalTemplate } from '../db/schema';
 
 interface LegalDocumentRow extends LegalDocumentSettings {
   acceptedTemplate: AcceptedLegalTemplate | null;
@@ -40,6 +41,12 @@ export interface ILegalStore {
   accept(document: LegalDocument, template: AcceptedLegalTemplate, at: Date): Promise<void>;
   setPublished(document: LegalDocument, hash: string, asOf: string): Promise<void>;
   hasMembers(): Promise<boolean>;
+  memberFields(): Promise<LegalMemberField[]>;
+}
+
+export interface LegalMemberField {
+  name: string;
+  purpose: string;
 }
 
 export const LEGAL_STORE = Symbol('LEGAL_STORE');
@@ -64,6 +71,15 @@ export class DrizzleLegalStore implements ILegalStore {
   async hasMembers(): Promise<boolean> {
     const [row] = await this.db.select({ id: members.id }).from(members).limit(1);
     return !!row;
+  }
+
+  async memberFields(): Promise<LegalMemberField[]> {
+    const rows = await this.db
+      .select({ name: fieldDefinitions.name, purpose: fieldDefinitions.purpose })
+      .from(fieldDefinitions)
+      .where(eq(fieldDefinitions.entity, FIELD_ENTITY.member))
+      .orderBy(asc(fieldDefinitions.position), asc(fieldDefinitions.name));
+    return rows.map((r) => ({ name: r.name, purpose: r.purpose ?? '' }));
   }
 
   async get(): Promise<LegalState> {
@@ -135,8 +151,14 @@ export class InMemoryLegalStore implements ILegalStore {
     return structuredClone(this.state);
   }
 
+  memberFieldList: LegalMemberField[] = [];
+
   async hasMembers(): Promise<boolean> {
     return this.members;
+  }
+
+  async memberFields(): Promise<LegalMemberField[]> {
+    return structuredClone(this.memberFieldList);
   }
 
   async saveSettings(write: LegalSettingsWrite): Promise<void> {

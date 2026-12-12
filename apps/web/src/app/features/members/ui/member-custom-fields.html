@@ -1,0 +1,70 @@
+@if (fields().length) {
+  <fieldset vm-card class="flex flex-col gap-4 p-4 md:p-6" [disabled]="readonly()" [attr.aria-labelledby]="idPrefix() + '-custom-title'">
+    <div>
+      <h2 [id]="idPrefix() + '-custom-title'" class="text-title-large">{{ 'members.customFields.title' | transloco }}</h2>
+      <p class="text-muted-foreground">{{ 'members.customFields.hint' | transloco }}</p>
+    </div>
+    <div class="grid gap-4 md:grid-cols-2">
+      @for (field of fields(); track field.id) {
+        @let id = idPrefix() + '-' + field.id;
+        @switch (field.type) {
+          @case ('boolean') {
+            <div class="flex flex-col gap-1.5">
+              <label class="inline-flex min-h-target items-center gap-2">
+                <input vm-checkbox type="checkbox" [checked]="values()[field.id] === true" (change)="set(field, $any($event.target).checked)" [attr.aria-describedby]="id + '-purpose'" />
+                <span class="font-medium">{{ field.name }}</span>
+              </label>
+              <span [id]="id + '-purpose'" class="text-body-small text-muted-foreground">{{ field.purpose }}</span>
+            </div>
+          }
+          @case ('multiselect') {
+            <fieldset class="flex flex-col gap-1.5" [attr.aria-invalid]="error(field) ? 'true' : null" [attr.aria-describedby]="id + '-purpose'">
+              <legend class="mb-1.5 font-medium">{{ field.name }}{{ field.required ? ' *' : '' }}</legend>
+              <div class="flex flex-wrap gap-x-4">
+                @for (option of field.options; track option.id) {
+                  <label class="inline-flex min-h-target items-center gap-2">
+                    <input vm-checkbox type="checkbox" [checked]="has(field, option.id)" (change)="toggle(field, option.id, $any($event.target).checked)" />
+                    {{ option.label }}
+                  </label>
+                }
+              </div>
+              <span [id]="id + '-purpose'" class="text-body-small text-muted-foreground">{{ field.purpose }}</span>
+              @if (error(field); as code) {
+                <span vm-field-error>{{ 'validation.' + code | transloco }}</span>
+              }
+            </fieldset>
+          }
+          @default {
+            <div class="flex flex-col gap-1.5">
+              <label class="font-medium" [for]="id">{{ field.name }}{{ field.required ? ' *' : '' }}</label>
+              @if (field.type === 'select') {
+                <select [id]="id" vm-select [value]="text(field)" (change)="set(field, $any($event.target).value)" [attr.aria-invalid]="error(field) ? 'true' : null" [attr.aria-describedby]="id + '-purpose'">
+                  <option value="">–</option>
+                  @for (option of field.options; track option.id) {
+                    <option [value]="option.id" [selected]="option.id === text(field)">{{ option.label }}</option>
+                  }
+                </select>
+              } @else {
+                <input
+                  vm-input
+                  [id]="id"
+                  [type]="field.type === 'date' ? 'date' : field.type === 'link' ? 'url' : 'text'"
+                  [attr.inputmode]="field.type === 'number' ? 'decimal' : null"
+                  [placeholder]="field.type === 'link' ? 'https://' : ''"
+                  [value]="text(field)"
+                  (input)="set(field, $any($event.target).value)"
+                  [attr.aria-invalid]="error(field) ? 'true' : null"
+                  [attr.aria-describedby]="id + '-purpose'"
+                />
+              }
+              <span [id]="id + '-purpose'" class="text-body-small text-muted-foreground">{{ field.purpose }}</span>
+              @if (error(field); as code) {
+                <span vm-field-error>{{ 'validation.' + code | transloco }}</span>
+              }
+            </div>
+          }
+        }
+      }
+    </div>
+  </fieldset>
+}

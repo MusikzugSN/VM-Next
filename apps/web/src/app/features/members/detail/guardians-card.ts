@@ -29,6 +29,11 @@ export class GuardiansCard {
   protected readonly adding = signal(false);
   protected readonly excluded = computed(() => [this.memberId(), ...this.data().guardians.flatMap((g) => (g.memberId ? [g.memberId] : []))]);
 
+  protected address(guardian: Guardian): string {
+    const place = [guardian.postalCode, guardian.city].filter(Boolean).join(' ');
+    return [guardian.street, place].filter(Boolean).join(', ');
+  }
+
   protected link(memberId: string): string {
     return appPath(APP_ROUTES.members.member, { memberId });
   }

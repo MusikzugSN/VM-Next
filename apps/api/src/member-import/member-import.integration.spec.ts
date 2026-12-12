@@ -1,8 +1,7 @@
-import { MulterModule } from '@nestjs/platform-express';
 import { and, eq, like } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, clubMembershipMembers, clubMemberships, clubSettings, importRows, importRuns, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
+import { auditEntries, memberFieldValues, clubMembershipMembers, clubMemberships, clubSettings, importRows, importRuns, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
 import { FormsController } from '../forms/forms.controller';
 import { FormsRepository } from '../forms/forms.repository';
 import { FormsService } from '../forms/forms.service';
@@ -16,12 +15,11 @@ import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { MemberImportController } from './member-import.controller';
 import { MemberImportRepository } from './member-import.repository';
-import { IMPORT_TEMPLATE } from './import-texts';
-import { importMulterOptions } from './member-import.module';
+import { consentHeader } from './import-texts';
 import { MemberImportService, STALLED_COMMIT_MINUTES } from './member-import.service';
 
 const TIMEZONE = 'Europe/Berlin';
-type Who = 'oskar' | 'yuna' | 'wanda' | 'ada';
+type Who = 'oskar' | 'yuna' | 'wanda' | 'ada' | 'sven';
 
 describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
@@ -37,10 +35,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
   const api = async (who: Who, path: string, body?: unknown): Promise<{ status: number; body: any; type: string | null }> => {
     const headers: Record<string, string> = await t.loginAs({ userId: ids[who] });
     const init: RequestInit = { headers };
-    if (body instanceof FormData) {
-      init.method = 'POST';
-      init.body = body;
-    } else if (body !== undefined) {
+    if (body !== undefined) {
       init.method = 'POST';
       headers['content-type'] = 'application/json';
       init.body = JSON.stringify(body);
@@ -52,10 +47,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     return { status: res.status, body: buffer.byteLength, type };
   };
 
-  const upload = (who: Who, mode: 'create' | 'update', name: string, content: string) => {
-    const form = new FormData();
-    form.append('file', new Blob([content], { type: 'text/csv' }), name);
-    return api(who, `member-import/upload?mode=${mode}`, form);
+  const upload = (who: Who, mode: 'create' | 'update', fileName: string, content: string) => {
+    const [columns, ...rows] = content.split('\n').map((line) => line.split(';'));
+    return api(who, 'member-import/upload', { mode, fileName, columns, rows });
   };
 
   beforeAll(async () => {
@@ -69,9 +63,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     ids.yuna = await b.user('Yuna');
     ids.wanda = await b.user('Wanda');
     ids.ada = await b.user('Ada', { isAdmin: true });
+    ids.sven = await b.user('Sven');
     await b.member(ids.oskar, ens.orchestra, await b.role('Schreiben', ['member.write']));
     await b.member(ids.yuna, ens.orchestra, await b.role('Lesen', ['member.read']));
     await b.member(ids.wanda, ens.youth, await b.role('Schreiben Jugend', ['member.write']));
+    await b.member(ids.sven, ens.orchestra, await b.role('Schreiben und Einstellungen', ['member.write', 'member.settings']));
     existing = uuidv7();
     await testDb.db.insert(members).values({ id: existing, memberNumber: 'A-0007', firstName: 'Erna', lastName: 'Bestand', birthDate: '1960-06-06', email: 'erna@example.org', city: 'Talheim' });
     await testDb.db.insert(memberEnsembles).values({ id: uuidv7(), memberId: existing, ensembleId: ens.orchestra, validFrom: '2000-01-01' });
@@ -79,7 +75,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
 
     t = await createTestApp(
       {
-        imports: [MulterModule.registerAsync({ useFactory: importMulterOptions })],
         controllers: [MemberImportController, FormsController],
         providers: [...privacyTestProviders(async () => new Response(null, { status: 204 })), MemberImportRepository, MemberImportService, FormsRepository, FormsService],
       },
@@ -114,11 +109,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
   let runId = '';
 
   describe('create mode (V-51 to V-54)', () => {
-    it('offers the template and checks the right', async () => {
-      const template = await api('oskar', 'member-import/template');
-      expect(template.type).toContain('spreadsheetml');
-      expect((await api('yuna', 'member-import/template')).status).toBe(403);
-      expect((await upload('oskar', 'create', 'x.pdf', 'x')).body.code).toBe('import-invalid-file');
+    it('rejects a file without data and checks the right', async () => {
+      expect((await upload('oskar', 'create', 'leer.csv', 'Vorname;Nachname\n;')).body.code).toBe('import-invalid-file');
+      expect((await upload('yuna', 'create', 'x.csv', 'Vorname\nAnna')).status).toBe(403);
     });
 
     it('uploads, suggests the mapping and value mapping', async () => {
@@ -132,6 +125,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect(mapping.body.values.ensembles).toEqual([{ value: ens.orchestra, label: 'Hauptorchester' }]);
     });
 
+    it('suggests each field for one column only and tells phone from mobile', async () => {
+      const uploaded = await upload('oskar', 'create', 'telefon.csv', 'Vorname;Nachname;Telefon;Tel;Handy\nAnna;Neu;0931 1;0931 2;0170 1');
+      const mapping = await api('oskar', `member-import/${uploaded.body.runId}/mapping`);
+      expect(mapping.body.columns.map((c: { target: string | null }) => c.target)).toEqual(['firstName', 'lastName', 'phone', null, 'mobile']);
+    });
+
     it('validates rows and shows duplicates and families', async () => {
       const mapping = await api('oskar', `member-import/${runId}/mapping`);
       const preview = await api('oskar', `member-import/${runId}/set-mapping`, {
@@ -139,9 +138,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
         valueMapping: { ...mapping.body.valueMapping, ensembles: { HO: ens.orchestra } },
         saveMapping: true,
       });
-      expect(preview.body.counts).toMatchObject({ ok: 3, error: 2, duplicate: 1, families: 1 });
+      expect(preview.body.counts).toMatchObject({ ok: 4, error: 1, duplicate: 1, families: 1 });
       const byName = (name: string) => preview.body.rows.filter((r: { name: string }) => r.name === name);
-      expect(byName('Kim Kind')[0].errors).toEqual([{ field: 'guardianLastName', code: 'guardian_required' }]);
+      expect(byName('Kim Kind')[0]).toMatchObject({ state: 'ok', errors: [] });
+      expect(byName('Kim Kind')[0].warnings).toEqual(expect.arrayContaining([{ field: 'guardianLastName', code: 'guardian_missing' }, { field: 'street', code: 'missing' }]));
+      expect(byName('Anna Neu')[0].warnings).toEqual([]);
       expect(byName('Erna Bestand')[0]).toMatchObject({ state: 'duplicate', duplicateOf: { memberNumber: 'A-0007' } });
       expect(byName('Anna Neu')[1].errors).toEqual([{ field: 'lastName', code: 'duplicate_in_file' }]);
       expect(preview.body.families).toEqual([{ key: 'bergstraße 3|74388|talheim', address: 'Bergstraße 3, 74388 Talheim', names: ['Paul Fam', 'Paula Fam'], accepted: false }]);
@@ -150,11 +151,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     });
 
     it('resolves rows, accepts the family and commits', async () => {
-      const preview = await api('oskar', `member-import/${runId}/preview?filter=error`);
-      const kim = preview.body.rows.find((r: { name: string }) => r.name === 'Kim Kind');
-      const dup = preview.body.rows.find((r: { name: string; errors: unknown[] }) => r.name === 'Anna Neu');
+      const kim = (await api('oskar', `member-import/${runId}/preview`)).body.rows.find((r: { name: string }) => r.name === 'Kim Kind');
+      const dup = (await api('oskar', `member-import/${runId}/preview?filter=error`)).body.rows.find((r: { name: string; errors: unknown[] }) => r.name === 'Anna Neu');
       await api('oskar', `member-import/${runId}/resolve-row`, { action: 'edit', rowId: kim.id, values: { guardianLastName: 'Kind' } });
-      const afterEdit = await api('oskar', `member-import/${runId}/preview?filter=error`);
+      const afterEdit = await api('oskar', `member-import/${runId}/preview`);
       expect(afterEdit.body.rows.find((r: { name: string }) => r.name === 'Kim Kind').values.guardianLastName).toBe('Kind');
       await api('oskar', `member-import/${runId}/resolve-row`, { action: 'skip', rowId: dup.id });
       const erna = (await api('oskar', `member-import/${runId}/preview?filter=duplicate`)).body.rows[0];
@@ -162,10 +162,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect((await api('oskar', `member-import/${runId}/accept-family`, { familyKey: 'bergstraße 3|74388|talheim', accept: true })).body.families[0].accepted).toBe(true);
     });
 
-    it('rejects guardians without first name after the edit', async () => {
-      const preview = await api('oskar', `member-import/${runId}/preview?filter=error`);
+    it('warns about a guardian without first name instead of blocking the row', async () => {
+      const preview = await api('oskar', `member-import/${runId}/preview`);
       const kim = preview.body.rows.find((r: { name: string }) => r.name === 'Kim Kind');
-      expect(kim.errors).toEqual([{ field: 'guardianLastName', code: 'required' }]);
+      expect(kim).toMatchObject({ state: 'ok', errors: [] });
+      expect(kim.warnings).toEqual(expect.arrayContaining([{ field: 'guardianLastName', code: 'guardian_incomplete' }, { field: 'guardianLastName', code: 'guardian_missing' }]));
       await api('oskar', `member-import/${runId}/resolve-row`, { action: 'skip', rowId: kim.id });
     });
 
@@ -196,7 +197,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
 
     it('rolls back only while nobody edited the members', async () => {
       const history = await api('oskar', 'member-import/history');
-      expect(history.body.items[0]).toMatchObject({ id: runId, state: 'committed', canRollback: true, counts: { created: 3 } });
+      expect(history.body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'committed', canRollback: true, counts: { created: 3 } });
       const anna = (await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`))).find((m) => m.firstName === 'Anna');
       const edit = uuidv7();
       await testDb.db.insert(auditEntries).values({ id: edit, at: new Date(Date.now() + 1000), kind: 'change', userId: ids.oskar, userName: 'Oskar', memberId: anna?.id as string, block: 'master-data', field: 'city', oldValue: 'a', newValue: 'b' });
@@ -207,7 +208,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect(await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`))).toEqual([]);
       const memberships = await testDb.db.select().from(clubMemberships);
       expect(memberships).toEqual([]);
-      expect((await api('oskar', 'member-import/history')).body.items[0]).toMatchObject({ state: 'rolled-back', canRollback: false });
+      expect((await api('oskar', 'member-import/history')).body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'rolled-back', canRollback: false });
     });
 
     it('remembers the mapping for the next import', async () => {
@@ -234,7 +235,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     });
 
     it('removes the consents of an update run on rollback (V-54)', async () => {
-      const header = `Mitgliedsnummer;${IMPORT_TEMPLATE.consent('Fotos')};Einwilligungen vom`;
+      const header = `Mitgliedsnummer;${consentHeader('Fotos')};Einwilligungen vom`;
       const uploaded = await upload('oskar', 'update', 'fotos.csv', `${header}\nA-0007;ja;01.02.2026`);
       const run = uploaded.body.runId;
       const mapping = await api('oskar', `member-import/${run}/mapping`);
@@ -275,6 +276,77 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect((await t.app.get(MaintenanceService).run(today)).extra['stalledImportsReleased']).toBe(1);
       expect(await testDb.db.select().from(members).where(eq(members.origin, `import:${run}`))).toEqual([]);
       expect((await api('oskar', 'member-import/history')).body.items.find((i: { id: string }) => i.id === run)).toMatchObject({ state: 'validated' });
+    });
+  });
+
+  describe('custom fields (V-2, V-52)', () => {
+    let run = '';
+    let size = '';
+    let note = '';
+    const file = ['Mitgliedsnummer;Vorname;Nachname;Größe;Bemerkung;Leer', 'F-1;Gerd;Groß;L;Notenwart seit 1990;', 'F-2;Klara;Klein;m;;', 'F-3;Mia;Mittel;M;;', 'F-4;Lars;Lang;L;;'].join('\n');
+
+    it('suggests a type and lets only settings managers create fields from the mapping', async () => {
+      run = (await upload('sven', 'create', 'altsystem.csv', file)).body.runId;
+      const mapping = await api('sven', `member-import/${run}/mapping`);
+      expect(mapping.body.canCreateFields).toBe(true);
+      expect(mapping.body.columns.map((c: { suggestedType: string }) => c.suggestedType)).toEqual(['text', 'text', 'text', 'select', 'text', 'text']);
+      expect(mapping.body.columns.find((c: { header: string }) => c.header === 'Größe').target).toBeNull();
+      const other = (await upload('oskar', 'create', 'x.csv', file)).body.runId;
+      expect((await api('oskar', `member-import/${other}/mapping`)).body.canCreateFields).toBe(false);
+      expect((await api('oskar', `member-import/${other}/create-fields`, { fields: [{ index: 3, name: 'Größe', type: 'select', purpose: 'Bestellung der Vereinskleidung' }] })).status).toBe(403);
+    });
+
+    it('creates fields with options from the column and maps them', async () => {
+      const bad = await api('sven', `member-import/${run}/create-fields`, { fields: [{ index: 3, name: 'Größe', type: 'select', purpose: 'Bestellung der Vereinskleidung' }, { index: 4, name: 'größe', type: 'text', purpose: 'Bemerkungen aus dem Altsystem' }] });
+      expect(bad.body.errors).toEqual([{ path: '/body/fields/1/name', code: 'name_taken' }]);
+      const created = await api('sven', `member-import/${run}/create-fields`, { fields: [{ index: 3, name: 'Größe', type: 'select', purpose: 'Bestellung der Vereinskleidung' }, { index: 4, name: 'Bemerkung', type: 'text', purpose: 'Bemerkungen aus dem Altsystem' }] });
+      expect(created.status).toBe(200);
+      [size, note] = created.body.created.map((c: { target: string }) => c.target.slice('field:'.length));
+      const options = created.body.mapping.values.fields[`field:${size}`];
+      expect(options.map((o: { label: string }) => o.label)).toEqual(['L', 'm']);
+      expect(created.body.created[0].valueMapping).toEqual({ L: options[0].value, m: options[1].value, M: options[1].value });
+      expect(created.body.mapping.targets).toEqual(expect.arrayContaining([{ key: `field:${size}`, kind: 'custom', required: false, label: 'Größe', fieldType: 'select' }]));
+      const log = await testDb.db.select().from(auditEntries).where(eq(auditEntries.block, 'member-fields'));
+      expect(log.map((e) => e.field)).toEqual(expect.arrayContaining(['Größe.purpose', 'Bemerkung.type']));
+
+      const preview = await api('sven', `member-import/${run}/set-mapping`, {
+        columns: [
+          { index: 0, target: 'memberNumber' },
+          { index: 1, target: 'firstName' },
+          { index: 2, target: 'lastName' },
+          { index: 3, target: `field:${size}` },
+          { index: 4, target: `field:${note}` },
+          { index: 5, target: null },
+        ],
+        valueMapping: { [`field:${size}`]: created.body.created[0].valueMapping },
+        saveMapping: true,
+      });
+      expect(preview.body.counts).toMatchObject({ ok: 4, error: 0 });
+      expect((await api('sven', `member-import/${run}/commit`, {})).body).toMatchObject({ created: 4 });
+      const gerd = (await testDb.db.select().from(members).where(eq(members.memberNumber, 'F-1')))[0];
+      const values = await testDb.db.select().from(memberFieldValues).where(eq(memberFieldValues.memberId, gerd.id));
+      expect(Object.fromEntries(values.map((v) => [v.fieldId, v.value]))).toEqual({ [size]: options[0].value, [note]: 'Notenwart seit 1990' });
+    });
+
+    it('updates field values and restores them on rollback', async () => {
+      const update = (await upload('sven', 'update', 'nachtrag.csv', 'Mitgliedsnummer;Größe;Bemerkung\nF-1;XL;\nF-2;L;neu')).body.runId;
+      const mapping = await api('sven', `member-import/${update}/mapping`);
+      expect(mapping.body.columns.map((c: { target: string | null }) => c.target)).toEqual(['memberNumber', `field:${size}`, `field:${note}`]);
+      expect(mapping.body.valueMapping[`field:${size}`]).toMatchObject({ XL: null });
+      const wrong = await api('sven', `member-import/${update}/set-mapping`, { columns: mapping.body.columns.map((c: { index: number; target: string | null }) => ({ index: c.index, target: c.target })), valueMapping: {}, saveMapping: false });
+      expect(wrong.body.rows[0].errors).toEqual([{ field: `field:${size}`, code: 'unknown_value' }]);
+      const preview = await api('sven', `member-import/${update}/set-mapping`, { columns: mapping.body.columns.map((c: { index: number; target: string | null }) => ({ index: c.index, target: c.target })), valueMapping: mapping.body.valueMapping, saveMapping: false });
+      expect(preview.body.rows.map((r: { changes: unknown[] }) => r.changes)).toEqual([
+        [{ field: `field:${size}`, before: 'L', after: null }, { field: `field:${note}`, before: 'Notenwart seit 1990', after: null }],
+        [{ field: `field:${size}`, before: 'm', after: 'L' }, { field: `field:${note}`, before: null, after: 'neu' }],
+      ]);
+      expect((await api('sven', `member-import/${update}/commit`, {})).body).toMatchObject({ updated: 2 });
+      const klara = (await testDb.db.select().from(members).where(eq(members.memberNumber, 'F-2')))[0];
+      const valuesOf = async () => Object.fromEntries((await testDb.db.select().from(memberFieldValues).where(eq(memberFieldValues.memberId, klara.id))).map((v) => [v.fieldId, v.value]));
+      expect(await valuesOf()).toMatchObject({ [note]: 'neu' });
+      expect((await api('sven', `member-import/${update}/rollback`, {})).status).toBe(204);
+      const restored = await valuesOf();
+      expect(Object.keys(restored)).toEqual([size]);
     });
   });
 });

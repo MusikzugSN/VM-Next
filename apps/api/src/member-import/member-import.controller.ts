@@ -1,7 +1,9 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   acceptFamilyBodySchema,
+  createImportFieldsBodySchema,
+  createImportFieldsResponseSchema,
+  type CreateImportFieldsBody,
   API_ROUTES,
   importCommitResponseSchema,
   importHistoryResponseSchema,
@@ -9,20 +11,21 @@ import {
   importPreviewQuerySchema,
   importPreviewResponseSchema,
   importRunParamsSchema,
-  importUploadQuerySchema,
+  importUploadBodySchema,
   importUploadResponseSchema,
   resolveImportRowBodySchema,
   setImportMappingBodySchema,
   type AcceptFamilyBody,
   type ImportPreviewQuery,
   type ImportRunParams,
-  type ImportUploadQuery,
+  type ImportUploadBody,
   type ResolveImportRowBody,
   type SetImportMappingBody,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
-import { CurrentAccess, CurrentUser, RequireMember } from '../access/decorators';
+import { CurrentAccess, CurrentUser, RequireMember, RequirePermission } from '../access/decorators';
+import { MEMBER_FIELDS_AUDIT_BLOCK } from '../member-settings/member-fields.service';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit } from '../members-core/audit/audit.decorator';
@@ -30,29 +33,17 @@ import { IMPORT_AUDIT_BLOCK } from './member-import.repository';
 import { MemberImportService } from './member-import.service';
 
 const R = API_ROUTES.memberImport;
-export const IMPORT_FILE_FIELD = 'file';
 
 @RequireMember()
 @Controller(R.base)
 export class MemberImportController {
   constructor(@Inject(MemberImportService) private readonly imports: MemberImportService) {}
 
-  @Get(R.template.path)
-  template(@CurrentAccess() access: AccessContext): Promise<StreamableFile> {
-    return this.imports.template(access);
-  }
-
   @Post(R.upload.path)
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor(IMPORT_FILE_FIELD))
   @ResponseSchema(importUploadResponseSchema)
-  upload(
-    @CurrentAccess() access: AccessContext,
-    @CurrentUser() user: AccessUser,
-    @Query(new Zod(importUploadQuerySchema)) query: ImportUploadQuery,
-    @UploadedFile() file: { path: string; originalname: string; size: number } | undefined,
-  ) {
-    return this.imports.upload(access, user, query.mode, file);
+  upload(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Body(new Zod(importUploadBodySchema)) body: ImportUploadBody) {
+    return this.imports.upload(access, user, body);
   }
 
   @Get(R.history.path)
@@ -65,6 +56,15 @@ export class MemberImportController {
   @ResponseSchema(importMappingResponseSchema)
   mapping(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams) {
     return this.imports.mapping(access, user, p.runId);
+  }
+
+  @RequirePermission('member.settings')
+  @Post(R.createFields.path)
+  @HttpCode(200)
+  @Audit('change', MEMBER_FIELDS_AUDIT_BLOCK)
+  @ResponseSchema(createImportFieldsResponseSchema)
+  createFields(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams, @Body(new Zod(createImportFieldsBodySchema)) body: CreateImportFieldsBody) {
+    return this.imports.createFields(access, user, p.runId, body);
   }
 
   @Post(R.setMapping.path)

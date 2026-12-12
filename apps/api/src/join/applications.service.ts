@@ -129,16 +129,18 @@ export class ApplicationsService {
             gender: d.gender,
             email: d.email,
             phone: d.phone,
+            mobile: null,
             street: d.street,
             postalCode: d.postalCode,
             city: d.city,
             entryDate: today,
             ensembleIds: body.ensembleIds,
             statusKey: body.statusKey,
-            guardians: d.guardian && ageOn(d.birthDate, today) < JOIN_GUARDIAN_AGE ? [{ kind: 'person', firstName: d.guardian.firstName, lastName: d.guardian.lastName, phone: d.guardian.phone, email: d.guardian.email }] : [],
+            guardians: d.guardian && ageOn(d.birthDate, today) < JOIN_GUARDIAN_AGE ? [{ kind: 'person', firstName: d.guardian.firstName, lastName: d.guardian.lastName, phone: d.guardian.phone, email: d.guardian.email, street: null, postalCode: null, city: null }] : [],
             membership: d.modelKey ? { kind: 'new', modelKey: d.modelKey } : null,
+            customFields: {},
           },
-          { requireWrite: false, origin: 'application' },
+          { requireWrite: false, origin: 'application', enforceRequiredFields: false },
         );
         memberId = created.id;
         await this.repo.setMember(id, memberId);

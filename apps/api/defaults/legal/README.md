@@ -58,5 +58,6 @@ Einzelne Zeilenumbrüche werden als Zeilenumbruch übernommen (Anschriften).
 | `privacy.hosting.countryName`, `privacy.identityServer.countryName` | Ländername zum ISO-Code |
 | `authority.name`, `authority.address`, `authority.website` | aus `supervisory-authorities.json` zum Bundesland |
 | `session.idleDays`, `session.maxDays` | `SESSION_IDLE_TTL_DAYS`, `SESSION_ABSOLUTE_TTL_DAYS` |
+| `members.customFieldsList` | berechnet: je eigenem Mitgliederfeld eine Zeile „**Name**: Zweck“ (V-2, V-26); leer ohne eigene Felder |
 | `module.<key>` | `true`, wenn das Modul aktiv ist |
 | `meta.asOf`, `meta.templateVersion` | Stand (TT.MM.JJJJ) und übernommene Vorlagenversion |

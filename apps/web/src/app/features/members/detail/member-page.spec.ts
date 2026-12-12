@@ -28,6 +28,7 @@ const header = (canWrite: boolean): MemberHeaderResponse => ({
   exit: null,
   ensembles: [{ id: ENSEMBLE, name: 'Hauptorchester' }],
   account: 'active',
+  missingRequired: false,
   canWrite,
   canDelete: false,
 });
@@ -41,6 +42,7 @@ const masterData: MemberMasterDataResponse = {
   gender: 'female',
   email: 'anna@example.org',
   phone: null,
+  mobile: null,
   street: null,
   postalCode: null,
   city: 'Talheim',
@@ -49,6 +51,8 @@ const masterData: MemberMasterDataResponse = {
   guardians: [],
   wards: [{ id: '01900000-0000-7000-8000-000000000003', name: 'Tom Becker' }],
   emergencyContacts: [{ name: 'Jan Becker', phone: '0151', relation: 'Ehepartner' }],
+  customFieldDefinitions: [],
+  customFields: {},
 };
 
 const ensembles: MemberEnsemblesResponse = {

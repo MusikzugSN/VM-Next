@@ -25,7 +25,8 @@ import {
   memberListQuerySchema,
   memberListResponseSchema,
   memberMasterDataResponseSchema,
-  memberMasterFieldsSchema,
+  updateMasterDataBodySchema,
+  type UpdateMasterDataBody,
   memberParamsSchema,
   removeGuardianBodySchema,
   statusHistoryResponseSchema,
@@ -38,8 +39,10 @@ import {
   type ExitMemberBody,
   type ExitPreviewQuery,
   type GuardianInput,
+  type MemberListIdsQuery,
+  memberListIdsQuerySchema,
+  memberListIdsResponseSchema,
   type MemberListQuery,
-  type MemberMasterFields,
   type MemberParams,
   type RemoveGuardianBody,
   type UpdateEmergencyContactsBody,
@@ -119,6 +122,13 @@ export class MembersController {
   }
 
   @RequireMember()
+  @Get(R.listIds.path)
+  @ResponseSchema(memberListIdsResponseSchema)
+  listIds(@CurrentAccess() access: AccessContext, @Query(new Zod(memberListIdsQuerySchema)) query: MemberListIdsQuery) {
+    return this.members.listIds(access, query);
+  }
+
+  @RequireMember()
   @Get(R.filterOptions.path)
   @ResponseSchema(memberFilterOptionsResponseSchema)
   filterOptions(@CurrentAccess() access: AccessContext) {
@@ -168,7 +178,7 @@ export class MembersController {
   @HttpCode(200)
   @AuditMember('change', 'master-data')
   @ResponseSchema(memberMasterDataResponseSchema)
-  updateMasterData(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams, @Body(new Zod(memberMasterFieldsSchema)) body: MemberMasterFields) {
+  updateMasterData(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams, @Body(new Zod(updateMasterDataBodySchema)) body: UpdateMasterDataBody) {
     return this.records.updateMasterData(access, p.memberId, body);
   }
 

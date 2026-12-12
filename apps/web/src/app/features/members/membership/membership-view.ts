@@ -6,7 +6,7 @@ import { APP_ROUTES, appPath, type MembershipDetail, type VisibleMembershipPerso
 import { VmBadge, VmButton, VmCard, VmTable } from '@vm-web/ui';
 
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
-import { MemberChecksCountStore } from '../../../core/members/member-checks-count.store';
+import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { familyName, visibleNames } from '../ui/membership-names';
 import { MembershipOccupancy } from '../ui/membership-occupancy';
 import { ModelFee } from '../ui/model-fee';
@@ -44,7 +44,7 @@ import { RemovePersonDialog } from './remove-person-dialog';
   templateUrl: './membership-view.html',
 })
 export class MembershipView {
-  private readonly counts = inject(MemberChecksCountStore);
+  private readonly counts = inject(MemberTasksCountStore);
 
   readonly membership = input.required<MembershipDetail>();
   readonly embedded = input(false);
