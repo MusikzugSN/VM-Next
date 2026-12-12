@@ -173,6 +173,7 @@
     "deleteTitle": "Tag „{{ name }}“ löschen?",
     "deleteText": "Der Tag wird von {{ count }} Stücken entfernt. Das lässt sich nicht rückgängig machen.",
     "created": "Tag „{{ name }}“ angelegt.",
+    "renamed": "Der Tag heißt jetzt „{{ name }}“.",
     "deleted": "Tag „{{ name }}“ gelöscht.",
     "empty": "Noch keine Vereins-Tags.",
     "personalHint": "Persönliche Tags (z. B. „Üben“) sind getrennt und nur für die Person selbst sichtbar. Sie liegen unter",

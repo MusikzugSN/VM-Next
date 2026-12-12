@@ -6,9 +6,11 @@ import { VmConfirmDialogService, VmToastService } from '@vm-web/ui';
 
 import { isApiProblem } from '../api/api-problem';
 
+const UNDO_DURATION_MS = 10_000;
+
 export interface RunOptions {
   /** Toast after success (i18n key + params). */
-  success?: { key: string; params?: Record<string, unknown> };
+  success?: { key: string; params?: Record<string, unknown>; undo?: () => void };
   /** Called with the problem instead of the toast, e.g. to show field errors in a form. */
   onProblem?: (problem: unknown) => boolean | void;
   /** Flag that is `true` while the action runs, e.g. to disable the save button. */
@@ -27,15 +29,17 @@ export class ActionRunner {
   private readonly transloco = inject(TranslocoService);
 
   /** Success toast for results that are only known after the action (e.g. counts). */
-  notify(key: string, params: Record<string, unknown> = {}): void {
-    this.sonner.success(this.transloco.translate(key, params));
+  notify(key: string, params: Record<string, unknown> = {}, undo?: () => void): void {
+    const text = this.transloco.translate(key, params);
+    if (undo) this.sonner.success(text, { duration: UNDO_DURATION_MS, action: { label: this.transloco.translate('common.undo'), onClick: undo } });
+    else this.sonner.success(text);
   }
 
   async run<T>(action: () => Promise<T>, options: RunOptions = {}): Promise<{ value: T } | undefined> {
     options.busy?.set(true);
     try {
       const value = await action();
-      if (options.success) this.sonner.success(this.transloco.translate(options.success.key, options.success.params ?? {}));
+      if (options.success) this.notify(options.success.key, options.success.params, options.success.undo);
       return { value };
     } catch (error) {
       if (options.onProblem?.(error) === true) return undefined;

@@ -49,6 +49,7 @@
   "common": {
     "save": "Speichern",
     "cancel": "Abbrechen",
+    "undo": "Rückgängig",
     "close": "Schließen",
     "back": "Zurück",
     "delete": "Löschen",

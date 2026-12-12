@@ -74,6 +74,7 @@ export class EditFolderPage {
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
   protected readonly adding = signal(false);
+  protected readonly nameError = signal<string | null>(null);
   /** Last problem per score number input, shown below the field. */
   protected readonly numberErrors = signal<Record<string, string>>({});
 
@@ -107,6 +108,7 @@ export class EditFolderPage {
 
   protected async rename(name: string): Promise<void> {
     const current = selectOr(this.details, (v) => v.name, '');
+    this.nameError.set(name.trim() ? null : 'validation.required');
     if (!name.trim() || name.trim() === current) return;
     const done = await this.actions.runOnce(
       () => this.api.postVoid(apiUrl('folders', 'renameFolder', { folderId: this.folderId() }), { name: name.trim() }),
