@@ -61,15 +61,17 @@
 
       <section vm-card aria-labelledby="h-membership" class="flex flex-col gap-4 p-4 md:p-6">
         <h2 id="h-membership" class="text-title-large">{{ 'members.create.membership' | transloco }}</h2>
-        <fieldset class="flex flex-wrap gap-2">
-          <legend class="sr-only">{{ 'members.create.membership' | transloco }}</legend>
-          <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="membershipMode() === 'new'">
-            <input type="radio" name="membership-mode" [checked]="membershipMode() === 'new'" (change)="setMode('new')" />{{ 'members.create.newMembership' | transloco }}
-          </label>
-          <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="membershipMode() === 'join'">
-            <input type="radio" name="membership-mode" [checked]="membershipMode() === 'join'" (change)="setMode('join')" />{{ 'members.membership.join' | transloco }}
-          </label>
-        </fieldset>
+        @if (canJoin()) {
+          <fieldset class="flex flex-wrap gap-2">
+            <legend class="sr-only">{{ 'members.create.membership' | transloco }}</legend>
+            <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="membershipMode() === 'new'">
+              <input type="radio" name="membership-mode" [checked]="membershipMode() === 'new'" (change)="setMode('new')" />{{ 'members.create.newMembership' | transloco }}
+            </label>
+            <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="membershipMode() === 'join'">
+              <input type="radio" name="membership-mode" [checked]="membershipMode() === 'join'" (change)="setMode('join')" />{{ 'members.membership.join' | transloco }}
+            </label>
+          </fieldset>
+        }
         @if (membershipMode() === 'new') {
           <label vm-field>
             <span vm-field-label>{{ 'members.membership.model' | transloco }}</span>

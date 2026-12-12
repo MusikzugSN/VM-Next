@@ -64,10 +64,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     ids.wanda = await b.user('Wanda');
     ids.ada = await b.user('Ada', { isAdmin: true });
     ids.sven = await b.user('Sven');
-    await b.member(ids.oskar, ens.orchestra, await b.role('Schreiben', ['member.write']));
+    ids.cora = await b.user('Cora');
+    await b.member(ids.cora, ens.orchestra, await b.role('Nur Anlegen', ['member.create']));
+    await b.member(ids.oskar, ens.orchestra, await b.role('Anlegen und Schreiben', ['member.create', 'member.write']));
     await b.member(ids.yuna, ens.orchestra, await b.role('Lesen', ['member.read']));
     await b.member(ids.wanda, ens.youth, await b.role('Schreiben Jugend', ['member.write']));
-    await b.member(ids.sven, ens.orchestra, await b.role('Schreiben und Einstellungen', ['member.write', 'member.settings']));
+    await b.member(ids.sven, ens.orchestra, await b.role('Anlegen und Einstellungen', ['member.create', 'member.write', 'member.settings']));
     existing = uuidv7();
     await testDb.db.insert(members).values({ id: existing, memberNumber: 'A-0007', firstName: 'Erna', lastName: 'Bestand', birthDate: '1960-06-06', email: 'erna@example.org', city: 'Talheim' });
     await testDb.db.insert(memberEnsembles).values({ id: uuidv7(), memberId: existing, ensembleId: ens.orchestra, validFrom: '2000-01-01' });
@@ -112,6 +114,24 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     it('rejects a file without data and checks the right', async () => {
       expect((await upload('oskar', 'create', 'leer.csv', 'Vorname;Nachname\n;')).body.code).toBe('import-invalid-file');
       expect((await upload('yuna', 'create', 'x.csv', 'Vorname\nAnna')).status).toBe(403);
+      expect((await upload('wanda', 'create', 'x.csv', 'Vorname\nAnna')).status).toBe(403);
+      expect((await upload('cora', 'update', 'x.csv', 'Vorname\nAnna')).status).toBe(403);
+      expect((await api('yuna', 'member-import/history')).status).toBe(403);
+    });
+
+    it('lets people with member.create alone import a family into one membership', async () => {
+      const uploaded = await upload('cora', 'create', 'familie.csv', 'Vorname;Nachname;Geburtsdatum;Straße;PLZ;Ort;Ensembles\nMia;Ring;1980-01-01;Ring 1;74388;Talheim;HO\nMax;Ring;1982-02-02;Ring 1;74388;Talheim;HO');
+      const id = uploaded.body.runId;
+      const mapping = (await api('cora', `member-import/${id}/mapping`)).body;
+      const preview = await api('cora', `member-import/${id}/set-mapping`, {
+        columns: mapping.columns.map((c: { index: number; target: string | null }) => ({ index: c.index, target: c.target })),
+        valueMapping: { ...mapping.valueMapping, ensembles: { HO: ens.orchestra } },
+        saveMapping: false,
+      });
+      await api('cora', `member-import/${id}/accept-family`, { familyKey: preview.body.families[0].key, accept: true });
+      const committed = await api('cora', `member-import/${id}/commit`, {});
+      expect(committed.body).toMatchObject({ created: 2 });
+      expect((await api('cora', `member-import/${id}/rollback`, {})).status).toBe(204);
     });
 
     it('uploads, suggests the mapping and value mapping', async () => {

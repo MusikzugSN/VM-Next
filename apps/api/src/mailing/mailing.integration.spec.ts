@@ -69,7 +69,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Empfängerlisten und E-Mail (TEST_DATABASE_
     ids.yuna = await b.user('Yuna');
     ids.ada = await b.user('Ada', { isAdmin: true });
     await b.member(ids.rita, ens.orchestra, await b.role('Verteiler', ['member.read', 'member.reports']));
-    await b.member(ids.mia, ens.youth, await b.role('Versand', ['member.read', 'member.reports', 'member.mail']));
+    await b.member(ids.mia, ens.youth, await b.role('Versand', ['member.read', 'member.reports']));
     await b.member(ids.yuna, ens.youth, await b.role('Lesen', ['member.read']));
 
     m.anna = await insertMember('Anna', [ens.orchestra], { gender: 'female' });
@@ -113,7 +113,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Empfängerlisten und E-Mail (TEST_DATABASE_
   it('offers filters only with member.reports (V-44)', async () => {
     expect((await api('yuna', 'mailing/filter-options')).status).toBe(403);
     const options = (await api('rita', 'mailing/filter-options')).body;
-    expect(options).toMatchObject({ mailConfigured: true, canSend: false, ensembles: [{ id: ens.orchestra }] });
+    expect(options).toMatchObject({ mailConfigured: true, ensembles: [{ id: ens.orchestra }] });
     expect(options.statuses.map((s: { key: string }) => s.key)).not.toContain('exited');
   });
 
@@ -150,8 +150,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Empfängerlisten und E-Mail (TEST_DATABASE_
     expect((await api('rita', `mailing/lists/${overwritten.body.items[0].id}/delete`, {})).body.items).toEqual([]);
   });
 
-  it('keeps templates for people with member.mail and checks placeholders (V-45)', async () => {
-    expect((await api('rita', 'mailing/templates')).status).toBe(403);
+  it('keeps templates for people with member.reports and checks placeholders (V-45)', async () => {
+    expect((await api('yuna', 'mailing/templates')).status).toBe(403);
+    expect((await api('yuna', 'mailing/history')).status).toBe(403);
+    expect((await api('rita', 'mailing/templates')).status).toBe(200);
     const saved = await api('mia', 'mailing/templates/save', { id: null, name: 'Probe', subject: 'Probe für {kind_vorname}', body: '{anrede},\nbitte melde {kind_vorname} an.', necessary: false });
     expect(saved.body.items).toMatchObject([{ name: 'Probe', necessary: false }]);
     expect((await api('mia', 'mailing/templates/save', { id: null, name: 'probe', subject: 'x', body: 'y', necessary: false })).body.code).toBe('name-taken');
@@ -187,9 +189,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Empfängerlisten und E-Mail (TEST_DATABASE_
     expect(history).toMatchObject([{ by: 'Mia', subject: 'Probe für {kind_vorname}', recipients: 1, sent: 1, failed: 0, state: 'done' }]);
   });
 
-  it('refuses to send without recipients or to people outside the own ensembles', async () => {
+  it('refuses to send without recipients and lets nobody send without member.reports', async () => {
     expect((await api('mia', 'mailing/send', { filter: filter({ ensembleIds: [ens.orchestra] }), listId: null, subject: 'x', body: 'y', necessary: true })).body).toMatchObject({ errors: [{ path: '/body/filter', code: 'too_small' }] });
-    expect((await api('rita', 'mailing/send', { filter: filter(), listId: null, subject: 'x', body: 'y', necessary: true })).status).toBe(403);
+    expect((await api('yuna', 'mailing/send', { filter: filter(), listId: null, subject: 'x', body: 'y', necessary: true })).status).toBe(403);
   });
 
   it('unsubscribes with the token from the mail and revokes the consent (V-45, V-24)', async () => {

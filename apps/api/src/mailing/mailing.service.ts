@@ -65,8 +65,6 @@ interface Resolved {
   excluded: ResolvedRecipientsResponse['excluded'];
 }
 
-type Purpose = 'reports' | 'mail';
-
 @Injectable()
 export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(MailingService.name);
@@ -103,7 +101,7 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
   }
 
   async filterOptions(access: AccessContext): Promise<MailingFilterOptionsResponse> {
-    this.assert(access, 'reports');
+    this.assert(access);
     const content = await this.statute.at(this.scope.today());
     const ensembleIds = access.isAdmin ? 'all' : access.ensemblesWith('member.reports');
     return {
@@ -112,20 +110,19 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
       models: content.models.map((m) => ({ key: m.key, name: m.name })),
       qualificationTypes: await this.repo.qualificationTypeOptions(),
       mailConfigured: this.mail.configured(),
-      canSend: access.anyEnsemble.has('member.mail'),
     };
   }
 
   async resolve(access: AccessContext, filter: RecipientFilter, necessary: boolean): Promise<ResolvedRecipientsResponse> {
-    this.assert(access, 'reports');
-    const resolved = await this.resolveFor(access, 'reports', filter, necessary);
+    this.assert(access);
+    const resolved = await this.resolveFor(access, filter, necessary);
     this.audit.subjects(resolved.recipients.flatMap((r) => r.memberIds));
     return { complete: resolved.complete, recipients: resolved.recipients.map((r) => ({ email: r.email, name: r.name, via: r.via, forNames: r.forNames })), excluded: resolved.excluded };
   }
 
   async exportRecipients(access: AccessContext, filter: RecipientFilter, necessary: boolean): Promise<StreamableFile> {
-    this.assert(access, 'reports');
-    const resolved = await this.resolveFor(access, 'reports', filter, necessary);
+    this.assert(access);
+    const resolved = await this.resolveFor(access, filter, necessary);
     this.audit.subjects(resolved.recipients.flatMap((r) => r.memberIds));
     const x = T.export;
     const buffer = await this.documents.xlsx([
@@ -136,47 +133,47 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
   }
 
   async lists(access: AccessContext): Promise<RecipientListsResponse> {
-    this.assert(access, 'reports');
+    this.assert(access);
     return { items: (await this.repo.lists()).map((l) => ({ id: l.id, name: l.name, filter: l.filter, updatedAt: l.updatedAt.toISOString(), updatedBy: l.updatedByName })) };
   }
 
   async saveList(access: AccessContext, user: AccessUser, name: string, filter: RecipientFilter): Promise<RecipientListsResponse> {
-    this.assert(access, 'reports');
+    this.assert(access);
     await this.repo.saveList(name, filter, user);
     return this.lists(access);
   }
 
   async deleteList(access: AccessContext, id: string): Promise<RecipientListsResponse> {
-    this.assert(access, 'reports');
+    this.assert(access);
     if (!(await this.repo.deleteList(id))) throw ProblemException.notFound();
     return this.lists(access);
   }
 
   async templates(access: AccessContext): Promise<MailTemplatesResponse> {
-    this.assert(access, 'mail');
+    this.assert(access);
     return { items: (await this.repo.templates()).map((t) => ({ id: t.id, name: t.name, subject: t.subject, body: t.body, necessary: t.necessary, updatedAt: t.updatedAt.toISOString() })) };
   }
 
   async saveTemplate(access: AccessContext, user: AccessUser, body: SaveMailTemplateBody): Promise<MailTemplatesResponse> {
-    this.assert(access, 'mail');
+    this.assert(access);
     this.assertPlaceholders(body.subject, body.body);
     if (!(await this.repo.saveTemplate(body, user.id))) throw ProblemException.notFound();
     return this.templates(access);
   }
 
   async deleteTemplate(access: AccessContext, id: string): Promise<MailTemplatesResponse> {
-    this.assert(access, 'mail');
+    this.assert(access);
     if (!(await this.repo.deleteTemplate(id))) throw ProblemException.notFound();
     return this.templates(access);
   }
 
   async send(access: AccessContext, user: AccessUser, body: SendMailBody): Promise<SendMailResponse> {
-    this.assert(access, 'mail');
+    this.assert(access);
     this.assertPlaceholders(body.subject, body.body);
     if (!this.mail.configured()) throw ProblemException.conflict('mail-not-configured');
     const list = body.listId ? await this.repo.list(body.listId) : null;
     if (body.listId && !list) throw ProblemException.validation([{ path: '/body/listId', code: 'invalid_value' }]);
-    const resolved = await this.resolveFor(access, 'mail', body.filter, body.necessary);
+    const resolved = await this.resolveFor(access, body.filter, body.necessary);
     if (!resolved.recipients.length) throw ProblemException.validation([{ path: '/body/filter', code: 'too_small' }]);
     const rows: NewRecipient[] = resolved.recipients.map((r) => {
       const token = body.necessary ? null : newToken();
@@ -189,7 +186,7 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
   }
 
   async test(user: AccessUser, access: AccessContext, body: TestMailBody): Promise<TestMailResponse> {
-    this.assert(access, 'mail');
+    this.assert(access);
     this.assertPlaceholders(body.subject, body.body);
     if (!this.mail.configured()) throw ProblemException.conflict('mail-not-configured');
     if (!user.email) throw ProblemException.conflict('mail-no-address');
@@ -202,7 +199,7 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
   }
 
   async history(access: AccessContext): Promise<MailHistoryResponse> {
-    this.assert(access, 'mail');
+    this.assert(access);
     return {
       items: (await this.repo.history(100)).map((h) => ({
         id: h.id,
@@ -268,9 +265,8 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
     }
   }
 
-  private async resolveFor(access: AccessContext, purpose: Purpose, filter: RecipientFilter, necessary: boolean): Promise<Resolved> {
-    const permission = purpose === 'reports' ? 'member.reports' : 'member.mail';
-    const visible = this.scope.condition(access, permission, members.id, 'member.read');
+  private async resolveFor(access: AccessContext, filter: RecipientFilter, necessary: boolean): Promise<Resolved> {
+    const visible = this.scope.condition(access, 'member.reports', members.id, 'member.read');
     const today = this.scope.today();
     const content = await this.statute.at(today);
     const candidates = (await this.repo.candidates(visible, today)).filter((m) => m.statusKey !== null && m.statusKey !== EXITED_STATUS_KEY);
@@ -330,7 +326,7 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
       }
       if (!reached) excluded.push({ member: ref, reason: invalid ? 'invalid-email' : 'no-email' });
     }
-    return { complete: access.hasEverywhere(permission) && access.hasEverywhere('member.read'), recipients: [...byEmail.values()], excluded };
+    return { complete: access.hasEverywhere('member.reports') && access.hasEverywhere('member.read'), recipients: [...byEmail.values()], excluded };
   }
 
   private values(r: Recipient): MailValues {
@@ -362,7 +358,7 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
     return this.config.get('PUBLIC_BASE_URL').replace(/\/+$/, '');
   }
 
-  private assert(access: AccessContext, purpose: Purpose): void {
-    if (!access.anyEnsemble.has(purpose === 'reports' ? 'member.reports' : 'member.mail')) throw ProblemException.forbidden();
+  private assert(access: AccessContext): void {
+    if (!access.anyEnsemble.has('member.reports')) throw ProblemException.forbidden();
   }
 }

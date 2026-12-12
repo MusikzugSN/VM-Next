@@ -154,7 +154,7 @@
     "duplicates": "Gibt es diese Person schon? Ähnliche Mitglieder:",
     "assignment": "Status & Ensembles",
     "noEnsembles": "Du darfst Mitglieder in keinem Ensemble zuordnen. Das Mitglied bleibt ohne Ensemble.",
-    "ensemblesHint": "Du kannst nur Ensembles wählen, in denen du Mitglieder schreiben darfst. Ohne Ensemble sehen das Mitglied alle mit „Mitglieder lesen“.",
+    "ensemblesHint": "Du kannst nur Ensembles wählen, in denen du Mitglieder anlegen darfst. Ohne Ensemble sehen das Mitglied alle mit „Mitglieder lesen“.",
     "created": "{{ name }} ist angelegt.",
     "membership": "Mitgliedschaft",
     "newMembership": "Neue Mitgliedschaft",
@@ -1590,6 +1590,7 @@
   },
   "rules": {
     "intro": "Was in Satzung und Beitragsordnung steht und nach welchen Regeln VM-Web ehrt. Jede Regel gilt in einem Zeitraum; Änderungen legst du ab einem Datum an.",
+    "introReadonly": "Du kannst die Regeln ansehen, aber nicht ändern.",
     "date": "Stand am",
     "add": "Regel hinzufügen",
     "plain": "{{ text }}",

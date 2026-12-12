@@ -109,7 +109,7 @@ export class ReportsService {
     const visible = this.visible(access);
     const current = new Set((await this.members(access)).filter((m) => inStock(m, date, EXITED_STATUS_KEY)).map((m) => m.id));
     const rows = latestPerType((await this.repo.qualifications(visible)).filter((r) => current.has(r.memberId)), (r) => `${r.memberId}.${r.typeId}`);
-    const criminal = access.has('member.criminal-record') ? (await this.repo.criminalRecords(visible)).filter((r) => current.has(r.memberId)) : null;
+    const criminal = access.has('member.criminal-record-read') ? (await this.repo.criminalRecords(visible)).filter((r) => current.has(r.memberId)) : null;
     return {
       complete: this.complete(access),
       date,

@@ -84,7 +84,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Online-Aufnahme (TEST_DATABASE_URL)', () =>
     ids.reader = await b.user('Rita');
     ids.ada = await b.user('Ada', { isAdmin: true });
     await b.member(ids.set, ens.root, await b.role('Einstellungen', ['member.settings']));
-    await b.member(ids.clerk, ens.youth, await b.role('Anträge', ['member.applications', 'member.write']));
+    await b.member(ids.clerk, ens.youth, await b.role('Anträge', ['member.applications', 'member.create', 'member.write']));
     await b.member(ids.writer, ens.orchestra, await b.role('Schreiben', ['member.write']));
     await b.member(ids.reader, ens.orchestra, await b.role('Lesen', ['member.read']));
 

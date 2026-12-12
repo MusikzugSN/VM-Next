@@ -84,7 +84,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
     ens.youth = await b.ensemble('Jugendorchester', ens.root);
     await testDb.db.insert(clubSettings).values({ clubName: 'Verein' });
     const reader = await b.role('Lesen', ['member.read']);
-    const writer = await b.role('Schreiben', ['member.write']);
+    const writer = await b.role('Schreiben', ['member.create', 'member.write']);
     const deleter = await b.role('Löschen', ['member.delete']);
     const nothing = await b.role('Nichts', []);
     ids.oskar = await b.user('Oskar');

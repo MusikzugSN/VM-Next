@@ -49,6 +49,7 @@ export class RuleDialog {
 
   readonly open = model(false);
   readonly target = input.required<RuleDialogTarget>();
+  readonly readonly = input(false);
   readonly rules = input.required<RulesResponse>();
   readonly saved = output<RulesResponse>();
 
@@ -76,17 +77,18 @@ export class RuleDialog {
   });
   protected readonly endsOn = computed(() => {
     const draft = this.draft();
-    return draft ? endsPreviousOn(this.item(), draft) : null;
+    return draft && !this.readonly() ? endsPreviousOn(this.item(), draft) : null;
   });
   protected readonly canChooseMode = computed(() => {
+    if (this.readonly()) return false;
     const version = this.selected();
     const item = this.item();
     return !!version && !!item && version.state === 'current' && version === item.versions[item.versions.length - 1];
   });
-  protected readonly canDelete = computed(() => this.selected()?.state === 'planned');
+  protected readonly canDelete = computed(() => !this.readonly() && this.selected()?.state === 'planned');
   protected readonly canEnd = computed(() => {
     const version = this.selected();
-    return !!version && version.state === 'current' && version.validTo === null;
+    return !this.readonly() && !!version && version.state === 'current' && version.validTo === null;
   });
   protected readonly nameError = computed(() => {
     const draft = this.draft();
@@ -116,9 +118,14 @@ export class RuleDialog {
           return;
         }
         const version = item.versions.find((v) => v.id === target.versionId) ?? item.versions[item.versions.length - 1];
-        this.draft.set(draftFor(item, version, this.today()));
+        this.draft.set(this.draftOf(item, version));
       });
     });
+  }
+
+  private draftOf(item: RuleItem, version: RuleVersion): RuleDraft {
+    const draft = draftFor(item, version, this.today());
+    return this.readonly() ? withMode(item, version, draft, 'correct', this.today()) : draft;
   }
 
   private namesOf(kind: RuleKind): { key: string; name: string }[] {
@@ -139,7 +146,7 @@ export class RuleDialog {
     const item = this.item();
     if (!item) return;
     this.textErrors.set(new Set());
-    this.draft.set(draftFor(item, version, this.today()));
+    this.draft.set(this.draftOf(item, version));
   }
 
   protected setMode(mode: RuleMode): void {

@@ -1,16 +1,16 @@
 <div>
   <h1 class="text-headline-small">{{ 'nav.members.settings' | transloco }}</h1>
-  <p class="mt-2 text-muted-foreground">{{ 'members.rules.intro' | transloco }}</p>
+  <p class="mt-2 text-muted-foreground">{{ (readonly() ? 'members.rules.introReadonly' : 'members.rules.intro') | transloco }}</p>
 </div>
 
-<vm-rules-settings />
+<vm-rules-settings [readonly]="readonly()" />
 
 <section class="flex flex-col gap-5" aria-labelledby="more-settings">
   <h2 id="more-settings" class="text-title-large">{{ 'members.settings.more' | transloco }}</h2>
-  <vm-member-number-settings />
-  <vm-check-settings />
-  <vm-qualification-types-settings />
-  <vm-consent-types-settings />
-  <vm-retention-settings />
-  <vm-join-settings />
+  <vm-member-number-settings [readonly]="readonly()" />
+  <vm-check-settings [readonly]="readonly()" />
+  <vm-qualification-types-settings [readonly]="readonly()" />
+  <vm-consent-types-settings [readonly]="readonly()" />
+  <vm-retention-settings [readonly]="readonly()" />
+  <vm-join-settings [readonly]="readonly()" />
 </section>

@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { apiUrl, JOIN_FIELD_MODES, JOIN_FIELDS, JOIN_LIMITS, joinSettingsResponseSchema, type JoinField, type JoinFieldMode, type JoinSettings } from '@vm-web/shared';
@@ -19,6 +19,8 @@ import { PageProblem } from '../../../../shared/ui/page-problem';
 export class JoinSettingsComponent {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
+
+  readonly readonly = input(false);
 
   protected readonly fields = JOIN_FIELDS;
   protected readonly modes = JOIN_FIELD_MODES;

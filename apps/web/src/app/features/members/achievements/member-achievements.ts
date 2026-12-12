@@ -19,5 +19,5 @@ export class MemberAchievements {
   readonly memberId = input.required<string>();
   readonly canWrite = input(false);
 
-  protected readonly criminalRecord = computed(() => this.session.can('member.criminal-record'));
+  protected readonly criminalRecord = computed(() => this.session.can('member.criminal-record-read'));
 }

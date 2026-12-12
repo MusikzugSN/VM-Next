@@ -2,7 +2,9 @@
   <section vm-card aria-labelledby="h-criminal" class="flex flex-col gap-4 p-4 md:p-6">
     <div class="flex items-center justify-between gap-2">
       <h2 id="h-criminal" class="text-title-large">{{ 'members.criminalRecord.title' | transloco }}</h2>
-      <button vm-button variant="outlined" type="button" (click)="open.set(true)">{{ 'members.criminalRecord.add' | transloco }}</button>
+      @if (canEdit()) {
+        <button vm-button variant="outlined" type="button" (click)="open.set(true)">{{ 'members.criminalRecord.add' | transloco }}</button>
+      }
     </div>
     <p class="text-body-medium text-muted-foreground">{{ 'members.criminalRecord.intro' | transloco }}</p>
     @if (data(); as d) {

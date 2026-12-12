@@ -35,8 +35,8 @@ describe('navigation', () => {
     expect(visible(true, ['score.view'])).not.toContain('/system/ensembles');
   });
 
-  it('shows the member settings only with member.settings (V-46)', () => {
-    expect(visible(true, ['member.settings'])).toContain('/members/settings');
+  it('shows the member settings only to people who may read them (V-46)', () => {
+    expect(visible(true, ['member.settings-read'])).toContain('/members/settings');
     expect(visible(true, ['member.read', 'member.write'])).not.toContain('/members/settings');
   });
 
@@ -54,7 +54,7 @@ describe('navigation', () => {
 
   it('shows the member list with member.read and keeps it inactive in the settings (V-56)', () => {
     expect(visible(true, ['member.read'])).toContain('/members');
-    expect(visible(true, ['member.settings'])).not.toContain('/members');
+    expect(visible(true, ['member.settings-read'])).not.toContain('/members');
     const list = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.path === '/members');
     expect(list && isActive(list, '/members/0193f2a4-5b6c-7d8e-9f01-23456789abcd')).toBe(true);
     expect(list && isActive(list, '/members/settings')).toBe(false);

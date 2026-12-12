@@ -20,7 +20,7 @@ import {
   type ResolvedRecipientsResponse,
 } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea } from '@vm-web/ui';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
@@ -44,20 +44,13 @@ export class MailingPage {
   protected readonly placeholders = MAIL_PLACEHOLDERS.map((p) => `{${p}}`).join(', ');
 
   protected readonly options = rxResource({ stream: () => this.api.get(apiUrl('mailing', 'filterOptions'), mailingFilterOptionsResponseSchema) });
-  protected readonly canSend = computed(() => this.options.value()?.canSend ?? false);
   private readonly listsResource = rxResource({ stream: () => this.api.get(apiUrl('mailing', 'lists'), recipientListsResponseSchema) });
   private readonly savedLists = signal<RecipientListsResponse | null>(null);
   protected readonly lists = computed(() => this.savedLists() ?? this.listsResource.value() ?? { items: [] });
-  private readonly templatesResource = rxResource({
-    params: () => (this.canSend() ? true : null),
-    stream: ({ params }) => (params ? this.api.get(apiUrl('mailing', 'templates'), mailTemplatesResponseSchema) : of(null)),
-  });
+  private readonly templatesResource = rxResource({ stream: () => this.api.get(apiUrl('mailing', 'templates'), mailTemplatesResponseSchema) });
   private readonly savedTemplates = signal<MailTemplatesResponse | null>(null);
   protected readonly templates = computed(() => this.savedTemplates() ?? this.templatesResource.value() ?? { items: [] });
-  protected readonly history = rxResource({
-    params: () => (this.canSend() ? true : null),
-    stream: ({ params }) => (params ? this.api.get(apiUrl('mailing', 'history'), mailHistoryResponseSchema) : of(null)),
-  });
+  protected readonly history = rxResource({ stream: () => this.api.get(apiUrl('mailing', 'history'), mailHistoryResponseSchema) });
 
   protected readonly filter = signal<RecipientFilter>(EMPTY_RECIPIENT_FILTER);
   protected readonly listId = signal<string | null>(null);

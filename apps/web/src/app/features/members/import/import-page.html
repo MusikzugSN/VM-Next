@@ -28,7 +28,7 @@
         <h2 id="h-done" class="text-title-large">{{ 'members.import.done.title' | transloco }}</h2>
         <p>{{ 'members.import.done.summary' | transloco: { created: r.created, updated: r.updated, skipped: r.skipped } }}</p>
         <p class="text-body-medium text-muted-foreground">{{ 'members.import.done.rollbackUntil' | transloco: { date: (r.rollbackUntil | date: 'dd.MM.yyyy HH:mm') } }}</p>
-        @if (r.created) {
+        @if (r.created && canWrite()) {
           <p class="rounded-small bg-primary-soft p-3 text-body-medium">{{ 'members.import.done.formsHint' | transloco }}</p>
           <div class="flex flex-wrap gap-2">
             @if (batchId(); as b) {
@@ -49,7 +49,7 @@
       <div class="flex flex-col gap-2">
         <span id="import-mode" class="text-label-large">{{ 'members.import.upload.mode' | transloco }}</span>
         <div role="group" aria-labelledby="import-mode" class="flex w-full overflow-hidden rounded-small border border-input md:w-fit">
-          @for (m of modes; track m; let first = $first) {
+          @for (m of modes(); track m; let first = $first) {
             <button
               type="button"
               class="inline-flex min-h-target flex-1 items-center justify-center px-4 font-medium md:flex-none xl:min-h-9"

@@ -67,7 +67,7 @@ Der Vertrag zwischen Frontend und API steht genau einmal, maschinenlesbar, in `l
   - `@RequireAdmin()` – nur das Admin-Kennzeichen (R-6),
   - `@RequireMember()` – jede angemeldete Person eines Ensembles darf aufrufen, **der Service schränkt das Ergebnis auf ihren Zugriff ein** (Mein Bereich R-2, Downloads, Drucken, Auswahllisten wie `folder-list`).
 - **Ohne Dekorator ist der Endpunkt für jede angemeldete Person offen** – der `PermissionGuard` lässt ihn durch. `@RequireMember()` hat zur Laufzeit dieselbe Wirkung; es steht da, damit ein *vergessener* Dekorator von einem *gewollten* unterscheidbar ist. `apps/api/src/app/api-contract.spec.ts` erzwingt das.
-- Rechte und ihr Geltungsbereich stehen in `libs/shared/src/lib/common/permissions.schema.ts` (`PERMISSION_AREAS`, `SINGLE_PERMISSIONS`). Neues Recht nur dort ergänzen.
+- Rechte und ihr Geltungsbereich stehen in `libs/shared/src/lib/common/permissions.schema.ts` (`PERMISSION_AREAS`, `SINGLE_PERMISSIONS`). Neues Recht nur dort ergänzen und in `PERMISSION_MODULES` einer Zeile der Rechte-Matrix zuordnen.
 - Rechte mit Bereich `ensemble` brauchen `ensembleFrom` (`'param:folderId'` oder `{ from, resolver }`); der Resolver steht in `apps/api/src/access/ensemble-resolvers.ts`.
 - Wer ein Element gar nicht sehen darf, bekommt **404, nicht 403**. Das macht der Guard; Services sollen es nicht umgehen.
 - Prüfungen, die vom Inhalt abhängen (Mappenrechte beim Import), gehören zusätzlich in den Service – der Dekorator deckt nur das grobe Recht ab.

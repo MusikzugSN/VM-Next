@@ -103,7 +103,7 @@ export class ApplicationsService {
       statuteFrom: row.statuteValidFrom,
       startStatus,
       statuses,
-      ensembles: await this.repo.ensembleNames(access.isAdmin ? 'all' : access.ensemblesWith('member.write')),
+      ensembles: await this.repo.ensembleNames(access.isAdmin ? 'all' : access.ensemblesWith('member.create')),
       accountPermission: consents.some((c) => c.granted && c.effects.includes('account-access')),
     };
   }
@@ -140,7 +140,7 @@ export class ApplicationsService {
             membership: d.modelKey ? { kind: 'new', modelKey: d.modelKey } : null,
             customFields: {},
           },
-          { requireWrite: false, origin: 'application', enforceRequiredFields: false },
+          { requireCreate: false, origin: 'application', enforceRequiredFields: false },
         );
         memberId = created.id;
         await this.repo.setMember(id, memberId);

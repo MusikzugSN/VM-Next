@@ -415,10 +415,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect(items[1]).toMatchObject({ hasClubPermissions: false });
       const catalog = (await api('sara', 'permission-catalog')).body;
       expect(catalog.actions).toEqual(['view', 'create', 'edit', 'delete']);
-      expect(catalog.areas.map((a: { area: string }) => a.area)).toEqual(['score', 'voice', 'tag', 'folder', 'event', 'user', 'role', 'ensemble']);
-      expect([...catalog.areas.flatMap((a: { permissions: string[] }) => a.permissions), ...catalog.singles.map((s: { permission: string }) => s.permission)].sort()).toEqual(
-        [...ALL_PERMISSIONS].sort(),
-      );
+      expect(catalog.modules.map((m: { module: string }) => m.module)).toEqual(['library', 'members', 'system']);
+      const rows = catalog.modules.flatMap((m: { rows: { row: string; scope: string; cells: Record<string, string> }[] }) => m.rows);
+      expect(rows.find((r: { row: string }) => r.row === 'member-settings')).toEqual({ row: 'member-settings', scope: 'club', cells: { view: 'member.settings-read', edit: 'member.settings' } });
+      expect(rows.flatMap((r: { cells: Record<string, string> }) => Object.values(r.cells)).sort()).toEqual([...ALL_PERMISSIONS].sort());
     });
 
     it('creates, renames and edits roles; detects changes against the defaults', async () => {

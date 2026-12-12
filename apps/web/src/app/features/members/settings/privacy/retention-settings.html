@@ -7,28 +7,32 @@
     <vm-page-problem [error]="resource.error()" />
   } @else if (resource.hasValue()) {
     <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()">
-      <div class="grid gap-4 sm:grid-cols-2">
-        <label vm-field>
-          <span vm-field-label>{{ 'members.retention.archiveYears' | transloco }} *</span>
-          <input vm-input type="number" [min]="limits.archiveYears.min" [max]="limits.archiveYears.max" [value]="archiveYears()" (input)="archiveYears.set(+$any($event.target).value)" />
-          <span class="text-body-small text-muted-foreground">{{ 'members.retention.archiveHint' | transloco }}</span>
+      <fieldset class="contents" [disabled]="readonly()">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label vm-field>
+            <span vm-field-label>{{ 'members.retention.archiveYears' | transloco }} *</span>
+            <input vm-input type="number" [min]="limits.archiveYears.min" [max]="limits.archiveYears.max" [value]="archiveYears()" (input)="archiveYears.set(+$any($event.target).value)" />
+            <span class="text-body-small text-muted-foreground">{{ 'members.retention.archiveHint' | transloco }}</span>
+          </label>
+          <label vm-field>
+            <span vm-field-label>{{ 'members.retention.auditMonths' | transloco }} *</span>
+            <input vm-input type="number" [min]="limits.auditMonths.min" [max]="limits.auditMonths.max" [value]="auditMonths()" (input)="auditMonths.set(+$any($event.target).value)" />
+            <span class="text-body-small text-muted-foreground">{{ 'members.retention.auditHint' | transloco }}</span>
+          </label>
+          <label vm-field>
+            <span vm-field-label>{{ 'members.retention.importRollbackDays' | transloco }} *</span>
+            <input vm-input type="number" min="1" max="60" [value]="importRollbackDays()" (input)="importRollbackDays.set(+$any($event.target).value)" />
+            <span class="text-body-small text-muted-foreground">{{ 'members.retention.importHint' | transloco }}</span>
+          </label>
+        </div>
+        <label class="flex items-center gap-2">
+          <input vm-checkbox type="checkbox" [checked]="keepOffices()" (change)="keepOffices.set($any($event.target).checked)" />
+          {{ 'members.retention.keepOffices' | transloco }}
         </label>
-        <label vm-field>
-          <span vm-field-label>{{ 'members.retention.auditMonths' | transloco }} *</span>
-          <input vm-input type="number" [min]="limits.auditMonths.min" [max]="limits.auditMonths.max" [value]="auditMonths()" (input)="auditMonths.set(+$any($event.target).value)" />
-          <span class="text-body-small text-muted-foreground">{{ 'members.retention.auditHint' | transloco }}</span>
-        </label>
-        <label vm-field>
-          <span vm-field-label>{{ 'members.retention.importRollbackDays' | transloco }} *</span>
-          <input vm-input type="number" min="1" max="60" [value]="importRollbackDays()" (input)="importRollbackDays.set(+$any($event.target).value)" />
-          <span class="text-body-small text-muted-foreground">{{ 'members.retention.importHint' | transloco }}</span>
-        </label>
-      </div>
-      <label class="flex items-center gap-2">
-        <input vm-checkbox type="checkbox" [checked]="keepOffices()" (change)="keepOffices.set($any($event.target).checked)" />
-        {{ 'members.retention.keepOffices' | transloco }}
-      </label>
-      <button vm-button variant="filled" type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+      </fieldset>
+      @if (!readonly()) {
+        <button vm-button variant="filled" type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+      }
     </form>
   }
 </section>

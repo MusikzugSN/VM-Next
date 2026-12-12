@@ -74,6 +74,7 @@ export class MemberSettingsController {
     @Inject(MemberFieldsService) private readonly fields: MemberFieldsService,
   ) {}
 
+  @RequirePermission('member.settings-read')
   @Get(R.rules.path)
   @ResponseSchema(rulesResponseSchema)
   ruleList() {
@@ -96,6 +97,7 @@ export class MemberSettingsController {
     return this.rules.deleteVersion(p.versionId, user.id);
   }
 
+  @RequirePermission('member.settings-read')
   @Get(R.memberNumber.path)
   @ResponseSchema(memberNumberSettingsResponseSchema)
   memberNumberSettings() {
@@ -110,6 +112,7 @@ export class MemberSettingsController {
     return this.memberNumber.save(body);
   }
 
+  @RequirePermission('member.settings-read')
   @Get(R.checkSettings.path)
   @ResponseSchema(checkSettingsSchema)
   checkSettings() {
@@ -124,6 +127,7 @@ export class MemberSettingsController {
     return this.checks.save(body);
   }
 
+  @RequirePermission('member.settings-read')
   @Get(R.qualificationTypes.path)
   @ResponseSchema(qualificationTypesResponseSchema)
   qualificationTypeList() {
@@ -161,6 +165,7 @@ export class MemberSettingsController {
     return this.honorRules.preview(body.rule);
   }
 
+  @RequirePermission('member.settings-read')
   @Get(R.consentTypes.path)
   @ResponseSchema(consentTypesResponseSchema)
   consentTypeList() {
@@ -183,6 +188,7 @@ export class MemberSettingsController {
     return this.consentTypes.newText(p.typeId, body);
   }
 
+  @RequirePermission('member.settings-read')
   @Get(R.retention.path)
   @ResponseSchema(retentionSchema)
   retentionSettings() {
@@ -197,6 +203,7 @@ export class MemberSettingsController {
     return this.retention.save(body);
   }
 
+  @RequirePermission('member.settings-read')
   @Get(R.joinSettings.path)
   @ResponseSchema(joinSettingsResponseSchema)
   joinSettings() {
@@ -211,6 +218,7 @@ export class MemberSettingsController {
     return this.join.save(body);
   }
 
+  @RequirePermission('member.settings-read')
   @Get(R.memberFields.path)
   @ResponseSchema(memberFieldsResponseSchema)
   memberFields() {

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -22,6 +22,8 @@ import { groupRules, isAlways, type RuleRow } from './rule-format';
 })
 export class RulesSettings {
   private readonly api = inject(ApiClient);
+
+  readonly readonly = input(false);
 
   protected readonly resource = rxResource({ stream: () => this.api.get(apiUrl('memberSettings', 'rules'), rulesResponseSchema) });
   private readonly latest = signal<RulesResponse | null>(null);

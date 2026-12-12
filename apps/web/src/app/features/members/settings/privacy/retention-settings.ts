@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { apiUrl, RETENTION_LIMITS, retentionSchema } from '@vm-web/shared';
@@ -17,6 +17,8 @@ import { PageProblem } from '../../../../shared/ui/page-problem';
 export class RetentionSettings {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
+
+  readonly readonly = input(false);
 
   protected readonly limits = RETENTION_LIMITS;
   protected readonly resource = rxResource({ stream: () => this.api.get(apiUrl('memberSettings', 'retention'), retentionSchema) });
