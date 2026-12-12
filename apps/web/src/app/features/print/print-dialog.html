@@ -123,10 +123,16 @@
                 </span>
               </li>
             }
-            @for (m of p.missing; track m.id) {
-              <li class="flex items-center gap-3 border-t px-4 py-2.5">
-                <span class="flex-1 font-medium">{{ m.name }}</span>
-                <span vm-badge tone="error">
+            @for (m of p.missing; track m.scoreId + m.voice.id) {
+              <li class="flex items-start gap-3 border-t px-4 py-2.5">
+                @if (m.number) {
+                  <span class="w-8 shrink-0 text-muted-foreground tabular-nums">{{ m.number }}</span>
+                }
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="font-medium">{{ m.title }}</span>
+                  <span class="text-muted-foreground">{{ m.voice.name }}</span>
+                </span>
+                <span vm-badge tone="error" class="shrink-0">
                   <ng-icon name="lucideCircleAlert" size="var(--mat-sys-icon-size-xs)" aria-hidden="true" />{{ 'print.missing' | transloco }}
                 </span>
               </li>

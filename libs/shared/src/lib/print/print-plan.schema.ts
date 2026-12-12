@@ -61,7 +61,6 @@ export const printPlanResponseSchema = z.object({
       blankPagesAfter: z.number().int(),
     }),
   ),
-  /** Scores without any printable sheet in the chosen voices (M-3). */
-  missing: z.array(refSchema),
+  missing: z.array(z.object({ scoreId: idSchema, number: z.string().nullable(), title: z.string(), voice: voiceRefSchema })),
 });
 export type PrintPlanResponse = z.infer<typeof printPlanResponseSchema>;

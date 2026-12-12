@@ -1,5 +1,5 @@
 import type { VoiceRef } from '@vm-web/shared';
-import { defaultPageCount, relevantVoiceIds, resolveSheets, sheetsForOutput, type SheetRow, type VoiceSelection } from './sheet-resolution';
+import { defaultPageCount, relevantVoiceIds, resolveSheets, sheetsForOutput, voicesWithoutOutput, type SheetRow, type VoiceSelection } from './sheet-resolution';
 
 const v = (id: string): VoiceRef => ({ id, name: id, instrumentId: 'i' });
 const TP1 = v('tp1');
@@ -85,5 +85,22 @@ describe('sheetsForOutput (F-7)', () => {
   it('all: everything shown; none: own only', () => {
     expect(sheetsForOutput(r, 'all').map((s) => s.voice.id)).toEqual(['tp1', 'flh1', 'hn-es']);
     expect(sheetsForOutput(r, 'none').map((s) => s.voice.id)).toEqual(['tp1']);
+  });
+});
+
+describe('voicesWithoutOutput (M-3, M-7)', () => {
+  const missing = (sel: VoiceSelection, sheets: SheetRow[], mode: 'fallback' | 'none' = 'fallback') => {
+    const resolved = resolveSheets(sel, sheets);
+    return voicesWithoutOutput(sel, resolved, sheetsForOutput(resolved, mode)).map((voice) => voice.id);
+  };
+
+  it('keeps a missing voice although another chosen voice has a sheet', () => {
+    expect(missing(selection([HN_F, TP1]), [sheet(TP1)])).toEqual(['hn-f']);
+  });
+
+  it('counts a printed substitute, also one shared by two voices', () => {
+    const sel = selection([TP1, TP2], { tp1: [FLH1], tp2: [FLH1] });
+    expect(missing(sel, [sheet(FLH1)])).toEqual([]);
+    expect(missing(sel, [sheet(FLH1)], 'none')).toEqual(['tp1', 'tp2']);
   });
 });

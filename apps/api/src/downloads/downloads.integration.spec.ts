@@ -256,10 +256,16 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
           expect.objectContaining({ number: '2', title: 'Alte Kameraden', kind: 'own', pages: 1, mode: 'simplex', sheets: 1, blankPagesAfter: 1 }),
           expect.objectContaining({ number: '10', title: 'Böhmischer Traum', kind: 'substitute', pages: 2, mode: 'duplex', sheets: 1, blankPagesAfter: 0 }),
         ],
-        missing: [{ id: ids.hymn, name: 'Highland Cathedral' }],
+        missing: [expect.objectContaining({ scoreId: ids.hymn, title: 'Highland Cathedral', voice: expect.objectContaining({ id: ids.tp1 }) })],
       });
       const single = json(await fetchAs('anna', `print/print-plan?scope=score&scoreId=${ids.march}`));
       expect(single).toMatchObject({ totalPages: 1, route: 'browser', duplex: false });
+    });
+
+    it('names a missing voice although another chosen voice is printed', async () => {
+      const plan = json(await fetchAs('anna', `print/print-plan?scope=score&scoreId=${ids.polka}&voiceId=${ids.tp1}&voiceId=${ids.flh1}`));
+      expect(plan.documents).toHaveLength(1);
+      expect(plan.missing).toEqual([expect.objectContaining({ scoreId: ids.polka, voice: expect.objectContaining({ id: ids.tp1 }) })]);
     });
 
     it('applies the print rules of the folder ensemble, inherited by sub-ensembles (D-6, F-3)', async () => {
