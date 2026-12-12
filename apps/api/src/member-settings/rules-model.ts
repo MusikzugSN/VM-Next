@@ -106,8 +106,9 @@ export function newRuleKey(kind: RuleKind, name: string | null, taken: readonly 
     (name ?? '')
       .toLowerCase()
       .replace(/[äöüß]/g, (c) => UMLAUTS[c])
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .join('-')
       .slice(0, 32) || kind;
   let key = slug;
   for (let n = 2; taken.includes(key); n++) key = `${slug}-${n}`;

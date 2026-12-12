@@ -46,6 +46,8 @@ describe('rules model', () => {
     expect(newRuleKey('model', 'Fördernde Mitglieder', [])).toBe('foerdernde-mitglieder');
     expect(newRuleKey('model', 'Aktiv', ['aktiv', 'aktiv-2'])).toBe('aktiv-3');
     expect(newRuleKey('model', '', [])).toBe('model');
+    expect(newRuleKey('model', '  (Aktiv) & Passiv! ', [])).toBe('aktiv-passiv');
+    expect(newRuleKey('model', '---', [])).toBe('model');
   });
 
   it('deletes only planned versions and reopens the previous one', () => {

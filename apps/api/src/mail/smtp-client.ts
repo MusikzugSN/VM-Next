@@ -102,12 +102,12 @@ function encodeHeader(value: string): string {
 }
 
 function address(value: string): string {
-  const match = /<([^>]+)>/.exec(value);
+  const match = /<([^<>]+)>/.exec(value);
   return (match ? match[1] : value).trim();
 }
 
 function displayAddress(value: string): string {
-  const match = /^(.*)<([^>]+)>\s*$/.exec(value);
+  const match = /^([^<]*)<([^<>]+)>$/.exec(value.trim());
   if (!match || !match[1].trim()) return value.trim();
   return `${encodeHeader(match[1].trim().replace(/^"|"$/g, ''))} <${match[2].trim()}>`;
 }
