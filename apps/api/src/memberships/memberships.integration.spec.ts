@@ -339,7 +339,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     });
 
     it('calculates with the version that is valid on the reference day', async () => {
-      const fam = (await api('oskar', `members/${m.uwe}/create-membership`, { modelKey: 'family', from: today })).body.membership.id;
+      const first = await insertMember('Erste', [ens.orchestra]);
+      const fam = (await api('oskar', `members/${first}/create-membership`, { modelKey: 'family', from: today })).body.membership.id;
       const third = await insertMember('Dritte', [ens.orchestra]);
       const minor = await insertMember('Kind', [ens.orchestra], { birthDate: yearsBefore(S, 18) });
       await api('oskar', `memberships/${fam}/add-person`, { memberId: third, from: today });
