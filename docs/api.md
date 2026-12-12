@@ -656,6 +656,21 @@ Stimmenvorschlag aus Dateinamen für die Bestätigung im Dialog. · N-11
 ] }
 ```
 
+### `GET /internal/v1/uploads/score-suggestions`
+
+Stückvorschlag aus Dateinamen für die Bestätigung im Dialog. Alle bedeutsamen Wörter des Titels müssen im Dateinamen stehen; Artikel, Instrumente und Wörter unter drei Zeichen zählen nicht. Passen mehrere Titel, gewinnt der längere, bei Gleichstand gibt es keinen Vorschlag. · N-11, R-2
+
+- **Recht:** wie `score-search`, auch für die Auswahl der Stücke
+- **Query:** `fileName` (wiederholbar, 1–50)
+- **Response 200:**
+
+```json
+{ "items": [
+  { "fileName": "Boehmischer Traum - Trp 1.pdf", "score": { "id": "score-7", "title": "Böhmischer Traum", "composer": "Norbert Gälle", "arranger": null } },
+  { "fileName": "scan_0042.pdf", "score": null }
+] }
+```
+
 ### `GET /internal/v1/uploads/score-search`
 
 Stücksuche für Upload-Dialog und Prüfansicht. · N-11, N-12

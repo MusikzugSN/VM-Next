@@ -1,6 +1,7 @@
 import { UPLOAD_MAX_PAGES } from '@vm-web/shared';
 import { degrees, PDFDocument } from 'pdf-lib';
 import { buildSheetPdf, cropToUserSpace, inspectPdf, InvalidPdfError } from './pdf-tools';
+import { createScoreSuggester } from './score-suggestion';
 import { suggestVoice, tokenize } from './voice-suggestion';
 
 const VOICES = [
@@ -62,6 +63,27 @@ describe('suggestVoice (N-11)', () => {
 
   it('splits letters and digits', () => {
     expect(tokenize('Trp1in-Bb.PDF')).toEqual(['trp', '1', 'in', 'bb']);
+  });
+});
+
+describe('createScoreSuggester (N-11)', () => {
+  const titles = ['Böhmischer Traum', 'Traum', 'Alte Kameraden', 'Trompete', 'Die Post im Walde', 'Ave Maria', 'Ave Maria', 'Über den Wellen'];
+  const suggestScore = createScoreSuggester(titles.map((title, i) => ({ id: `s${i}`, title })));
+
+  it.each([
+    ['Böhmischer Traum - Trompete 1.pdf', 'Böhmischer Traum'],
+    ['Boehmischer_Traum_Trp2.pdf', 'Böhmischer Traum'],
+    ['Bo\u0308hmischer Traum Flgh 1.pdf', 'Böhmischer Traum'],
+    ['Traum_Klar2.pdf', 'Traum'],
+    ['03 alte-kameraden Pos 1.PDF', 'Alte Kameraden'],
+    ['Post im Walde Horn.pdf', 'Die Post im Walde'],
+    ['Ueber den Wellen.pdf', 'Über den Wellen'],
+  ])('%s → %s', (file, expected) => {
+    expect(suggestScore(file)?.title).toBe(expected);
+  });
+
+  it.each(['Trompete 1.pdf', 'scan_0042.pdf', 'Alte Trompete 1.pdf', 'Ave Maria Flöte 1.pdf'])('suggests nothing for %s', (file) => {
+    expect(suggestScore(file)).toBeNull();
   });
 });
 

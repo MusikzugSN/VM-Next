@@ -4,6 +4,7 @@ import {
   type Page,
   type ScoreSearchItem,
   type ScoreSearchQuery,
+  type ScoreSuggestionsResponse,
   type UploadSheetsResponse,
   type ValidationError,
   type VoiceSuggestionsResponse,
@@ -17,6 +18,7 @@ import { ProblemException } from '../common/problem-details/problem.exception';
 import { toJsonPointer } from '../common/validation/zod-validation.pipe';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { InvalidPdfError, inspectPdf } from './pdf-tools';
+import { createScoreSuggester } from './score-suggestion';
 import { UploadsRepository, type ScoreVisibility } from './uploads.repository';
 import { suggestVoice } from './voice-suggestion';
 
@@ -44,6 +46,12 @@ export class UploadsService {
         return { fileName, voice: match ? (candidates.find((c) => c.id === match.id) ?? null) : null };
       }),
     };
+  }
+
+  async scoreSuggestions(access: AccessContext, fileNames: readonly string[]): Promise<ScoreSuggestionsResponse> {
+    const visibility = scoreVisibility(access);
+    const suggest = createScoreSuggester(visibility === null ? [] : await this.repo.scoreCandidates(visibility));
+    return { items: fileNames.map((fileName) => ({ fileName, score: suggest(fileName) })) };
   }
 
   async scoreSearch(access: AccessContext, query: ScoreSearchQuery): Promise<Page<ScoreSearchItem>> {

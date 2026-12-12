@@ -4,6 +4,8 @@ import {
   API_ROUTES,
   scoreSearchQuerySchema,
   scoreSearchResponseSchema,
+  scoreSuggestionsQuerySchema,
+  scoreSuggestionsResponseSchema,
   UPLOAD_FILE_FIELD,
   UPLOAD_MAX_FILES,
   UPLOAD_META_FIELD,
@@ -11,6 +13,7 @@ import {
   voiceSuggestionsQuerySchema,
   voiceSuggestionsResponseSchema,
   type ScoreSearchQuery,
+  type ScoreSuggestionsQuery,
   type VoiceSuggestionsQuery,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
@@ -21,7 +24,6 @@ import { UploadsService, type UploadedFileInfo } from './uploads.service';
 
 const R = API_ROUTES.uploads;
 
-/** Upload dialog (N-11). Uploading needs `sheet.upload` (F-2), held in at least one ensemble. */
 @Controller(R.base)
 export class UploadsController {
   constructor(@Inject(UploadsService) private readonly uploads: UploadsService) {}
@@ -34,13 +36,19 @@ export class UploadsController {
   }
 
   @RequirePermission(['sheet.upload', 'sheet.approve'])
+  @Get(R.scoreSuggestions.path)
+  @ResponseSchema(scoreSuggestionsResponseSchema)
+  scoreSuggestions(@CurrentAccess() access: AccessContext, @Query(new Zod(scoreSuggestionsQuerySchema)) q: ScoreSuggestionsQuery) {
+    return this.uploads.scoreSuggestions(access, q.fileName);
+  }
+
+  @RequirePermission(['sheet.upload', 'sheet.approve'])
   @Get(R.scoreSearch.path)
   @ResponseSchema(scoreSearchResponseSchema)
   scoreSearch(@CurrentAccess() access: AccessContext, @Query(new Zod(scoreSearchQuerySchema)) q: ScoreSearchQuery) {
     return this.uploads.scoreSearch(access, q);
   }
 
-  /** `multipart/form-data`: `files` (1..50 PDFs) and `meta` (JSON). Guards run before the files are read. */
   @RequirePermission('sheet.upload')
   @Post(R.uploadSheets.path)
   @UseInterceptors(FilesInterceptor(UPLOAD_FILE_FIELD, UPLOAD_MAX_FILES))

@@ -68,6 +68,7 @@ export const API_ROUTES = {
   uploads: {
     base: 'uploads',
     voiceSuggestions: get('voice-suggestions'),
+    scoreSuggestions: get('score-suggestions'),
     scoreSearch: get('score-search'),
     uploadSheets: multipart(post('sheets/upload')),
   },

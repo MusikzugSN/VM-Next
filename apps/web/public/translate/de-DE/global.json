@@ -278,7 +278,11 @@
   },
   "upload": {
     "title": "Noten hochladen",
-    "intro": "Mehrere PDFs auf einmal. Die Stimme schlagen wir aus dem Dateinamen vor; prüfe sie vor dem Absenden.",
+    "intro": "Mehrere PDFs auf einmal. Stück und Stimme schlagen wir aus dem Dateinamen vor; prüfe sie vor dem Absenden.",
+    "defaults": {
+      "title": "Für alle Dateien",
+      "hint": "Was du hier auswählst, gilt für jede Datei. Sonst nehmen wir den Vorschlag aus dem Dateinamen."
+    },
     "drop": "PDFs hierher ziehen oder",
     "choose": "Dateien auswählen",
     "limits": "Nur PDF, bis 50 MB je Datei, höchstens {{ max }} Dateien.",

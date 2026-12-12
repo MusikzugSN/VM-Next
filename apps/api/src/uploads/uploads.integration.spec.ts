@@ -165,6 +165,17 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
       ]);
     });
 
+    it('suggests only visible scores from file names (N-11, R-2)', async () => {
+      const path = 'uploads/score-suggestions?fileName=Alte%20Kameraden%20Trp%202.pdf&fileName=Geheimst%C3%BCck.pdf';
+      const titles = async (who: Who) => (await get(who, path)).body.items.map((i: { score: { title: string } | null }) => i.score?.title ?? null);
+      expect(await titles('mus')).toEqual(['Alte Kameraden', null]);
+      expect(await titles('outsider')).toEqual([null, null]);
+      expect(await titles('lib')).toEqual(['Alte Kameraden', 'Geheimstück']);
+      expect((await get('chief', path)).status).toBe(200);
+      expect((await get('plain', path)).status).toBe(403);
+      expect((await get('mus', 'uploads/score-suggestions')).status).toBe(400);
+    });
+
     it('stores uploads of members as pending (N-10)', async () => {
       const res = await upload(
         'mus',

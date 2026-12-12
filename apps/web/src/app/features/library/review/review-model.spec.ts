@@ -16,7 +16,7 @@ describe('upload dialog (N-11)', () => {
   });
 
   it('adds files once, applies the preset and builds the meta part', () => {
-    const preset = { scoreId: 's1', scoreTitle: 'Abba Gold' };
+    const preset = { scoreId: 's1', scoreTitle: 'Abba Gold', voiceId: null };
     let items = addFiles([], [pdf('Abba Gold – Trompete 2 in B.pdf'), new File(['x'], 'notiz.txt')], preset);
     items = addFiles(items, [pdf('Abba Gold – Trompete 2 in B.pdf')], preset);
     expect(items).toHaveLength(2);
@@ -27,7 +27,7 @@ describe('upload dialog (N-11)', () => {
 
   it('stops at 50 files', () => {
     const files = Array.from({ length: 60 }, (_, i) => pdf(`f${i}.pdf`));
-    expect(addFiles([], files, {})).toHaveLength(50);
+    expect(addFiles([], files, { scoreId: null, scoreTitle: null, voiceId: null })).toHaveLength(50);
   });
 
   it('formats sizes in German', () => {

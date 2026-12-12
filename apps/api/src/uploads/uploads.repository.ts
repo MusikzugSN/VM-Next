@@ -43,6 +43,13 @@ export class UploadsRepository {
       .orderBy(asc(instruments.position), asc(voices.position));
   }
 
+  async scoreCandidates(visibility: ScoreVisibility) {
+    return this.db
+      .select({ id: scores.id, title: scores.title, composer: scores.composer, arranger: scores.arranger })
+      .from(scores)
+      .where(this.visibleScores(visibility));
+  }
+
   async searchScores(visibility: ScoreVisibility, q: string, cursor: CursorKey | undefined, limit: number) {
     const pattern = likePattern(q);
     return this.db

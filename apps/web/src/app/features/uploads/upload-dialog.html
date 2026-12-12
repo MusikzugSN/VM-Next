@@ -12,6 +12,23 @@
   </vm-dialog-header>
 
   <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto md:max-h-[55dvh] md:flex-none">
+    <section class="flex flex-col gap-3 rounded-medium border p-4" aria-labelledby="up-defaults-title">
+      <div class="flex flex-col gap-1">
+        <h3 id="up-defaults-title" class="font-semibold">{{ 'upload.defaults.title' | transloco }}</h3>
+        <p class="text-body-medium text-muted-foreground">{{ 'upload.defaults.hint' | transloco }}</p>
+      </div>
+      <div class="grid gap-3 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label class="font-medium" for="up-default-score">{{ 'terms.score' | transloco }}</label>
+          <vm-score-search-select controlId="up-default-score" [value]="defaultScore()" (changed)="setDefaultScore($event)" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="font-medium" for="up-default-voice">{{ 'terms.voice' | transloco }}</label>
+          <vm-voice-select controlId="up-default-voice" [value]="defaults().voiceId" (changed)="setDefaultVoice($event)" />
+        </div>
+      </div>
+    </section>
+
     <div
       class="flex flex-col items-center gap-2 rounded-medium border-2 border-dashed p-6 text-center"
       [class]="dragging() ? 'border-primary bg-primary-soft' : 'border-input'"
@@ -73,13 +90,18 @@
             } @else {
               <div class="grid gap-3 md:grid-cols-2">
                 <div class="flex flex-col gap-1.5">
-                  <label class="font-medium" [for]="'up-score-' + i">{{ 'terms.score' | transloco }}</label>
+                  <label class="font-medium" [for]="'up-score-' + i">
+                    {{ 'terms.score' | transloco }}
+                    @if (item.scoreSource === 'suggested') {
+                      <span class="ms-1 rounded-small bg-primary-soft px-1.5 py-0.5 text-body-small text-primary">{{ 'upload.suggested' | transloco }}</span>
+                    }
+                  </label>
                   <vm-score-search-select [controlId]="'up-score-' + i" [value]="chosenScore(item)" (changed)="setScore(item.key, $event)" />
                 </div>
                 <div class="flex flex-col gap-1.5">
                   <label class="font-medium" [for]="'up-voice-' + i">
                     {{ 'terms.voice' | transloco }}
-                    @if (item.suggested) {
+                    @if (item.voiceSource === 'suggested') {
                       <span class="ms-1 rounded-small bg-primary-soft px-1.5 py-0.5 text-body-small text-primary">{{ 'upload.suggested' | transloco }}</span>
                     }
                   </label>
