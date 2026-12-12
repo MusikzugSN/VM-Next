@@ -123,6 +123,7 @@ export const exitPreviewQuerySchema = z.object({
 export type ExitPreviewQuery = z.infer<typeof exitPreviewQuerySchema>;
 
 export const exitPreviewResponseSchema = z.object({
+  today: isoDateSchema,
   noticeDate: isoDateSchema,
   earliestExitDate: isoDateSchema,
   minExitDate: isoDateSchema,

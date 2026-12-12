@@ -15,7 +15,19 @@
     <div class="grid gap-3 sm:grid-cols-2">
       <label vm-field>
         <span vm-field-label>{{ 'members.exit.noticeDate' | transloco }} *</span>
-        <input vm-input type="date" cdkFocusInitial [value]="noticeDate()" (change)="noticeDate.set($any($event.target).value)" />
+        <input
+          vm-input
+          type="date"
+          cdkFocusInitial
+          [max]="i.today"
+          [value]="noticeDate()"
+          (change)="noticeDate.set($any($event.target).value)"
+          [attr.aria-invalid]="noticeProblem() ? 'true' : null"
+          [attr.aria-describedby]="noticeProblem() ? 'exit-notice-error' : null"
+        />
+        @if (noticeProblem(); as code) {
+          <span vm-field-error id="exit-notice-error">{{ 'validation.' + code | transloco }}</span>
+        }
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.exit.exitDate' | transloco }} *</span>

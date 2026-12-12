@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   addDays,
   EXITED_STATUS_KEY,
+  birthDateProblem,
   isMinorOn,
   memberMasterFieldsSchema,
   qualificationHints,
@@ -166,7 +167,9 @@ export class MembersService {
     const errors: ValidationError[] = [];
     const content = await this.statute.at(statusFrom);
     if (!selectableStatuses(content, EXITED_STATUS_KEY).some((s) => s.key === body.statusKey)) errors.push({ path: '/body/statusKey', code: 'invalid_value' });
-    if (isMinorOn(body.birthDate, today) && body.guardians.length === 0) errors.push({ path: '/body/guardians', code: 'too_small' });
+    const birthProblem = birthDateProblem(body.birthDate, body.entryDate, today);
+    if (birthProblem) errors.push({ path: '/body/birthDate', code: birthProblem });
+    else if (isMinorOn(body.birthDate, today) && body.guardians.length === 0) errors.push({ path: '/body/guardians', code: 'too_small' });
     const guardianIds = body.guardians.flatMap((g) => (g.kind === 'member' ? [g.memberId] : []));
     const visible = await this.repo.visibleIds(this.scope.condition(access, 'member.read', members.id), guardianIds);
     body.guardians.forEach((g, i) => {

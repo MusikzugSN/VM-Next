@@ -1,4 +1,4 @@
-import { MEMBER_GENDERS, type MemberGender, type MemberMasterFields } from '@vm-web/shared';
+import { birthDateProblem, MEMBER_GENDERS, type MemberGender, type MemberMasterFields } from '@vm-web/shared';
 
 export interface MemberDraft {
   firstName: string;
@@ -52,6 +52,15 @@ export function fieldsOf(draft: MemberDraft): MemberMasterFields {
     city: orNull(draft.city),
     entryDate: orNull(draft.entryDate),
   };
+}
+
+export function draftErrors(draft: MemberDraft, today: string): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!draft.firstName.trim()) errors['firstName'] = 'required';
+  if (!draft.lastName.trim()) errors['lastName'] = 'required';
+  const birthProblem = today ? birthDateProblem(orNull(draft.birthDate), orNull(draft.entryDate), today) : null;
+  if (birthProblem) errors['birthDate'] = birthProblem;
+  return errors;
 }
 
 export function sameDraft(a: MemberDraft, b: MemberDraft): boolean {

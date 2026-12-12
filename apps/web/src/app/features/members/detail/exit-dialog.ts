@@ -2,8 +2,8 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, exitPreviewResponseSchema, MEMBER_LIMITS, statusHistoryResponseSchema, type ExitMemberBody } from '@vm-web/shared';
-import { VmField, VmFieldLabel, VmInput, VmSelect, VmTextarea } from '@vm-web/ui';
+import { apiUrl, exitPreviewResponseSchema, MEMBER_LIMITS, noticeDateProblem, statusHistoryResponseSchema, type ExitMemberBody } from '@vm-web/shared';
+import { VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, VmTextarea } from '@vm-web/ui';
 import { of } from 'rxjs';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
@@ -15,7 +15,7 @@ import { ToggleField } from '../../../shared/ui/toggle-field';
 
 @Component({
   selector: 'vm-exit-dialog',
-  imports: [TranslocoPipe, PluralPipe, DatePipe, VmField, VmFieldLabel, VmInput, VmSelect, VmTextarea, FormDialog, ToggleField],
+  imports: [TranslocoPipe, PluralPipe, DatePipe, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, VmTextarea, FormDialog, ToggleField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './exit-dialog.html',
@@ -45,6 +45,10 @@ export class ExitDialog {
       params ? this.api.get(apiUrl('members', 'exitPreview', { memberId: params.memberId }), exitPreviewResponseSchema, { noticeDate: params.noticeDate }) : of(null),
   });
   protected readonly info = computed(() => (this.preview.hasValue() ? this.preview.value() : null));
+  protected readonly noticeProblem = computed(() => {
+    const info = this.info();
+    return info && this.noticeDate() ? noticeDateProblem(this.noticeDate(), this.exitDate(), info.today) : null;
+  });
   protected readonly shortened = computed(() => {
     const info = this.info();
     return !!info && !!this.exitDate() && this.exitDate() < info.earliestExitDate;
@@ -55,6 +59,7 @@ export class ExitDialog {
       !!info &&
       !info.alreadyExited &&
       !!this.noticeDate() &&
+      !this.noticeProblem() &&
       !!this.exitDate() &&
       this.exitDate() >= info.minExitDate &&
       !!this.reasonKey() &&

@@ -173,7 +173,10 @@
     "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
   },
   "validation": {
-    "required": "Pflichtfeld",
+    "required": "Pflichtfeld, bitte ausfüllen",
+    "date_in_future": "Das Datum liegt in der Zukunft. Bitte höchstens heute angeben.",
+    "after_entry_date": "Das Geburtsdatum liegt nach dem Eintritt. Bitte prüfe beide Angaben.",
+    "after_exit_date": "Die Kündigung muss vor dem Austritt eingegangen sein. Bitte prüfe beide Angaben.",
     "invalid_type": "Ungültiger Wert",
     "invalid_format": "Ungültiges Format",
     "invalid_value": "Ungültiger Wert",

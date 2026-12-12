@@ -9,7 +9,7 @@ import { fieldProblemHandler } from '../../../core/actions/field-problem-handler
 import { ApiClient } from '../../../core/api/api-client';
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { PageProblem } from '../../../shared/ui/page-problem';
-import { draftOf, emptyDraft, fieldsOf, sameDraft, type MemberDraft } from '../ui/member-draft';
+import { draftErrors, draftOf, emptyDraft, fieldsOf, sameDraft, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
 import { MemberCustomFields } from '../ui/member-custom-fields';
 import { customInputOf, customValuesOf, sameCustomInput, type CustomFieldInput } from '../ui/custom-field-input';
@@ -73,8 +73,9 @@ export class MemberMasterData {
     if (!data || !this.dirty() || this.busy()) return;
     this.errors.set({});
     const custom = customValuesOf(data.customFieldDefinitions, this.custom());
-    if (Object.keys(custom.errors).length) {
-      this.errors.set(custom.errors);
+    const errors = { ...draftErrors(this.draft(), ''), ...custom.errors };
+    if (Object.keys(errors).length) {
+      this.errors.set(errors);
       this.focusInvalid(this.host.nativeElement);
       return;
     }

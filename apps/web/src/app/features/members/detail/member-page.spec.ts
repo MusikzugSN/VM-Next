@@ -67,6 +67,7 @@ const history: StatusHistoryResponse = {
 };
 
 const preview: ExitPreviewResponse = {
+  today: '2026-12-01',
   noticeDate: '2026-11-30',
   earliestExitDate: '2027-03-31',
   minExitDate: '2009-03-01',

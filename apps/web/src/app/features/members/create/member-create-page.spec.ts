@@ -78,6 +78,16 @@ describe('MemberCreatePage – Mitgliedschaft (V-11)', () => {
     expect(posts[0]?.body).toMatchObject({ firstName: 'Clara', lastName: 'Brandt', membership: { kind: 'new', modelKey: 'active' } });
   });
 
+  it('names an empty required field before anything is sent (V-3)', async () => {
+    const { el, posts, submit } = await render();
+    const last = [...el.querySelectorAll<HTMLInputElement>('input[type="text"]')][1];
+    last.value = '';
+    last.dispatchEvent(new Event('input'));
+    await submit();
+    expect(el.textContent).toContain('Pflichtfeld, bitte ausfüllen');
+    expect(posts).toEqual([]);
+  });
+
   it('suggests an own membership when the chosen group is full', async () => {
     const { el, submit } = await render(true);
     await submit();

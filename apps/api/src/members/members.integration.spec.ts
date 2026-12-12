@@ -283,6 +283,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
       });
     });
 
+    it('rejects a birth date in the future or after the entry (V-1, V-3)', async () => {
+      const body = { ...person('Uma', 'Ungeboren'), ensembleIds: [], statusKey: 'active', guardians: [] };
+      expect(await api('oskar', 'create', { ...body, birthDate: addDays(today, 1) })).toMatchObject({ status: 400, body: { errors: [{ path: '/body/birthDate', code: 'date_in_future' }] } });
+      expect(await api('oskar', 'create', { ...body, birthDate: '1990-05-01', entryDate: '1989-01-01' })).toMatchObject({ status: 400, body: { errors: [{ path: '/body/birthDate', code: 'after_entry_date' }] } });
+      const update = await api('oskar', `${m.orchestra}/update-master-data`, { ...person('Orchester', 'Test'), birthDate: addDays(today, 1) });
+      expect(update).toMatchObject({ status: 400, body: { errors: [{ path: '/body/birthDate', code: 'date_in_future' }] } });
+    });
+
     it('rejects guardians the person cannot see', async () => {
       const res = await api('oskar', 'create', {
         ...person('Max', 'Muster'),
@@ -541,6 +549,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
         key: 'relocation',
         name: 'Umzug',
       });
+    });
+
+    it('rejects a notice in the future or after the exit', async () => {
+      const body = { exitDate: addDays(today, 400), reasonKey: 'relocation', deviationReason: null, lockAccount: false };
+      expect(await api('oskar', `${m.orchestra}/exit`, { ...body, noticeDate: addDays(today, 1) })).toMatchObject({ status: 400, body: { errors: [{ path: '/body/noticeDate', code: 'date_in_future' }] } });
+      expect(await api('oskar', `${m.orchestra}/exit`, { ...body, noticeDate: today, exitDate: addDays(today, -1) })).toMatchObject({ status: 400, body: { errors: [{ path: '/body/noticeDate', code: 'after_exit_date' }] } });
     });
 
     it('needs a reason to shorten the notice period, logs it and locks the account', async () => {
