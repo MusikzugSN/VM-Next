@@ -1,0 +1,63 @@
+@if (resource.error()) {
+<vm-page-problem [error]="resource.error()" />
+} @else if (data(); as d) {
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <label vm-field class="w-48">
+    <span vm-field-label>{{ 'members.rules.date' | transloco }}</span>
+    <input vm-input type="date" [value]="date()" (input)="date.set($any($event.target).value || d.today)" />
+  </label>
+  <button vm-button type="button" vm-menu-trigger [zDropdownMenu]="addMenu"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.rules.add' | transloco }}</button>
+  <vm-menu-content #addMenu="zDropdownMenuContent" zAlign="end" class="w-64">
+    @for (entry of menu; track entry.group; let last = $last) {
+    <vm-menu-label>{{ 'members.rules.groups.' + entry.group | transloco }}</vm-menu-label>
+    @for (kind of entry.kinds; track kind) {
+    <button type="button" vm-menu-item (click)="add(kind)">{{ 'members.rules.addKind.' + kind | transloco }}</button>
+    } @if (!last) {
+    <vm-menu-separator />
+    } }
+  </vm-menu-content>
+</div>
+
+@for (g of groups(); track g.group) {
+<section vm-card class="flex flex-col gap-4 p-4 md:p-6" [attr.aria-labelledby]="'rules-' + g.group">
+  <h2 class="text-title-large" [id]="'rules-' + g.group">{{ 'members.rules.groups.' + g.group | transloco }}</h2>
+  @for (s of g.sections; track s.kind) {
+  <div class="flex flex-col gap-1">
+    @if (!isSingle(s.kind)) {
+    <h3 class="text-label-large text-muted-foreground">{{ 'members.rules.sections.' + s.kind | transloco }}</h3>
+    }
+    <ul class="flex flex-col divide-y rounded-small border">
+      @for (row of s.rows; track row.item.key) {
+      <li>
+        <button type="button" class="flex w-full flex-col gap-1 px-3 py-2 text-start hover:bg-on-surface/8 sm:flex-row sm:items-center sm:justify-between" (click)="openRow(row)">
+          <span class="flex min-w-0 flex-col">
+            <span class="flex flex-wrap items-center gap-2 font-medium">
+              {{ row.name.key | transloco: row.name.params }} @if (planned(row)) {
+              <span vm-badge tone="warning">{{ 'members.rules.states.planned' | transloco }}</span>
+              }
+            </span>
+            @if (row.summary.length) {
+            <span class="text-body-small text-muted-foreground"> @for (part of row.summary; track $index) { {{ part.key | transloco: part.params }}@if (!$last) { · } } </span>
+            } @if (row.next; as next) {
+            <span class="text-body-small text-warning-ink">
+              {{ 'members.rules.from' | transloco: { date: (next.validFrom | date: 'dd.MM.yyyy') } }}: @for (part of next.summary; track $index) { {{ part.key | transloco: part.params }}@if (!$last) {
+              · } }
+            </span>
+            }
+          </span>
+          <span class="shrink-0 text-body-small text-muted-foreground tabular-nums">
+            @if (planned(row)) { {{ 'members.rules.from' | transloco: { date: (row.version.validFrom | date: 'dd.MM.yyyy') } }} } @else if (isAlways(row.version.validFrom)) { {{ 'members.rules.always'
+            | transloco }} } @else { {{ 'members.rules.since' | transloco: { date: (row.version.validFrom | date: 'dd.MM.yyyy') } }} } @if (row.ended) { {{ 'members.rules.until' | transloco: { date:
+            (row.ended | date: 'dd.MM.yyyy') } }} }
+          </span>
+        </button>
+      </li>
+      }
+    </ul>
+  </div>
+  }
+</section>
+}
+
+<vm-rule-dialog [(open)]="dialogOpen" [target]="target()" [rules]="d" (saved)="saved($event)" />
+}

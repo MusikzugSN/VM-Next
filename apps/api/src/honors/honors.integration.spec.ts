@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { ChecksController } from '../checks/checks.controller';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, clubSettings, honorRuleVersions, memberEnsembles, members, memberStatusHistory } from '../db/schema';
+import { auditEntries, clubSettings, memberEnsembles, members, memberStatusHistory, rules } from '../db/schema';
 import { MemberSettingsController } from '../member-settings/member-settings.controller';
 import { MemberAchievementsController } from '../members/member-achievements.controller';
 import { MembersController } from '../members/members.controller';
@@ -51,7 +51,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
   };
 
   const proposalRule: HonorRule = {
-    key: 'merit',
+    key: 'verdienstnadel',
     name: 'Verdienstnadel',
     kind: 'proposal',
     awardedBy: 'federation',
@@ -194,8 +194,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
   });
 
   describe('honors (V-18, V-19)', () => {
-    let versionId = '';
-
     it('lists mandatory honors due this year from the default rules, without interruptions', async () => {
       const due = (await api('oskar', `honors/due?year=${year}`)).body.items as Array<{ member: { id: string }; rule: { key: string }; reachedOn: string; consent: string }>;
       expect(due.find((d) => d.member.id === m.anna)).toMatchObject({ rule: { key: 'bronze' }, reachedOn: `${year}-03-01`, consent: 'missing' });
@@ -206,24 +204,22 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
     });
 
     it('edits rules in a planned version and previews their effect', async () => {
-      expect((await api('oskar', 'member-settings/honor-rules')).status).toBe(403);
-      const created = await api('set', 'member-settings/honor-rules/create-version', { validFrom: addDays(today, 1), note: null });
-      versionId = created.body.id;
-      const saved = await api('set', `member-settings/honor-rules/${versionId}/save-rule`, { previousKey: null, rule: proposalRule });
-      expect(saved.body.rules.map((r: { key: string }) => r.key)).toContain('merit');
-      expect((await api('set', `member-settings/honor-rules/${versionId}/save-rule`, { previousKey: 'merit', rule: { ...proposalRule, key: 'other' } })).status).toBe(400);
+      expect((await api('oskar', 'member-settings/rules')).status).toBe(403);
+      const { key, ...data } = proposalRule;
+      const saved = await api('set', 'member-settings/rules/save', { kind: 'honor-rule', key: null, mode: 'from', versionId: null, validFrom: addDays(today, 1), validTo: null, data });
+      expect(saved.body.items.some((r: { kind: string; key: string }) => r.kind === 'honor-rule' && r.key === key)).toBe(true);
       const preview = await api('set', 'member-settings/honor-rules/preview', { rule: proposalRule });
       expect(preview.body.years[0]).toEqual({ year, count: 1 });
     });
 
     it('applies a planned version only from its start (V-18)', async () => {
       expect((await api('oskar', `honors/proposals?year=${year}`)).body.items).toEqual([]);
-      await testDb.db.update(honorRuleVersions).set({ validFrom: '2000-01-01' }).where(eq(honorRuleVersions.id, versionId));
+      await testDb.db.update(rules).set({ validFrom: '2000-01-01' }).where(and(eq(rules.kind, 'honor-rule'), eq(rules.ruleKey, 'verdienstnadel')));
     });
 
     it('proposes candidates with the fulfilled conditions and records decisions with reason', async () => {
       const proposals = (await api('oskar', `honors/proposals?year=${year}`)).body.items;
-      expect(proposals).toMatchObject([{ member: { id: m.jan }, rule: { key: 'merit', reason: 'required' }, state: 'open', reachedOn: `${year - 2}-01-01` }]);
+      expect(proposals).toMatchObject([{ member: { id: m.jan }, rule: { key: 'verdienstnadel', reason: 'required' }, state: 'open', reachedOn: `${year - 2}-01-01` }]);
       const due = ((await api('oskar', `honors/due?year=${year}`)).body.items as Array<{ canWrite: boolean; consent: string }>).filter((d) => d.canWrite);
       expect((await api('oskar', 'checks/summary')).body.honors).toEqual({ year, due: due.length, withoutConsent: due.filter((d) => d.consent === 'missing').length, proposals: 1 });
       expect(due.some((d) => d.consent === 'missing')).toBe(true);
@@ -233,7 +229,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
       expect((await api('oskar', `honors/proposals/${id}/decide`, { decision: 'agm', reason: 'JHV' })).body.items).toMatchObject([{ state: 'agm', reason: 'JHV' }]);
       expect((await api('oskar', `honors/proposals/${id}/decide`, { decision: 'later', reason: 'Nächstes Jahr' })).body.items).toEqual([]);
       expect((await api('oskar', `honors/proposals?year=${year + 1}`)).body.items).toHaveLength(1);
-      const log = await testDb.db.select().from(auditEntries).where(and(eq(auditEntries.memberId, m.jan), eq(auditEntries.field, `proposal.merit.${year}`)));
+      const log = await testDb.db.select().from(auditEntries).where(and(eq(auditEntries.memberId, m.jan), eq(auditEntries.field, `proposal.verdienstnadel.${year}`)));
       expect(log.map((e) => [e.oldValue, e.newValue])).toEqual([
         [null, 'agm'],
         ['agm', 'later'],
@@ -241,9 +237,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
     });
 
     it('makes an approved proposal due', async () => {
-      const id = `merit.${m.jan}.${year + 1}`;
+      const id = `verdienstnadel.${m.jan}.${year + 1}`;
       await api('oskar', `honors/proposals/${id}/decide`, { decision: 'approve', reason: 'Vorstand' });
-      expect((await api('oskar', `honors/due?year=${year + 1}`)).body.items.find((d: { member: { id: string } }) => d.member.id === m.jan)).toMatchObject({ fromProposal: true, rule: { key: 'merit' } });
+      expect((await api('oskar', `honors/due?year=${year + 1}`)).body.items.find((d: { member: { id: string } }) => d.member.id === m.jan)).toMatchObject({ fromProposal: true, rule: { key: 'verdienstnadel' } });
     });
 
     it('awards honors once and leaves members without consent out of the export for the federation', async () => {

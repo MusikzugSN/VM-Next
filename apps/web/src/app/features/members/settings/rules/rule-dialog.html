@@ -1,0 +1,94 @@
+<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [titleParams]="titleParams()" [canSubmit]="valid()" [busy]="busy()" width="44rem" (submitted)="submit()">
+  @if (draft(); as d) { @if (item(); as it) {
+  <section class="flex flex-col gap-2" [attr.aria-label]="'members.rules.dialog.versions' | transloco">
+    <h3 class="text-label-large">{{ 'members.rules.dialog.versions' | transloco }}</h3>
+    <ol class="flex flex-col gap-1 border-s-2 ps-3">
+      @for (v of it.versions; track v.id) {
+      <li>
+        <button
+          type="button"
+          class="flex w-full flex-wrap items-center gap-2 rounded-small px-2 py-1 text-start hover:bg-on-surface/8"
+          [class.bg-primary-soft]="v.id === d.versionId"
+          [attr.aria-current]="v.id === d.versionId ? 'true' : null"
+          (click)="select(v)"
+        >
+          <span class="font-medium tabular-nums">
+            @if (isAlways(v.validFrom)) { {{ 'members.rules.always' | transloco }} } @else { {{ 'members.rules.from' | transloco: { date: (v.validFrom | date: 'dd.MM.yyyy') } }} } @if (v.validTo) { {{
+            'members.rules.until' | transloco: { date: (v.validTo | date: 'dd.MM.yyyy') } }} }
+          </span>
+          <span vm-badge [tone]="tone(v.state)">{{ 'members.rules.states.' + v.state | transloco }}</span>
+          <span class="text-body-small text-muted-foreground"> @for (part of summaryOf(it.kind, v.data); track $index) { {{ part.key | transloco: part.params }}@if (!$last) { · } } </span>
+        </button>
+      </li>
+      }
+    </ol>
+  </section>
+
+  @if (canChooseMode()) {
+  <fieldset class="flex flex-col gap-2">
+    <legend class="mb-1 text-label-large">{{ 'members.rules.dialog.mode' | transloco }}</legend>
+    <span class="flex flex-wrap gap-2">
+      @for (m of ['from', 'correct']; track m) {
+      <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="d.mode === m">
+        <input type="radio" name="rule-mode" [checked]="d.mode === m" (change)="setMode($any(m))" />{{ 'members.rules.dialog.modes.' + m | transloco }}
+      </label>
+      }
+    </span>
+  </fieldset>
+  } @if (d.mode === 'correct' && selected()?.state !== 'planned') {
+  <p class="rounded-medium bg-surface-container p-3 text-body-medium">{{ 'members.rules.dialog.correctHint' | transloco }}</p>
+  } @if (selected()?.state === 'planned') {
+  <p class="text-body-medium text-muted-foreground">{{ 'members.rules.dialog.plannedHint' | transloco }}</p>
+  } }
+
+  <div class="grid gap-3 sm:grid-cols-2">
+    <div class="flex flex-col gap-1">
+      @if (isAlways(d.validFrom)) {
+      <label vm-field>
+        <span vm-field-label>{{ 'members.rules.dialog.validFrom' | transloco }} *</span>
+        <input vm-input type="text" readonly [value]="'members.rules.always' | transloco" />
+      </label>
+      } @else {
+      <label vm-field>
+        <span vm-field-label>{{ 'members.rules.dialog.validFrom' | transloco }} *</span>
+        <input vm-input type="date" [value]="d.validFrom" (input)="patch({ validFrom: $any($event.target).value })" />
+      </label>
+      } @if (d.mode === 'correct' || !item()) {
+      <label class="flex min-h-target items-center gap-2 text-body-medium">
+        <input vm-checkbox type="checkbox" [checked]="isAlways(d.validFrom)" (change)="setAlways($any($event.target).checked)" />
+        {{ 'members.rules.dialog.always' | transloco }}
+      </label>
+      }
+    </div>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.rules.dialog.validTo' | transloco }}</span>
+      <input vm-input type="date" [min]="d.validFrom" [value]="d.validTo ?? ''" (input)="patch({ validTo: $any($event.target).value || null })" />
+      <span class="text-body-small text-muted-foreground">{{ 'members.rules.dialog.validToHint' | transloco }}</span>
+    </label>
+  </div>
+
+  @if (endsOn(); as date) {
+  <p role="status" class="rounded-medium bg-warning-container p-3 text-body-medium text-on-warning-container">
+    {{ (single() ? 'members.rules.dialog.endsSingle' : 'members.rules.dialog.endsPrevious') | transloco: { date: (date | date: 'dd.MM.yyyy') } }}
+  </p>
+  } @if (kind() === 'honor-rule') {
+  <vm-honor-rule-fields
+    [rule]="honorData()"
+    (ruleChange)="setData($event)"
+    [ruleKey]="item()?.key ?? null"
+    [qualificationTypes]="rules().qualificationTypes"
+    [offices]="rules().offices"
+    [otherRules]="otherHonors()"
+  />
+  } @else {
+  <vm-rule-fields [kind]="kind()" [data]="d.data" (dataChange)="setData($event)" [models]="models()" [(textErrors)]="textErrors" />
+  } @if (canDelete() || canEnd()) {
+  <div class="flex flex-wrap gap-2 border-t pt-3">
+    @if (canEnd()) {
+    <button vm-button variant="text" type="button" (click)="end()">{{ 'members.rules.dialog.end' | transloco }}</button>
+    } @if (canDelete()) {
+    <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove()">{{ 'members.rules.dialog.delete' | transloco }}</button>
+    }
+  </div>
+  } }
+</vm-form-dialog>

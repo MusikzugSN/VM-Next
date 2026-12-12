@@ -1,105 +1,34 @@
 {
   "settings": {
-    "intro": "Regeln aus Satzung und Beitragsordnung, nach denen VM-Web Mitglieder, Fristen und Stimmrecht berechnet.",
-    "sections": "Bereiche der Einstellungen",
-    "tabs": {
-      "statute": "Satzung & Beitragsordnung",
-      "numbers": "Mitgliedsnummern",
-      "checks": "Prüfungen",
-      "honors": "Ehrungen & Qualifikationen",
-      "privacy": "Datenschutz",
-      "join": "Aufnahmeantrag"
-    }
+    "more": "Weitere Einstellungen"
   },
   "statute": {
-    "version": "Fassung",
-    "versionOption": "gültig ab {{ date }} · {{ state }}",
-    "states": {
-      "planned": "Geplant",
-      "current": "Aktuell",
-      "superseded": "Abgelöst"
-    },
-    "newVersion": "Neue Fassung anlegen",
-    "noVersions": "Noch keine Fassung angelegt. Bis dahin rechnet VM-Web mit den Voreinstellungen.",
-    "hintPlanned": "Du bearbeitest die Fassung ab {{ date }}. Bis dahin gilt die aktuelle Fassung. Was sich gegenüber der Vorgängerfassung ändert, ist markiert.",
-    "hintReadonly": "Diese Fassung gilt schon und lässt sich nicht mehr ändern. Für Änderungen legst du eine neue Fassung an.",
-    "validFrom": "Gültig ab",
-    "note": "Beschluss",
-    "notePlaceholder": "z. B. Jahreshauptversammlung am 14.03.2026",
-    "changed": "geändert",
-    "new": "neu",
-    "previously": "vorher {{ value }}",
-    "yes": "Ja",
-    "no": "Nein",
-    "actions": "Aktionen",
-    "save": "Fassung speichern",
-    "saved": "Fassung gespeichert.",
-    "reset": "Änderungen verwerfen",
-    "discard": "Fassung löschen",
-    "discardTitle": "Fassung löschen?",
-    "discardText": "Die geplante Fassung ab {{ date }} wird gelöscht.",
-    "discarded": "Fassung gelöscht.",
-    "invalid": "Bitte prüfe die markierten Angaben.",
-    "create": {
-      "title": "Neue Fassung anlegen",
-      "description": "Die neue Fassung übernimmt alles aus der Fassung, die bis dahin gilt. Danach passt du an, was sich ändert.",
-      "validFromHint": "Frühestens morgen. Bis zu diesem Tag kannst du die Fassung noch ändern.",
-      "created": "Fassung angelegt."
-    },
     "models": {
-      "title": "Mitgliedschaftsmodelle & Beiträge",
-      "name": "Modell",
-      "nameLabel": "Name von Modell {{ n }}",
       "fee": "Beitrag / Jahr",
-      "feeLabel": "Beitrag pro Jahr für {{ name }} in Euro",
       "feeIsMinimum": "Mindestbeitrag",
-      "free": "frei",
-      "from": "ab {{ fee }}",
-      "group": "Gruppe",
       "isGroup": "Gruppenmodell",
       "maxAdults": "max. Erwachsene",
       "maxChildren": "max. Kinder",
       "groupSummary": "max. {{ adults }} Erwachsene, {{ children }} Kinder",
       "due": "Fällig",
-      "dueLabel": "Fällig am (TT.MM.) für {{ name }}",
-      "yearly": "jährlich zum {{ date }}",
-      "add": "Modell anlegen",
-      "remove": "Modell „{{ name }}“ entfernen",
       "hint": "Beitrag leer lassen, wenn es keine Angabe gibt; 0 heißt beitragsfrei. Fällig als TT.MM., leer für keine Fälligkeit.",
-      "feeNote": "Beiträge sind hier nur Angaben. Abrechnung und Beitragsliste kommen mit dem Modul Kasse.",
-      "change": "Wechsel",
       "untilAge": "bis Alter",
-      "untilAgeLabel": "{{ name }} gilt bis zu diesem Alter",
       "successor": "danach",
-      "successorLabel": "Modell nach {{ name }}",
       "noSuccessor": "kein Vorschlag",
-      "changeSummary": "bis {{ age }}, danach {{ successor }}",
       "untilSummary": "bis {{ age }}",
-      "successorSummary": "danach {{ successor }}",
       "changeHint": "„bis Alter“: Wer am Stichtag so alt ist, wächst aus dem Modell heraus. „danach“ schlägt die Prüfung zum Jahreswechsel vor, auch wenn in einer Gruppe nur noch eine Person bleibt."
     },
     "ageLimits": {
-      "title": "Altersgrenzen für Gruppenmodelle",
       "childUntil": "Kind bis (Jahre)",
       "trainingUntil": "In Ausbildung bis (Jahre)",
       "referenceDate": "Stichtag für das Alter (TT.MM.)",
       "proofMonths": "Nachweis gilt (Monate)"
     },
     "statuses": {
-      "title": "Status",
-      "name": "Status",
-      "nameLabel": "Name von Status {{ n }}",
       "countsAsActive": "Zählt als aktiv",
-      "countsAsActiveLabel": "{{ name }} zählt als aktiv",
-      "canVote": "Kann stimmberechtigt sein",
-      "canVoteLabel": "{{ name }} kann stimmberechtigt sein",
-      "add": "Status hinzufügen",
-      "remove": "Status „{{ name }}“ entfernen",
-      "exitedHint": "Den Status nach dem Austritt kannst du umbenennen, aber nicht entfernen."
+      "canVote": "Kann stimmberechtigt sein"
     },
     "notice": {
-      "title": "Kündigung & Austritt",
-      "period": "Kündigungsfrist",
       "amount": "Dauer",
       "unit": "Einheit",
       "units": {
@@ -113,21 +42,12 @@
         "quarter-end": "Quartalsende",
         "half-year-end": "Halbjahresende",
         "year-end": "Jahresende"
-      },
-      "reasons": "Austrittsgründe",
-      "noReasons": "Keine Austrittsgründe angelegt.",
-      "newReason": "Neuer Austrittsgrund",
-      "addReason": "Hinzufügen",
-      "removeReason": "Austrittsgrund „{{ name }}“ entfernen"
+      }
     },
     "voting": {
-      "title": "Stimmrecht",
-      "minAge": "Stimmberechtigt ab (Jahre)",
-      "statuses": "Stimmberechtigt sind alle Status mit „Kann stimmberechtigt sein“: {{ names }}.",
-      "none": "Kein Status ist stimmberechtigt."
+      "minAge": "Stimmberechtigt ab (Jahre)"
     },
     "federation": {
-      "title": "Dachverband",
       "name": "Verband",
       "automatic": "Mitglieder sind automatisch Mitglied im Verband",
       "automaticHint": "Laut Satzung. Dann ist die Meldung ohne Einwilligung möglich (Art. 6 Abs. 1 lit. b DSGVO).",
@@ -146,7 +66,6 @@
       "ageGroupsHint": "Obergrenzen mit Komma getrennt, z. B. „18, 27, 40, 60“. Daraus werden:"
     },
     "links": {
-      "title": "Satzung & Beitragsordnung",
       "statuteUrl": "Satzung (Link)",
       "feeRulesUrl": "Beitragsordnung (Link)",
       "hint": "Erscheinen im Aufnahmeantrag zur Bestätigung und in der Datenschutzerklärung."
@@ -379,7 +298,7 @@
     "saved": "Mitgliedsnummern gespeichert."
   },
   "checkSettings": {
-    "intro": "Ab wann der Reiter Jahreswechsel unter Prüfungen rechnet, jedes Jahr vor dem Stichtag.",
+    "intro": "Ab wann die Satzungsverstöße zum nächsten Stichtag unter Aufgaben rechnen, jedes Jahr vor dem Stichtag.",
     "yearEndFrom": "Jahreswechsel prüfen ab (TT.MM.)",
     "yearEndFromHint": "Standard ist der 01.10.",
     "saved": "Einstellung gespeichert."
@@ -762,11 +681,6 @@
     }
   },
   "qualificationTypes": {
-    "sections": {
-      "label": "Unterbereich",
-      "types": "Qualifikationstypen",
-      "rules": "Ehrungsregeln"
-    },
     "intro": "Was dein Verein an Abzeichen, Lehrgängen und Nachweisen erfasst. Ohne Fassungen; Änderungen stehen im Protokoll.",
     "add": "Typ anlegen",
     "template": "Vorlage übernehmen",
@@ -801,12 +715,6 @@
     "archiveOk": "Ausblenden"
   },
   "honorRules": {
-    "intro": "Pflicht: wird fällig, sobald die Bedingungen erfüllt sind. Vorschlag: VM-Web schlägt Kandidat:innen vor, der Vorstand entscheidet. Unterbrechungen zählen nicht.",
-    "defaults": "Noch keine Fassung angelegt. Bis dahin rechnet VM-Web mit diesen Voreinstellungen.",
-    "add": "Regel anlegen",
-    "addTitle": "Ehrungsregel anlegen",
-    "editTitle": "{{ name }} bearbeiten",
-    "honor": "Ehrung",
     "kind": "Art",
     "kinds": {
       "mandatory": "Pflicht",
@@ -848,16 +756,9 @@
     },
     "consentRequired": "Einwilligung zur Weitergabe nötig",
     "consentHint": "Ohne sie fehlt das Mitglied im Export für den Verband.",
-    "preview": "Nach dieser Regel: {{ text }}",
     "previewItem": "{{ year }}: {{ count }}",
     "previewDue": "fällig",
-    "previewProposed": "Vorschläge",
-    "remove": "{{ name }} entfernen",
-    "removeTitle": "Regel entfernen?",
-    "removeText": "{{ name }} wird aus der geplanten Fassung entfernt.",
-    "saved": "Regel gespeichert.",
-    "removed": "Regel entfernt.",
-    "readonly": "Diese Fassung gilt schon. Für Änderungen legst du eine neue Fassung an."
+    "previewProposed": "Vorschläge"
   },
   "consents": {
     "title": "Einwilligungen",
@@ -1210,12 +1111,12 @@
     "models": "Wählbare Mitgliedschaftsmodelle",
     "from": "ab",
     "consents": "Abgefragte Einwilligungen",
-    "noConsents": "Lege zuerst Einwilligungen im Reiter „Datenschutz“ an.",
+    "noConsents": "Lege zuerst oben unter „Einwilligungen“ welche an.",
     "after": "Nach dem Annehmen",
     "startStatus": "Start-Status",
     "statusFirst": "Erster Status der Satzung",
     "confirmDays": "Tage für die Bestätigung per E-Mail",
-    "statuteHint": "Satzung und Beitragsordnung werden aus dem Reiter „Satzung“ verlinkt und müssen bestätigt werden. Unbestätigte Anträge werden nach der Frist gelöscht."
+    "statuteHint": "Satzung und Beitragsordnung werden aus der Regel „Satzung & Beitragsordnung (Links)“ verlinkt und müssen bestätigt werden. Unbestätigte Anträge werden nach der Frist gelöscht."
   },
   "import": {
     "title": "Mitglieder importieren",
@@ -1685,6 +1586,120 @@
         "open": "{{ count }} ohne Rücklauf",
         "expired": "{{ count }} abgelaufen"
       }
+    }
+  },
+  "rules": {
+    "intro": "Was in Satzung und Beitragsordnung steht und nach welchen Regeln VM-Web ehrt. Jede Regel gilt in einem Zeitraum; Änderungen legst du ab einem Datum an.",
+    "date": "Stand am",
+    "add": "Regel hinzufügen",
+    "plain": "{{ text }}",
+    "always": "immer",
+    "from": "ab {{ date }}",
+    "since": "seit {{ date }}",
+    "until": "bis {{ date }}",
+    "saved": "Regel gespeichert.",
+    "deleted": "Fassung gelöscht.",
+    "groups": {
+      "membership": "Mitgliedschaft & Beiträge",
+      "rights": "Stimmrecht, Verband & Links",
+      "honors": "Ehrungen"
+    },
+    "sections": {
+      "model": "Mitgliedschaftsmodelle",
+      "status": "Status",
+      "exit-reason": "Austrittsgründe",
+      "notice": "Kündigungsfrist",
+      "age-limits": "Altersgrenzen",
+      "voting": "Stimmrecht",
+      "federation": "Dachverband",
+      "links": "Links",
+      "honor-rule": "Ehrungsregeln"
+    },
+    "kinds": {
+      "notice": "Kündigungsfrist",
+      "age-limits": "Altersgrenzen für Gruppenmodelle",
+      "voting": "Stimmrecht",
+      "federation": "Dachverband",
+      "links": "Satzung & Beitragsordnung (Links)"
+    },
+    "addKind": {
+      "model": "Mitgliedschaftsmodell",
+      "status": "Status",
+      "exit-reason": "Austrittsgrund",
+      "notice": "Kündigungsfrist ändern",
+      "age-limits": "Altersgrenzen ändern",
+      "voting": "Stimmrecht ändern",
+      "federation": "Dachverband ändern",
+      "links": "Links ändern",
+      "honor-rule": "Ehrungsregel"
+    },
+    "states": {
+      "planned": "Geplant",
+      "current": "Gilt",
+      "past": "Beendet"
+    },
+    "summary": {
+      "free": "beitragsfrei",
+      "fee": "{{ fee }} im Jahr",
+      "feeFrom": "ab {{ fee }} im Jahr",
+      "active": "zählt als aktiv",
+      "canVote": "kann stimmberechtigt sein",
+      "notice": {
+        "weeks": "{{ amount }} Wochen",
+        "months": "{{ amount }} Monate"
+      },
+      "until": {
+        "any-day": "zu jedem Tag",
+        "month-end": "zum Monatsende",
+        "quarter-end": "zum Quartalsende",
+        "half-year-end": "zum Halbjahresende",
+        "year-end": "zum Jahresende"
+      },
+      "ageLimits": "Kind bis {{ child }}, in Ausbildung bis {{ training }}, Stichtag {{ date }}",
+      "voting": "stimmberechtigt ab {{ age }} Jahren",
+      "noFederation": "kein Verband eingetragen",
+      "automatic": "automatische Mitgliedschaft",
+      "links": "{{ count }} von 2 Links eingetragen",
+      "honor": {
+        "mandatory": "Pflicht",
+        "proposal": "Vorschlag"
+      },
+      "changed": "geändert"
+    },
+    "fields": {
+      "name": "Name",
+      "votingHint": "Welche Status stimmberechtigt sein können, stellst du beim Status ein."
+    },
+    "dialog": {
+      "add": {
+        "model": "Mitgliedschaftsmodell anlegen",
+        "status": "Status anlegen",
+        "exit-reason": "Austrittsgrund anlegen",
+        "honor-rule": "Ehrungsregel anlegen",
+        "notice": "Kündigungsfrist",
+        "age-limits": "Altersgrenzen",
+        "voting": "Stimmrecht",
+        "federation": "Dachverband",
+        "links": "Links"
+      },
+      "versions": "Fassungen",
+      "mode": "Was möchtest du tun?",
+      "modes": {
+        "from": "Ab Datum ändern",
+        "correct": "Korrigieren"
+      },
+      "correctHint": "Korrigieren ändert diese Fassung rückwirkend, auch für die Vergangenheit. Die Änderung steht im Protokoll.",
+      "plannedHint": "Diese Fassung gilt noch nicht. Du kannst sie ändern oder löschen.",
+      "validFrom": "Gültig ab",
+      "validTo": "Gültig bis",
+      "validToHint": "Leer lassen, wenn die Regel offen gilt.",
+      "always": "Gilt schon immer",
+      "endsPrevious": "Die bisherige Fassung endet am {{ date }}.",
+      "endsSingle": "Es gibt nur eine Regel dieser Art. Die bisherige endet am {{ date }}.",
+      "end": "Ab heute beenden",
+      "delete": "Fassung löschen",
+      "deleteTitle": "Fassung löschen?",
+      "deleteText": "Die Fassung ab {{ date }} wird gelöscht. Die Fassung davor gilt dann weiter."
     }
   }
 }

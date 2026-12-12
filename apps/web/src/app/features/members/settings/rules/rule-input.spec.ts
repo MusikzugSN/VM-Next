@@ -1,7 +1,6 @@
-import { changedSections, dayMonthInput, euroInput, nextKey, parseDayMonth, parseEuroCents } from './statute-format';
-import { STATUTE_FIXTURE } from './statute-fixture';
+import { dayMonthInput, euroInput, parseDayMonth, parseEuroCents } from './rule-input';
 
-describe('statute format helpers', () => {
+describe('rule input helpers', () => {
   it.each([
     ['66', 6600],
     ['66,5', 6650],
@@ -30,15 +29,5 @@ describe('statute format helpers', () => {
     expect(parseDayMonth('30.02.').ok).toBe(false);
     expect(parseDayMonth('1.13.').ok).toBe(false);
     expect(dayMonthInput('07-01')).toBe('01.07.');
-  });
-
-  it('finds the next free key', () => {
-    expect(nextKey('model', ['active', 'model-1'])).toBe('model-2');
-  });
-
-  it('lists the sections that differ from the previous version', () => {
-    const changed = { ...STATUTE_FIXTURE, voting: { minAge: 18 } };
-    expect([...changedSections(changed, STATUTE_FIXTURE)]).toEqual(['voting']);
-    expect(changedSections(changed, null).size).toBe(0);
   });
 });

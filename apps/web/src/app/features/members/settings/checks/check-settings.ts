@@ -8,7 +8,7 @@ import { ActionRunner } from '../../../../core/actions/action-runner';
 import { ApiClient } from '../../../../core/api/api-client';
 import { MemberTasksCountStore } from '../../../../core/members/member-tasks-count.store';
 import { PageProblem } from '../../../../shared/ui/page-problem';
-import { dayMonthInput, parseDayMonth } from '../statute/statute-format';
+import { dayMonthInput, parseDayMonth } from '../rules/rule-input';
 
 @Component({
   selector: 'vm-check-settings',

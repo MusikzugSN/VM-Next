@@ -62,7 +62,7 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Mitglieder | `/members` | `member.read` |
 | Mitglied anlegen | `/members/new` | `member.write` |
 | Mitglied | `/members/:memberId` (Stammdaten; weitere Tabs folgen mit ihren Scheiben) | `member.read`, Bearbeiten nach `canWrite`/`canDelete` aus `header` |
-| Einstellungen Mitglieder | `/members/settings` (`?tab=numbers`: Mitgliedsnummern; Satzung & Beitragsordnung; weitere Tabs folgen mit ihren Scheiben) | `member.settings` |
+| Satzung & Regeln | `/members/settings` (ohne Reiter: Regeln mit Zeitraum, gruppiert, „Stand am“, „+ Regel hinzufügen“; darunter „Weitere Einstellungen“) | `member.settings` |
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
 | Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view` |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
@@ -268,6 +268,15 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 - `/members`: Filter und Spalte „Modell“.
 - Einstellungen Mitglieder: neuer Reiter „Prüfungen“ mit „Jahreswechsel prüfen ab“ (TT.MM.); in „Satzung & Beitragsordnung“ die Spalte „Wechsel“ (bis Alter, danach) je Modell.
 - Texte im Scope `members` (`membership`, `join`, `checks`, `checkSettings`); `membership-limit-exceeded` und `membership-overlap` global.
+
+## Mitgliederverwaltung – Satzung & Regeln (V-46)
+
+Ersetzt die Reiter von „Einstellungen Mitglieder“; die Reiter-Beschreibungen der Scheiben unten gelten für die übrigen Einstellungen, die vorerst unter „Weitere Einstellungen“ stehen.
+
+- Menüpunkt „Satzung & Regeln“ (`/members/settings`, `member.settings`), ohne Reiter. Regeln: [members.md](members.md) › Satzung & Regeln.
+- Kopf: Feld „Stand am“ (Standard heute) und Knopf „Regel hinzufügen“ mit Menü nach Gruppen (Mitgliedschaft & Beiträge, Stimmrecht, Verband & Links, Ehrungen).
+- Liste je Gruppe als Karte, darin Abschnitte je Art. Eine Zeile je Regel: Name, Kurzbeschreibung, „immer“/„seit …“/„ab …“ und „bis …“; gibt es eine spätere Fassung, steht sie gelb darunter („ab 01.01.2027: 72 € im Jahr“). Regeln, die am Stichtag noch nicht gelten, tragen „Geplant“.
+- Klick öffnet den Dialog der Regel: Fassungen als Zeitleiste (wählbar), bei der geltenden Fassung „Ab Datum ändern“ oder „Korrigieren“, Felder „Gültig ab“ (mit „Gilt schon immer“) und „Gültig bis“ (leer = offen). Beendet eine neue Fassung die alte, steht der Hinweis „Die bisherige Fassung endet am …“ im Dialog. „Ab heute beenden“ und „Fassung löschen“ (nur noch nicht gültige) unten.
 
 ## Mitgliederverwaltung – Qualifikationen, Ämter & Ehrungen (Scheibe 4)
 

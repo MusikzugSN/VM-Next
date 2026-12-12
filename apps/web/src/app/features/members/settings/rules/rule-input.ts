@@ -1,5 +1,3 @@
-import type { StatuteContent } from '@vm-web/shared';
-
 export type Parsed<T> = { ok: true; value: T } | { ok: false };
 
 export function parseEuroCents(text: string): Parsed<number | null> {
@@ -33,19 +31,4 @@ export function dayMonthInput(monthDay: string | null): string {
   if (!monthDay) return '';
   const [month, day] = monthDay.split('-');
   return `${day}.${month}.`;
-}
-
-export function nextKey(prefix: string, taken: readonly string[]): string {
-  for (let n = 1; ; n++) {
-    const key = `${prefix}-${n}`;
-    if (!taken.includes(key)) return key;
-  }
-}
-
-export type StatuteSection = keyof StatuteContent;
-
-export function changedSections(content: StatuteContent, previous: StatuteContent | null): ReadonlySet<StatuteSection> {
-  if (!previous) return new Set();
-  const sections = Object.keys(content) as StatuteSection[];
-  return new Set(sections.filter((section) => JSON.stringify(content[section]) !== JSON.stringify(previous[section])));
 }

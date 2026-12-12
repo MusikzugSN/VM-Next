@@ -1,9 +1,9 @@
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { asc, sql } from 'drizzle-orm';
-import type { StatuteContent } from '@vm-web/shared';
+import { RULE_SINCE_ALWAYS, type RuleItem } from '@vm-web/shared';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, statuteVersions } from '../db/schema';
+import { auditEntries } from '../db/schema';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { AuditInterceptor } from '../members-core/audit/audit.interceptor';
 import { AuditRepository } from '../members-core/audit/audit.repository';
@@ -20,17 +20,16 @@ import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { MemberSettingsController } from './member-settings.controller';
-import { DEFAULT_STATUTE_CONTENT } from './statute-defaults';
 import { HonorFactsRepository } from '../members-core/honor-facts.repository';
 import { CheckSettingsRepository } from './check-settings.repository';
-import { HonorRulesRepository } from './honor-rules.repository';
 import { HonorRulesService } from './honor-rules.service';
 import { QualificationTypesRepository } from './qualification-types.repository';
 import { QualificationTypesService } from './qualification-types.service';
 import { CheckSettingsService } from './check-settings.service';
 import { MemberNumberRepository } from './member-number.repository';
 import { MemberNumberService } from './member-number.service';
-import { StatuteRepository } from './statute.repository';
+import { RulesRepository } from './rules.repository';
+import { RulesService } from './rules.service';
 import { StatuteService } from './statute.service';
 import { MemberFieldsRepository } from './member-fields.repository';
 import { MemberFieldsService } from './member-fields.service';
@@ -43,13 +42,12 @@ function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beitragsordnung (TEST_DATABASE_URL)', () => {
+describe.skipIf(!TEST_DATABASE_URL)('Satzung & Regeln (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
   let t: TestApp;
   const ids = {} as Record<string, string>;
   const today = todayIn(TIMEZONE);
   const nextYear = addDays(today, 40);
-  const later = addDays(today, 400);
 
   beforeAll(async () => {
     testDb = await createTestDatabase('member_settings');
@@ -67,7 +65,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
     t = await createTestApp(
       {
         controllers: [MemberSettingsController],
-        providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, QualificationTypesService, QualificationTypesRepository, HonorRulesService, HonorRulesRepository, ConsentTypesService, ConsentRepository, ActiveMembersRepository, RetentionService, RetentionRepository, JoinSettingsService, JoinSettingsRepository, MemberFieldsService, MemberFieldsRepository, MailService, { provide: MAIL_TRANSPORT, useValue: null }, HonorFactsRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
+        providers: [RulesService, RulesRepository, StatuteService, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, QualificationTypesService, QualificationTypesRepository, HonorRulesService, ConsentTypesService, ConsentRepository, ActiveMembersRepository, RetentionService, RetentionRepository, JoinSettingsService, JoinSettingsRepository, MemberFieldsService, MemberFieldsRepository, MailService, { provide: MAIL_TRANSPORT, useValue: null }, HonorFactsRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
       },
       { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE } },
     );
@@ -92,25 +90,21 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
     const text = await res.text();
     return { status: res.status, body: text ? JSON.parse(text) : undefined };
   };
-  const insertVersion = async (validFrom: string, content: StatuteContent) => {
-    const id = uuidv7();
-    await testDb.db.insert(statuteVersions).values({ id, validFrom, note: null, content });
-    return id;
-  };
+  const rules = async (): Promise<RuleItem[]> => (await api('eva', 'rules')).body.items;
+  const rule = async (kind: string, key: string) => (await rules()).find((r) => r.kind === kind && r.key === key);
+  const save = (body: Record<string, unknown>) => api('eva', 'rules/save', { key: null, versionId: null, validTo: null, mode: 'from', ...body });
 
   describe('permissions (V-46)', () => {
     it('needs member.settings for every endpoint', async () => {
       const someId = uuidv7();
       const matrix: Array<[Who | null, string, unknown, number]> = [
-        [null, 'statute/versions', undefined, 401],
-        ['mo', 'statute/versions', undefined, 403],
-        ['mo', `statute/${someId}`, undefined, 403],
-        ['mo', 'statute/create-version', { validFrom: nextYear }, 403],
-        ['mo', `statute/${someId}/save`, { validFrom: nextYear, note: null, content: DEFAULT_STATUTE_CONTENT }, 403],
-        ['mo', `statute/${someId}/discard`, {}, 403],
-        ['eva', 'statute/versions', undefined, 200],
-        ['ada', 'statute/versions', undefined, 200],
-        ['eva', `statute/${someId}`, undefined, 404],
+        [null, 'rules', undefined, 401],
+        ['mo', 'rules', undefined, 403],
+        ['mo', 'rules/save', { kind: 'voting', key: null, mode: 'from', versionId: null, validFrom: nextYear, validTo: null, data: { minAge: 16 } }, 403],
+        ['mo', `rules/${someId}/delete`, {}, 403],
+        ['eva', 'rules', undefined, 200],
+        ['ada', 'rules', undefined, 200],
+        ['eva', `rules/${someId}/delete`, {}, 404],
         ['mo', 'member-number', undefined, 403],
         ['mo', 'save-member-number', { prefix: '', digits: 4, nextNumber: 1 }, 403],
         ['eva', 'member-number', undefined, 200],
@@ -126,93 +120,97 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
     });
   });
 
-  describe('versions (V-46, V-5, V-6, V-7, V-10, V-49)', () => {
-    let currentId: string;
-    let plannedId: string;
-    const current: StatuteContent = { ...DEFAULT_STATUTE_CONTENT, voting: { minAge: 18 } };
-
-    it('starts without versions', async () => {
-      expect((await api('eva', 'statute/versions')).body).toEqual({ items: [] });
+  describe('rules with periods (V-46, V-5, V-6, V-7, V-10, V-49)', () => {
+    it('starts with the default rules valid always', async () => {
+      const items = await rules();
+      expect(items.map((r) => `${r.kind}/${r.key}`)).toEqual(expect.arrayContaining(['model/active', 'status/exited', 'voting/voting', 'honor-rule/bronze']));
+      expect(items.every((r) => r.versions.length === 1 && r.versions[0].validFrom === RULE_SINCE_ALWAYS && r.versions[0].validTo === null && r.versions[0].state === 'current')).toBe(true);
     });
 
-    it('creates only versions that start after today', async () => {
-      for (const validFrom of [today, addDays(today, -1)]) {
-        const res = await api('eva', 'statute/create-version', { validFrom });
-        expect(res).toMatchObject({ status: 400, body: { code: 'validation-failed', errors: [{ path: '/body/validFrom' }] } });
-      }
-    });
-
-    it('copies the version in effect on the new start date', async () => {
-      currentId = await insertVersion('2020-01-01', current);
-      const created = await api('eva', 'statute/create-version', { validFrom: nextYear, note: 'JHV 14.03.2026' });
-      expect(created.status).toBe(201);
-      plannedId = created.body.id;
-
-      const details = await api('eva', `statute/${plannedId}`);
-      expect(details.body).toMatchObject({ id: plannedId, validFrom: nextYear, state: 'planned', note: 'JHV 14.03.2026', content: current });
-      expect(details.body.previous).toEqual({ validFrom: '2020-01-01', content: current });
-    });
-
-    it('rejects a second version on the same date', async () => {
-      expect(await api('eva', 'statute/create-version', { validFrom: nextYear })).toMatchObject({ status: 409, body: { code: 'version-date-taken' } });
-    });
-
-    it('lists the versions newest first with their state', async () => {
-      expect((await api('eva', 'statute/versions')).body.items).toEqual([
-        { id: plannedId, validFrom: nextYear, state: 'planned', note: 'JHV 14.03.2026' },
-        { id: currentId, validFrom: '2020-01-01', state: 'current', note: null },
-      ]);
-    });
-
-    it('saves the whole content of a planned version and logs every changed part', async () => {
-      const content: StatuteContent = {
-        ...current,
-        models: current.models.map((m) => (m.key === 'active' ? { ...m, annualFeeCents: 6600 } : m)),
-        federation: { name: 'Blasmusikverband', automaticMembership: true, reportedFields: ['name', 'birthDate', 'entryDate', 'status', 'address'] },
-      };
-      const res = await api('eva', `statute/${plannedId}/save`, { validFrom: nextYear, note: 'JHV 14.03.2026', content });
+    it('ends the previous version of a single rule on the day before a new one', async () => {
+      const res = await save({ kind: 'voting', validFrom: nextYear, data: { minAge: 18 } });
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ id: plannedId, state: 'planned', content });
-
-      const log = await testDb.db.select().from(auditEntries).orderBy(asc(auditEntries.at), asc(auditEntries.field));
-      const saved = log.filter((e) => e.field?.startsWith(`${nextYear}.`));
-      expect(saved.map((e) => e.field)).toEqual([`${nextYear}.federation`, `${nextYear}.models`]);
-      expect(saved.every((e) => e.kind === 'change' && e.block === 'statute' && e.userName === 'Eva' && e.memberId === null)).toBe(true);
-      expect(JSON.parse(saved[1].oldValue ?? '')[0].annualFeeCents).toBeNull();
-      expect(JSON.parse(saved[1].newValue ?? '')[0].annualFeeCents).toBe(6600);
+      const voting = await rule('voting', 'voting');
+      expect(voting?.versions.map((v) => [v.validFrom, v.validTo, v.state, v.data])).toEqual([
+        [RULE_SINCE_ALWAYS, addDays(nextYear, -1), 'current', { minAge: 16 }],
+        [nextYear, null, 'planned', { minAge: 18 }],
+      ]);
+      const statute = t.app.get(StatuteService);
+      expect((await statute.at(today)).voting.minAge).toBe(16);
+      expect((await statute.at(nextYear)).voting.minAge).toBe(18);
+      expect((await statute.at('1999-01-01')).voting.minAge).toBe(16);
     });
 
-    it('validates the content', async () => {
-      const content = { ...current, statuses: current.statuses.filter((s) => s.key !== 'exited') };
-      expect((await api('eva', `statute/${plannedId}/save`, { validFrom: nextYear, note: null, content })).status).toBe(400);
+    it('keeps memberships of a model and changes only its fee from a date', async () => {
+      const active = await rule('model', 'active');
+      const data = { ...active?.versions[0].data, annualFeeCents: 7200 };
+      expect((await save({ kind: 'model', key: 'active', validFrom: nextYear, data })).status).toBe(200);
+      const statute = t.app.get(StatuteService);
+      expect((await statute.at(today)).models.find((m) => m.key === 'active')?.annualFeeCents).toBeNull();
+      expect((await statute.at(nextYear)).models.find((m) => m.key === 'active')?.annualFeeCents).toBe(7200);
     });
 
-    it('moves a planned version to another date, but not into the past', async () => {
-      expect((await api('eva', `statute/${plannedId}/save`, { validFrom: today, note: null, content: current })).status).toBe(400);
-      const moved = await api('eva', `statute/${plannedId}/save`, { validFrom: later, note: null, content: current });
-      expect(moved.body).toMatchObject({ validFrom: later, note: null });
+    it('rejects a new version that does not start after the latest one', async () => {
+      expect(await save({ kind: 'voting', validFrom: today, data: { minAge: 15 } })).toMatchObject({ status: 409, body: { code: 'rule-version-order' } });
     });
 
-    it('keeps versions that are in effect read-only', async () => {
-      expect(await api('eva', `statute/${currentId}/save`, { validFrom: later, note: null, content: current })).toMatchObject({ status: 409, body: { code: 'version-not-planned' } });
-      expect(await api('eva', `statute/${currentId}/discard`, {})).toMatchObject({ status: 409, body: { code: 'version-not-planned' } });
-      expect((await api('eva', `statute/${currentId}`)).body.content).toEqual(current);
+    it('corrects a version in place and logs the change', async () => {
+      const voting = await rule('voting', 'voting');
+      const current = voting?.versions[0];
+      const res = await save({ kind: 'voting', mode: 'correct', versionId: current?.id, validFrom: current?.validFrom, validTo: current?.validTo, data: { minAge: 12 } });
+      expect(res.status).toBe(200);
+      expect((await t.app.get(StatuteService).at(today)).voting.minAge).toBe(12);
+      const log = await testDb.db.select().from(auditEntries).orderBy(asc(auditEntries.at));
+      const entry = log.find((e) => e.field === 'voting.voting.minAge' && e.oldValue === '16' && e.newValue === '12');
+      expect(entry).toMatchObject({ kind: 'change', block: 'statute', userName: 'Eva', memberId: null });
     });
 
-    it('discards a planned version', async () => {
-      expect((await api('eva', `statute/${plannedId}/discard`, {})).status).toBe(204);
-      expect((await api('eva', `statute/${plannedId}`)).status).toBe(404);
-      expect((await api('eva', `statute/${plannedId}/discard`, {})).status).toBe(404);
-      const log = await testDb.db.select().from(auditEntries);
-      expect(log.some((e) => e.field === 'version' && e.oldValue === later && e.newValue === null)).toBe(true);
+    it('rejects versions that overlap', async () => {
+      const voting = await rule('voting', 'voting');
+      const current = voting?.versions[0];
+      expect(await save({ kind: 'voting', mode: 'correct', versionId: current?.id, validFrom: RULE_SINCE_ALWAYS, validTo: null, data: { minAge: 12 } })).toMatchObject({
+        status: 409,
+        body: { code: 'rule-overlap' },
+      });
     });
-  });
 
-  describe('StatuteService.at (V-46)', () => {
-    it('uses the version valid at the date, the earliest before all versions', async () => {
-      const service = t.app.get(StatuteService);
-      expect((await service.at('2025-06-01')).voting.minAge).toBe(18);
-      expect((await service.at('1999-01-01')).voting.minAge).toBe(18);
+    it('adds a new model with a key from its name', async () => {
+      const data = { name: 'Fördernde', annualFeeCents: 3000, feeIsMinimum: true, dueOn: '01-01', group: null, untilAge: null, successorKey: null };
+      expect((await save({ kind: 'model', validFrom: today, data })).status).toBe(200);
+      expect((await rule('model', 'foerdernde'))?.versions[0]).toMatchObject({ validFrom: today, validTo: null, state: 'current' });
+    });
+
+    it('ends a model that still applies', async () => {
+      const model = await rule('model', 'foerdernde');
+      const version = model?.versions[0];
+      expect((await save({ kind: 'model', key: 'foerdernde', mode: 'correct', versionId: version?.id, validFrom: today, validTo: today, data: version?.data })).status).toBe(200);
+      expect((await t.app.get(StatuteService).at(addDays(today, 1))).models.some((m) => m.key === 'foerdernde')).toBe(false);
+    });
+
+    it('refuses rules that would be incomplete on a day', async () => {
+      const exited = await rule('status', 'exited');
+      const version = exited?.versions[0];
+      expect(await save({ kind: 'status', key: 'exited', mode: 'correct', versionId: version?.id, validFrom: RULE_SINCE_ALWAYS, validTo: today, data: version?.data })).toMatchObject({
+        status: 409,
+        body: { code: 'rules-invalid' },
+      });
+    });
+
+    it('deletes only planned versions and reopens the one before', async () => {
+      const voting = await rule('voting', 'voting');
+      const [current, planned] = voting?.versions ?? [];
+      expect(await api('eva', `rules/${current.id}/delete`, {})).toMatchObject({ status: 409, body: { code: 'version-not-planned' } });
+      expect((await api('eva', `rules/${planned.id}/delete`, {})).status).toBe(200);
+      expect((await rule('voting', 'voting'))?.versions.map((v) => [v.validFrom, v.validTo])).toEqual([[RULE_SINCE_ALWAYS, null]]);
+    });
+
+    it('keeps honor rules as rules with periods', async () => {
+      const bronze = await rule('honor-rule', 'bronze');
+      const data = { ...bronze?.versions[0].data, conditions: [{ type: 'active-years', years: 12 }] };
+      expect((await save({ kind: 'honor-rule', key: 'bronze', validFrom: nextYear, data })).status).toBe(200);
+      const honors = t.app.get(HonorRulesService);
+      expect((await honors.at(today)).rules.find((r) => r.key === 'bronze')?.conditions).toEqual([{ type: 'active-years', years: 10 }]);
+      expect((await honors.at(nextYear)).rules.find((r) => r.key === 'bronze')?.conditions).toEqual([{ type: 'active-years', years: 12 }]);
     });
   });
 

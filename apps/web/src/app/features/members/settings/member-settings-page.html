@@ -1,43 +1,16 @@
 <div>
   <h1 class="text-headline-small">{{ 'nav.members.settings' | transloco }}</h1>
-  <p class="mt-2 text-muted-foreground">{{ 'members.settings.intro' | transloco }}</p>
+  <p class="mt-2 text-muted-foreground">{{ 'members.rules.intro' | transloco }}</p>
 </div>
 
-@if (tabs.length > 1) {
-  <nav [attr.aria-label]="'members.settings.sections' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
-    @for (t of tabs; track t) {
-      <a
-        [routerLink]="path"
-        [queryParams]="{ tab: t === tabs[0] ? null : t }"
-        [attr.aria-current]="current() === t ? 'page' : null"
-        class="-mb-px inline-flex min-h-target items-center border-b-2 px-3 font-medium whitespace-nowrap no-underline"
-        [class]="current() === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
-        >{{ 'members.settings.tabs.' + t | transloco }}</a
-      >
-    }
-  </nav>
-} @else {
-  <h2 class="text-title-large">{{ 'members.settings.tabs.statute' | transloco }}</h2>
-}
+<vm-rules-settings />
 
-@switch (current()) {
-  @case ('statute') {
-    <vm-statute-settings />
-  }
-  @case ('numbers') {
-    <vm-member-number-settings />
-  }
-  @case ('honors') {
-    <vm-honor-settings [section]="section()" />
-  }
-  @case ('checks') {
-    <vm-check-settings />
-  }
-  @case ('join') {
-    <vm-join-settings />
-  }
-  @case ('privacy') {
-    <vm-consent-types-settings />
-    <vm-retention-settings />
-  }
-}
+<section class="flex flex-col gap-5" aria-labelledby="more-settings">
+  <h2 id="more-settings" class="text-title-large">{{ 'members.settings.more' | transloco }}</h2>
+  <vm-member-number-settings />
+  <vm-check-settings />
+  <vm-qualification-types-settings />
+  <vm-consent-types-settings />
+  <vm-retention-settings />
+  <vm-join-settings />
+</section>

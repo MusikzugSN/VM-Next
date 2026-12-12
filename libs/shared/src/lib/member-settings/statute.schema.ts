@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { idParam, idSchema, isoDateSchema, shortNameSchema } from '../common/ids.schema';
+import { shortNameSchema } from '../common/ids.schema';
 
 export const STATUTE_LIMITS = {
   models: 30,
@@ -147,41 +147,3 @@ export const statuteContentSchema = z
     }
   });
 export type StatuteContent = z.infer<typeof statuteContentSchema>;
-
-export const versionStateSchema = z.enum(['planned', 'current', 'superseded']);
-export type VersionState = z.infer<typeof versionStateSchema>;
-
-const noteSchema = z.string().trim().min(1).max(STATUTE_LIMITS.note).nullable();
-
-export const statuteVersionItemSchema = z.object({
-  id: idSchema,
-  validFrom: isoDateSchema,
-  state: versionStateSchema,
-  note: z.string().nullable(),
-});
-export type StatuteVersionItem = z.infer<typeof statuteVersionItemSchema>;
-
-export const statuteVersionsResponseSchema = z.object({ items: z.array(statuteVersionItemSchema) });
-export type StatuteVersionsResponse = z.infer<typeof statuteVersionsResponseSchema>;
-
-export const statuteVersionParamsSchema = idParam('versionId');
-export type StatuteVersionParams = z.infer<typeof statuteVersionParamsSchema>;
-
-export const statuteVersionDetailsResponseSchema = statuteVersionItemSchema.extend({
-  content: statuteContentSchema,
-  previous: z.object({ validFrom: isoDateSchema, content: statuteContentSchema }).nullable(),
-});
-export type StatuteVersionDetails = z.infer<typeof statuteVersionDetailsResponseSchema>;
-
-export const createStatuteVersionBodySchema = z.object({
-  validFrom: isoDateSchema,
-  note: noteSchema.default(null),
-});
-export type CreateStatuteVersionBody = z.infer<typeof createStatuteVersionBodySchema>;
-
-export const saveStatuteVersionBodySchema = z.object({
-  validFrom: isoDateSchema,
-  note: noteSchema,
-  content: statuteContentSchema,
-});
-export type SaveStatuteVersionBody = z.infer<typeof saveStatuteVersionBodySchema>;

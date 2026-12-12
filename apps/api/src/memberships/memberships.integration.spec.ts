@@ -3,8 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { ChecksController } from '../checks/checks.controller';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, clubMembershipMembers, clubMemberships, clubMembershipModels, clubSettings, memberEnsembles, members, memberSettings, memberStatusHistory, statuteVersions } from '../db/schema';
-import { DEFAULT_STATUTE_CONTENT } from '../member-settings/statute-defaults';
+import { auditEntries, clubMembershipMembers, clubMemberships, clubMembershipModels, clubSettings, memberEnsembles, members, memberSettings, memberStatusHistory, rules } from '../db/schema';
 import { MembersController } from '../members/members.controller';
 import { LibraryBuilder } from '../testing/library-builder';
 import { MEMBER_TEST_PROVIDERS, registerMemberResolver } from '../testing/member-providers';
@@ -346,12 +345,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       await api('oskar', `memberships/${fam}/add-person`, { memberId: third, from: today });
       await api('oskar', `memberships/${fam}/add-person`, { memberId: minor, from: today });
       expect((await yearEnd()).some((c) => c.membership.id === fam && c.kind === 'limit-exceeded')).toBe(true);
-      const bigger = structuredClone(DEFAULT_STATUTE_CONTENT);
-      bigger.models = bigger.models.map((model) => (model.key === 'family' ? { ...model, group: { maxAdults: 3, maxChildren: 3 } } : model));
-      await testDb.db.insert(statuteVersions).values([
-        { id: uuidv7(), validFrom: '2000-01-01', content: DEFAULT_STATUTE_CONTENT },
-        { id: uuidv7(), validFrom: S, content: bigger },
-      ]);
+      const [family] = await testDb.db.select().from(rules).where(and(eq(rules.kind, 'model'), eq(rules.ruleKey, 'family')));
+      await testDb.db.update(rules).set({ validTo: addDays(S, -1) }).where(eq(rules.id, family.id));
+      await testDb.db.insert(rules).values({ id: uuidv7(), kind: 'model', ruleKey: 'family', validFrom: S, validTo: null, data: { ...(family.data as object), group: { maxAdults: 3, maxChildren: 3 } } });
       expect((await yearEnd()).some((c) => c.membership.id === fam && c.kind === 'limit-exceeded')).toBe(false);
     });
   });

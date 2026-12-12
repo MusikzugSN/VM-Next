@@ -99,6 +99,20 @@
       "when": 1796488995745,
       "tag": "0013_member_mobile_guardian_address",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1797014885513,
+      "tag": "0014_drop_statute_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "5",
+      "when": 1797014893510,
+      "tag": "0015_rules",
+      "breakpoints": true
     }
   ]
 }

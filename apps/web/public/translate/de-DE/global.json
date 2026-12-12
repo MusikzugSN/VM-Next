@@ -27,7 +27,7 @@
     "members": {
       "section": "Mitglieder",
       "list": "Mitglieder",
-      "settings": "Einstellungen Mitglieder",
+      "settings": "Satzung & Regeln",
       "tasks": "Aufgaben",
       "archive": "Archiv",
       "audit": "Protokoll",
@@ -167,7 +167,10 @@
     "rate-limited": "Zu viele Anfragen in kurzer Zeit. Bitte versuche es später noch einmal.",
     "import-invalid-file": "Die Datei enthält keine Zeile mit Daten. Nutze eine CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
     "import-not-ready": "Der Import ist noch nicht bereit. Prüfe die Zuordnung und die Vorschau.",
-    "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet."
+    "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet.",
+    "rule-version-order": "Eine neue Fassung muss nach der letzten beginnen. Ändere sonst die bestehende Fassung über „Korrigieren“.",
+    "rule-overlap": "Die Zeiträume dieser Regel überschneiden sich mit einer anderen Fassung.",
+    "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
   },
   "validation": {
     "required": "Pflichtfeld",

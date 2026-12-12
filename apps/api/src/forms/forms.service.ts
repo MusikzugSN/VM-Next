@@ -316,10 +316,7 @@ export class FormsService implements OnModuleInit {
     this.assertWriter(access);
     const today = this.scope.today();
     const content = await this.statute.at(today);
-    const versions = await this.statute.versions();
-    const current = versions.items
-      .filter((v) => v.validFrom <= today)
-      .sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
+    const statuteFrom = await this.statute.currentSince(today);
     const types = await this.currentTypes(today);
     const { doc, fonts } = await createFormDocument(
       FORM_TEXTS.application.title,
@@ -330,7 +327,7 @@ export class FormsService implements OnModuleInit {
       { ...(await this.documents.branding(doc)), address: null },
       {
         onlineUrl: (await this.join.enabled()) ? this.join.publicUrl() : null,
-        statuteFrom: current?.validFrom ?? null,
+        statuteFrom,
         models: content.models.map((m) => ({
           name: m.name,
           annualFeeCents: m.annualFeeCents,

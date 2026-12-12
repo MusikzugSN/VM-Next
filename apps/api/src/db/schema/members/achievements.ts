@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, int, json, mysqlTable, timestamp, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
-import type { HonorRulesContent } from '@vm-web/shared';
+import { boolean, check, date, index, int, mysqlTable, timestamp, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { users } from '../users';
 import { members } from './members';
 
@@ -80,16 +79,6 @@ export const memberOffices = mysqlTable(
     check('member_offices_range_check', sql`${t.validTo} is null or ${t.validTo} >= ${t.validFrom}`),
   ],
 );
-
-export const honorRuleVersions = mysqlTable('honor_rule_versions', {
-  id: varchar('id', { length: 36 }).primaryKey(),
-  validFrom: date('valid_from', { mode: 'string' }).notNull().unique(),
-  note: varchar('note', { length: 200 }),
-  content: json('content').$type<HonorRulesContent>().notNull(),
-  createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
-  createdAt: timestamp('created_at', { fsp: 6 }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { fsp: 6 }).notNull().defaultNow(),
-});
 
 export const honorProposals = mysqlTable(
   'honor_proposals',

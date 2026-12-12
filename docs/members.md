@@ -33,13 +33,15 @@ Dieses Dokument beschreibt die Regeln, auf denen alle weiteren Scheiben aufbauen
 - Änderungen: Der Service meldet die geänderten Felder über `AuditRecorder.change(...)` oder `AuditRecorder.diff(vorher, nachher)`; jeder Eintrag trägt Feld, alten und neuen Wert. Meldet der Service nichts, entsteht ein Eintrag ohne Feld.
 - Fehlgeschlagene Aufrufe (4xx, 5xx) erzeugen keinen Eintrag.
 
-## Fassungen (V-46)
+## Satzung & Regeln (V-46)
 
-- Eine Fassung gilt ab `valid_from` (Kalendertag in `APP_TIMEZONE`) bis zum Tag vor der nächsten.
-- **Geplant** (`valid_from` nach heute) ist änderbar und löschbar, **aktuell** und **abgelöst** sind schreibgeschützt. Neue Fassungen beginnen frühestens morgen; so wird keine Vergangenheit umgeschrieben.
-- Eine neue Fassung ist eine Kopie der Fassung, die an ihrem ersten Tag sonst gälte.
-- Berechnungen fragen `StatuteService.at(datum)`. Vor der ersten Fassung gilt die früheste; ohne jede Fassung die Voreinstellungen in `statute-defaults.ts` (Standardvorlage aus V-5, V-6, V-10).
-- Schlüssel (`key`) von Modellen, Status und Austrittsgründen bleiben über Fassungen gleich; spätere Daten verweisen auf den Schlüssel, nicht auf den Namen. Der Status `exited` ist immer vorhanden.
+- Satzung, Beitragsordnung und Ehrungsregeln sind einzelne **Regeln** (Modell, Status, Austrittsgrund, Kündigungsfrist, Altersgrenzen, Stimmrecht, Verband, Links, Ehrungsregel). Jede Regel hat eine oder mehrere **Fassungen** mit „gültig von“ und „gültig bis“ (offen = ohne Ende), Kalendertage in `APP_TIMEZONE`.
+- Dieselbe Regel behält ihren Schlüssel (`key`) über alle Fassungen: Ändert sich nur der Beitrag von „Aktiv“ ab 01.01., ist das eine neue Fassung derselben Regel, und alle Mitgliedschaften bleiben bei „Aktiv“.
+- **Ab Datum ändern** legt eine neue Fassung an; die bisherige endet am Vortag. **Korrigieren** ändert eine Fassung rückwirkend und steht im Protokoll.
+- **Löschen** geht nur, solange eine Fassung noch nicht gilt; was gilt oder galt, lässt sich nur beenden. Gibt es von einer Art nur eine Regel (Kündigungsfrist, Altersgrenzen, Stimmrecht, Verband, Links), beendet eine neue Fassung die alte, und die Seite weist darauf hin.
+- Endet ein Modell, das noch Mitgliedschaften hat, zeigt die Prüfung die betroffenen Mitgliedschaften als Satzungsverstoß (`model-removed`).
+- Die mitgelieferten Regeln (`statute-defaults.ts`, `honor-defaults.ts`; Standardvorlage aus V-5, V-6, V-10, V-18) gelten immer, bis sie geändert werden.
+- Berechnungen fragen `StatuteService.at(datum)` bzw. `HonorRulesService.at(datum)`; beide setzen den Inhalt aus den Fassungen zusammen, die an dem Tag gelten. Eine Änderung wird abgelehnt, wenn der Inhalt an irgendeinem Tag ungültig würde, z. B. ohne Status `exited`.
 
 ## Einwilligungen (V-21)
 
@@ -53,7 +55,7 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 
 ### Mitgliedsnummer (V-2)
 
-- Format: Vorsatz plus Zahl mit fester Stellenzahl (`M-00120`), einstellbar unter „Einstellungen Mitglieder › Mitgliedsnummern“.
+- Format: Vorsatz plus Zahl mit fester Stellenzahl (`M-00120`), einstellbar unter „Satzung & Regeln“.
 - Vergabe beim Anlegen in derselben Transaktion: Die Zeile `member_settings` wird mit `FOR UPDATE` gesperrt, die nächste freie Nummer genommen und der Zähler erhöht. Parallele Anlagen warten aufeinander; der Unique-Index auf `members.member_number` ist die zweite Sicherung.
 - Die Nummer ist nach dem Anlegen fest. Ändern (etwa für Importe mit alten Nummern) kommt mit dem Import (Scheibe 8).
 
@@ -191,7 +193,7 @@ Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: ange
 
 ### Ehrungen (V-18, V-19)
 
-- **Regeln** stehen je Fassung als geprüftes JSON in `honor_rule_versions` (wie die Satzung). Ein Jahr rechnet mit der Fassung, die am 01.01. dieses Jahres gilt (vor der ersten: die früheste, ohne Fassung die Voreinstellungen in `honor-defaults.ts`).
+- **Regeln** sind Regeln mit Zeitraum der Art `honor-rule` in `rules` (wie die Satzung, siehe `docs/api.md` „Satzung & Regeln“). Ein Jahr rechnet mit den Regeln, die am 01.01. dieses Jahres gelten; die Voreinstellungen aus `honor-defaults.ts` gelten immer, bis sie geändert werden.
 - **Jahre ohne Unterbrechungen:** Die Zeiträume (aktive Status nach `countsAsActive` der heutigen Satzung, alle Status außer `exited`, Ämter) werden zusammengeführt. Erreicht ist N Jahre nach dem ersten Beginn, verschoben um die Tage jeder Lücke. Ein durchgehender Zeitraum ab 01.03.2017 erreicht 10 Jahre am 01.03.2027; eine Lücke von einem Jahr verschiebt um 365 bzw. 366 Tage.
 - **Bedingungen:** `age` am Geburtstag, `qualification` am ersten Erwerb (unabhängig vom Ablauf), `honor` am Datum der Vergabe. `all` nimmt das späteste, `any` das früheste Datum; fehlt bei `all` eines, ist die Regel nicht erreicht.
 - **Fällig** (Pflicht) ist eine Ehrung im Jahr, in dem sie erreicht wird, solange sie nicht vergeben ist und das Mitglied an dem Tag nicht ausgetreten ist. Frühere Jahre lassen sich über die Jahresauswahl ansehen.

@@ -14,7 +14,7 @@
   @let a = archive.value();
   <p class="text-body-medium text-muted-foreground">
     {{ 'members.archive.rule' | transloco: { years: a.archiveYears } }}
-    <a [routerLink]="settingsPath" [queryParams]="{ tab: 'privacy' }">{{ 'members.archive.ruleLink' | transloco }}</a>
+    <a [routerLink]="settingsPath">{{ 'members.archive.ruleLink' | transloco }}</a>
   </p>
   <div vm-card class="overflow-x-auto">
     <table vm-table>

@@ -20,7 +20,7 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 12. [tags – Vereins-Tags](#12-tags--vereins-tags)
 13. [print – Drucken](#13-print--drucken)
 14. [system – Systemverwaltung](#14-system--systemverwaltung)
-14a. [member-settings – Einstellungen Mitglieder](#14a-member-settings--einstellungen-mitglieder)
+14a. [member-settings – Satzung & Regeln](#14a-member-settings--satzung--regeln)
 14b. [members – Mitglieder](#14b-members--mitglieder)
 14c. [memberships – Mitgliedschaften](#14c-memberships--mitgliedschaften)
 14d. [checks – Prüfungen](#14d-checks--prüfungen)
@@ -157,7 +157,7 @@ Das Admin-Kennzeichen besteht jede Prüfung. Sichtbarkeit ohne Recht: Elemente, 
 | `member.applications` | „Aufnahmeanträge bearbeiten“ (V-34) | Verein |
 | `member.reports` | „Berichte & Verteiler“, nur mit lesbaren Mitgliedern | Ensemble |
 | `member.mail` | „E-Mails versenden“, nur an lesbare Mitglieder | Ensemble |
-| `member.settings` | „Einstellungen Mitglieder“ (alle Tabs der Einstellungen) | Verein |
+| `member.settings` | „Satzung & Regeln“ und die übrigen Einstellungen der Mitgliederverwaltung | Verein |
 
 **Mitglieder (V-56):** Ein Mitglied ist sichtbar, wenn das Recht in einem seiner aktiven Ensembles gilt (Zuordnung ohne Ende oder mit Ende ab heute); ein Mitglied ohne aktives Ensemble sieht jede Person, die das Recht in irgendeinem Ensemble hat. Endpunkte an einem Mitglied prüfen das mit `@RequirePermission(p, { memberFrom: 'param:memberId' })`: unsichtbar → `404`, sichtbar ohne das Recht → `403`. Listen filtern in SQL über `MemberScopeService` (siehe [members.md](members.md)). Die eingeschlossenen Rechte (`member.write` → `member.read` …) rechnet `AccessContext` aus; `auth/session` liefert sie mit.
 
@@ -205,7 +205,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
+Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -1807,11 +1807,33 @@ Fehlende Kontaktangaben heißen `imprint.contact.address|email|phone` bzw. `impr
 
 ---
 
-## 14a. member-settings – Einstellungen Mitglieder
+## 14a. member-settings – Satzung & Regeln
 
-Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beitragsordnung (V-46): eine Fassung ist **geplant**, solange `validFrom` nach heute liegt (Zeitzone `APP_TIMEZONE`), und nur dann änderbar; danach ist sie **aktuell** (die jüngste gültige) oder **abgelöst** und schreibgeschützt. Alle Änderungen landen im Protokoll (`audit_entries`, Baustein `statute`, Feld `<validFrom>.<Abschnitt>` mit altem und neuem Wert als JSON). Schema: `libs/shared/src/lib/member-settings/statute.schema.ts`.
+Alle Endpunkte brauchen `member.settings` (Verein).
 
-**Inhalt einer Fassung** (`statuteContentSchema`, V-5, V-6, V-7, V-10, V-49):
+### Regeln mit Zeitraum (V-46, V-5, V-6, V-7, V-10, V-18, V-49)
+
+Satzung, Beitragsordnung und Ehrungsregeln bestehen aus einzelnen **Regeln** (Tabelle `rules`). Eine Regel hat eine Art (`kind`), einen Schlüssel (`key`) und eine oder mehrere **Fassungen** mit `validFrom` und `validTo` (`null` = offen). Die Fassungen einer Regel überschneiden sich nicht. Schema: `libs/shared/src/lib/member-settings/rules.schema.ts`.
+
+| Art | Gruppe | Anzahl | Inhalt (`data`) |
+|---|---|---|---|
+| `model` | `membership` | mehrere | Mitgliedschaftsmodell ohne `key` |
+| `status` | `membership` | mehrere | Mitgliedsstatus ohne `key` |
+| `exit-reason` | `membership` | mehrere | `{ "name" }` |
+| `notice` | `membership` | eine | Kündigungsfrist |
+| `age-limits` | `membership` | eine | Altersgrenzen |
+| `voting` | `rights` | eine | `{ "minAge" }` |
+| `federation` | `rights` | eine | Verband |
+| `links` | `rights` | eine | Links zu Satzung und Beitragsordnung |
+| `honor-rule` | `honors` | mehrere | Ehrungsregel ohne `key` |
+
+Bei Arten mit einer Regel ist `key` gleich der Art. Bei den übrigen entsteht `key` beim Anlegen aus dem Namen (`Fördernde` → `foerdernde`, belegt → `foerdernde-2`) und bleibt danach gleich: Mitglieder, Mitgliedschaften und Ehrungen verweisen darauf. Die mitgelieferten Regeln gelten **immer** (`validFrom` = `1900-01-01`, `RULE_SINCE_ALWAYS`) und werden beim ersten Lesen angelegt.
+
+`StatuteService.at(Tag)` setzt den `statuteContentSchema`-Inhalt (Beispiel unten) aus den Fassungen zusammen, die an dem Tag gelten; `HonorRulesService.at(Tag)` ebenso die Ehrungsregeln. Fehlt für eine Art mit einer Regel an einem Tag jede Fassung, gilt die Voreinstellung. Jede Änderung wird abgelehnt (`409 rules-invalid`), wenn der Inhalt an einem Tag ungültig würde: kein Status `exited`, ein `successorKey` oder eine Ehrungsbedingung `honor` auf eine Regel, die an dem Tag nicht gilt, doppelte Schlüssel. Endet ein Modell, das noch Mitgliedschaften hat, ist das erlaubt; die Prüfung zum Jahreswechsel zeigt es als Satzungsverstoß (`model-removed`).
+
+Zustand einer Fassung (zum heutigen Tag, Zeitzone `APP_TIMEZONE`): `planned` (beginnt nach heute), `current` (gilt heute), `past` (beendet). Alle Änderungen landen im Protokoll (`audit_entries`, Baustein `statute`, Feld `<kind>.<key>.<Feld>`, z. B. `voting.voting.minAge`, mit altem und neuem Wert).
+
+**Inhalt der Satzung zu einem Tag** (`statuteContentSchema`):
 
 ```json
 {
@@ -1826,34 +1848,26 @@ Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beit
 }
 ```
 
-`key` ist je Liste eindeutig und bleibt über Fassungen gleich (Mitglieder verweisen später darauf). `untilAge` (optional): Wer am Stichtag so alt ist, wächst aus dem Modell heraus; `successorKey` (optional, ein anderes Modell der Fassung): Vorschlag der Prüfung zum Jahreswechsel, wenn jemand herauswächst oder in einer Gruppe nur eine Person bleibt (Scheibe 3). Ältere Fassungen ohne die Felder lesen sich als `null`. `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. Der Status `exited` ist Pflicht. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. `ageGroups`: aufsteigende Obergrenzen der Altersgruppen für die Verbandsstatistik (höchstens 12, die letzte Gruppe ist offen); ältere Fassungen ohne das Feld lesen sich als `[18, 27, 40, 60]`. Links nur `http(s)`.
+`untilAge` (optional): Wer am Stichtag so alt ist, wächst aus dem Modell heraus; `successorKey` (optional, ein anderes Modell): Vorschlag der Prüfung zum Jahreswechsel, wenn jemand herauswächst oder in einer Gruppe nur eine Person bleibt. `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. `ageGroups`: aufsteigende Obergrenzen der Altersgruppen für die Verbandsstatistik (höchstens 12, die letzte Gruppe ist offen). Links nur `http(s)`.
 
-#### `GET /internal/v1/member-settings/statute/versions`
+#### `GET /internal/v1/member-settings/rules`
 
-- **Zweck:** Fassungen für die Auswahl, neueste zuerst. · V-46
-- **Response:** `{ "items": [{ "id": "…", "validFrom": "2027-01-01", "state": "planned", "note": "JHV 14.03.2026" }] }`; `state`: `planned` | `current` | `superseded`
+- **Zweck:** Alle Regeln mit ihren Fassungen für die Seite „Satzung & Regeln“. · V-46
+- **Response:** `{ "today": "2026-12-11", "items": [{ "kind": "model", "key": "active", "versions": [{ "id", "validFrom": "1900-01-01", "validTo": "2026-12-31", "state": "current", "data": {…} }, { "id", "validFrom": "2027-01-01", "validTo": null, "state": "planned", "data": {…} }] }], "qualificationTypes": [{ "id", "name" }], "offices": ["Vorsitz"] }`. Fassungen je Regel aufsteigend.
 
-#### `GET /internal/v1/member-settings/statute/{versionId}`
+#### `POST /internal/v1/member-settings/rules/save`
 
-- **Zweck:** Inhalt einer Fassung und der Vorgängerfassung (für die Markierung der Unterschiede). · V-5 bis V-7, V-10, V-46, V-49
-- **Response:** `{ "id", "validFrom", "state", "note", "content": {…}, "previous": { "validFrom", "content" } | null }`
+- **Zweck:** Regel anlegen, ab einem Tag ändern oder eine Fassung korrigieren. · V-46
+- **Body:** `{ "kind", "key": null | "active", "mode": "from" | "correct", "versionId": null | "…", "validFrom": "2027-01-01", "validTo": null, "data": {…} }`
+  - `mode: "from"`, `key: null`: neue Regel (bei Arten mit einer Regel: neue Fassung).
+  - `mode: "from"` mit `key`: neue Fassung ab `validFrom`; sie muss nach der letzten Fassung beginnen. Die letzte Fassung endet am Vortag, wenn sie bis dahin offen war.
+  - `mode: "correct"`: ändert die Fassung `versionId` rückwirkend (Inhalt und Zeitraum), auch eine, die schon gilt.
+- **Response:** `200` wie `GET rules` · **Fehler:** `400 validation-failed` (`data` passt nicht zur Art, `validTo` vor `validFrom`), `404` (Regel oder Fassung unbekannt), `409 rule-version-order`, `409 rule-overlap`, `409 rules-invalid`
 
-#### `POST /internal/v1/member-settings/statute/create-version`
+#### `POST /internal/v1/member-settings/rules/{versionId}/delete`
 
-- **Zweck:** Neue Fassung ab `validFrom` als Kopie der Fassung, die an diesem Tag sonst gälte (vor allen Fassungen: der frühesten; ohne Fassung: Voreinstellungen). · V-46
-- **Body:** `{ "validFrom": "2027-01-01", "note": "JHV 14.03.2026" }` (`note` optional, max. 200)
-- **Response:** `201 { "id": "…" }` · **Fehler:** `400 validation-failed` (`/body/validFrom`, `too_small`: nicht nach heute), `409 version-date-taken`
-
-#### `POST /internal/v1/member-settings/statute/{versionId}/save`
-
-- **Zweck:** Geplante Fassung als Ganzes speichern (Inhalt, Datum, Beschluss). · V-46
-- **Body:** `{ "validFrom": "2027-01-01", "note": null, "content": {…} }`
-- **Response:** `200` wie `GET statute/{versionId}` · **Fehler:** `400 validation-failed`, `409 version-not-planned`, `409 version-date-taken`
-
-#### `POST /internal/v1/member-settings/statute/{versionId}/discard`
-
-- **Zweck:** Geplante Fassung löschen. · V-46
-- **Response:** `204` · **Fehler:** `409 version-not-planned`
+- **Zweck:** Fassung löschen, solange sie noch nicht gilt; die Fassung davor gilt wieder so lange wie die gelöschte. Fassungen, die gelten oder galten, lassen sich nur beenden (`correct` mit `validTo`). · V-46
+- **Response:** `200` wie `GET rules` · **Fehler:** `404`, `409 version-not-planned`, `409 rules-invalid`
 
 ### Mitgliedsnummern (V-2)
 
@@ -1903,7 +1917,7 @@ Ohne Fassungen (V-46); Änderungen im Protokoll (Baustein `qualification-types`)
 
 ### Ehrungsregeln (V-18, V-46)
 
-Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **geplante** Fassungen sind änderbar. Ohne Fassung gelten die Voreinstellungen (Bronze/Silber/Gold nach 10/20/30 aktiven Jahren vom Verband, Vereinsehrung nach 25/40 Jahren Mitgliedschaft). Protokoll im Baustein `honor-rules`. Schema: `libs/shared/src/lib/honors/honor-rules.schema.ts`.
+Ehrungsregeln sind Regeln der Art `honor-rule` (siehe oben). Mitgeliefert: Bronze/Silber/Gold nach 10/20/30 aktiven Jahren vom Verband, Vereinsehrung nach 25/40 Jahren Mitgliedschaft. Schema: `libs/shared/src/lib/honors/honor-rules.schema.ts`.
 
 ```json
 {
@@ -1913,28 +1927,7 @@ Regeln je Fassung (`honor_rule_versions`), Zustände wie bei der Satzung: nur **
 }
 ```
 
-`kind`: `mandatory` | `proposal`; `awardedBy`: `federation` | `club`; `reason` (nur bei Vorschlägen): `required` | `optional`; `combinator`: `all` | `any`. Bedingungen (1–10): `active-years`, `member-years`, `office-years` (`offices` leer = alle Ämter), `qualification` (`typeId`), `age`, `honor` (`ruleKey` einer anderen Regel derselben Fassung). `key` bleibt über Fassungen gleich und lässt sich nicht ändern.
-
-#### `GET /internal/v1/member-settings/honor-rules`
-
-- **Query:** `versionId` (Standard: heute gültige, sonst früheste Fassung)
-- **Response:** `{ "version": { "id", "validFrom", "state", "note" } | null, "versions": […], "rules": [Regel], "previous": [Regel] | null, "qualificationTypes": [{ "id", "name" }], "offices": ["Vorsitz"] }`
-
-#### `POST /internal/v1/member-settings/honor-rules/create-version`
-
-- **Body:** `{ "validFrom", "note" }` (nach heute) · **Response:** `201 { "id" }` (Kopie der dann gültigen Regeln) · **Fehler:** `400`, `409 version-date-taken`
-
-#### `POST /internal/v1/member-settings/honor-rules/{versionId}/save-rule`
-
-- **Body:** `{ "previousKey": null | "merit", "rule": Regel }` (`null` legt an) · **Response:** `200` wie GET · **Fehler:** `400` (ungültig, Schlüssel doppelt oder geändert), `404`, `409 version-not-planned`
-
-#### `POST /internal/v1/member-settings/honor-rules/{versionId}/remove-rule`
-
-- **Body:** `{ "key" }` · **Response:** `200` wie GET · **Fehler:** `400` (eine andere Regel verweist darauf), `404`, `409 version-not-planned`
-
-#### `POST /internal/v1/member-settings/honor-rules/{versionId}/discard`
-
-- **Response:** `204` · **Fehler:** `409 version-not-planned`
+`kind`: `mandatory` | `proposal`; `awardedBy`: `federation` | `club`; `reason` (nur bei Vorschlägen): `required` | `optional`; `combinator`: `all` | `any`. Bedingungen (1–10): `active-years`, `member-years`, `office-years` (`offices` leer = alle Ämter), `qualification` (`typeId`), `age`, `honor` (`ruleKey` einer anderen Regel, die am selben Tag gilt).
 
 #### `POST /internal/v1/member-settings/honor-rules/preview`
 

@@ -1,0 +1,214 @@
+@switch (kind()) { @case ('model') { @let m = model();
+<label vm-field>
+  <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
+  <input vm-input type="text" [maxLength]="nameMax" [value]="m.name" (input)="patch({ name: $any($event.target).value })" />
+</label>
+<div class="grid gap-3 sm:grid-cols-2">
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.models.fee' | transloco }}</span>
+    <input vm-input type="text" inputmode="decimal" [value]="euroInput(m.annualFeeCents)" (change)="setFee($any($event.target).value)" [attr.aria-invalid]="hasError('annualFeeCents')" />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.models.due' | transloco }}</span>
+    <input vm-input type="text" placeholder="01.01." [value]="dayMonthInput(m.dueOn)" (change)="setDayMonth('dueOn', $any($event.target).value)" [attr.aria-invalid]="hasError('dueOn')" />
+  </label>
+</div>
+<label class="flex min-h-target items-center gap-2">
+  <input vm-checkbox type="checkbox" [checked]="m.feeIsMinimum" (change)="patch({ feeIsMinimum: $any($event.target).checked })" />
+  {{ 'members.statute.models.feeIsMinimum' | transloco }}
+</label>
+<p class="text-body-small text-muted-foreground">{{ 'members.statute.models.hint' | transloco }}</p>
+<label class="flex min-h-target items-center gap-2">
+  <input vm-checkbox type="checkbox" [checked]="m.group !== null" (change)="setGroup($any($event.target).checked)" />
+  {{ 'members.statute.models.isGroup' | transloco }}
+</label>
+@if (m.group; as group) {
+<div class="grid gap-3 sm:grid-cols-2">
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.models.maxAdults' | transloco }}</span>
+    <input
+      vm-input
+      type="number"
+      min="0"
+      max="20"
+      inputmode="numeric"
+      [value]="group.maxAdults"
+      (input)="setGroupLimit('maxAdults', $any($event.target).value)"
+      [attr.aria-invalid]="hasError('group.maxAdults')"
+    />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.models.maxChildren' | transloco }}</span>
+    <input
+      vm-input
+      type="number"
+      min="0"
+      max="20"
+      inputmode="numeric"
+      [value]="group.maxChildren"
+      (input)="setGroupLimit('maxChildren', $any($event.target).value)"
+      [attr.aria-invalid]="hasError('group.maxChildren')"
+    />
+  </label>
+</div>
+}
+<div class="grid gap-3 sm:grid-cols-2">
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.models.untilAge' | transloco }}</span>
+    <input
+      vm-input
+      type="number"
+      min="1"
+      max="99"
+      inputmode="numeric"
+      [value]="m.untilAge ?? ''"
+      (input)="setOptionalInt('untilAge', $any($event.target).value)"
+      [attr.aria-invalid]="hasError('untilAge')"
+    />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.models.successor' | transloco }}</span>
+    <select vm-select [value]="m.successorKey ?? ''" (change)="patch({ successorKey: $any($event.target).value || null })">
+      <option value="" [selected]="m.successorKey === null">{{ 'members.statute.models.noSuccessor' | transloco }}</option>
+      @for (other of models(); track other.key) {
+      <option [value]="other.key" [selected]="other.key === m.successorKey">{{ other.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+<p class="text-body-small text-muted-foreground">{{ 'members.statute.models.changeHint' | transloco }}</p>
+} @case ('status') { @let s = status();
+<label vm-field>
+  <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
+  <input vm-input type="text" [maxLength]="nameMax" [value]="s.name" (input)="patch({ name: $any($event.target).value })" />
+</label>
+<label class="flex min-h-target items-center gap-2">
+  <input vm-checkbox type="checkbox" [checked]="s.countsAsActive" (change)="patch({ countsAsActive: $any($event.target).checked })" />
+  {{ 'members.statute.statuses.countsAsActive' | transloco }}
+</label>
+<label class="flex min-h-target items-center gap-2">
+  <input vm-checkbox type="checkbox" [checked]="s.canVote" (change)="patch({ canVote: $any($event.target).checked })" />
+  {{ 'members.statute.statuses.canVote' | transloco }}
+</label>
+} @case ('exit-reason') {
+<label vm-field>
+  <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
+  <input vm-input type="text" [maxLength]="nameMax" [value]="name()" (input)="patch({ name: $any($event.target).value })" />
+</label>
+} @case ('notice') { @let n = notice();
+<div class="grid gap-3 sm:grid-cols-3">
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.notice.amount' | transloco }}</span>
+    <input vm-input type="number" min="0" max="24" inputmode="numeric" [value]="n.amount" (input)="setInt('amount', $any($event.target).value)" [attr.aria-invalid]="hasError('amount')" />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.notice.unit' | transloco }}</span>
+    <select vm-select [value]="n.unit" (change)="patch({ unit: $any($event.target).value })">
+      @for (unit of units; track unit) {
+      <option [value]="unit" [selected]="unit === n.unit">{{ 'members.statute.notice.units.' + unit | transloco }}</option>
+      }
+    </select>
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.notice.until' | transloco }}</span>
+    <select vm-select [value]="n.until" (change)="patch({ until: $any($event.target).value })">
+      @for (until of untilOptions; track until) {
+      <option [value]="until" [selected]="until === n.until">{{ 'members.statute.notice.untilOptions.' + until | transloco }}</option>
+      }
+    </select>
+  </label>
+</div>
+} @case ('age-limits') { @let a = ageLimits();
+<div class="grid gap-3 sm:grid-cols-2">
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.ageLimits.childUntil' | transloco }}</span>
+    <input vm-input type="number" min="0" max="99" inputmode="numeric" [value]="a.childUntil" (input)="setInt('childUntil', $any($event.target).value)" [attr.aria-invalid]="hasError('childUntil')" />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.ageLimits.trainingUntil' | transloco }}</span>
+    <input
+      vm-input
+      type="number"
+      min="0"
+      max="99"
+      inputmode="numeric"
+      [value]="a.trainingUntil"
+      (input)="setInt('trainingUntil', $any($event.target).value)"
+      [attr.aria-invalid]="hasError('trainingUntil')"
+    />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.ageLimits.referenceDate' | transloco }}</span>
+    <input
+      vm-input
+      type="text"
+      placeholder="01.01."
+      [value]="dayMonthInput(a.referenceDate)"
+      (change)="setDayMonth('referenceDate', $any($event.target).value)"
+      [attr.aria-invalid]="hasError('referenceDate')"
+    />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.statute.ageLimits.proofMonths' | transloco }}</span>
+    <input
+      vm-input
+      type="number"
+      min="1"
+      max="120"
+      inputmode="numeric"
+      [value]="a.trainingProofMonths"
+      (input)="setInt('trainingProofMonths', $any($event.target).value)"
+      [attr.aria-invalid]="hasError('trainingProofMonths')"
+    />
+  </label>
+</div>
+} @case ('voting') {
+<label vm-field class="sm:w-60">
+  <span vm-field-label>{{ 'members.statute.voting.minAge' | transloco }}</span>
+  <input vm-input type="number" min="0" max="99" inputmode="numeric" [value]="voting().minAge" (input)="setInt('minAge', $any($event.target).value)" [attr.aria-invalid]="hasError('minAge')" />
+</label>
+<p class="text-body-small text-muted-foreground">{{ 'members.rules.fields.votingHint' | transloco }}</p>
+} @case ('federation') { @let f = federation();
+<label vm-field>
+  <span vm-field-label>{{ 'members.statute.federation.name' | transloco }}</span>
+  <input vm-input type="text" [maxLength]="federationNameMax" [value]="f.name ?? ''" (input)="patch({ name: $any($event.target).value.trim() || null })" />
+</label>
+<vm-toggle-field
+  [label]="'members.statute.federation.automatic' | transloco"
+  [hint]="'members.statute.federation.automaticHint' | transloco"
+  [checked]="f.automaticMembership"
+  (toggled)="patch({ automaticMembership: $event })"
+/>
+<label vm-field>
+  <span vm-field-label>{{ 'members.statute.federation.ageGroups' | transloco }}</span>
+  <input vm-input type="text" inputmode="numeric" [value]="f.ageGroups.join(', ')" (change)="setAgeGroups($any($event.target).value)" />
+  <span class="text-body-small text-muted-foreground"
+    >{{ 'members.statute.federation.ageGroupsHint' | transloco }} @for (g of ageGroups(); track g.min) { <vm-age-group-label [group]="g" />@if (!$last) {, } }
+  </span>
+</label>
+@if (f.automaticMembership) {
+<fieldset class="flex flex-col gap-2">
+  <legend class="mb-1 font-medium">{{ 'members.statute.federation.fields' | transloco }}</legend>
+  <div class="grid gap-2 sm:grid-cols-2">
+    @for (field of federationFields; track field) {
+    <label class="flex min-h-target items-center gap-2">
+      <input vm-checkbox type="checkbox" [checked]="f.reportedFields.includes(field)" (change)="toggleField(field, $any($event.target).checked)" />
+      {{ 'members.statute.federation.fieldNames.' + field | transloco }}
+    </label>
+    }
+  </div>
+</fieldset>
+<p class="text-body-small text-muted-foreground">{{ 'members.statute.federation.hint' | transloco }}</p>
+} @else {
+<p class="text-body-small text-muted-foreground">{{ 'members.statute.federation.hintOff' | transloco }}</p>
+} } @case ('links') { @let l = links();
+<label vm-field>
+  <span vm-field-label>{{ 'members.statute.links.statuteUrl' | transloco }}</span>
+  <input vm-input type="url" placeholder="https://" [maxLength]="urlMax" [value]="l.statuteUrl ?? ''" (input)="setLink('statuteUrl', $any($event.target).value)" />
+</label>
+<label vm-field>
+  <span vm-field-label>{{ 'members.statute.links.feeRulesUrl' | transloco }}</span>
+  <input vm-input type="url" placeholder="https://" [maxLength]="urlMax" [value]="l.feeRulesUrl ?? ''" (input)="setLink('feeRulesUrl', $any($event.target).value)" />
+</label>
+<p class="text-body-small text-muted-foreground">{{ 'members.statute.links.hint' | transloco }}</p>
+} }
