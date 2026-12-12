@@ -1447,7 +1447,7 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 #### `GET /internal/v1/system/ensemble-list`
 
 - **Zweck:** Ensemble-Baum in Vorordnung (Eltern vor Kindern, Geschwister nach Name) mit Mitglieder- und Besetzungszahl. Der Cursor ist hier die Position im Baum (die Liste ist klein und wird je Anfrage ganz berechnet). · S-2, F-3
-- **Recht:** `ensemble.view` · Verein · **Query:** `cursor`, `limit`, `includeArchived` (`false`)
+- **Recht:** `ensemble.view` · Verein (ganzer Baum), oder `member.view` · mindestens ein Ensemble: dann nur die Ensembles, deren Mitglieder die Person sehen darf, mit `depth` und `parentId` innerhalb dieser Auswahl; sonst `403 forbidden` · **Query:** `cursor`, `limit`, `includeArchived` (`false`)
 - **Response 200:** `{ "items": [
   { "id": "ens-root", "name": "Musikzug Beispielstadt", "parentId": null, "depth": 0, "isRoot": true, "archived": false, "isDefault": false, "memberCount": 2, "lineupSize": 0 },
   { "id": "ens-1", "name": "Hauptorchester", "parentId": "ens-root", "depth": 1, "isRoot": false, "archived": false, "isDefault": true, "memberCount": 54, "lineupSize": 24 }

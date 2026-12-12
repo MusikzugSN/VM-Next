@@ -16,7 +16,7 @@
   </div>
 
   <nav [attr.aria-label]="'system.ensemble.sections' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
-    @for (t of tabs; track t.id) {
+    @for (t of tabs(); track t.id) {
       <a
         [routerLink]="selfPath()"
         [queryParams]="{ tab: t.id === 'details' ? null : t.id }"

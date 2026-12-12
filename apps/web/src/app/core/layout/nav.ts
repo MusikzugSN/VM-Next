@@ -116,7 +116,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     labelKey: 'nav.system.section',
     items: [
       { labelKey: 'nav.system.users', path: APP_ROUTES.system.users, icon: 'lucideUsers', access: anyOf('user.view') },
-      { labelKey: 'nav.system.ensembles', path: APP_ROUTES.system.ensembles, icon: 'lucideNetwork', access: anyOf('ensemble.view') },
+      { labelKey: 'nav.system.ensembles', path: APP_ROUTES.system.ensembles, icon: 'lucideNetwork', access: anyOf('ensemble.view', 'member.view') },
       { labelKey: 'nav.system.roles', path: APP_ROUTES.system.roles, icon: 'lucideShieldCheck', access: anyOf('role.view') },
       {
         labelKey: 'nav.system.settings',

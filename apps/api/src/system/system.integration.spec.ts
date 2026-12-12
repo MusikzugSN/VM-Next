@@ -121,7 +121,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ['bob', 'user-assignment-options', undefined, 403],
       ['sara', `users/${ids.mia}/set-admin`, { isAdmin: true }, 403], // admin flag only (R-6)
       ['sara', 'ensemble-list', undefined, 200],
-      ['bob', 'ensemble-list', undefined, 403],
+      ['bob', 'ensemble-list', undefined, 200], // member.view (R-3)
+      ['mia', 'ensemble-list', undefined, 403],
       ['sara', 'ensemble-options', undefined, 200],
       ['bob', 'ensemble-options', undefined, 403],
       ['bob', `ensembles/${ids.orchestra}/details`, undefined, 200], // member.view (R-3)
@@ -295,6 +296,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect(items[1]).toMatchObject({ memberCount: 2, lineupSize: 0 });
       const first = (await api('sara', 'ensemble-list?limit=3')).body;
       expect(names((await api('sara', `ensemble-list?limit=3&cursor=${first.nextCursor}`)).body.items)).toEqual(['Jugendorchester']);
+    });
+
+    it('lists only the ensembles whose members the person may see (R-3, R-4)', async () => {
+      const items = (await api('bob', 'ensemble-list')).body.items;
+      expect(items.map((e: { name: string; depth: number; parentId: string | null }) => [e.name, e.depth, e.parentId])).toEqual([
+        ['Hauptorchester', 0, null],
+        ['Bläserklasse', 1, ids.orchestra],
+      ]);
     });
 
     it('creates sub-ensembles, optionally with the template lineup (N-8)', async () => {

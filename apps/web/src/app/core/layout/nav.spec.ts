@@ -20,6 +20,11 @@ describe('navigation', () => {
     expect(paths).not.toContain('/system/users');
   });
 
+  it('shows the ensembles also to people who may only see members (R-3, S-2)', () => {
+    expect(visible(true, ['member.view'])).toContain('/system/ensembles');
+    expect(visible(true, ['score.view'])).not.toContain('/system/ensembles');
+  });
+
   it('shows the member settings only with member.settings (V-46)', () => {
     expect(visible(true, ['member.settings'])).toContain('/members/settings');
     expect(visible(true, ['member.read', 'member.write'])).not.toContain('/members/settings');

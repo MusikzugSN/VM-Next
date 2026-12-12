@@ -64,7 +64,7 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Mitglied | `/members/:memberId` (Stammdaten; weitere Tabs folgen mit ihren Scheiben) | `member.read`, Bearbeiten nach `canWrite`/`canDelete` aus `header` |
 | Satzung & Regeln | `/members/settings` (ohne Reiter: Regeln mit Zeitraum, gruppiert, „Stand am“, „+ Regel hinzufügen“; darunter „Weitere Einstellungen“) | `member.settings` |
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
-| Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view` |
+| Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view`; mit nur `member.view` zeigt die Liste die eigenen Ensembles und die Detailseite nur den Tab „Mitglieder“ |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
 | Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` (Tab Eigene Felder auch für Notenwart:innen und mit `member.settings`) |
 

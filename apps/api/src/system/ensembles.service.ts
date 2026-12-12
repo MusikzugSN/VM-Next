@@ -27,8 +27,8 @@ import { EnsemblesRepository, type EnsembleRecord, type EnsembleTreeRow } from '
 export class EnsemblesService {
   constructor(@Inject(EnsemblesRepository) private readonly repo: EnsemblesRepository) {}
 
-  async list(query: EnsembleListQuery): Promise<Page<EnsembleListItem>> {
-    const tree = await this.tree(query.includeArchived);
+  async list(access: AccessContext, query: EnsembleListQuery): Promise<Page<EnsembleListItem>> {
+    const tree = visibleTree(access, await this.tree(query.includeArchived));
     const start = query.cursor ? Number(decodeCursor(query.cursor, 1)?.[0]) : 0;
     const items = tree.slice(start, start + query.limit);
     const end = start + items.length;
@@ -161,6 +161,21 @@ export class EnsemblesService {
     if (!row) throw ProblemException.notFound(detail);
     return row;
   }
+}
+
+export function visibleTree(access: AccessContext, tree: readonly EnsembleListItem[]): readonly EnsembleListItem[] {
+  if (access.has('ensemble.view')) return tree;
+  const visible = new Set(access.ensemblesWith('member.view'));
+  if (!visible.size) throw ProblemException.forbidden();
+  const depths = new Map<string, number>();
+  return tree
+    .filter((e) => visible.has(e.id))
+    .map((e) => {
+      const parentDepth = e.parentId === null ? undefined : depths.get(e.parentId);
+      const depth = parentDepth === undefined ? 0 : parentDepth + 1;
+      depths.set(e.id, depth);
+      return { ...e, depth, parentId: parentDepth === undefined ? null : e.parentId };
+    });
 }
 
 export function descendantsOf(id: string, all: readonly { id: string; parentId: string | null }[]): Set<string> {
