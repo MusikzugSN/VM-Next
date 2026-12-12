@@ -3,7 +3,7 @@
 </a>
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.ensemble" />
 } @else if (ensemble(); as e) {
   <div>
     <h1 class="text-headline-small">{{ e.name }}</h1>

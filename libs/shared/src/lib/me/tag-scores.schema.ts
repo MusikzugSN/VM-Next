@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { cursorQuerySchema, pageSchema } from '../common/pagination.schema';
+import { cursorQuerySchema, pageSchema, SEARCH_MAX } from '../common/pagination.schema';
 import { memberScoreRowSchema } from '../common/sheet.schema';
 import { voiceContextQuerySchema } from '../common/voice.schema';
 
@@ -10,7 +10,7 @@ import { voiceContextQuerySchema } from '../common/voice.schema';
  */
 
 export const myTagScoresQuerySchema = cursorQuerySchema.extend(voiceContextQuerySchema.shape).extend({
-  q: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(SEARCH_MAX).optional(),
 });
 export type MyTagScoresQuery = z.infer<typeof myTagScoresQuerySchema>;
 

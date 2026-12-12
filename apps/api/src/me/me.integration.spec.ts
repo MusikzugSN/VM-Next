@@ -327,6 +327,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Mein Bereich (TEST_DATABASE_URL)', () => {
       });
     });
 
+    it('refuses a folder the score does not belong to', async () => {
+      expect((await get('anna', `scores/${ids.polka}/overview?folderId=${ids.marschbuch}`)).status).toBe(200);
+      expect(await get('anna', `scores/${ids.eventOnly}/overview?folderId=${ids.marschbuch}`)).toMatchObject({ status: 404, body: { code: 'folder-not-found' } });
+      expect(await get('anna', `scores/${ids.polka}/overview?folderId=${ids.hiddenFolder}`)).toMatchObject({ status: 404, body: { code: 'folder-not-found' } });
+    });
+
     it('makes scores visible through released events too', async () => {
       // this score is in no folder, only in the setlist of a released event
       expect((await get('anna', `scores/${ids.eventOnly}/overview`)).body).toMatchObject({ title: 'Nur im Event', availability: 'missing' });

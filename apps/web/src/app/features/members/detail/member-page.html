@@ -3,7 +3,7 @@
 </a>
 
 @if (header.error()) {
-  <vm-page-problem [error]="header.error()" />
+  <vm-page-problem [error]="header.error()" notFoundKey="pages.notFound.titles.member" />
 } @else if (member(); as m) {
   <vm-member-head [member]="m" (exit)="exiting.set(true)" (remove)="deleting.set(true)" />
   <nav [attr.aria-label]="'members.detail.tabs.label' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">

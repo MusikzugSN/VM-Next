@@ -94,13 +94,21 @@
           [placeholder]="'me.folder.searchPlaceholder' | transloco"
           [value]="search()"
           (input)="search.set($any($event.target).value)"
+          [attr.aria-invalid]="tooLong() ? 'true' : null"
+          [attr.aria-describedby]="tooLong() ? 'search-error' : null"
         />
       </span>
+      @if (tooLong()) {
+        <span vm-field-error id="search-error">{{ 'validation.too_many_characters' | transloco: { max: searchMax } }}</span>
+      }
     </label>
 
     <vm-member-score-list [rows]="list.items()" numbering="none" [listTitle]="current.tag.name" />
     <vm-list-state [list]="list" emptyKey="me.tags.empty" />
   </section>
 } @else if (tagId() && tags.hasValue()) {
-  <p role="alert" class="rounded-small bg-destructive-soft p-4 text-destructive-ink">{{ 'errors.not-found' | transloco }}</p>
+  <p role="alert" class="flex flex-wrap items-center gap-2 rounded-small bg-destructive-soft p-4 text-destructive-ink">
+    <span class="flex-1">{{ 'errors.not-found' | transloco }}</span>
+    <a vm-button variant="outlined" [routerLink]="tagsPath">{{ 'me.tags.reset' | transloco }}</a>
+  </p>
 }

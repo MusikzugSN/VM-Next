@@ -30,6 +30,14 @@ Transloco, vorerst nur `de-DE`, Dateien unter `apps/web/public/translate/de-DE/`
 - Texte auf Deutsch, Anrede „du“, kurz und ohne Fachjargon.
 - `apps/web/src/app/core/i18n/i18n.spec.ts` prüft, dass jeder verwendete Schlüssel existiert. Nach Änderungen ausführen: `pnpm nx test web`.
 
+### Fehlermeldungen: beschreibend und immer mit Weg weiter
+
+- Eine Fehlermeldung sagt, **was** nicht stimmt und **was die Person tun soll** („Pflichtfeld, bitte ausfüllen“, nicht „Ungültiger Wert“).
+- **Jede Fehlermeldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
+- Fehler eines Felds stehen am Feld (`vm-field-error` mit `aria-describedby`), nicht nur als Toast.
+- Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, ohne Suche, Tabelle oder zweite Meldung.
+- Lädt nur ein Abschnitt einer Seite nicht, zeigt er dieselbe Infobox wie ohne Einträge, mit Hinweis und „Erneut versuchen“ (Vorbild: `features/me/start-page.html`).
+
 ## API (`apps/api`)
 
 ### Vertrag: Pfade und Schemas liegen in `libs/shared`

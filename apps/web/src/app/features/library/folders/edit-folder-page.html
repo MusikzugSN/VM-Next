@@ -3,7 +3,7 @@
 </a>
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.folder" />
 } @else if (details.hasValue()) {
   @let folder = details.value();
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

@@ -1,9 +1,15 @@
-<a [routerLink]="back().path" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'me.score.back' | transloco: { target: (back().labelKey | transloco) } }}
-</a>
+@if (!folderProblem()) {
+  <a [routerLink]="back().path" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'me.score.back' | transloco: { target: (back().labelKey | transloco) } }}
+  </a>
+}
 
-@if (overview.error()) {
-  <vm-page-problem [error]="overview.error()" />
+@if (folderProblem(); as problem) {
+  <vm-page-problem [error]="problem" notFoundKey="pages.notFound.titles.folder">
+    <a vm-button [routerLink]="scorePath()" class="self-start">{{ 'me.score.openWithoutFolder' | transloco }}</a>
+  </vm-page-problem>
+} @else if (overview.error()) {
+  <vm-page-problem [error]="overview.error()" notFoundKey="pages.notFound.titles.score" />
 } @else if (score(); as score) {
   <div>
     <h1 class="text-title-large leading-7 md:text-headline-small md:leading-8">{{ score.title }}</h1>

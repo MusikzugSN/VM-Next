@@ -20,6 +20,7 @@ import { VmButton, VmCard, VmMenuImports, VmSheetImports } from '@vm-web/ui';
 
 import { PrintLauncher, UploadLauncher } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
+import { ApiProblem, isApiProblem } from '../../core/api/api-problem';
 import { ActionRunner } from '../../core/actions/action-runner';
 import { sheetPdfUrl } from '../../core/api/urls';
 import { SessionStore } from '../../core/auth/session.store';
@@ -31,6 +32,8 @@ import { PageProblem } from '../../shared/ui/page-problem';
 import { NameDialog } from '../../shared/ui/name-dialog';
 import { usePageName } from '../../core/layout/page';
 import { valueOr } from '../../core/util/resource-value';
+
+const FOLDER_PROBLEM = new ApiProblem(404, 'folder-not-found');
 
 /** Stück in Mein Bereich (M-3, M-6, M-8, M-9): PDF preview of the own voice, download, print, personal tags. */
 @Component({
@@ -73,12 +76,19 @@ export class ScorePage {
   protected readonly canUpload = computed(() => this.session.can('sheet.upload'));
 
   protected readonly overview = rxResource({
-    params: () => ({ scoreId: this.scoreId(), voiceId: this.voices.overrideIds() }),
+    params: () => ({ scoreId: this.scoreId(), folderId: this.folderId(), voiceId: this.voices.overrideIds() }),
     stream: ({ params }) =>
       this.api.get(apiUrl('me', 'scoreOverview', { scoreId: params.scoreId }), myScoreOverviewResponseSchema, {
         voiceId: params.voiceId,
+        folderId: params.folderId,
       }),
   });
+  protected readonly folderProblem = computed(() => {
+    const error = this.overview.error();
+    if (!isApiProblem(error)) return null;
+    return error.code === 'folder-not-found' || 'folderId' in error.fieldErrors('/query') ? FOLDER_PROBLEM : null;
+  });
+  protected readonly scorePath = computed(() => appPath(APP_ROUTES.me.score, { scoreId: this.scoreId() }));
   protected readonly myTags = rxResource({ stream: () => this.api.get(apiUrl('me', 'tags'), myTagsResponseSchema) });
 
   protected readonly score = computed(() => valueOr(this.overview, null));

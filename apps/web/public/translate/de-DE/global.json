@@ -124,6 +124,7 @@
     "csrf-invalid": "Die Sitzung ist nicht mehr gültig. Lade die Seite neu und versuche es erneut.",
     "forbidden": "Dafür fehlt dir die Berechtigung.",
     "not-found": "Das gesuchte Element gibt es nicht oder nicht mehr.",
+    "folder-not-found": "Die Mappe gibt es nicht mehr oder das Stück gehört nicht mehr dazu.",
     "conflict": "Das Element wurde inzwischen geändert. Lade die Seite neu und versuche es erneut.",
     "name-taken": "Dieser Name ist bereits vergeben.",
     "in-use": "Das Element wird noch verwendet und kann nicht gelöscht werden.",
@@ -191,6 +192,7 @@
     "custom": "Ungültiger Wert",
     "po_box": "Bitte die Anschrift des Vereinssitzes angeben, kein Postfach.",
     "too_short": "Zu kurz",
+    "too_many_characters": "Zu viele Zeichen. Bitte kürze den Suchbegriff auf höchstens {{ max }} Zeichen.",
     "too_many_pages": "Die PDF hat zu viele Seiten.",
     "not_eea": "Nur Standorte in der EU oder im EWR sind möglich.",
     "invalid_option": "Diesen Wert gibt es nicht mehr.",
@@ -231,6 +233,16 @@
     },
     "notFound": {
       "title": "Seite nicht gefunden",
+      "titles": {
+        "folder": "Mappe nicht gefunden",
+        "event": "Event nicht gefunden",
+        "score": "Stück nicht gefunden",
+        "member": "Mitglied nicht gefunden",
+        "membership": "Mitgliedschaft nicht gefunden",
+        "ensemble": "Ensemble nicht gefunden",
+        "role": "Rolle nicht gefunden",
+        "user": "Konto nicht gefunden"
+      },
       "text": "Diese Adresse gibt es nicht oder nicht mehr. Vielleicht wurde die Mappe oder das Event umbenannt oder archiviert.",
       "requested": "Aufgerufen:"
     },
