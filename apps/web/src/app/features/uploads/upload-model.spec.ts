@@ -1,4 +1,4 @@
-import { addFiles, applyDefaults, fileNamesWithout, replaceWithParts, suggestScores, suggestVoices, type UploadDefaults, type UploadItem } from './upload-model';
+import { addFiles, applyDefaults, fileNamesWithout, replaceWithParts, suggestScores, suggestVoices, takenVoices, type UploadDefaults, type UploadItem } from './upload-model';
 
 const NONE: UploadDefaults = { scoreId: null, scoreTitle: null, voiceId: null };
 const MARCH: UploadDefaults = { scoreId: 'march', scoreTitle: 'Marsch', voiceId: null };
@@ -33,6 +33,17 @@ describe('upload defaults and suggestions (N-11)', () => {
     const items = addFiles([], [pdf('a.pdf'), pdf('a.pdf', 'longer'), new File(['x'], 'notiz.txt')], NONE);
     expect(fileNamesWithout(items, 'scoreSource')).toEqual(['a.pdf']);
     expect(fileNamesWithout(one(MARCH), 'scoreSource')).toEqual([]);
+  });
+
+  it('offers each voice only once per score', () => {
+    const files = [
+      { scoreId: 'a', voiceId: 'tp1' },
+      { scoreId: 'a', voiceId: null },
+      { scoreId: 'b', voiceId: null },
+      { scoreId: null, voiceId: 'tp2' },
+      { scoreId: null, voiceId: null },
+    ];
+    expect(files.map((file) => [...takenVoices(files, file)])).toEqual([[], ['tp1'], [], [], []]);
   });
 
   it('keeps the assignment of split parts when a default changes', () => {

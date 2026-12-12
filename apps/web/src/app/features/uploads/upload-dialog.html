@@ -105,7 +105,10 @@
                       <span class="ms-1 rounded-small bg-primary-soft px-1.5 py-0.5 text-body-small text-primary">{{ 'upload.suggested' | transloco }}</span>
                     }
                   </label>
-                  <vm-voice-select [controlId]="'up-voice-' + i" [value]="item.voiceId" (changed)="setVoice(item.key, $event)" />
+                  <vm-voice-select [controlId]="'up-voice-' + i" [value]="item.voiceId" [taken]="taken().get(item.key)!" (changed)="setVoice(item.key, $event)" />
+                  @if (item.voiceId && taken().get(item.key)?.has(item.voiceId)) {
+                    <p class="text-body-medium text-warning-ink">{{ 'upload.voiceTaken' | transloco }}</p>
+                  }
                 </div>
               </div>
             }

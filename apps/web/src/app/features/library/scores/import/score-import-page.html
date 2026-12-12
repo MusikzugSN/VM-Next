@@ -69,24 +69,28 @@
                   <option value="ignore" [selected]="column.target === 'ignore'">{{ 'library.import.ignore' | transloco }}</option>
                   <optgroup [label]="'library.import.groupFixed' | transloco">
                     @for (field of fixedTargets; track field) {
-                      <option [value]="'fixed:' + field" [selected]="column.target === 'fixed:' + field">{{ 'library.fields.' + field | transloco }}</option>
+                      <option [value]="'fixed:' + field" [selected]="column.target === 'fixed:' + field" [disabled]="taken()[i].has('fixed:' + field)">
+                        {{ taken()[i].has('fixed:' + field) ? ('common.optionTaken' | transloco: { name: ('library.fields.' + field | transloco) }) : ('library.fields.' + field | transloco) }}
+                      </option>
                     }
                   </optgroup>
                   @if (options.fields().length) {
                     <optgroup [label]="'library.import.groupCustom' | transloco">
                       @for (field of options.fields(); track field.id) {
-                        <option [value]="'field:' + field.id" [selected]="column.target === 'field:' + field.id">{{ field.name }}</option>
+                        <option [value]="'field:' + field.id" [selected]="column.target === 'field:' + field.id" [disabled]="taken()[i].has('field:' + field.id)">
+                          {{ taken()[i].has('field:' + field.id) ? ('common.optionTaken' | transloco: { name: field.name }) : field.name }}
+                        </option>
                       }
                     </optgroup>
                   }
                   <option value="new" [selected]="column.target === 'new'">{{ 'library.import.newField' | transloco }}</option>
                   @if (canUseFolders()) {
                     <optgroup [label]="'library.import.groupFolder' | transloco">
-                      <option value="folder" [selected]="column.target === 'folder'">{{ 'library.import.folder' | transloco }}</option>
-                      <option value="folderNumber" [selected]="column.target === 'folderNumber'">{{ 'library.import.folderNumber' | transloco }}</option>
-                      <option value="folderNumberSuffix" [selected]="column.target === 'folderNumberSuffix'">
-                        {{ 'library.import.folderNumberSuffix' | transloco }}
-                      </option>
+                      @for (target of folderTargets; track target) {
+                        <option [value]="target" [selected]="column.target === target" [disabled]="taken()[i].has(target)">
+                          {{ taken()[i].has(target) ? ('common.optionTaken' | transloco: { name: ('library.import.' + target | transloco) }) : ('library.import.' + target | transloco) }}
+                        </option>
+                      }
                     </optgroup>
                   }
                 </select>

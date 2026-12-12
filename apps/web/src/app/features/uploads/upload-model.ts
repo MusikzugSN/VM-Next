@@ -1,5 +1,7 @@
 import { UPLOAD_MAX_FILES, type UploadSheetsMeta } from '@vm-web/shared';
 
+import { takenByOthers } from '../../core/util/taken-values';
+
 export const UPLOAD_MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 export type UploadFileProblem = 'not-pdf' | 'too-large';
@@ -125,4 +127,15 @@ export function suggestVoices(items: readonly UploadItem[], byFileName: Readonly
 
 export function fileNamesWithout(items: readonly UploadItem[], source: 'scoreSource' | 'voiceSource'): string[] {
   return [...new Set(sendable(items).filter((item) => item[source] === null).map((item) => item.file.name))];
+}
+
+export type VoiceAssignment = Pick<UploadDefaults, 'scoreId' | 'voiceId'>;
+
+export function takenVoices<T extends VoiceAssignment>(assignments: readonly T[], self: T): ReadonlySet<string> {
+  return takenByOthers(
+    assignments,
+    self,
+    ({ voiceId }) => voiceId,
+    ({ scoreId }) => scoreId !== null && scoreId === self.scoreId,
+  );
 }

@@ -125,7 +125,7 @@ Notenwart:innen pflegen Stücke mit frei definierbaren Feldern, eine einzige Sti
 ### Upload und Prüfung
 
 1. **N-10 (Muss)** Alle Mitglieder dürfen hochladen. Uploads von Personen mit dem Recht „Noten freigeben“ sind sofort sichtbar, alle anderen landen unter „Ungeprüft“.
-2. **N-11 (Muss)** Hochladen ist ein Dialog, erreichbar aus Notenverwaltung, Stück und Mein Bereich. Er erlaubt Mehrfach-Upload: mehrere PDFs auf einmal, Stück und Stimme werden aus dem Dateinamen vorgeschlagen und vor dem Absenden bestätigt. Über der Liste lassen sich Stück und Stimme für alle Dateien festlegen; das ersetzt Vorschläge, aber keine von Hand gewählten Werte.
+2. **N-11 (Muss)** Hochladen ist ein Dialog, erreichbar aus Notenverwaltung, Stück und Mein Bereich. Er erlaubt Mehrfach-Upload: mehrere PDFs auf einmal, Stück und Stimme werden aus dem Dateinamen vorgeschlagen und vor dem Absenden bestätigt. Über der Liste lassen sich Stück und Stimme für alle Dateien festlegen; das ersetzt Vorschläge, aber keine von Hand gewählten Werte. Innerhalb eines Uploads ist jede Stimme je Stück nur einmal wählbar; Stimmen mit vorhandenem Blatt bleiben wählbar, damit sich Noten ersetzen lassen.
 3. **N-12 (Muss)** Prüfansicht auf einem Bildschirm: Warteschlange, PDF-Vorschau mit Blättern, Drehen und Zuschneiden, Zuordnung von Stück und Stimme, „Annehmen & weiter“ und „Ablehnen“ mit Begründung. Die eigene Seite zum Zuschneiden entfällt.
 4. **N-13 (Soll)** Tastenkürzel in der Prüfansicht: A annehmen, R ablehnen, Pfeiltasten blättern.
 5. **N-14 (Muss)** Die hochladende Person sieht den Status ihrer Uploads, inklusive Ablehnungsgrund, in VM-Web. Eine Benachrichtigung per E-Mail kommt später.

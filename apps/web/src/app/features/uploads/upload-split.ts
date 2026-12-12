@@ -25,6 +25,7 @@ import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { loadPdfJs, PDFJS_ASSETS } from '../../shared/ui/pdf-viewer';
 import { ScoreSearchSelect, type ChosenScore } from '../../shared/ui/score-search-select';
 import { VoiceSelect } from '../../shared/ui/voice-select';
+import { takenVoices } from './upload-model';
 import {
   firstSection,
   partFileName,
@@ -91,6 +92,11 @@ export class UploadSplit {
 
   protected readonly ranges = computed(() => sectionRanges(this.sections(), this.pageCount()));
   protected readonly current = computed<SplitRange | null>(() => this.ranges()[sectionIndexAt(this.sections(), this.currentPage())] ?? null);
+  protected readonly taken = computed<ReadonlySet<string>>(() => {
+    const section = this.current()?.section;
+    const uploaded = this.sections().filter(({ skip }) => !skip);
+    return section ? takenVoices(uploaded, section) : new Set();
+  });
   protected readonly partCount = computed(() => uploadRanges(this.sections(), this.pageCount()).length);
   protected readonly unassigned = computed(
     () => uploadRanges(this.sections(), this.pageCount()).filter((r) => !r.section.scoreId || !r.section.voiceId).length,

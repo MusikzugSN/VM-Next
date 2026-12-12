@@ -1,7 +1,7 @@
 import type { FieldDefinition } from '@vm-web/shared';
 
 import { parseCsv } from '../../../../shared/csv/csv';
-import { buildImportBody, initialMapping, mappingProblems, storeMapping, type ColumnMapping } from './import-model';
+import { buildImportBody, initialMapping, mappingProblems, storeMapping, takenTargets, type ColumnMapping } from './import-model';
 
 const genre: FieldDefinition = { id: '0190a000-0000-7000-8000-000000000001', name: 'Genre', type: 'select', required: false, position: 0, options: [] };
 const col = (target: ColumnMapping['target'], newName = '', newType: ColumnMapping['newType'] = 'text'): ColumnMapping => ({ target, newName, newType });
@@ -12,6 +12,12 @@ describe('CSV import mapping (N-19)', () => {
   it('proposes targets from known header names and custom field names, each fixed field once', () => {
     const mapping = initialMapping(['Stück', 'Titel', 'Komponist', 'Genre', 'Titel', 'Notenbücher'], [genre]);
     expect(mapping.map((m) => m.target)).toEqual(['ignore', 'fixed:title', 'fixed:composer', `field:${genre.id}`, 'ignore', 'ignore']);
+  });
+
+  it('offers each target only once, except „ignore“ and „new“', () => {
+    const columns = [col('fixed:title'), col(`field:${genre.id}`), col('ignore'), col('new', 'Stil'), col('folder')];
+    expect([...takenTargets(columns, columns[0])]).toEqual([`field:${genre.id}`, 'folder']);
+    expect([...takenTargets(columns, columns[2])]).toEqual(['fixed:title', `field:${genre.id}`, 'folder']);
   });
 
   it('remembers the mapping per column name', () => {

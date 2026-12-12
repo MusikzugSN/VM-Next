@@ -47,6 +47,7 @@
     }
   },
   "common": {
+    "optionTaken": "{{ name }} (schon vergeben)",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "undo": "Rückgängig",
@@ -290,6 +291,7 @@
     "removeAll": "Alle entfernen",
     "removeFile": "{{ name }} entfernen",
     "suggested": "Vorschlag",
+    "voiceTaken": "Für diese Stimme gibt es hier schon eine Datei zum selben Stück.",
     "chooseVoice": "Stimme wählen",
     "change": "Ändern",
     "searchScore": "Stück suchen",

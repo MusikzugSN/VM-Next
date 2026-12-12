@@ -36,6 +36,7 @@ import {
   sendable,
   suggestScores,
   suggestVoices,
+  takenVoices,
   uploadMeta,
   type UploadDefaults,
   type UploadItem,
@@ -80,6 +81,7 @@ export class UploadDialog {
   });
 
   protected readonly valid = computed(() => sendable(this.items()));
+  protected readonly taken = computed(() => new Map(this.valid().map((item) => [item.key, takenVoices(this.valid(), item)])));
   protected readonly invalidCount = computed(() => this.items().length - this.valid().length);
   protected readonly unassigned = computed(() => this.valid().filter((item) => !item.scoreId || !item.voiceId).length);
 

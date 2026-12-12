@@ -29,10 +29,12 @@ import {
   buildImportBody,
   examples,
   FIXED_TARGETS,
+  FOLDER_TARGETS,
   initialMapping,
   mappingProblems,
   NEW_FIELD_TYPES,
   storeMapping,
+  takenTargets,
   usesFolder,
   type ColumnMapping,
   type ColumnTarget,
@@ -60,6 +62,7 @@ export class ScoreImportPage {
 
   protected readonly scoresPath = APP_ROUTES.library.scores;
   protected readonly fixedTargets = FIXED_TARGETS;
+  protected readonly folderTargets = FOLDER_TARGETS;
   protected readonly nameMax = SHORT_NAME_MAX;
   protected readonly newFieldTypes = NEW_FIELD_TYPES;
   protected readonly canEdit = computed(() => this.session.can('score.edit'));
@@ -84,6 +87,7 @@ export class ScoreImportPage {
   protected readonly ensembleItems = computed(() => selectOr(this.ensembles, (v) => v.items, []));
   protected readonly canUseFolders = computed(() => this.ensembleItems().length > 0);
 
+  protected readonly taken = computed(() => this.columns().map((column) => takenTargets(this.columns(), column)));
   protected readonly problems = computed(() => mappingProblems(this.columns(), this.options.fields()));
   /** Required custom fields without a column: new scores would fail (existing ones are only linked). */
   protected readonly requiredUnmapped = computed(() =>
