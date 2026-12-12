@@ -50,6 +50,12 @@
           </p>
         }
 
+        @if (loggedOut() && !errorKey()) {
+          <p role="status" class="flex items-start gap-2 rounded-small bg-primary-soft p-4 text-start text-primary">
+            <ng-icon name="lucideInfo" class="mt-0.5 shrink-0" aria-hidden="true" />{{ 'auth.login.loggedOut' | transloco }}
+          </p>
+        }
+
         <div class="mt-auto flex w-full flex-col gap-3 md:mt-0">
           <a vm-button [href]="loginHref()" class="w-full">
             <ng-icon name="lucideLogIn" aria-hidden="true" />{{ 'auth.login.submit' | transloco }}

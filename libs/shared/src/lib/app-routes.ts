@@ -79,10 +79,12 @@ export const APP_ROUTES = {
 } as const;
 
 export const DEFAULT_APP_PATH = APP_ROUTES.me.root;
+export const LOGGED_OUT_PATH = `${APP_ROUTES.login}?loggedOut=1`;
 
 export const APP_QUERY = {
   returnTo: 'returnTo',
   error: 'error',
+  loggedOut: 'loggedOut',
   tab: 'tab',
 } as const;
 

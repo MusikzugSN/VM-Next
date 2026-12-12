@@ -1,8 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import {
-  APP_ROUTES,
   apiUrl,
+  LOGGED_OUT_PATH,
+  logoutResponseSchema,
   sessionResponseSchema,
   type Permission,
   type SessionResponse,
@@ -69,15 +70,11 @@ export class SessionStore {
     return access !== null && hasPermission(access, permission, ensembleId);
   }
 
-  /**
-   * Ends the session (A-6: only in VM-Web, not at the identity server) and reloads the app on
-   * the login page, so no data of the previous person stays in memory.
-   */
   async logout(): Promise<void> {
-    try {
-      await firstValueFrom(this.api.postVoid(apiUrl('auth', 'logout')));
-    } finally {
-      this.document.location.assign(APP_ROUTES.login);
-    }
+    const redirect = await firstValueFrom(this.api.post(apiUrl('auth', 'logout'), {}, logoutResponseSchema)).then(
+      (result) => result.redirect,
+      () => LOGGED_OUT_PATH,
+    );
+    this.document.location.assign(redirect);
   }
 }

@@ -258,11 +258,11 @@ Redirect-Ziel des Identity-Servers; legt Konto an bzw. aktualisiert es und start
 
 ### `POST /internal/v1/auth/logout`
 
-Beendet die Sitzung in VM-Web. · A-6 (RP-Logout ist „Soll“ und folgt später)
+Beendet die Sitzung in VM-Web und nennt die Adresse, an der es weitergeht. Das Frontend ruft sie auf: beim Identity-Server endet dort auch dessen Sitzung, danach landet die Person auf `/login?loggedOut=1`. Dort gibt es keine automatische Weiterleitung. · A-6, A-2
 
 - **Recht:** Angemeldet
 - **Body:** keiner
-- **Response:** `204 No Content`, löscht beide Cookies
+- **Response:** `200 { "redirect": "https://idp.example/logout?…" }`, löscht beide Cookies. Ohne `end_session_endpoint` oder bei nicht erreichbarem Identity-Server ist `redirect` = `/login?loggedOut=1`
 
 ### `GET /internal/v1/auth/session` 🌐
 
@@ -2582,7 +2582,7 @@ Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 
-Abdeckung der Muss-Anforderungen: R-1 bis R-7, A-1 bis A-5, M-1 bis M-9, N-1 bis N-12, N-14 bis N-17, N-19, D-1 bis D-3, D-7, S-1 bis S-5, S-7. Ohne API-Anteil: D-4, D-5 (lokaler Druckservice), N-13 (Tastenkürzel, nur Frontend, nutzt `previousUploadId`/`nextUploadId`), N-18 (Sammel-PDF wird im Browser aufgeteilt und über `uploads/sheets/upload` gesendet). D-6 (Druckregeln) ist inzwischen enthalten. Bewusst nicht enthalten: A-6, A-7, M-10, S-6.
+Abdeckung der Muss-Anforderungen: R-1 bis R-7, A-1 bis A-6, M-1 bis M-9, N-1 bis N-12, N-14 bis N-17, N-19, D-1 bis D-3, D-7, S-1 bis S-5, S-7. Ohne API-Anteil: D-4, D-5 (lokaler Druckservice), N-13 (Tastenkürzel, nur Frontend, nutzt `previousUploadId`/`nextUploadId`), N-18 (Sammel-PDF wird im Browser aufgeteilt und über `uploads/sheets/upload` gesendet). D-6 (Druckregeln) ist inzwischen enthalten. Bewusst nicht enthalten: A-7, M-10, S-6.
 
 ---
 
@@ -2634,5 +2634,5 @@ Keine offenen Fragen. Laut Anforderungen bleibt nur die Feinabstimmung der Stand
 10. **Archivierte Ensembles** tauchen nicht in Mein Bereich, Auswahllisten und Druck auf; Mappen/Events bleiben in der Verwaltung mit `ensembleId`-Filter sichtbar.
 11. **Gesperrte Konten** behalten ihre Daten; Sperren beendet alle Sitzungen (Sitzungsindex pro Benutzer im `ICacheService`).
 12. **Seitenzahlen** werden beim Erzeugen eines Blatts gespeichert, nicht bei jedem Aufruf gelesen.
-13. **RP-initiated Logout** (A-6, Soll) ist vorbereitet (ID-Token bleibt in der Sitzung), aber nicht im MVP.
+13. **RP-initiated Logout** (A-6, Soll) ist umgesetzt: Das ID-Token bleibt in der Sitzung und geht beim Abmelden als `id_token_hint` an den Identity-Server.
 14. Workspace-Hinweis für Scheibe 1: `nx build shared` scheitert derzeit am Nx-Sync-Generator, weil im Root kein `tsconfig.json` liegt. Das wird im Grundgerüst behoben.

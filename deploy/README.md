@@ -21,6 +21,8 @@ Alle Daten liegen im Ordner `DATA_DIR` (absoluter Pfad, z. B. `/opt/vm-next`): `
 
 Beim Identity-Server (z. B. Pocket ID) als Redirect-URI `<PUBLIC_BASE_URL>/internal/v1/auth/callback` eintragen.
 
+Damit das Abmelden auch beim Identity-Server gilt, dort zusätzlich als Adresse nach dem Abmelden `<PUBLIC_BASE_URL>/login?loggedOut=1` eintragen (Pocket ID: „Logout Callback URLs“, Keycloak: „Valid post logout redirect URIs“, Authentik: Feld am Provider). Wer denselben Vereins-Login für andere Dienste nutzt, kann dort dadurch ebenfalls abgemeldet sein.
+
 Der Reverse Proxy muss `X-Forwarded-Proto` setzen und Uploads bis `CLIENT_MAX_BODY_SIZE` (Standard 60 MB) durchlassen.
 
 ## Aktualisieren

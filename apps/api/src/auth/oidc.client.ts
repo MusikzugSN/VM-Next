@@ -36,6 +36,7 @@ export interface IOidcClient {
   createLoginRequest(): Promise<LoginRequest>;
   completeLogin(callbackQuery: string, checks: { state: string; nonce: string; codeVerifier: string }): Promise<IdentityClaims>;
   refresh(refreshToken: string): Promise<IdpTokens>;
+  endSessionUrl(idToken: string | null, postLogoutRedirectUri: string): Promise<string | null>;
 }
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -101,6 +102,19 @@ export class OpenIdClient implements IOidcClient {
     const configuration = await this.discover();
     const response = await oidc.refreshTokenGrant(configuration, refreshToken);
     return { ...tokensOf(response), refreshToken: response.refresh_token ?? refreshToken };
+  }
+
+  async endSessionUrl(idToken: string | null, postLogoutRedirectUri: string): Promise<string | null> {
+    try {
+      const configuration = await this.discover();
+      if (!configuration.serverMetadata().end_session_endpoint) return null;
+      return oidc
+        .buildEndSessionUrl(configuration, { post_logout_redirect_uri: postLogoutRedirectUri, ...(idToken ? { id_token_hint: idToken } : {}) })
+        .toString();
+    } catch (error) {
+      this.logger.warn(`No logout at the identity server: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    }
   }
 
   private discover(): Promise<oidc.Configuration> {

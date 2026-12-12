@@ -266,7 +266,7 @@ Die erste Version enthält Mein Bereich, Notenverwaltung mit Prüfung und den Dr
 | Mein Bereich | M-1 bis M-9 | Benachrichtigungen, Offline-Nutzung (M-10) |
 | Notenverwaltung & Prüfung | N-1 bis N-19 | E-Mail bei Ablehnung (N-14) |
 | Drucken | D-1 bis D-5, D-7, Druckservice für Linux | D-6, Druckservice für Windows |
-| Anmeldung | A-1 bis A-5 | A-6, Rollen aus dem Identity-Server (A-7) |
+| Anmeldung | A-1 bis A-6 | Rollen aus dem Identity-Server (A-7) |
 | Rechte | R-1 bis R-7 | – |
 | Systemverwaltung | S-1 bis S-5, S-7 | Änderungsprotokoll (S-6); Rechtstexte für Mitgliederverwaltung und E-Mail-Benachrichtigungen (Module vorbereitet) |
 | Oberfläche | Lightmode, responsiv | Darkmode |

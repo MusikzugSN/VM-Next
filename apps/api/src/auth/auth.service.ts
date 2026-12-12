@@ -6,9 +6,11 @@ import {
   appPath,
   DEFAULT_APP_PATH,
   callbackQuerySchema,
+  LOGGED_OUT_PATH,
   permissionScope,
   type LoginErrorCode,
   type LoginPageResponse,
+  type LogoutResponse,
   type SessionResponse,
 } from '@vm-web/shared';
 import type { RequestAuth } from '../access/decorators';
@@ -103,6 +105,11 @@ export class AuthService {
 
   async logout(sessionId: string): Promise<void> {
     await this.sessions.destroy(sessionId);
+  }
+
+  async logoutEverywhere(sessionId: string, idToken: string | null): Promise<LogoutResponse> {
+    await this.sessions.destroy(sessionId);
+    return { redirect: (await this.oidc.endSessionUrl(idToken, this.appUrl(LOGGED_OUT_PATH))) ?? LOGGED_OUT_PATH };
   }
 
   sessionResponse(auth: RequestAuth | undefined): SessionResponse {
