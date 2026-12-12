@@ -55,11 +55,13 @@
       <ul class="flex flex-col gap-3">
         @for (item of items(); track item.key; let i = $index) {
           <li class="flex flex-col gap-3 rounded-medium border p-4">
-            <div class="flex items-center gap-2">
-              <ng-icon name="lucideFileText" class="shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate font-mono text-body-medium">{{ item.file.name }}</span>
-              <span class="text-body-small text-muted-foreground tabular-nums">{{ size(item) }}</span>
-              @if (!item.problem) {
+            <div class="flex items-start gap-2 md:items-center">
+              <ng-icon name="lucideFileText" class="mt-3 shrink-0 text-muted-foreground md:mt-0" aria-hidden="true" />
+              <div class="flex min-w-0 flex-1 flex-col self-center md:flex-row md:items-center md:gap-2">
+                <span class="min-w-0 font-medium wrap-anywhere md:flex-1 md:truncate md:font-mono md:text-body-medium md:font-normal">{{ item.file.name }}</span>
+                <span class="text-body-small text-muted-foreground tabular-nums">{{ size(item) }}</span>
+              </div>
+              @if (!item.problem && !viewport.isMobile()) {
                 <button
                   vm-button
                   variant="text"
@@ -72,14 +74,7 @@
                   <ng-icon name="lucideScissors" aria-hidden="true" />{{ 'upload.split.button' | transloco }}
                 </button>
               }
-              <button
-                vm-icon-button
-               
-                type="button"
-                [zDisabled]="sending()"
-                (click)="remove(item.key)"
-                [attr.aria-label]="'upload.removeFile' | transloco: { name: item.file.name }"
-              >
+              <button vm-icon-button type="button" [zDisabled]="sending()" (click)="remove(item.key)" [attr.aria-label]="'upload.removeFile' | transloco: { name: item.file.name }">
                 <ng-icon name="lucideX" aria-hidden="true" />
               </button>
             </div>
@@ -115,6 +110,19 @@
                 <p class="flex items-start gap-2 rounded-small bg-warning-soft p-3 text-body-medium text-warning-ink" role="status">
                   <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" aria-hidden="true" />{{ 'upload.replaces' | transloco }}
                 </p>
+              }
+              @if (viewport.isMobile()) {
+                <button
+                  vm-button
+                  variant="outlined"
+                  type="button"
+                  class="w-full"
+                  [zDisabled]="sending()"
+                  (click)="splitKey.set(item.key)"
+                  [attr.aria-label]="'upload.split.open' | transloco: { name: item.file.name }"
+                >
+                  <ng-icon name="lucideScissors" aria-hidden="true" />{{ 'upload.split.file' | transloco }}
+                </button>
               }
             }
           </li>

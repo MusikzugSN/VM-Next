@@ -25,6 +25,7 @@ import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe, pluralKey } from '../../core/i18n/plural.pipe';
 import { ReviewCountStore } from '../../core/review/review-count.store';
 import { selectOr } from '../../core/util/resource-value';
+import { ViewportService } from '../../core/layout/viewport';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ScoreSearchSelect, type ChosenScore } from '../../shared/ui/score-search-select';
 import { VoiceSelect } from '../../shared/ui/voice-select';
@@ -91,6 +92,7 @@ export class UploadDialog {
   protected readonly invalidCount = computed(() => this.items().length - this.valid().length);
   protected readonly unassigned = computed(() => this.valid().filter((item) => !item.scoreId || !item.voiceId).length);
 
+  protected readonly viewport = inject(ViewportService);
   private readonly scoreIds = computed(() => [...new Set(this.valid().flatMap((item) => item.scoreId ?? []))].sort(), { equal: sameList });
   private readonly occupied = rxResource({
     params: () => (this.open() && this.scoreIds().length ? this.scoreIds() : undefined),

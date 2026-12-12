@@ -40,15 +40,14 @@
           }
           @if (item.missing) {
             <vm-status-badge kind="missing" class="mt-1" />
+            @if (canUpload()) {
+              <button vm-button variant="text" type="button" class="-ms-3 self-start" (click)="upload(item.row)" [attr.aria-label]="'me.list.upload' | transloco: { title: item.row.title }">
+                <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'common.upload' | transloco }}
+              </button>
+            }
           }
         </div>
-        @if (item.missing) {
-          @if (canUpload()) {
-            <button vm-button variant="text" type="button" (click)="upload(item.row)" [attr.aria-label]="'me.list.upload' | transloco: { title: item.row.title }">
-              <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'common.upload' | transloco }}
-            </button>
-          }
-        } @else if (item.download) {
+        @if (!item.missing && item.download) {
           <a
             vm-icon-button
            

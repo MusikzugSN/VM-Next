@@ -333,6 +333,7 @@
     "scoreCreated": "Stück „{{ title }}“ angelegt.",
     "split": {
       "button": "Aufteilen …",
+      "file": "PDF aufteilen",
       "open": "{{ name }} aufteilen",
       "title": "„{{ name }}“ aufteilen",
       "intro": "Lege oben Stück und Stimme fest und scrolle weiter. Wo sich etwas ändert, setzt du mit der Schere einen neuen Abschnitt – Stück und Stimme gelten weiter, bis du sie änderst.",
