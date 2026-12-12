@@ -19,7 +19,7 @@
   <vm-page-problem [error]="list.error()" />
 }
 
-<div class="flex flex-col gap-4">
+<div vmKeepFocus class="flex flex-col gap-4">
   @for (group of shown(); track group.instrument.id) {
     @let gi = groupIndex(group);
     <section [attr.aria-labelledby]="'inst-' + group.instrument.id" vm-card class="overflow-hidden">

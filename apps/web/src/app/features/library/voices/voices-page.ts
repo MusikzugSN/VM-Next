@@ -12,6 +12,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { ViewportService } from '../../../core/layout/viewport';
+import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { NameDialog } from '../../../shared/ui/name-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { SearchField } from '../../../shared/ui/search-field';
@@ -31,7 +32,7 @@ export function filterVoiceList(groups: readonly Group[], search: string): Group
 /** Stimmen & Instrumente (N-6, N-7, N-9, F-16): one list grouped by instrument with substitutes. */
 @Component({
   selector: 'vm-library-voices-page',
-  imports: [VmBadge, VmCard, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, NameDialog, PageProblem, SearchField, VoiceDialog],
+  imports: [VmBadge, VmCard, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, NameDialog, PageProblem, SearchField, VoiceDialog, KeepFocus],
   viewProviders: [provideIcons({ lucidePlus, lucidePencil, lucideTrash2, lucideArrowUp, lucideArrowDown })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './voices-page.html',

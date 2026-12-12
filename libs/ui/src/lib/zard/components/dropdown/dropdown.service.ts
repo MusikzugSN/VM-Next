@@ -259,6 +259,10 @@ export class ZardDropdownService {
     return trigger;
   }
 
+  focusTrigger() {
+    this.triggerRef()?.nativeElement.focus();
+  }
+
   closeAndFocusTrigger() {
     const trigger = this.closeAndReturnTrigger();
     trigger?.nativeElement.focus();

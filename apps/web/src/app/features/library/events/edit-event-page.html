@@ -72,7 +72,7 @@
     <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
 
     @if (items().length) {
-      <ol cdkDropList [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event)" vm-card class="overflow-hidden">
+      <ol vmKeepFocus cdkDropList [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event)" vm-card class="overflow-hidden">
         @for (item of items(); track item.scoreId; let i = $index, first = $first, last = $last) {
           <li cdkDrag class="flex items-center gap-2 bg-card px-3 py-2.5" [class.border-t]="!first">
             @if (canEdit()) {

@@ -16,6 +16,7 @@ import { VmMenuImports } from './vm-menu';
       <vm-menu-separator />
       <button type="button" vm-menu-item (click)="chosen.set('delete')">Löschen</button>
     </vm-menu-content>
+    <input id="field" aria-label="Feld" />
   `,
 })
 class MenuHost {
@@ -64,6 +65,24 @@ describe('VmMenu', () => {
     expect(menu()).not.toBeNull();
     expect(trigger().getAttribute('aria-expanded')).toBe('true');
     expect(focusedText()).toBe('Bearbeiten');
+  });
+
+  it('leaves the focus where the chosen action puts it', async () => {
+    pressKey(trigger(), 'Enter');
+    await settle(fixture);
+    const item = document.activeElement as HTMLElement;
+    let before: Element | null = null;
+    item.addEventListener('click', () => {
+      before = document.activeElement;
+      document.getElementById('field')?.focus();
+    });
+
+    pressKey(item, 'Enter');
+    await settle(fixture);
+
+    expect(before).toBe(trigger());
+    expect(menu()).toBeNull();
+    expect(document.activeElement?.id).toBe('field');
   });
 
   it('opens with ArrowUp on the last item', async () => {

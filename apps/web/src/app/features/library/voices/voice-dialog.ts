@@ -18,6 +18,7 @@ import { fieldProblemHandler } from '../../../core/actions/field-problem-handler
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { ApiClient } from '../../../core/api/api-client';
 import { instrumentFromVoiceName } from './voice-name';
+import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { moveItem } from '../../../core/util/move-item';
 
 type Voice = VoiceListResponse['groups'][number]['voices'][number];
@@ -37,7 +38,7 @@ export interface VoiceDialogTarget {
  */
 @Component({
   selector: 'vm-voice-dialog',
-  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect],
+  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus],
   viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucideX, lucideCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // The dialog renders in an overlay; its host must not take up space (or a gap) in the page.
