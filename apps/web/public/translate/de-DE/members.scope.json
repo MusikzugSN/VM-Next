@@ -147,7 +147,8 @@
     "street": "Straße und Hausnummer",
     "postalCode": "PLZ",
     "city": "Ort",
-    "voluntary": "Alle Angaben außer dem Namen sind freiwillig."
+    "missing": "Pflichtangabe fehlt",
+    "voluntary": "Geburtsdatum, Eintritt und Anschrift sind Pflichtangaben; fehlende Werte sind markiert."
   },
   "create": {
     "numberHint": "Bekommt die Mitgliedsnummer {{ number }} (oder die nächste freie).",
@@ -180,6 +181,7 @@
     "notMember": "Kein Mitglied",
     "minorHint": "Bei Minderjährigen ist mindestens eine erziehungsberechtigte Person Pflicht.",
     "required": "Bitte mindestens eine erziehungsberechtigte Person verknüpfen.",
+    "missing": "Pflichtangabe fehlt: Bei Minderjährigen gehört mindestens eine erziehungsberechtigte Person dazu.",
     "none": "Keine erziehungsberechtigte Person hinterlegt.",
     "wards": "Erziehungsberechtigt für",
     "added": "{{ name }} ist verknüpft.",

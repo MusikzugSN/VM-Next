@@ -31,6 +31,7 @@ export class MemberMasterData {
 
   readonly memberId = input.required<string>();
   readonly canWrite = input(false);
+  readonly markMissing = input(true);
   readonly changed = output<void>();
 
   protected readonly resource = rxResource({

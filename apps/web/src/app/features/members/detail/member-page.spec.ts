@@ -142,6 +142,7 @@ describe('MemberPage (V-2 bis V-6, V-8)', () => {
     expect(text).toContain('Tom Becker');
     expect(text).toContain('Jan Becker');
     expect(text).toContain('seit 01.03.2009');
+    expect(text.match(/Pflichtangabe fehlt/g)).toHaveLength(2);
     expect(button(el, 'Austritt erfassen')).toBeDefined();
     expect(button(el, 'Endgültig löschen')).toBeUndefined();
   });

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideX } from '@ng-icons/lucide';
+import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 import { APP_ROUTES, apiUrl, appPath, memberMasterDataResponseSchema, type Guardian, type MemberMasterDataResponse } from '@vm-web/shared';
 import { VmButton, VmCard, VmIconButton } from '@vm-web/ui';
 
@@ -13,7 +13,7 @@ import { GuardianDialog, type GuardianChoice } from '../ui/guardian-dialog';
 @Component({
   selector: 'vm-guardians-card',
   imports: [RouterLink, TranslocoPipe, NgIcon, VmButton, VmCard, VmIconButton, GuardianDialog],
-  viewProviders: [provideIcons({ lucideX })],
+  viewProviders: [provideIcons({ lucideTriangleAlert, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guardians-card.html',
 })
@@ -24,6 +24,7 @@ export class GuardiansCard {
   readonly memberId = input.required<string>();
   readonly data = input.required<MemberMasterDataResponse>();
   readonly canWrite = input(false);
+  readonly markMissing = input(true);
   readonly updated = output<MemberMasterDataResponse>();
 
   protected readonly adding = signal(false);

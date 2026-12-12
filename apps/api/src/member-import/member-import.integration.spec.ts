@@ -187,14 +187,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       const kim = preview.body.rows.find((r: { name: string }) => r.name === 'Kim Kind');
       expect(kim).toMatchObject({ state: 'ok', errors: [] });
       expect(kim.warnings).toEqual(expect.arrayContaining([{ field: 'guardianLastName', code: 'guardian_incomplete' }, { field: 'guardianLastName', code: 'guardian_missing' }]));
-      await api('oskar', `member-import/${runId}/resolve-row`, { action: 'skip', rowId: kim.id });
     });
 
     it('creates the members with import origin, consents and the family membership', async () => {
       const committed = await api('oskar', `member-import/${runId}/commit`, {});
-      expect(committed.body).toMatchObject({ created: 3, updated: 0, skipped: 3 });
+      expect(committed.body).toMatchObject({ created: 4, updated: 0, skipped: 2 });
       const created = await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`));
-      expect(created.map((m) => m.firstName).sort()).toEqual(['Anna', 'Paul', 'Paula']);
+      expect(created.map((m) => m.firstName).sort()).toEqual(['Anna', 'Kim', 'Paul', 'Paula']);
       const anna = created.find((m) => m.firstName === 'Anna');
       expect(anna?.entryDate).toBe('2010-01-01');
       const [status] = await testDb.db.select().from(memberStatusHistory).where(eq(memberStatusHistory.memberId, anna?.id as string));
@@ -212,12 +211,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
 
     it('issues the series PDF for the imported members (V-55)', async () => {
       const issued = await api('oskar', 'forms/issue-batch', { kind: 'import', importRunId: runId });
-      expect(issued.body.count).toBe(3);
+      expect(issued.body.count).toBe(4);
     });
 
     it('rolls back only while nobody edited the members', async () => {
       const history = await api('oskar', 'member-import/history');
-      expect(history.body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'committed', canRollback: true, counts: { created: 3 } });
+      expect(history.body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'committed', canRollback: true, counts: { created: 4 } });
       const anna = (await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`))).find((m) => m.firstName === 'Anna');
       const edit = uuidv7();
       await testDb.db.insert(auditEntries).values({ id: edit, at: new Date(Date.now() + 1000), kind: 'change', userId: ids.oskar, userName: 'Oskar', memberId: anna?.id as string, block: 'master-data', field: 'city', oldValue: 'a', newValue: 'b' });

@@ -31,6 +31,8 @@
               <span [id]="id + '-purpose'" class="text-body-small text-muted-foreground">{{ field.purpose }}</span>
               @if (error(field); as code) {
                 <span vm-field-error>{{ 'validation.' + code | transloco }}</span>
+              } @else if (missing(field)) {
+                <span vm-field-error class="text-warning-ink">{{ 'members.fields.missing' | transloco }}</span>
               }
             </fieldset>
           }
@@ -60,6 +62,8 @@
               <span [id]="id + '-purpose'" class="text-body-small text-muted-foreground">{{ field.purpose }}</span>
               @if (error(field); as code) {
                 <span vm-field-error>{{ 'validation.' + code | transloco }}</span>
+              } @else if (missing(field)) {
+                <span vm-field-error class="text-warning-ink">{{ 'members.fields.missing' | transloco }}</span>
               }
             </div>
           }

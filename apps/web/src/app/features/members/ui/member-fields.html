@@ -44,10 +44,12 @@
         [value]="draft().birthDate"
         (change)="set('birthDate', $any($event.target).value)"
         [attr.aria-invalid]="error('birthDate') ? 'true' : null"
-        [attr.aria-describedby]="error('birthDate') ? id('err-birthDate') : null"
+        [attr.aria-describedby]="describedBy('birthDate')"
       />
       @if (error('birthDate'); as code) {
         <span vm-field-error [id]="id('err-birthDate')">{{ 'validation.' + code | transloco }}</span>
+      } @else if (missingOf('birthDate')) {
+        <span vm-field-error [id]="id('missing-birthDate')" class="text-warning-ink">{{ 'members.fields.missing' | transloco }}</span>
       }
     </label>
     <label vm-field>
@@ -68,7 +70,13 @@
         [value]="draft().entryDate"
         (change)="set('entryDate', $any($event.target).value)"
         [attr.aria-invalid]="error('entryDate') ? 'true' : null"
+        [attr.aria-describedby]="describedBy('entryDate')"
       />
+      @if (error('entryDate'); as code) {
+        <span vm-field-error [id]="id('err-entryDate')">{{ 'validation.' + code | transloco }}</span>
+      } @else if (missingOf('entryDate')) {
+        <span vm-field-error [id]="id('missing-entryDate')" class="text-warning-ink">{{ 'members.fields.missing' | transloco }}</span>
+      }
     </label>
   </div>
 </fieldset>
@@ -103,15 +111,58 @@
     </label>
     <label vm-field class="sm:col-span-2">
       <span vm-field-label>{{ 'members.fields.street' | transloco }}</span>
-      <input vm-input type="text" autocomplete="off" [maxLength]="limits.street" [value]="draft().street" (input)="set('street', $any($event.target).value)" [attr.aria-invalid]="error('street') ? 'true' : null" />
+      <input
+        vm-input
+        type="text"
+        autocomplete="off"
+        [maxLength]="limits.street"
+        [value]="draft().street"
+        (input)="set('street', $any($event.target).value)"
+        [attr.aria-invalid]="error('street') ? 'true' : null"
+        [attr.aria-describedby]="describedBy('street')"
+      />
+      @if (error('street'); as code) {
+        <span vm-field-error [id]="id('err-street')">{{ 'validation.' + code | transloco }}</span>
+      } @else if (missingOf('street')) {
+        <span vm-field-error [id]="id('missing-street')" class="text-warning-ink">{{ 'members.fields.missing' | transloco }}</span>
+      }
     </label>
     <label vm-field>
       <span vm-field-label>{{ 'members.fields.postalCode' | transloco }}</span>
-      <input vm-input type="text" inputmode="numeric" autocomplete="off" [maxLength]="limits.postalCode" [value]="draft().postalCode" (input)="set('postalCode', $any($event.target).value)" [attr.aria-invalid]="error('postalCode') ? 'true' : null" />
+      <input
+        vm-input
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [maxLength]="limits.postalCode"
+        [value]="draft().postalCode"
+        (input)="set('postalCode', $any($event.target).value)"
+        [attr.aria-invalid]="error('postalCode') ? 'true' : null"
+        [attr.aria-describedby]="describedBy('postalCode')"
+      />
+      @if (error('postalCode'); as code) {
+        <span vm-field-error [id]="id('err-postalCode')">{{ 'validation.' + code | transloco }}</span>
+      } @else if (missingOf('postalCode')) {
+        <span vm-field-error [id]="id('missing-postalCode')" class="text-warning-ink">{{ 'members.fields.missing' | transloco }}</span>
+      }
     </label>
     <label vm-field>
       <span vm-field-label>{{ 'members.fields.city' | transloco }}</span>
-      <input vm-input type="text" autocomplete="off" [maxLength]="limits.city" [value]="draft().city" (input)="set('city', $any($event.target).value)" [attr.aria-invalid]="error('city') ? 'true' : null" />
+      <input
+        vm-input
+        type="text"
+        autocomplete="off"
+        [maxLength]="limits.city"
+        [value]="draft().city"
+        (input)="set('city', $any($event.target).value)"
+        [attr.aria-invalid]="error('city') ? 'true' : null"
+        [attr.aria-describedby]="describedBy('city')"
+      />
+      @if (error('city'); as code) {
+        <span vm-field-error [id]="id('err-city')">{{ 'validation.' + code | transloco }}</span>
+      } @else if (missingOf('city')) {
+        <span vm-field-error [id]="id('missing-city')" class="text-warning-ink">{{ 'members.fields.missing' | transloco }}</span>
+      }
     </label>
   </div>
   <p class="text-body-small text-muted-foreground">{{ 'members.fields.voluntary' | transloco }}</p>
