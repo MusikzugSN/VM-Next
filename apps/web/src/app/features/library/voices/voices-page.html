@@ -26,8 +26,12 @@
       <div class="flex flex-wrap items-center gap-2 bg-muted px-4 py-3">
         <h2 [id]="'inst-' + group.instrument.id" class="flex-1 font-semibold">
           {{ group.instrument.name }}
-          <span class="text-label-medium text-muted-foreground">· {{ 'library.voices.voices' | tPlural: group.voices.length }}</span>
         </h2>
+        @if (canCreate()) {
+          <button vm-icon-button type="button" (click)="create(group.instrument.name)" [attr.aria-label]="'library.voices.createFor' | transloco: { name: group.instrument.name }">
+            <ng-icon name="lucidePlus" aria-hidden="true" />
+          </button>
+        }
         @if (canEdit()) {
           <button vm-icon-button type="button" (click)="startRename(group)" [attr.aria-label]="'library.voices.renameInstrument' | transloco: { name: group.instrument.name }">
             <ng-icon name="lucidePencil" aria-hidden="true" />
@@ -49,21 +53,28 @@
           </button>
         }
       </div>
-      <ul>
+      <ul cdkDropList [cdkDropListDisabled]="!canReorder() || group.voices.length < 2" (cdkDropListDropped)="dropVoice(group, $event)">
         @for (voice of group.voices; track voice.id; let i = $index, first = $first, last = $last) {
-          <li class="flex flex-col gap-2 border-t px-4 py-3 md:flex-row md:items-center">
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-              <span class="font-medium">{{ voice.name }}</span>
-              <span class="flex flex-wrap items-center gap-1 text-muted-foreground">
-                @if (voice.substitutes.length) {
-                  <span class="text-body-small">{{ 'library.voices.substituteChain' | transloco }}</span>
-                  @for (s of voice.substitutes; track s.id; let n = $index) {
-                    <span vm-badge tone="tertiary">{{ n + 1 }}. {{ s.name }}</span>
+          <li cdkDrag class="flex flex-col gap-2 border-t bg-card px-4 py-3 md:flex-row md:items-center">
+            <div class="flex min-w-0 flex-1 items-center gap-2">
+              @if (canReorder() && group.voices.length > 1) {
+                <button vm-icon-button cdkDragHandle type="button" class="cursor-grab text-muted-foreground" [attr.aria-label]="'common.drag' | transloco: { name: voice.name }">
+                  <ng-icon name="lucideGripVertical" aria-hidden="true" />
+                </button>
+              }
+              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <span class="font-medium">{{ voice.name }}</span>
+                <span class="flex flex-wrap items-center gap-1 text-muted-foreground">
+                  @if (voice.substitutes.length) {
+                    <span class="text-body-small">{{ 'library.voices.substituteChain' | transloco }}</span>
+                    @for (s of voice.substitutes; track s.id; let n = $index) {
+                      <span vm-badge tone="tertiary">{{ n + 1 }}. {{ s.name }}</span>
+                    }
+                  } @else {
+                    <span class="text-body-small">{{ 'library.voices.noSubstitutes' | transloco }}</span>
                   }
-                } @else {
-                  <span class="text-body-small">{{ 'library.voices.noSubstitutes' | transloco }}</span>
-                }
-              </span>
+                </span>
+              </div>
             </div>
             <span class="text-body-small text-muted-foreground tabular-nums md:w-56 md:text-end">
               {{ 'library.voices.sheets' | tPlural: voice.sheetCount }} · {{ 'library.voices.lineups' | tPlural: voice.lineupCount }}
@@ -99,7 +110,7 @@
   }
 </div>
 
-<vm-voice-dialog [(open)]="dialogOpen" [target]="dialogTarget()" [groups]="groups()" (saved)="reload()" />
+<vm-voice-dialog [(open)]="dialogOpen" [target]="dialogTarget()" [newVoiceInstrument]="newVoiceInstrument()" [groups]="groups()" (saved)="reload()" />
 <vm-name-dialog
   [(open)]="renameOpen"
   titleKey="library.voices.renameInstrument"

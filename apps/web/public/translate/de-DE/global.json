@@ -51,6 +51,7 @@
     "save": "Speichern",
     "cancel": "Abbrechen",
     "undo": "Rückgängig",
+    "drag": "{{ name }} ziehen",
     "close": "Schließen",
     "back": "Zurück",
     "delete": "Löschen",

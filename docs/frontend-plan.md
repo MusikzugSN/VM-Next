@@ -153,7 +153,7 @@ Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links 
 - `/library/scores/new`: Formular mit eigenen Feldern; „Feld hinzufügen“ legt ein neues eigenes Feld direkt im Formular an (N-2).
 - `/library/scores/:scoreId` mit den Tabs Stammdaten, Stimmen & Vollständigkeit sowie Mappen & Nummern.
 - `/library/scores/import` (N-19): CSV wählen → je Spalte ein Ziel wählen (festes Feld, eigenes Feld, neues eigenes Feld, Mappe, Nummer in der Mappe, nicht importieren), Mappe alternativ als fester Name, Ensemble für Mappen → Vorschau über `scores/scores/import` mit `dryRun` (Treffer, Aktion je Zeile umstellbar, Fehler und Warnungen) → Importieren. Die Zuordnung wird je Spaltenname in `localStorage` gemerkt.
-- `/library/voices`: Liste nach Instrument gruppiert, mit Autovervollständigung und Ersatzstimmen.
+- `/library/voices`: Liste nach Instrument gruppiert, mit Autovervollständigung und Ersatzstimmen. Das Plus am Instrument legt eine Stimme mit vorausgewähltem Instrument an; die Reihenfolge innerhalb eines Instruments ändert man per Ziehen oder mit den Pfeilen.
 - `/library/tags`: Tags anlegen, umbenennen und löschen; die Bestätigung erfolgt als Toast mit „Rückgängig“, wo das umkehrbar ist.
 - Mappen und Events verwalten:
   - `/library/folders` und `/library/folders/:folderId` mit Nummern je Stück.
