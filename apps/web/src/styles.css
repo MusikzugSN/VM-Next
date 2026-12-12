@@ -289,6 +289,18 @@ body:has(> .cdk-drag-preview) * {
     gap: var(--mat-sys-spacing-xl);
     min-width: 0;
   }
+  @media (width < 48rem) {
+    #main {
+      gap: var(--mat-sys-spacing-sm);
+      padding-top: var(--mat-sys-spacing-md);
+    }
+    #main > router-outlet {
+      display: none;
+    }
+    #main > router-outlet + * > a:first-child {
+      margin-bottom: calc(-1 * var(--mat-sys-spacing-xl));
+    }
+  }
   @media (width >= 48rem) {
     #main > router-outlet + * {
       gap: var(--mat-sys-spacing-xxl);
