@@ -26,7 +26,7 @@
     },
     "statuses": {
       "countsAsActive": "Zählt als aktiv",
-      "canVote": "Kann stimmberechtigt sein"
+      "canVote": "Stimmberechtigt"
     },
     "notice": {
       "amount": "Dauer",
@@ -1643,7 +1643,7 @@
       "fee": "{{ fee }} im Jahr",
       "feeFrom": "ab {{ fee }} im Jahr",
       "active": "zählt als aktiv",
-      "canVote": "kann stimmberechtigt sein",
+      "canVote": "stimmberechtigt",
       "notice": {
         "weeks": "{{ amount }} Wochen",
         "months": "{{ amount }} Monate"
@@ -1668,7 +1668,7 @@
     },
     "fields": {
       "name": "Name",
-      "votingHint": "Welche Status stimmberechtigt sein können, stellst du beim Status ein."
+      "votingHint": "Welche Status stimmberechtigt sind, stellst du beim Status ein."
     },
     "dialog": {
       "add": {

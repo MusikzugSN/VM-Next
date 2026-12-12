@@ -126,6 +126,31 @@ export type SaveRuleBody = z.infer<typeof saveRuleBodySchema>;
 export const ruleVersionParamsSchema = idParam('versionId');
 export type RuleVersionParams = z.infer<typeof ruleVersionParamsSchema>;
 
+export interface NamedRuleVersion {
+  kind: RuleKind;
+  key: string | null;
+  validFrom: string;
+  validTo: string | null;
+  data: unknown;
+}
+
+function comparableName(data: unknown): string {
+  return data !== null && typeof data === 'object' && 'name' in data && typeof data.name === 'string' ? data.name.trim().toLowerCase() : '';
+}
+
+export function ruleNameTaken(version: NamedRuleVersion, others: readonly NamedRuleVersion[]): boolean {
+  const name = comparableName(version.data);
+  if (!name || isSingleRuleKind(version.kind)) return false;
+  return others.some(
+    (o) =>
+      o.kind === version.kind &&
+      o.key !== version.key &&
+      comparableName(o.data) === name &&
+      (o.validTo === null || o.validTo >= version.validFrom) &&
+      (version.validTo === null || version.validTo >= o.validFrom),
+  );
+}
+
 export function ruleVersionAt<V extends { validFrom: string; validTo: string | null }>(versions: readonly V[], date: string): V | undefined {
   return versions.find((v) => v.validFrom <= date && (v.validTo === null || v.validTo >= date));
 }

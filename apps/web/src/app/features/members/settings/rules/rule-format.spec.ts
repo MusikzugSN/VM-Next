@@ -1,4 +1,4 @@
-import { RULE_SINCE_ALWAYS, type RuleItem } from '@vm-web/shared';
+import { RULE_SINCE_ALWAYS, ruleNameTaken, type RuleItem } from '@vm-web/shared';
 
 import { draftFor, endsPreviousOn, newDraft, withMode } from './rule-draft';
 import { groupRules, ruleSummary } from './rule-format';
@@ -40,6 +40,19 @@ describe('rules list', () => {
       { key: 'members.rules.summary.notice.months', params: { amount: 3 } },
       { key: 'members.rules.summary.until.year-end' },
     ]);
+  });
+});
+
+describe('rule names', () => {
+  const taken = { kind: 'exit-reason' as const, key: 'move', validFrom: '2020-01-01', validTo: '2026-06-30', data: { name: 'Umzug' } };
+  const own = { kind: 'exit-reason' as const, key: null, validFrom: '2026-01-01', validTo: null, data: { name: ' umzug ' } };
+
+  it('are taken only by another rule of the same kind at the same time', () => {
+    expect(ruleNameTaken(own, [taken])).toBe(true);
+    expect(ruleNameTaken({ ...own, validFrom: '2026-07-01' }, [taken])).toBe(false);
+    expect(ruleNameTaken({ ...own, key: 'move' }, [taken])).toBe(false);
+    expect(ruleNameTaken({ ...own, kind: 'status' }, [taken])).toBe(false);
+    expect(ruleNameTaken({ ...own, data: { name: ' ' } }, [{ ...taken, data: { name: '' } }])).toBe(false);
   });
 });
 

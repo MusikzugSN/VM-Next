@@ -1862,7 +1862,7 @@ Zustand einer Fassung (zum heutigen Tag, Zeitzone `APP_TIMEZONE`): `planned` (be
   - `mode: "from"`, `key: null`: neue Regel (bei Arten mit einer Regel: neue Fassung).
   - `mode: "from"` mit `key`: neue Fassung ab `validFrom`; sie muss nach der letzten Fassung beginnen. Die letzte Fassung endet am Vortag, wenn sie bis dahin offen war.
   - `mode: "correct"`: ändert die Fassung `versionId` rückwirkend (Inhalt und Zeitraum), auch eine, die schon gilt.
-- **Response:** `200` wie `GET rules` · **Fehler:** `400 validation-failed` (`data` passt nicht zur Art, `validTo` vor `validFrom`), `404` (Regel oder Fassung unbekannt), `409 rule-version-order`, `409 rule-overlap`, `409 rules-invalid`
+- **Response:** `200` wie `GET rules` · **Fehler:** `400 validation-failed` (`data` passt nicht zur Art, `validTo` vor `validFrom`), `404` (Regel oder Fassung unbekannt), `409 name-taken` (andere Regel derselben Art heißt im selben Zeitraum so), `409 rule-version-order`, `409 rule-overlap`, `409 rules-invalid`
 
 #### `POST /internal/v1/member-settings/rules/{versionId}/delete`
 

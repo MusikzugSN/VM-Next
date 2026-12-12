@@ -177,6 +177,7 @@
     "date_in_future": "Das Datum liegt in der Zukunft. Bitte höchstens heute angeben.",
     "after_entry_date": "Das Geburtsdatum liegt nach dem Eintritt. Bitte prüfe beide Angaben.",
     "after_exit_date": "Die Kündigung muss vor dem Austritt eingegangen sein. Bitte prüfe beide Angaben.",
+    "name_taken": "Dieser Name ist schon vergeben. Bitte wähle einen anderen.",
     "invalid_type": "Ungültiger Wert",
     "invalid_format": "Ungültiges Format",
     "invalid_value": "Ungültiger Wert",

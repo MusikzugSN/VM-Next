@@ -17,7 +17,7 @@ import {
   type HonorConditionType,
   type RuleData,
 } from '@vm-web/shared';
-import { VmButton, VmCheckbox, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
+import { VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
 import { of } from 'rxjs';
 
 import { ApiClient } from '../../../../core/api/api-client';
@@ -37,7 +37,7 @@ export const EMPTY_HONOR_RULE: HonorRuleData = {
 
 @Component({
   selector: 'vm-honor-rule-fields',
-  imports: [TranslocoPipe, NgIcon, VmButton, VmCheckbox, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect],
+  imports: [TranslocoPipe, NgIcon, VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect],
   viewProviders: [provideIcons({ lucidePlus, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
@@ -48,6 +48,7 @@ export class HonorRuleFields {
 
   readonly rule = model.required<HonorRuleData>();
   readonly ruleKey = input<string | null>(null);
+  readonly nameError = input<string | null>(null);
   readonly readonly = input(false);
   readonly qualificationTypes = input<readonly { id: string; name: string }[]>([]);
   readonly offices = input<readonly string[]>([]);

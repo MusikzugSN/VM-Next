@@ -187,6 +187,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Satzung & Regeln (TEST_DATABASE_URL)', () =
       expect((await t.app.get(StatuteService).at(addDays(today, 1))).models.some((m) => m.key === 'foerdernde')).toBe(false);
     });
 
+    it('refuses a second rule with the same name at the same time', async () => {
+      expect(await save({ kind: 'status', validFrom: today, data: { name: ' aktiv ', countsAsActive: true, canVote: true } })).toMatchObject({ status: 409, body: { code: 'name-taken' } });
+      expect(await save({ kind: 'exit-reason', validFrom: today, data: { name: 'Umzug' } })).toMatchObject({ status: 409, body: { code: 'name-taken' } });
+    });
+
     it('refuses rules that would be incomplete on a day', async () => {
       const exited = await rule('status', 'exited');
       const version = exited?.versions[0];

@@ -79,9 +79,10 @@
     [qualificationTypes]="rules().qualificationTypes"
     [offices]="rules().offices"
     [otherRules]="otherHonors()"
+    [nameError]="nameError()"
   />
   } @else {
-  <vm-rule-fields [kind]="kind()" [data]="d.data" (dataChange)="setData($event)" [models]="models()" [(textErrors)]="textErrors" />
+  <vm-rule-fields [kind]="kind()" [data]="d.data" (dataChange)="setData($event)" [models]="models()" [nameError]="nameError()" [(textErrors)]="textErrors" />
   } @if (canDelete() || canEnd()) {
   <div class="flex flex-wrap gap-2 border-t pt-3">
     @if (canEnd()) {

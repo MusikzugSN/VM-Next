@@ -6,6 +6,7 @@ import {
   isSingleRuleKind,
   RULE_DATA_SCHEMAS,
   RULE_SINCE_ALWAYS,
+  ruleNameTaken,
   ruleVersionAt,
   rulesResponseSchema,
   versionsOf,
@@ -87,9 +88,16 @@ export class RuleDialog {
     const version = this.selected();
     return !!version && version.state === 'current' && version.validTo === null;
   });
+  protected readonly nameError = computed(() => {
+    const draft = this.draft();
+    if (!draft) return null;
+    const others = this.rules().items.flatMap((i) => versionsOf(i).map((v) => ({ kind: i.kind, key: i.key, validFrom: v.validFrom, validTo: v.validTo, data: v.data })));
+    const own = { kind: this.kind(), key: this.item()?.key ?? null, validFrom: draft.validFrom, validTo: draft.validTo, data: draft.data };
+    return ruleNameTaken(own, others) ? 'name_taken' : null;
+  });
   protected readonly valid = computed(() => {
     const draft = this.draft();
-    if (!draft || this.textErrors().size > 0 || !validPeriod(draft)) return false;
+    if (!draft || this.textErrors().size > 0 || this.nameError() || !validPeriod(draft)) return false;
     return RULE_DATA_SCHEMAS[this.kind()].safeParse(draft.data).success;
   });
   protected readonly models = computed(() => this.namesOf('model'));
