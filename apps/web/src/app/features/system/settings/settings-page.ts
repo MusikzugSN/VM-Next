@@ -8,9 +8,9 @@ import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { LegalStatusBanner } from '../../../core/legal/legal-status-banner';
 import { PageProblem } from '../../../shared/ui/page-problem';
+import { ScoreFields } from '../../library/ui/score-fields';
 import { ClubSettings } from './club-settings';
 import { DefaultsSettings } from './defaults-settings';
-import { FieldsSettings } from './fields-settings';
 import { LegalSettings } from './legal/legal-settings';
 import { MemberFieldsSettings } from './member-fields-settings';
 import { PrintSettings } from './print-settings';
@@ -19,7 +19,7 @@ type SettingsTab = 'club' | 'legal' | 'defaults' | 'print' | 'fields';
 
 @Component({
   selector: 'vm-system-settings-page',
-  imports: [RouterLink, TranslocoPipe, PageProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, PrintSettings, FieldsSettings, MemberFieldsSettings],
+  imports: [RouterLink, TranslocoPipe, PageProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, PrintSettings, ScoreFields, MemberFieldsSettings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
 })

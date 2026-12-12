@@ -367,6 +367,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
     });
 
     it('deletes fields with their values and scores with their sheets', async () => {
+      const usage = (who: Who, fieldId: string) => api(who, `scores/field-definitions/${fieldId}/usage`);
+      expect((await usage('viewer', ids.archiveField)).status).toBe(403);
+      expect((await usage('cfg', '00000000-0000-7000-8000-000000000000')).status).toBe(404);
+      expect((await usage('cfg', ids.archiveField)).body.scoreCount).toBeGreaterThan(0);
+      const unused = (await api('cfg', 'scores/field-definitions/create', { name: 'Ungenutzt', type: 'text' })).body.id;
+      expect((await usage('cfg', unused)).body).toEqual({ scoreCount: 0 });
+      expect((await api('cfg', `scores/field-definitions/${unused}/delete`, {})).status).toBe(204);
       expect((await api('cfg', `scores/field-definitions/${ids.archiveField}/delete`, {})).status).toBe(204);
       expect((await api('lib', `scores/scores/${ids.hymn}/details`)).body.customFields).toEqual({});
       expect((await api('viewer', `scores/scores/${ids.hymn}/delete`, {})).status).toBe(403);

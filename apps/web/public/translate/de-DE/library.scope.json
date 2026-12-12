@@ -61,6 +61,7 @@
     "durationHint": "Minuten:Sekunden, z. B. 3:40",
     "durationInvalid": "Bitte als Minuten:Sekunden eingeben, z. B. 3:40.",
     "addField": "Feld hinzufügen",
+    "manageFields": "Felder verwalten",
     "fieldCreated": "Feld „{{ name }}“ angelegt.",
     "saveScore": "Stück speichern",
     "created": "„{{ title }}“ angelegt.",
@@ -270,6 +271,30 @@
       "preview": "3. Vorschau prüfen"
     },
     "chooseFile": "CSV-Datei wählen",
+    "help": {
+      "title": "Welche Spalten kann die Datei haben?",
+      "scoreTitle": {
+        "name": "Titel (Pflicht)",
+        "text": "Der Name des Stücks. Alle anderen Spalten sind freiwillig."
+      },
+      "people": {
+        "name": "Komponist, Arrangeur, Verlag, Verlagsnummer",
+        "text": "Freier Text."
+      },
+      "duration": {
+        "name": "Dauer",
+        "text": "Minuten:Sekunden (3:40), Stunden:Minuten:Sekunden (1:05:00) oder nur Sekunden (220)."
+      },
+      "folder": {
+        "name": "Mappe, Nummer, Nummerzusatz",
+        "text": "Legt das Stück mit seiner Nummer in eine Mappe. Der Zusatz ist ein einzelnes Zeichen, z. B. „a“ bei 1a."
+      },
+      "custom": {
+        "name": "Eigene Felder",
+        "text": "Datum als TT.MM.JJJJ, Ja/Nein-Felder als „ja“ oder „nein“. Mehrere Auswahlwerte trennst du mit Komma oder Semikolon."
+      },
+      "export": "Eine exportierte Stückliste hat englische Spaltennamen, und „durationSeconds“ enthält die Dauer in Sekunden. Ordne die Spalten beim Import einfach den passenden Feldern zu. „tags“ und „completeness“ lassen sich nicht importieren."
+    },
     "fileHint": "Erste Zeile = Spaltennamen. Trennzeichen (Komma, Semikolon) und Kodierung werden erkannt.",
     "fileInfo": "{{ rows }} Zeilen, {{ columns }} Spalten, Trennzeichen „{{ delimiter }}“, {{ encoding }}",
     "readError": "„{{ name }}“ ließ sich nicht als CSV lesen oder enthält keine Daten.",

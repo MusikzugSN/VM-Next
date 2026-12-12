@@ -111,6 +111,11 @@
                   }
                 </div>
               </div>
+              @if (replacing().has(item.key)) {
+                <p class="flex items-start gap-2 rounded-small bg-warning-soft p-3 text-body-medium text-warning-ink" role="status">
+                  <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" aria-hidden="true" />{{ 'upload.replaces' | transloco }}
+                </p>
+              }
             }
           </li>
         }

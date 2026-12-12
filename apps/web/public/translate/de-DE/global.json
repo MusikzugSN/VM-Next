@@ -292,6 +292,7 @@
     "removeAll": "Alle entfernen",
     "removeFile": "{{ name }} entfernen",
     "suggested": "Vorschlag",
+    "replaces": "Für dieses Stück und diese Stimme gibt es schon ein Notenblatt. Deine Datei kommt in die Prüfung; wird sie dort angenommen, überschreibt sie das vorhandene Blatt.",
     "voiceTaken": "Für diese Stimme gibt es hier schon eine Datei zum selben Stück.",
     "chooseVoice": "Stimme wählen",
     "change": "Ändern",
@@ -361,6 +362,19 @@
   },
   "fields": {
     "create": "Eigenes Feld anlegen",
+    "created": "Feld „{{ name }}“ angelegt.",
+    "saved": "Feld gespeichert.",
+    "scoreHint": "Eigene Felder ergänzen die Stammdaten aller Stücke, z. B. „Schwierigkeit“. Der Typ lässt sich später nicht mehr ändern.",
+    "empty": "Noch keine eigenen Felder angelegt.",
+    "editLabel": "{{ name }} bearbeiten",
+    "deleteLabel": "{{ name }} löschen",
+    "deleteTitle": "Feld „{{ name }}“ löschen?",
+    "deleteUnused": "Das Feld verschwindet bei allen Stücken. Bisher hat kein Stück einen Wert darin.",
+    "deleteUsed": {
+      "one": "Das Feld verschwindet bei allen Stücken. In 1 Stück ist ein Wert eingetragen, er geht endgültig verloren.",
+      "other": "Das Feld verschwindet bei allen Stücken. In {{ count }} Stücken ist ein Wert eingetragen, diese Werte gehen endgültig verloren."
+    },
+    "deleted": "Feld „{{ name }}“ gelöscht.",
     "edit": "Feld „{{ name }}“ bearbeiten",
     "name": "Name",
     "type": "Typ",

@@ -2,6 +2,8 @@ import { Body, Controller, Get, Inject, Post, Query, UploadedFiles, UseIntercept
 import { FilesInterceptor } from '@nestjs/platform-express';
 import {
   API_ROUTES,
+  occupiedVoicesQuerySchema,
+  occupiedVoicesResponseSchema,
   scoreSearchQuerySchema,
   scoreSearchResponseSchema,
   scoreSuggestionsQuerySchema,
@@ -12,6 +14,7 @@ import {
   uploadSheetsResponseSchema,
   voiceSuggestionsQuerySchema,
   voiceSuggestionsResponseSchema,
+  type OccupiedVoicesQuery,
   type ScoreSearchQuery,
   type ScoreSuggestionsQuery,
   type VoiceSuggestionsQuery,
@@ -47,6 +50,13 @@ export class UploadsController {
   @ResponseSchema(scoreSearchResponseSchema)
   scoreSearch(@CurrentAccess() access: AccessContext, @Query(new Zod(scoreSearchQuerySchema)) q: ScoreSearchQuery) {
     return this.uploads.scoreSearch(access, q);
+  }
+
+  @RequirePermission('sheet.upload')
+  @Get(R.occupiedVoices.path)
+  @ResponseSchema(occupiedVoicesResponseSchema)
+  occupiedVoices(@CurrentAccess() access: AccessContext, @Query(new Zod(occupiedVoicesQuerySchema)) q: OccupiedVoicesQuery) {
+    return this.uploads.occupiedVoices(access, q.scoreId);
   }
 
   @RequirePermission('sheet.upload')

@@ -205,6 +205,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
       expect(second.body.items[0]).toMatchObject({ status: 'pending', sheetId: null });
       ids.libReplacement = second.body.items[0].uploadId;
 
+      const occupied = (who: Who, ...scoreIds: string[]) => get(who, `uploads/occupied-voices?${scoreIds.map((id) => `scoreId=${id}`).join('&')}`);
+      expect((await occupied('mus', ids.march, ids.secret)).body).toEqual({ items: [{ scoreId: ids.march, voiceId: ids.tp2 }] });
+      expect((await occupied('outsider', ids.march)).body).toEqual({ items: [] });
+      expect((await occupied('plain', ids.march)).status).toBe(403);
+
       // without score and voice even approvers go through the review
       const third = await upload('lib', [{ name: 'x.pdf', bytes: await pdf(1) }], { items: [item('x.pdf')] });
       expect(third.body.items[0].status).toBe('pending');

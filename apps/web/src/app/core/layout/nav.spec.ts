@@ -1,7 +1,7 @@
 import type { Permission } from '@vm-web/shared';
 
 import { initials } from '../branding/branding.store';
-import { canSee, isActive, MOBILE_NAV, mobileNavFor, NAV_SECTIONS, navContext } from './nav';
+import { canSee, isActive, MOBILE_NAV, mobileNavFor, NAV_SECTIONS, navContext, sectionPathFor } from './nav';
 
 describe('navigation', () => {
   const visible = (isMember: boolean, permissions: Permission[]) =>
@@ -13,11 +13,21 @@ describe('navigation', () => {
     expect(visible(true, ['sheet.upload'])).toEqual(['/me', '/me/folders', '/me/events', '/me/tags', '/me/uploads', '/me/profile', '/print']);
   });
 
-  it('shows the library to librarians and the settings for their custom fields', () => {
+  it('shows the library to librarians, but not the club settings (E-2)', () => {
     const paths = visible(true, ['score.view', 'score.edit', 'sheet.approve', 'folder.view', 'event.view', 'tag.view', 'voice.view']);
     expect(paths).toContain('/library/review');
-    expect(paths).toContain('/system/settings');
+    expect(paths).not.toContain('/system/settings');
     expect(paths).not.toContain('/system/users');
+  });
+
+  it('links the section in the breadcrumbs only to a page the person may open (E-2)', () => {
+    const link = (key: string, preferred: string | undefined, permissions: Permission[]) =>
+      sectionPathFor(key, preferred, { isMember: true, can: (p) => permissions.includes(p) });
+    expect(link('nav.system.section', '/system/users', ['user.view', 'config.view'])).toBe('/system/users');
+    expect(link('nav.system.section', '/system/users', ['config.view'])).toBe('/system/settings');
+    expect(link('nav.library.section', '/library/scores', ['event.view'])).toBe('/library/events');
+    expect(link('nav.system.section', '/system/users', [])).toBeUndefined();
+    expect(link('unknown', '/anywhere', [])).toBe('/anywhere');
   });
 
   it('shows the ensembles also to people who may only see members (R-3, S-2)', () => {

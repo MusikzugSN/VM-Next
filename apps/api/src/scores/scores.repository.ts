@@ -61,6 +61,16 @@ export class ScoresRepository {
     return !!row;
   }
 
+  async countScoresWithField(fieldId: string): Promise<number | null> {
+    const [row] = await this.db
+      .select({ scoreCount: count(scoreFieldValues.scoreId) })
+      .from(fieldDefinitions)
+      .leftJoin(scoreFieldValues, eq(scoreFieldValues.fieldId, fieldDefinitions.id))
+      .where(and(eq(fieldDefinitions.id, fieldId), eq(fieldDefinitions.entity, FIELD_ENTITY.score)))
+      .groupBy(fieldDefinitions.id);
+    return row?.scoreCount ?? null;
+  }
+
   async scoreTable(where: SQL[], plan: SortPlan, limit: number) {
     const rows = await this.db
       .select({ score: scores, sortEmpty: plan.emptyFlag, sortValue: sql<string | number | boolean | null>`${plan.value}` })

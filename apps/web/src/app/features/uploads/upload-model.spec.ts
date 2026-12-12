@@ -1,4 +1,4 @@
-import { addFiles, applyDefaults, fileNamesWithout, replaceWithParts, suggestScores, suggestVoices, takenVoices, type UploadDefaults, type UploadItem } from './upload-model';
+import { addFiles, applyDefaults, fileNamesWithout, replacesSheet, replaceWithParts, suggestScores, suggestVoices, takenVoices, type UploadDefaults, type UploadItem } from './upload-model';
 
 const NONE: UploadDefaults = { scoreId: null, scoreTitle: null, voiceId: null };
 const MARCH: UploadDefaults = { scoreId: 'march', scoreTitle: 'Marsch', voiceId: null };
@@ -44,6 +44,14 @@ describe('upload defaults and suggestions (N-11)', () => {
       { scoreId: null, voiceId: null },
     ];
     expect(files.map((file) => [...takenVoices(files, file)])).toEqual([[], ['tp1'], [], [], []]);
+  });
+
+  it('knows which files meet an existing sheet (N-12)', () => {
+    const occupied = [{ scoreId: 's1', voiceId: 'tp1' }];
+    expect(replacesSheet({ scoreId: 's1', voiceId: 'tp1' }, occupied)).toBe(true);
+    expect(replacesSheet({ scoreId: 's1', voiceId: 'tp2' }, occupied)).toBe(false);
+    expect(replacesSheet({ scoreId: 's2', voiceId: 'tp1' }, occupied)).toBe(false);
+    expect(replacesSheet({ scoreId: null, voiceId: null }, occupied)).toBe(false);
   });
 
   it('keeps the assignment of split parts when a default changes', () => {

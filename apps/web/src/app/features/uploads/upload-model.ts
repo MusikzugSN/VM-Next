@@ -131,6 +131,10 @@ export function fileNamesWithout(items: readonly UploadItem[], source: 'scoreSou
 
 export type VoiceAssignment = Pick<UploadDefaults, 'scoreId' | 'voiceId'>;
 
+export function replacesSheet(item: VoiceAssignment, occupied: readonly { scoreId: string; voiceId: string }[]): boolean {
+  return occupied.some(({ scoreId, voiceId }) => scoreId === item.scoreId && voiceId === item.voiceId);
+}
+
 export function takenVoices<T extends VoiceAssignment>(assignments: readonly T[], self: T): ReadonlySet<string> {
   return takenByOthers(
     assignments,

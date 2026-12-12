@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideFileText, lucideInfo, lucideScissors, lucideUpload, lucideX } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideFileText, lucideInfo, lucideScissors, lucideTriangleAlert, lucideUpload, lucideX } from '@ng-icons/lucide';
 import {
   apiUrl,
+  occupiedVoicesResponseSchema,
   scoreSuggestionsResponseSchema,
   UPLOAD_FILE_FIELD,
   UPLOAD_MAX_FILES,
@@ -22,6 +24,7 @@ import { isApiProblem } from '../../core/api/api-problem';
 import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe, pluralKey } from '../../core/i18n/plural.pipe';
 import { ReviewCountStore } from '../../core/review/review-count.store';
+import { selectOr } from '../../core/util/resource-value';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ScoreSearchSelect, type ChosenScore } from '../../shared/ui/score-search-select';
 import { VoiceSelect } from '../../shared/ui/voice-select';
@@ -32,6 +35,7 @@ import {
   batches,
   fileNamesWithout,
   formatSize,
+  replacesSheet,
   replaceWithParts,
   sendable,
   suggestScores,
@@ -42,6 +46,8 @@ import {
   type UploadItem,
 } from './upload-model';
 
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
 const NO_DEFAULTS: UploadDefaults = { scoreId: null, scoreTitle: null, voiceId: null };
 
 const chosenScore = ({ scoreId, scoreTitle }: Pick<UploadDefaults, 'scoreId' | 'scoreTitle'>): ChosenScore | null =>
@@ -50,7 +56,7 @@ const chosenScore = ({ scoreId, scoreTitle }: Pick<UploadDefaults, 'scoreId' | '
 @Component({
   selector: 'vm-upload-dialog',
   imports: [NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, VmDialogImports, ScoreSearchSelect, VoiceSelect, UploadSplit],
-  viewProviders: [provideIcons({ lucideUpload, lucideFileText, lucideX, lucideInfo, lucideCircleAlert, lucideScissors })],
+  viewProviders: [provideIcons({ lucideUpload, lucideFileText, lucideX, lucideInfo, lucideCircleAlert, lucideScissors, lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './upload-dialog.html',
@@ -84,6 +90,16 @@ export class UploadDialog {
   protected readonly taken = computed(() => new Map(this.valid().map((item) => [item.key, takenVoices(this.valid(), item)])));
   protected readonly invalidCount = computed(() => this.items().length - this.valid().length);
   protected readonly unassigned = computed(() => this.valid().filter((item) => !item.scoreId || !item.voiceId).length);
+
+  private readonly scoreIds = computed(() => [...new Set(this.valid().flatMap((item) => item.scoreId ?? []))].sort(), { equal: sameList });
+  private readonly occupied = rxResource({
+    params: () => (this.open() && this.scoreIds().length ? this.scoreIds() : undefined),
+    stream: ({ params }) => this.api.get(apiUrl('uploads', 'occupiedVoices'), occupiedVoicesResponseSchema, { scoreId: params }),
+  });
+  protected readonly replacing = computed(() => {
+    const occupied = selectOr(this.occupied, (v) => v.items, []);
+    return new Set(this.valid().filter((item) => replacesSheet(item, occupied)).map((item) => item.key));
+  });
 
   constructor() {
     effect(() => {

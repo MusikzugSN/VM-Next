@@ -228,14 +228,6 @@
       "publicBaseUrlHint": "Unter dieser Adresse ruft der Druckservice die Noten ab, z. B. https://noten.musikverein.de."
     },
     "fields": {
-      "hint": "Eigene Felder ergänzen die Stammdaten aller Stücke, z. B. „Verlag“ oder „Schwierigkeit“. Der Typ lässt sich später nicht mehr ändern.",
-      "created": "Feld „{{ name }}“ angelegt.",
-      "editLabel": "{{ name }} bearbeiten",
-      "deleteLabel": "{{ name }} löschen",
-      "deleteTitle": "Feld {{ name }} löschen?",
-      "deleteText": "Das Feld und alle seine Werte in den Stücken werden endgültig gelöscht.",
-      "deleted": "Feld „{{ name }}“ gelöscht.",
-      "empty": "Noch keine eigenen Felder angelegt.",
       "scores": "Stücke",
       "members": "Mitglieder"
     },

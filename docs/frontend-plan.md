@@ -66,7 +66,7 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
 | Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view`; mit nur `member.view` zeigt die Liste die eigenen Ensembles und die Detailseite nur den Tab „Mitglieder“ |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
-| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` (Tab Eigene Felder auch für Notenwart:innen und mit `member.settings`) |
+| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` oder `config.edit` (Tab Eigene Felder auch mit `member.settings`; Notenwart:innen verwalten die Felder im Stückformular) |
 
 Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links stabil und die Zurück-Taste funktioniert.
 

@@ -80,6 +80,14 @@ export class UploadsRepository {
     return rows.length;
   }
 
+  async occupiedVoices(visibility: ScoreVisibility, scoreIds: readonly string[]): Promise<{ scoreId: string; voiceId: string }[]> {
+    return this.db
+      .select({ scoreId: sheets.scoreId, voiceId: sheets.voiceId })
+      .from(sheets)
+      .innerJoin(scores, eq(scores.id, sheets.scoreId))
+      .where(and(inArray(sheets.scoreId, [...scoreIds]), this.visibleScores(visibility)));
+  }
+
   async countVoices(voiceIds: readonly string[]): Promise<number> {
     const rows = await this.db.select({ id: voices.id }).from(voices).where(inArray(voices.id, [...voiceIds]));
     return rows.length;

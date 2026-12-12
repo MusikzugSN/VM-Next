@@ -14,6 +14,7 @@ import {
   scoreSheetsResponseSchema,
   voiceOptionsResponseSchema,
   type ScoreCompletenessResponse,
+  type ScoreDetailsResponse,
 } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmDialogImports, VmIconButton, VmSelect, VmTable } from '@vm-web/ui';
@@ -33,7 +34,7 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { LibraryOptions } from '../library-options';
 import { CompletenessBadge } from '../ui/completeness-badge';
 import { ScoreForm } from './score-form';
-import { buildScoreBody, scoreFormFromDetails, type ScoreFormErrors, type ScoreFormInput } from './score-form-model';
+import { buildScoreBody, scoreFormFromDetails, withCurrentFields, type ScoreFormErrors, type ScoreFormInput } from './score-form-model';
 import { formatDuration } from './score-query';
 import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 import { usePageName } from '../../../core/layout/page';
@@ -146,6 +147,7 @@ export class LibraryScorePage {
   );
 
   protected readonly form = signal<ScoreFormInput | null>(null);
+  private filledFrom: ScoreDetailsResponse | null = null;
   protected readonly errors = signal<ScoreFormErrors>({});
   private readonly focusInvalid = focusFirstInvalid();
   protected readonly saving = signal(false);
@@ -157,12 +159,15 @@ export class LibraryScorePage {
       this.completeness.reload();
       this.sheets.reload();
     });
-    // Fill the form once details and custom fields are there (again after saving).
     effect(() => {
       if (!this.details.hasValue() || !this.options.fieldsLoaded()) return;
       const details = this.details.value();
       const fields = this.options.fields();
-      untracked(() => this.form.set(scoreFormFromDetails(details, fields)));
+      untracked(() => {
+        const current = this.filledFrom === details ? this.form() : null;
+        this.form.set(current ? withCurrentFields(current, details, fields) : scoreFormFromDetails(details, fields));
+        this.filledFrom = details;
+      });
     });
   }
 

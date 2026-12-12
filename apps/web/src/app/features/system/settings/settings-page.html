@@ -26,7 +26,7 @@
   @if (canScoreFields()) {
     <section class="flex flex-col gap-4" aria-labelledby="h-fields-scores">
       <h2 id="h-fields-scores" class="text-title-large">{{ 'system.settings.fields.scores' | transloco }}</h2>
-      <vm-fields-settings />
+      <vm-score-fields />
     </section>
   }
   @if (canMemberFields()) {

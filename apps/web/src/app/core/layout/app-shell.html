@@ -28,8 +28,8 @@
             <ol class="flex items-center gap-1.5">
               @if (page.sectionKey) {
                 <li>
-                  @if (page.sectionPath) {
-                    <a [routerLink]="page.sectionPath" class="text-on-surface-variant no-underline hover:text-on-surface">{{
+                  @if (sectionPath(); as sectionPath) {
+                    <a [routerLink]="sectionPath" class="text-on-surface-variant no-underline hover:text-on-surface">{{
                       page.sectionKey | transloco
                     }}</a>
                   } @else {

@@ -28,7 +28,7 @@ import { ClubLogo } from '../branding/club-logo';
 import { ViewportService } from './viewport';
 import { FloatingBarStore } from './floating-bar.store';
 import { ReviewCountStore } from '../review/review-count.store';
-import { isActive, mobileNavFor } from './nav';
+import { isActive, mobileNavFor, sectionPathFor, type NavCheck } from './nav';
 import { NavList } from './nav-list';
 import { CurrentPage } from './page';
 import { pageChanges } from './page-changes';
@@ -86,9 +86,13 @@ export class AppShell {
   protected readonly navOpen = signal(false);
 
   protected readonly url = signal(this.router.url);
-  protected readonly mobileNav = computed(() =>
-    mobileNavFor(this.url(), { isMember: this.session.isMember(), can: (permission) => this.session.can(permission) }),
-  );
+  private readonly access = computed<NavCheck>(() => ({
+    isMember: this.session.isMember(),
+    isAdmin: this.session.access()?.isAdmin === true,
+    can: (permission) => this.session.can(permission),
+  }));
+  protected readonly mobileNav = computed(() => mobileNavFor(this.url(), this.access()));
+  protected readonly sectionPath = computed(() => sectionPathFor(this.page()?.sectionKey, this.page()?.sectionPath, this.access()));
   protected readonly isActive = isActive;
   protected readonly showMobileVoice = computed(
     () => this.viewport.isMobile() && (this.url() === APP_ROUTES.me.root || this.url().startsWith(`${APP_ROUTES.me.root}/`)),

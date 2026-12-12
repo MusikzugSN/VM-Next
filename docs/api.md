@@ -671,6 +671,14 @@ Stückvorschlag aus Dateinamen für die Bestätigung im Dialog. Alle bedeutsamen
 ] }
 ```
 
+### `GET /internal/v1/uploads/occupied-voices`
+
+Stimmen, für die ein Stück schon ein Notenblatt hat, für den Hinweis auf das Überschreiben. Stücke, die die Person nicht sehen darf, fehlen in der Antwort. · N-11, N-12, R-2
+
+- **Recht:** `sheet.upload`
+- **Query:** `scoreId` (mehrfach, höchstens so viele wie Dateien je Upload)
+- **Response 200:** `{ "items": [{ "scoreId": "s-1", "voiceId": "v-tp1" }] }`
+
 ### `GET /internal/v1/uploads/score-search`
 
 Stücksuche für Upload-Dialog und Prüfansicht. · N-11, N-12
@@ -1041,6 +1049,13 @@ Eigenes Feld samt Werten löschen. · N-2
 
 - **Recht:** `score.delete` · Ensemble (mind. eines), oder `config.edit` · Verein
 - **Path:** `fieldId` · **Response:** `204` · **Fehler:** `404 not-found`
+
+### `GET /internal/v1/scores/field-definitions/{fieldId}/usage`
+
+Anzahl der Stücke mit einem Wert in diesem Feld, für die Warnung vor dem Löschen. · N-2
+
+- **Recht:** wie `delete`
+- **Path:** `fieldId` · **Response 200:** `{ "scoreCount": 12 }` · **Fehler:** `404 not-found`
 
 ### `POST /internal/v1/scores/field-definitions/reorder`
 

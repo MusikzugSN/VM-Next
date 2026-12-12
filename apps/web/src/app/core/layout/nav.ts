@@ -122,7 +122,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: 'nav.system.settings',
         path: APP_ROUTES.system.settings,
         icon: 'lucideSettings',
-        access: anyOf('config.view', 'config.edit', 'score.edit', 'member.settings'),
+        access: anyOf('config.view', 'config.edit', 'member.settings'),
       },
     ],
   },
@@ -143,6 +143,13 @@ export const MOBILE_NAV: Readonly<Record<NavContext, readonly NavItem[]>> = {
 
 function pathOf(url: string): string {
   return url.split(/[?#]/)[0];
+}
+
+export function sectionPathFor(sectionKey: string | undefined, preferred: string | undefined, check: NavCheck): string | undefined {
+  const section = NAV_SECTIONS.find(({ labelKey }) => labelKey === sectionKey);
+  if (!section) return preferred;
+  const visible = section.items.filter((item) => canSee(item.access, check));
+  return (visible.find(({ path }) => path === preferred) ?? visible[0])?.path;
 }
 
 export function navContext(url: string): NavContext {

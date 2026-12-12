@@ -8,7 +8,6 @@
     <p role="alert" class="rounded-small bg-destructive-soft p-4 text-destructive-ink">{{ 'library.import.needsEdit' | transloco }}</p>
   }
 
-  <!-- 1 · Datei -->
   <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="import-file">
     <h2 id="import-file" class="text-title-large">{{ 'library.import.step.file' | transloco }}</h2>
     <div class="flex flex-col gap-3 md:flex-row md:items-center">
@@ -25,6 +24,20 @@
         <p class="text-muted-foreground">{{ 'library.import.fileHint' | transloco }}</p>
       }
     </div>
+    <details class="rounded-small border">
+      <summary class="flex min-h-target cursor-pointer items-center gap-2 px-4 font-medium">
+        <ng-icon name="lucideInfo" class="shrink-0 text-primary" aria-hidden="true" />{{ 'library.import.help.title' | transloco }}
+      </summary>
+      <div class="flex flex-col gap-3 border-t px-4 py-3 text-body-medium">
+        <dl class="grid gap-x-4 gap-y-1 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-y-2">
+          @for (column of helpColumns; track column) {
+            <dt class="font-medium">{{ 'library.import.help.' + column + '.name' | transloco }}</dt>
+            <dd class="mb-2 text-muted-foreground md:mb-0">{{ 'library.import.help.' + column + '.text' | transloco }}</dd>
+          }
+        </dl>
+        <p class="text-muted-foreground">{{ 'library.import.help.export' | transloco }}</p>
+      </div>
+    </details>
     @if (readError()) {
       <p role="alert" class="flex items-center gap-2 text-destructive-ink">
         <ng-icon name="lucideCircleAlert" aria-hidden="true" />{{ 'library.import.readError' | transloco: { name: fileName() } }}
@@ -33,14 +46,12 @@
   </section>
 
   @if (table(); as t) {
-    <!-- 2 · Zuordnung -->
     <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="import-mapping">
       <div>
         <h2 id="import-mapping" class="text-title-large">{{ 'library.import.step.mapping' | transloco }}</h2>
         <p class="mt-1 text-muted-foreground">{{ 'library.import.mappingHint' | transloco }}</p>
       </div>
 
-      <!-- Table on wide screens, stacked cards on phones: the target must stay reachable without side scrolling. -->
       <div class="rounded-small border">
         <div class="hidden grid-cols-[minmax(0,12rem)_minmax(0,1fr)_18rem] gap-3 bg-muted px-3 py-2 text-label-medium text-muted-foreground md:grid" aria-hidden="true">
           <span>{{ 'library.import.column' | transloco }}</span>
@@ -169,7 +180,6 @@
       </div>
     </section>
 
-    <!-- 3 · Vorschau -->
     @if (preview(); as p) {
       <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="import-preview">
         <div>
@@ -206,7 +216,6 @@
           </select>
         </label>
 
-        <!-- Like the mapping: grid rows on wide screens, cards on phones (the action stays usable). -->
         <div class="max-h-[60dvh] overflow-auto rounded-small border">
           <div class="sticky top-0 z-10 hidden gap-3 bg-muted px-3 py-2 text-label-medium text-muted-foreground md:grid md:grid-cols-[3rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_11rem]" aria-hidden="true">
             <span class="text-end">{{ 'library.import.line' | transloco }}</span>

@@ -1,6 +1,6 @@
-import type { FieldDefinition, ScoreCompletenessResponse, VoiceListResponse } from '@vm-web/shared';
+import type { FieldDefinition, ScoreCompletenessResponse, ScoreDetailsResponse, VoiceListResponse } from '@vm-web/shared';
 
-import { buildScoreBody, emptyScoreForm, scoreFormFromDetails } from './scores/score-form-model';
+import { buildScoreBody, emptyScoreForm, scoreFormFromDetails, withCurrentFields } from './scores/score-form-model';
 import { groupCompleteness } from './scores/score-page';
 import {
   activeFilterCount,
@@ -134,6 +134,17 @@ describe('score form (N-1, N-2)', () => {
       'customFields/0190a1b2-0000-7000-8000-000000000001': 'invalid_type',
       'customFields/f-arch': 'required',
     });
+  });
+
+  it('drops chosen options that no longer exist', () => {
+    const form = { ...emptyScoreForm(), title: 'A', custom: { 'f-arch': 'x', 'f-cast': 'gone' } };
+    expect(buildScoreBody(form, fields).body?.customFields['f-cast']).toBeNull();
+  });
+
+  it('keeps unsaved input when the custom fields change (N-2)', () => {
+    const details = { customFields: { 'f-arch': 'alt' }, tags: [] } as unknown as ScoreDetailsResponse;
+    const edited = { ...emptyScoreForm(), title: 'Neuer Titel', custom: { 'f-arch': 'neu' } };
+    expect(withCurrentFields(edited, details, fields)).toMatchObject({ title: 'Neuer Titel', custom: { 'f-arch': 'neu', 'f-solo': false } });
   });
 
   it('builds the body with typed custom values', () => {
