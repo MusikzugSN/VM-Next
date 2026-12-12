@@ -23,6 +23,7 @@ export interface ConsentFormInput {
 }
 
 export interface ApplicationInput {
+  onlineUrl: string | null;
   statuteFrom: string | null;
   models: readonly { name: string; annualFeeCents: number | null; feeIsMinimum: boolean }[];
   consents: readonly { name: string; text: string }[];
@@ -142,8 +143,15 @@ export function drawNotice(doc: PDFDocument, fonts: PdfFonts, branding: Branding
 export function drawApplication(doc: PDFDocument, fonts: PdfFonts, branding: Branding, input: ApplicationInput): void {
   const a = t.application;
   const p = new FormPage(doc, fonts);
-  p.clubHeader(branding.clubName, branding.logo, branding.address);
-  p.gap(40);
+  const qrSize = 64;
+  p.clubHeader(branding.clubName, branding.logo, branding.address, input.onlineUrl ? p.width - qrSize - 130 : p.width);
+  if (input.onlineUrl) {
+    const qrX = p.left + p.width - qrSize;
+    p.qr(input.onlineUrl, qrX, p.y + 4, qrSize);
+    p.text(a.online, { x: qrX - 128, y: p.y - 8, size: 8, color: MUTED, width: 120, align: 'right' });
+    p.text(input.onlineUrl.replace(/^https?:\/\//, ''), { x: qrX - 128, y: p.y - 20, size: 8, font: fonts.bold, width: 120, align: 'right' });
+  }
+  p.gap(input.onlineUrl ? qrSize + 4 : 40);
   p.text(a.title, { size: 20, font: fonts.bold });
   p.gap(8);
   const section = (title: string) => {

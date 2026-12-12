@@ -17,5 +17,6 @@ import { MembersService } from './members.service';
   imports: [MemberSettingsModule, MembershipsModule, ChecksModule, HonorsModule],
   controllers: [MembersController, MemberAchievementsController],
   providers: [MembersService, MembersRepository, MemberRecordsService, MemberRecordsRepository, MemberStatusService, MemberAchievementsService, MemberAchievementsRepository],
+  exports: [MembersService],
 })
 export class MembersModule {}

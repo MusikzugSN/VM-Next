@@ -7,6 +7,8 @@ export const APP_ROUTES = {
   privacy: '/datenschutz',
   consentCode: '/einwilligung',
   consentCodeForm: '/einwilligung/:code',
+  join: '/aufnahme',
+  joinConfirm: '/aufnahme/bestaetigen/:token',
 
   me: {
     root: '/me',

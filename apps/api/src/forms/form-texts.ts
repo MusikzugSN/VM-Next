@@ -29,6 +29,7 @@ export const FORM_TEXTS = {
   },
   application: {
     title: 'Aufnahmeantrag',
+    online: 'Lieber online?',
     aboutYou: 'Über dich',
     fields: {
       firstName: 'Vorname',

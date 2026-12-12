@@ -33,6 +33,18 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./features/consent-code/consent-code-page').then((m) => m.ConsentCodePage),
   })),
   {
+    path: childSegment(APP_ROUTES.join, '/'),
+    ...page('pages.join'),
+    providers: [provideTranslocoScope('join')],
+    loadComponent: () => import('./features/join/join-page').then((m) => m.JoinPage),
+  },
+  {
+    path: childSegment(APP_ROUTES.joinConfirm, '/'),
+    ...page('pages.join'),
+    providers: [provideTranslocoScope('join')],
+    loadComponent: () => import('./features/join/join-confirm-page').then((m) => m.JoinConfirmPage),
+  },
+  {
     path: childSegment(APP_ROUTES.dependencies, '/'),
     ...page('legal.dependencies'),
     providers: [provideTranslocoScope('legal')],

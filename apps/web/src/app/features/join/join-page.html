@@ -1,0 +1,177 @@
+<div class="flex min-h-dvh flex-col bg-background">
+  <header class="flex h-header shrink-0 items-center gap-3 border-b px-4 md:px-8">
+    <a [routerLink]="homePath" class="flex min-w-0 items-center gap-3 text-foreground no-underline">
+      <vm-club-logo [size]="32" />
+      <span class="truncate font-semibold">{{ clubName() }}</span>
+    </a>
+  </header>
+  <main class="flex flex-1 justify-center px-4 py-6 md:py-10">
+    <div class="flex w-full max-w-3xl flex-col gap-5">
+      @if (closed()) {
+        <h1 class="text-headline-small">{{ 'join.closedTitle' | transloco }}</h1>
+        <p class="text-muted-foreground">{{ 'join.closedText' | transloco: { club: clubName() } }}</p>
+      } @else if (sent()) {
+        <h1 class="text-headline-small">{{ 'join.sentTitle' | transloco }}</h1>
+        <p class="text-muted-foreground" role="status">{{ 'join.sentText' | transloco: { email: person().email } }}</p>
+      } @else if (form.hasValue()) {
+        @let f = form.value();
+        @let p = person();
+        @let e = errors();
+        <div>
+          <h1 class="text-headline-medium">{{ 'join.title' | transloco }}</h1>
+          <p class="mt-2 text-muted-foreground">{{ 'join.intro' | transloco }}</p>
+        </div>
+        <form class="flex flex-col gap-5" novalidate (submit)="$event.preventDefault(); submit(f)">
+          <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="h-you">
+            <h2 id="h-you" class="text-title-large">{{ 'join.aboutYou' | transloco }}</h2>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label vm-field>
+                <span vm-field-label>{{ 'join.fields.firstName' | transloco }} *</span>
+                <input vm-input type="text" autocomplete="given-name" [value]="p.firstName" (input)="setPerson('firstName', $any($event.target).value)" />
+              </label>
+              <label vm-field>
+                <span vm-field-label>{{ 'join.fields.lastName' | transloco }} *</span>
+                <input vm-input type="text" autocomplete="family-name" [value]="p.lastName" (input)="setPerson('lastName', $any($event.target).value)" />
+              </label>
+              <label vm-field>
+                <span vm-field-label>{{ 'join.fields.birthDate' | transloco }} *</span>
+                <input vm-input type="date" autocomplete="bday" [max]="f.today" [attr.aria-invalid]="e['birthDate'] ? 'true' : null" [value]="p.birthDate" (change)="setPerson('birthDate', $any($event.target).value)" />
+                @if (e['birthDate']) {
+                  <span vm-field-error>{{ 'validation.' + e['birthDate'] | transloco }}</span>
+                }
+              </label>
+              <label vm-field>
+                <span vm-field-label>{{ 'join.fields.email' | transloco }} *</span>
+                <input vm-input type="email" autocomplete="email" [attr.aria-invalid]="e['email'] ? 'true' : null" [value]="p.email" (input)="setPerson('email', $any($event.target).value)" />
+                @if (e['email']) {
+                  <span vm-field-error>{{ 'validation.' + e['email'] | transloco }}</span>
+                }
+              </label>
+              @if (f.fields.address !== 'hidden') {
+                <label vm-field class="sm:col-span-2">
+                  <span vm-field-label>{{ 'join.fields.street' | transloco }}{{ f.fields.address === 'required' ? ' *' : '' }}</span>
+                  <input vm-input type="text" autocomplete="street-address" [value]="p.street" (input)="setPerson('street', $any($event.target).value)" />
+                </label>
+                <div class="grid grid-cols-[8rem_1fr] gap-4 sm:col-span-2">
+                  <label vm-field>
+                    <span vm-field-label>{{ 'join.fields.postalCode' | transloco }}{{ f.fields.address === 'required' ? ' *' : '' }}</span>
+                    <input vm-input type="text" autocomplete="postal-code" [value]="p.postalCode" (input)="setPerson('postalCode', $any($event.target).value)" />
+                  </label>
+                  <label vm-field>
+                    <span vm-field-label>{{ 'join.fields.city' | transloco }}{{ f.fields.address === 'required' ? ' *' : '' }}</span>
+                    <input vm-input type="text" autocomplete="address-level2" [value]="p.city" (input)="setPerson('city', $any($event.target).value)" />
+                  </label>
+                </div>
+              }
+              @if (f.fields.phone !== 'hidden') {
+                <label vm-field>
+                  <span vm-field-label>{{ 'join.fields.phone' | transloco }}{{ f.fields.phone === 'required' ? ' *' : '' }}@if (f.fields.phone === 'optional') { <span class="font-normal text-muted-foreground">{{ 'join.voluntary' | transloco }}</span> }</span>
+                  <input vm-input type="tel" autocomplete="tel" [value]="p.phone" (input)="setPerson('phone', $any($event.target).value)" />
+                </label>
+              }
+              @if (f.fields.gender !== 'hidden') {
+                <label vm-field>
+                  <span vm-field-label>{{ 'join.fields.gender' | transloco }}{{ f.fields.gender === 'required' ? ' *' : '' }}@if (f.fields.gender === 'optional') { <span class="font-normal text-muted-foreground">{{ 'join.voluntary' | transloco }}</span> }</span>
+                  <select vm-select [value]="p.gender" (change)="setPerson('gender', $any($event.target).value)">
+                    <option value="">–</option>
+                    @for (gender of genders; track gender) {
+                      <option [value]="gender" [selected]="gender === p.gender">{{ 'join.genders.' + gender | transloco }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (f.fields.instrument !== 'hidden') {
+                <label vm-field>
+                  <span vm-field-label>{{ 'join.fields.instrument' | transloco }}{{ f.fields.instrument === 'required' ? ' *' : '' }}@if (f.fields.instrument === 'optional') { <span class="font-normal text-muted-foreground">{{ 'join.voluntary' | transloco }}</span> }</span>
+                  <input vm-input type="text" [value]="p.instrument" (input)="setPerson('instrument', $any($event.target).value)" />
+                </label>
+              }
+            </div>
+          </section>
+
+          @if (minor()) {
+            <section vm-card class="flex flex-col gap-4 border-primary p-4 md:p-6" aria-labelledby="h-guardian">
+              <h2 id="h-guardian" class="text-title-large">{{ 'join.guardianTitle' | transloco }}</h2>
+              <p class="text-body-medium text-muted-foreground">{{ 'join.guardianText' | transloco: { age: f.guardianAge } }}</p>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <label vm-field>
+                  <span vm-field-label>{{ 'join.fields.firstName' | transloco }} *</span>
+                  <input vm-input type="text" [value]="guardian().firstName" (input)="setGuardian('firstName', $any($event.target).value)" />
+                </label>
+                <label vm-field>
+                  <span vm-field-label>{{ 'join.fields.lastName' | transloco }} *</span>
+                  <input vm-input type="text" [value]="guardian().lastName" (input)="setGuardian('lastName', $any($event.target).value)" />
+                </label>
+                <label vm-field>
+                  <span vm-field-label>{{ 'join.fields.phone' | transloco }}</span>
+                  <input vm-input type="tel" [value]="guardian().phone" (input)="setGuardian('phone', $any($event.target).value)" />
+                </label>
+                <label vm-field>
+                  <span vm-field-label>{{ 'join.fields.email' | transloco }}</span>
+                  <input vm-input type="email" [value]="guardian().email" (input)="setGuardian('email', $any($event.target).value)" />
+                </label>
+              </div>
+              <label class="flex items-start gap-2">
+                <input vm-checkbox type="checkbox" class="mt-0.5" [checked]="guardianAgrees()" (change)="guardianAgrees.set($any($event.target).checked)" />
+                {{ 'join.guardianAgrees' | transloco }}
+              </label>
+            </section>
+          }
+
+          @if (f.models.length) {
+            <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-model">
+              <h2 id="h-model" class="text-title-large">{{ 'join.membership' | transloco }} *</h2>
+              <div class="flex flex-col gap-2" role="radiogroup" aria-labelledby="h-model">
+                @for (m of f.models; track m.key) {
+                  <label class="flex cursor-pointer items-center gap-3 rounded-small border p-3" [class.border-primary]="modelKey() === m.key" [class.bg-primary-soft]="modelKey() === m.key">
+                    <input type="radio" name="model" class="accent-primary" [checked]="modelKey() === m.key" (change)="modelKey.set(m.key)" />
+                    <span class="font-medium">{{ m.name }}</span>
+                    @if (fee(m.annualFeeCents); as euro) {
+                      <span class="text-muted-foreground">· {{ (m.feeIsMinimum ? 'join.feeFrom' : 'join.fee') | transloco: { amount: (euro | number: '1.0-2') } }}</span>
+                    }
+                  </label>
+                }
+              </div>
+            </section>
+          }
+
+          @if (f.consents.length) {
+            <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-consents">
+              <h2 id="h-consents" class="text-title-large">{{ 'join.consents' | transloco }}</h2>
+              <p class="text-body-small text-muted-foreground">{{ 'join.consentsHint' | transloco }} <a [routerLink]="privacyPath">{{ 'join.privacyLink' | transloco }}</a></p>
+              @for (c of f.consents; track c.id) {
+                <label class="flex items-start gap-2">
+                  <input vm-checkbox type="checkbox" class="mt-0.5" [checked]="!!consents()[c.id]" (change)="setConsent(c.id, $any($event.target).checked)" />
+                  <span><strong class="font-semibold">{{ c.name }}:</strong> <span class="whitespace-pre-line">{{ c.text }}</span></span>
+                </label>
+              }
+            </section>
+          }
+
+          <section vm-card class="flex flex-col gap-4 p-4 md:p-6">
+            <label class="flex items-start gap-2">
+              <input vm-checkbox type="checkbox" class="mt-0.5" [checked]="statuteAccepted()" (change)="statuteAccepted.set($any($event.target).checked)" />
+              <span>
+                {{ 'join.statuteAccept' | transloco }}
+                @if (f.links.statuteUrl) {
+                  <a [href]="f.links.statuteUrl" target="_blank" rel="noopener">{{ 'join.statute' | transloco }}</a>
+                }
+                @if (f.links.feeRulesUrl) {
+                  · <a [href]="f.links.feeRulesUrl" target="_blank" rel="noopener">{{ 'join.feeRules' | transloco }}</a>
+                }
+              </span>
+            </label>
+            <label class="sr-only" aria-hidden="true">
+              Website
+              <input type="text" tabindex="-1" autocomplete="off" [value]="website()" (input)="website.set($any($event.target).value)" />
+            </label>
+            <button vm-button variant="filled" type="submit" [zDisabled]="!canSubmit()" [zLoading]="busy()">{{ 'join.submit' | transloco }}</button>
+          </section>
+        </form>
+      } @else if (!form.error()) {
+        <p class="text-muted-foreground" role="status">{{ 'common.loading' | transloco }}</p>
+      }
+    </div>
+  </main>
+  <vm-legal-links class="border-t" />
+</div>

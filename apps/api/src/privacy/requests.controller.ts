@@ -1,14 +1,11 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import {
   API_ROUTES,
   changeRequestParamsSchema,
   changeRequestSchema,
   rejectChangeRequestBodySchema,
-  requestsInboxQuerySchema,
-  requestsInboxResponseSchema,
   type ChangeRequestParams,
   type RejectChangeRequestBody,
-  type RequestsInboxQuery,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
@@ -25,12 +22,6 @@ const R = API_ROUTES.requests;
 @Controller(R.base)
 export class RequestsController {
   constructor(@Inject(ChangeRequestsService) private readonly changes: ChangeRequestsService) {}
-
-  @Get(R.inbox.path)
-  @ResponseSchema(requestsInboxResponseSchema)
-  inbox(@CurrentAccess() access: AccessContext, @Query(new Zod(requestsInboxQuerySchema)) query: RequestsInboxQuery) {
-    return this.changes.inbox(access, query);
-  }
 
   @Get(R.change.path)
   @ResponseSchema(changeRequestSchema)

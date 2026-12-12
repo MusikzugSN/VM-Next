@@ -57,6 +57,12 @@ import { MeMemberService } from '../privacy/me-member.service';
 import { MemberConsentsService } from '../privacy/member-consents.service';
 import { PrivacyRepository } from '../privacy/privacy.repository';
 import { VisibilityRepository } from '../privacy/visibility.repository';
+import { JoinSettingsRepository } from '../member-settings/join-settings.repository';
+import { JoinSettingsService } from '../member-settings/join-settings.service';
+import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
+import { ApplicationsRepository } from '../join/applications.repository';
+import { ApplicationsService } from '../join/applications.service';
+import { JoinService } from '../join/join.service';
 import type { TestApp } from './test-app';
 
 export const MEMBER_TEST_PROVIDERS = [
@@ -93,6 +99,10 @@ export const MEMBER_TEST_PROVIDERS = [
   ActiveMembersRepository,
   RetentionService,
   RetentionRepository,
+  JoinSettingsService,
+  JoinSettingsRepository,
+  MailService,
+  { provide: MAIL_TRANSPORT, useValue: null },
   MemberScopeService,
   MemberAccessRepository,
   AuditRecorder,
@@ -122,6 +132,9 @@ export function privacyTestProviders(fetcher: FetchLike, accessToken: string | n
     DataExportService,
     MeMemberService,
     MaintenanceService,
+    ApplicationsRepository,
+    JoinService,
+    ApplicationsService,
   ];
 }
 

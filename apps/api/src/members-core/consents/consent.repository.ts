@@ -117,11 +117,21 @@ export class ConsentRepository {
     });
   }
 
-  record(input: { memberId: string; consentTypeId: string; decision: ConsentDecision; form: ConsentForm; decidedOn: string; grantedByName: string | null; recordedBy: string | null }): Promise<'recorded' | 'unknown-type'> {
+  record(input: {
+    memberId: string;
+    consentTypeId: string;
+    decision: ConsentDecision;
+    form: ConsentForm;
+    decidedOn: string;
+    grantedByName: string | null;
+    recordedBy: string | null;
+    textVersionId?: string | null;
+  }): Promise<'recorded' | 'unknown-type'> {
     return this.db.transaction(async (tx) => {
-      const version = await textVersionAt(tx, input.consentTypeId, input.decidedOn);
+      const { textVersionId, ...values } = input;
+      const version = (textVersionId && (await textVersionOf(tx, input.consentTypeId, textVersionId))) || (await textVersionAt(tx, input.consentTypeId, input.decidedOn));
       if (!version) return 'unknown-type';
-      await tx.insert(memberConsents).values({ id: uuidv7(), ...input, textVersionId: version });
+      await tx.insert(memberConsents).values({ id: uuidv7(), ...values, textVersionId: version });
       return 'recorded';
     });
   }
@@ -130,6 +140,15 @@ export class ConsentRepository {
     const [existing] = await this.typeIdsWithEffect(effect);
     return existing ?? this.createType({ name, effects: [effect], text, validFrom: today });
   }
+}
+
+async function textVersionOf(tx: Tx, typeId: string, versionId: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ id: consentTextVersions.id })
+    .from(consentTextVersions)
+    .innerJoin(consentTypes, eq(consentTypes.id, consentTextVersions.consentTypeId))
+    .where(and(eq(consentTextVersions.id, versionId), eq(consentTextVersions.consentTypeId, typeId), isNull(consentTypes.archivedAt)));
+  return row?.id ?? null;
 }
 
 async function textVersionAt(tx: Tx, typeId: string, date: string): Promise<string | null> {

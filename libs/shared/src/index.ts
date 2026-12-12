@@ -22,3 +22,4 @@ export * from './lib/qualifications';
 export * from './lib/honors';
 export * from './lib/privacy';
 export * from './lib/forms';
+export * from './lib/join';

@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { APPLICATION_STATES } from '../join/join.schema';
 import { idSchema, isoDateSchema, isoDateTimeSchema } from '../common/ids.schema';
 import { MEMBER_LIMITS } from '../members/member-data.schema';
 
@@ -64,9 +65,10 @@ export const requestsInboxResponseSchema = z.object({
       name: z.string(),
       memberId: idSchema.nullable(),
       fields: z.array(z.enum(CHANGE_FIELDS)),
-      state: z.enum(CHANGE_STATES),
+      state: z.enum([...CHANGE_STATES, ...APPLICATION_STATES]),
       createdAt: isoDateTimeSchema,
       validFrom: isoDateSchema.nullable(),
+      application: z.object({ modelName: z.string().nullable(), age: z.number().int() }).nullable(),
     }),
   ),
   counts: z.object({ open: z.number().int() }),

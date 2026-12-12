@@ -129,8 +129,8 @@ export class MembersService {
     };
   }
 
-  async create(access: AccessContext, userId: string, body: CreateMemberBody): Promise<CreatedResponse> {
-    this.assertAny(access, 'member.write');
+  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireWrite?: boolean; origin?: 'manual' | 'application' } = {}): Promise<CreatedResponse> {
+    if (options.requireWrite !== false) this.assertAny(access, 'member.write');
     const today = this.scope.today();
     const statusFrom = body.entryDate ?? today;
     const own = new Set((await this.repo.ensembleOptions(access.ensemblesWith('member.write'))).map((e) => e.id));
@@ -185,6 +185,7 @@ export class MembersService {
       ),
       membership,
       createdBy: userId,
+      origin: options.origin ?? 'manual',
     })
       .catch((error: unknown) => {
         if (!isJoinFailure(error)) throw error;

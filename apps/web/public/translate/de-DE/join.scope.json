@@ -1,0 +1,48 @@
+{
+  "title": "Werde Mitglied",
+  "intro": "Fülle den Antrag aus. Du bekommst danach eine E-Mail, mit der du ihn bestätigst. Der Vorstand meldet sich, sobald er ihn geprüft hat.",
+  "closedTitle": "Online-Antrag nicht verfügbar",
+  "closedText": "{{ club }} nimmt gerade keine Anträge online an. Wende dich direkt an den Verein.",
+  "sentTitle": "Fast geschafft",
+  "sentText": "Wir haben dir eine E-Mail an {{ email }} geschickt. Bitte bestätige deinen Antrag mit dem Link darin.",
+  "aboutYou": "Über dich",
+  "voluntary": "(freiwillig)",
+  "fields": {
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "birthDate": "Geburtsdatum",
+    "email": "E-Mail",
+    "street": "Straße und Hausnummer",
+    "postalCode": "PLZ",
+    "city": "Ort",
+    "phone": "Telefon",
+    "gender": "Geschlecht",
+    "instrument": "Instrument oder gewünschtes Ensemble"
+  },
+  "genders": {
+    "female": "weiblich",
+    "male": "männlich",
+    "diverse": "divers"
+  },
+  "guardianTitle": "Erziehungsberechtigte Person",
+  "guardianText": "Weil du unter {{ age }} bist, braucht es die Zustimmung einer erziehungsberechtigten Person.",
+  "guardianAgrees": "Ich bin erziehungsberechtigt und stimme dem Antrag und den Einwilligungen unten zu.",
+  "membership": "Mitgliedschaft",
+  "fee": "{{ amount }} € pro Jahr",
+  "feeFrom": "ab {{ amount }} € pro Jahr",
+  "consents": "Einwilligungen",
+  "consentsHint": "Alle Einwilligungen sind freiwillig und jederzeit widerrufbar.",
+  "privacyLink": "Datenschutzhinweise lesen",
+  "statuteAccept": "Ich habe die Satzung und die Beitragsordnung gelesen und erkenne sie an.",
+  "statute": "Satzung",
+  "feeRules": "Beitragsordnung",
+  "submit": "Antrag senden",
+  "confirm": {
+    "confirmedTitle": "Danke!",
+    "confirmedText": "Dein Antrag ist bestätigt. Der Vorstand meldet sich, sobald er ihn geprüft hat.",
+    "already-confirmedTitle": "Schon bestätigt",
+    "already-confirmedText": "Diesen Antrag hast du bereits bestätigt.",
+    "invalidTitle": "Link ungültig",
+    "invalidText": "Dieser Link ist abgelaufen oder ungültig. Stelle den Antrag bitte neu."
+  }
+}

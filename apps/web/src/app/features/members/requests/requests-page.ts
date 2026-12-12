@@ -14,13 +14,14 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { ChangeRequestActions } from '../privacy/change-request-actions';
 import { ChangeRequestItem, changeTone } from '../privacy/change-request-item';
 import { RejectDialog } from '../privacy/reject-dialog';
+import { ApplicationDialog, applicationTone } from './application-dialog';
 
 type RequestState = (typeof REQUEST_STATES)[number];
 type RequestType = (typeof REQUEST_TYPES)[number];
 
 @Component({
   selector: 'vm-requests-page',
-  imports: [TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog],
+  imports: [TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-page.html',
 })
@@ -34,7 +35,8 @@ export class RequestsPage {
   protected readonly path = APP_ROUTES.members.requests;
   protected readonly states = REQUEST_STATES;
   protected readonly types = REQUEST_TYPES;
-  protected readonly tone = changeTone;
+  protected readonly applicationId = signal<string | null>(null);
+  protected readonly applicationOpen = signal(false);
   protected readonly state = computed<RequestState>(() => (this.tab() === 'done' ? 'done' : 'open'));
   protected readonly type = signal<RequestType>('all');
   protected readonly inbox = rxResource({
@@ -49,6 +51,23 @@ export class RequestsPage {
 
   protected memberPath(id: string): string {
     return appPath(APP_ROUTES.members.member, { memberId: id });
+  }
+
+  protected tone(type: 'application' | 'change', state: string) {
+    return type === 'application' ? applicationTone(state as Parameters<typeof applicationTone>[0]) : changeTone(state as Parameters<typeof changeTone>[0]);
+  }
+
+  protected openItem(item: { id: string; type: 'application' | 'change' }): void {
+    if (item.type === 'change') {
+      void this.open(item.id);
+      return;
+    }
+    this.applicationId.set(item.id);
+    this.applicationOpen.set(true);
+  }
+
+  protected applicationDecided(): void {
+    this.inbox.reload();
   }
 
   protected async open(id: string): Promise<void> {

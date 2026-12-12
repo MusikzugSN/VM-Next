@@ -20,6 +20,8 @@ import { ChecksModule } from '../checks/checks.module';
 import { HonorsModule } from '../honors/honors.module';
 import { PrivacyModule } from '../privacy/privacy.module';
 import { FormsModule } from '../forms/forms.module';
+import { MailModule } from '../mail/mail.module';
+import { JoinModule } from '../join/join.module';
 import { MembersCoreModule } from '../members-core/members-core.module';
 import { ScoresModule } from '../scores/scores.module';
 import { TagsModule } from '../tags/tags.module';
@@ -58,6 +60,8 @@ import { SystemModule } from '../system/system.module';
     HonorsModule,
     PrivacyModule,
     FormsModule,
+    MailModule,
+    JoinModule,
   ],
   controllers: [HealthController],
   providers: [

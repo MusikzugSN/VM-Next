@@ -94,6 +94,7 @@ export class ChangeRequestsService {
         state: request.state as ChangeRequest['state'],
         createdAt: request.createdAt.toISOString(),
         validFrom: request.validFrom,
+        application: null,
       })),
       counts: { open: open.length },
     };

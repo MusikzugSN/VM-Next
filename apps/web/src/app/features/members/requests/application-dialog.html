@@ -1,0 +1,135 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.applications.title"
+  [titleParams]="{ name: application() ? application()!.person.firstName + ' ' + application()!.person.lastName : '' }"
+  [submitKey]="decidable() ? 'members.applications.accept' : null"
+  [canSubmit]="!!statusKey()"
+  [busy]="busy()"
+  width="44rem"
+  (submitted)="accept()"
+>
+  @if (application(); as a) {
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="text-body-small text-muted-foreground">
+        {{ 'members.applications.created' | transloco: { date: (a.createdAt | date: 'dd.MM.yyyy') } }}
+        @if (a.confirmedAt) {
+          · {{ 'members.applications.confirmed' | transloco: { date: (a.confirmedAt | date: 'dd.MM.yyyy') } }}
+        }
+      </span>
+      <span vm-badge [tone]="tone(a.state)">{{ 'members.applications.states.' + a.state | transloco }}</span>
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body-medium">
+        <dt class="text-muted-foreground">{{ 'members.fields.birthDate' | transloco }}</dt>
+        <dd>{{ a.person.birthDate | date: 'dd.MM.yyyy' }} ({{ 'members.applications.age' | transloco: { age: a.person.age } }})</dd>
+        <dt class="text-muted-foreground">{{ 'members.fields.email' | transloco }}</dt>
+        <dd class="break-all">{{ a.person.email }}</dd>
+        @if (a.person.phone) {
+          <dt class="text-muted-foreground">{{ 'members.fields.phone' | transloco }}</dt>
+          <dd>{{ a.person.phone }}</dd>
+        }
+        @if (a.person.street || a.person.city) {
+          <dt class="text-muted-foreground">{{ 'members.applications.address' | transloco }}</dt>
+          <dd>{{ a.person.street }}, {{ a.person.postalCode }} {{ a.person.city }}</dd>
+        }
+        @if (a.person.gender) {
+          <dt class="text-muted-foreground">{{ 'members.fields.gender' | transloco }}</dt>
+          <dd>{{ 'members.fields.genders.' + a.person.gender | transloco }}</dd>
+        }
+        @if (a.person.instrument) {
+          <dt class="text-muted-foreground">{{ 'members.applications.instrument' | transloco }}</dt>
+          <dd>{{ a.person.instrument }}</dd>
+        }
+        <dt class="text-muted-foreground">{{ 'members.applications.model' | transloco }}</dt>
+        <dd>
+          @if (a.model; as m) {
+            {{ m.name }}
+            @if (m.annualFeeCents !== null) {
+              · {{ m.annualFeeCents / 100 | number: '1.0-2' }} €
+            }
+          } @else {
+            –
+          }
+        </dd>
+      </dl>
+      <div class="flex flex-col gap-3 text-body-medium">
+        @if (a.guardian; as g) {
+          <div>
+            <p class="font-medium">{{ 'members.applications.guardian' | transloco }}</p>
+            <p>{{ g.firstName }} {{ g.lastName }}@if (g.phone) { · {{ g.phone }} }@if (g.email) { · {{ g.email }} }</p>
+            <p class="text-body-small text-muted-foreground">{{ 'members.applications.guardianAgreed' | transloco }}</p>
+          </div>
+        }
+        <div>
+          <p class="font-medium">{{ 'members.consents.title' | transloco }}</p>
+          <ul>
+            @for (c of a.consents; track c.id) {
+              <li class="flex justify-between gap-2">
+                <span>{{ c.name }}</span>
+                <span vm-badge [tone]="c.granted ? 'success' : 'neutral'">{{ (c.granted ? 'members.consents.states.granted' : 'members.applications.notGranted') | transloco }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+        @if (a.statuteFrom) {
+          <p class="text-body-small text-muted-foreground">{{ 'members.applications.statute' | transloco: { date: (a.statuteFrom | date: 'dd.MM.yyyy') } }}</p>
+        }
+      </div>
+    </div>
+
+    @if (a.state === 'unconfirmed') {
+      <p class="rounded-small bg-muted p-3 text-body-medium">{{ 'members.applications.unconfirmedHint' | transloco }}</p>
+      <button vm-button variant="outlined" type="button" class="self-start" [zDisabled]="busy()" (click)="resend()">{{ 'members.applications.resend' | transloco }}</button>
+    }
+    @if (a.reason) {
+      <p class="text-body-medium text-destructive-ink">{{ 'members.changes.reasonShown' | transloco: { reason: a.reason } }}</p>
+    }
+    @if (a.decidedBy) {
+      <p class="text-body-small text-muted-foreground">{{ 'members.changes.decidedBy' | transloco: { name: a.decidedBy, date: (a.decidedAt | date: 'dd.MM.yyyy') } }}</p>
+    }
+
+    @if (decidable()) {
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label vm-field>
+          <span vm-field-label>{{ 'members.applications.startStatus' | transloco }} *</span>
+          <select vm-select [value]="statusKey()" (change)="statusKey.set($any($event.target).value)">
+            @for (s of a.statuses; track s.key) {
+              <option [value]="s.key" [selected]="s.key === statusKey()">{{ s.name }}</option>
+            }
+          </select>
+        </label>
+        <fieldset class="flex flex-col gap-1">
+          <legend class="mb-1 text-label-large">{{ 'members.applications.ensembles' | transloco }}</legend>
+          @for (e of a.ensembles; track e.id) {
+            <label class="flex items-center gap-2 text-body-medium">
+              <input vm-checkbox type="checkbox" [checked]="ensembleIds().includes(e.id)" (change)="toggleEnsemble(e.id, $any($event.target).checked)" />
+              {{ e.name }}
+            </label>
+          } @empty {
+            <span class="text-body-small text-muted-foreground">{{ 'members.applications.noEnsembles' | transloco }}</span>
+          }
+        </fieldset>
+      </div>
+      <p class="rounded-small bg-primary-soft p-3 text-body-medium">
+        {{ 'members.applications.preview' | transloco: { name: a.person.firstName } }}
+        @if (a.guardian) {
+          {{ 'members.applications.previewGuardian' | transloco: { name: a.guardian.firstName + ' ' + a.guardian.lastName } }}
+        }
+        @if (a.accountPermission) {
+          {{ 'members.applications.previewAccount' | transloco }}
+        }
+      </p>
+    }
+    @if (a.state === 'unconfirmed' || a.state === 'confirmed') {
+      <div class="flex flex-wrap items-end gap-2 border-t pt-3">
+        <label vm-field class="flex-1">
+          <span vm-field-label>{{ 'members.applications.reason' | transloco }}</span>
+          <input vm-input type="text" [maxLength]="maxReason" [value]="reason()" (input)="reason.set($any($event.target).value)" />
+        </label>
+        <button vm-button variant="danger" type="button" [zDisabled]="!reason().trim() || busy()" (click)="reject()">{{ 'members.applications.reject' | transloco }}</button>
+      </div>
+    }
+  } @else {
+    <p class="text-muted-foreground" role="status">{{ 'common.loading' | transloco }}</p>
+  }
+</vm-form-dialog>
