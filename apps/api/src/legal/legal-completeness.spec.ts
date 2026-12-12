@@ -3,7 +3,6 @@ import { DEPARTMENT_IMPRINT, FULL_IMPRINT, FULL_PRIVACY, TEST_AUTHORITIES } from
 import { documentMissing, imprintMissing, privacyMissing, privacyWarnings } from './legal-completeness';
 
 const imprint = (patch: Partial<ImprintData>): ImprintData => ({ ...FULL_IMPRINT, ...patch });
-/** Fixtures always have these; keeps the tests free of non-null assertions. */
 function defined<T>(value: T | null | undefined): T {
   if (value === null || value === undefined) throw new Error('fixture value missing');
   return value;
@@ -160,7 +159,7 @@ describe('legal completeness (S-7)', () => {
       ]);
     });
 
-    it('needs provider details only for an external provider', () => {
+    it('needs provider details only for the identity server; a hoster without details gets a general sentence (V-50)', () => {
       const self = privacy({
         hosting: { operator: 'self', provider: null, serverCountry: 'DE', dpaConcluded: null },
         identityServer: { operator: 'self', provider: null, serverCountry: 'DE' },
@@ -171,12 +170,7 @@ describe('legal completeness (S-7)', () => {
         hosting: { operator: 'provider', provider: null, serverCountry: 'DE', dpaConcluded: null },
         identityServer: { operator: 'provider', provider: { name: 'IdP', address: null }, serverCountry: 'DE' },
       });
-      expect(privacyMissing(FULL_IMPRINT, provider, TEST_AUTHORITIES)).toEqual([
-        'privacy.hosting.provider.name',
-        'privacy.hosting.provider.address',
-        'privacy.hosting.dpaConcluded',
-        'privacy.identityServer.provider.address',
-      ]);
+      expect(privacyMissing(FULL_IMPRINT, provider, TEST_AUTHORITIES)).toEqual(['privacy.identityServer.provider.address']);
     });
 
     it('a hoster without data processing agreement is a warning, not a gap', () => {
@@ -187,6 +181,8 @@ describe('legal completeness (S-7)', () => {
       expect(privacyWarnings({ mode: 'generated', url: null }, FULL_PRIVACY)).toEqual([]);
       const self = privacy({ hosting: { operator: 'self', provider: null, serverCountry: 'DE', dpaConcluded: false } });
       expect(privacyWarnings({ mode: 'generated', url: null }, self)).toEqual([]);
+      const rented = privacy({ hosting: { operator: 'rented', provider: null, serverCountry: 'DE', dpaConcluded: null } });
+      expect(privacyWarnings({ mode: 'generated', url: null }, rented)).toEqual(['hosting-without-dpa']);
     });
 
     it('accepts 0 days as a retention period', () => {

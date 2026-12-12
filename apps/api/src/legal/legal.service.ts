@@ -41,7 +41,6 @@ interface RenderInput {
   preview: boolean;
 }
 
-/** Impressum & Datenschutzerklärung (S-7). */
 @Injectable()
 export class LegalService {
   private readonly logger = new Logger('Legal');
@@ -53,9 +52,6 @@ export class LegalService {
     @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
-  // --- public -------------------------------------------------------------------------------
-
-  /** Public page; incomplete or unconfigured documents are never published. */
   async publicDocument(document: LegalDocument): Promise<PublicLegalDocumentResponse> {
     const state = await this.store.get();
     const row = state.documents[document];
@@ -77,21 +73,18 @@ export class LegalService {
         preview: false,
       });
     } catch (error) {
-      // a stored template that no longer fits the data model must not take the page down
       if (!(error instanceof TemplateError)) throw error;
       this.logger.error(`${document}: accepted template ${row.acceptedTemplate.version} cannot be rendered: ${error.message}`);
       return { mode: 'unavailable' };
     }
     const { html, missing } = rendered;
     if (missing.length) {
-      // completeness check and template disagree – never publish a document with gaps
       this.logger.error(`${document}: placeholders without value: ${missing.join(', ')}`);
       return { mode: 'unavailable' };
     }
     return { mode: 'generated', html, asOf, templateVersion: row.acceptedTemplate.version };
   }
 
-  /** Where login page, footer and user menu link to. */
   async links(): Promise<Record<LegalDocument, LegalLink>> {
     const state = await this.store.get();
     const link = (document: LegalDocument, internal: string): LegalLink => {
@@ -100,8 +93,6 @@ export class LegalService {
     };
     return { imprint: link('imprint', APP_ROUTES.imprint), privacy: link('privacy', APP_ROUTES.privacy) };
   }
-
-  // --- configuration ------------------------------------------------------------------------
 
   async settings(): Promise<LegalSettingsResponse> {
     const state = await this.store.get();
@@ -139,7 +130,6 @@ export class LegalService {
     };
   }
 
-  /** Saves the whole form; the first switch to `generated` accepts the shipped template. */
   async update(body: UpdateLegalSettingsBody): Promise<void> {
     await this.store.saveSettings({
       documents: { imprint: body.imprint, privacy: body.privacy },
@@ -155,7 +145,6 @@ export class LegalService {
     await this.refreshAsOf();
   }
 
-  /** Renders unsaved data; `available` previews the shipped template before accepting it. */
   async preview(body: LegalPreviewBody): Promise<LegalPreviewResponse> {
     const state = await this.store.get();
     const accepted = state.documents[body.document].acceptedTemplate;
@@ -185,11 +174,9 @@ export class LegalService {
     await this.refreshAsOf();
   }
 
-  // --- internals ----------------------------------------------------------------------------
-
   private async activeModules(): Promise<LegalModuleKey[]> {
     const club = await this.club.get();
-    return activeModules({ printServiceConfigured: !!club.publicBaseUrl });
+    return activeModules({ printServiceConfigured: !!club.publicBaseUrl, membersInUse: await this.store.hasMembers() });
   }
 
   private generatedMissing(document: LegalDocument, imprint: ImprintData, privacy: PrivacyData): LegalMissingField[] {
@@ -238,10 +225,6 @@ export class LegalService {
     return { html: markdownToHtml(markdown), missing };
   }
 
-  /**
-   * „Stand“ moves to today whenever anything that changes the published text changes: data,
-   * accepted template, active modules, authority list or session durations.
-   */
   private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[]): Promise<string> {
     const row = state.documents[document];
     const hash = createHash('sha256')
@@ -262,7 +245,6 @@ export class LegalService {
     return asOf;
   }
 
-  /** After a change: move „Stand“ of every document that is published now. */
   private async refreshAsOf(): Promise<void> {
     const state = await this.store.get();
     const active = await this.activeModules();

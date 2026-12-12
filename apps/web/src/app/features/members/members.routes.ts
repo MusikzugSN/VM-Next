@@ -2,7 +2,7 @@ import type { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { APP_ROUTES, type AppPath } from '@vm-web/shared';
 
-import { requirePermission } from '../../core/auth/guards';
+import { adminGuard, requirePermission } from '../../core/auth/guards';
 import { guardedPageFactory, type Crumb } from '../../core/layout/page';
 
 const r = APP_ROUTES.members;
@@ -23,6 +23,9 @@ export const MEMBERS_ROUTES: Routes = [
       membersPage(r.create, 'pages.newMember', requirePermission('member.write'), () => import('./create/member-create-page').then((m) => m.MemberCreatePage)),
       membersPage(r.checks, 'pages.memberChecks', requirePermission('member.write'), () => import('./checks/member-checks-page').then((m) => m.MemberChecksPage)),
       membersPage(r.honors, 'pages.memberHonors', requirePermission('member.read'), () => import('./honors/honors-page').then((m) => m.HonorsPage)),
+      membersPage(r.requests, 'pages.memberRequests', requirePermission('member.write', 'member.applications'), () => import('./requests/requests-page').then((m) => m.RequestsPage)),
+      membersPage(r.archive, 'pages.memberArchive', requirePermission('member.read'), () => import('./archive/archive-page').then((m) => m.ArchivePage)),
+      membersPage(r.audit, 'pages.memberAudit', adminGuard, () => import('./audit/audit-page').then((m) => m.AuditPage)),
       membersPage(r.membership, 'pages.membership', requirePermission('member.read'), () => import('./membership/membership-page').then((m) => m.MembershipPage)),
       membersPage(r.member, 'pages.member', requirePermission('member.read'), () => import('./detail/member-page').then((m) => m.MemberPage)),
     ],

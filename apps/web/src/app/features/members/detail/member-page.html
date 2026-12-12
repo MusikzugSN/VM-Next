@@ -25,6 +25,13 @@
     @case ('honors') {
       <vm-member-achievements [memberId]="m.id" [canWrite]="m.canWrite" />
     }
+    @case ('privacy') {
+      <vm-member-privacy [memberId]="m.id" [name]="m.name" [canWrite]="m.canWrite" (changed)="refreshHeader()" />
+    }
+    @case ('audit') {
+      <h2 class="sr-only">{{ 'members.detail.tabs.audit' | transloco }}</h2>
+      <vm-audit-log [memberId]="m.id" />
+    }
     @default {
       <h2 class="sr-only">{{ 'members.detail.masterData' | transloco }}</h2>
       <vm-member-master-data [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />

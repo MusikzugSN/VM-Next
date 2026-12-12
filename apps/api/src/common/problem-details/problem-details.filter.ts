@@ -35,6 +35,11 @@ const TITLES: Record<ProblemCode, string> = {
   'guardian-required': 'Guardian required',
   'membership-limit-exceeded': 'Membership limit exceeded',
   'membership-overlap': 'Person already in a membership',
+  'no-member-linked': 'No member linked to this account',
+  'account-permission-missing': 'Account permission missing',
+  'idp-unavailable': 'Identity server not available',
+  'idp-rejected': 'Identity server rejected the request',
+  'already-linked': 'Account already linked',
   'internal-error': 'Internal error',
 };
 

@@ -13,7 +13,6 @@ import {
   type UpdateLegalSettingsBody,
 } from '@vm-web/shared';
 
-/** Editable state of the tab „Rechtliches“ (S-7). Strings may be empty while typing. */
 export interface LegalForm {
   imprint: LegalDocumentSettings;
   privacy: LegalDocumentSettings;
@@ -23,7 +22,6 @@ export interface LegalForm {
 
 export const LEGAL_DOCUMENTS: readonly LegalDocument[] = ['imprint', 'privacy'];
 
-/** A new, empty row of a person list (board or department contacts). */
 export const emptyPerson = (): LegalPerson => ({ name: '', role: '', address: { street: '', postalCode: '', city: '' }, email: '', phone: '' });
 
 export function formFromSettings(s: LegalSettingsResponse): LegalForm {
@@ -35,7 +33,6 @@ export function formFromSettings(s: LegalSettingsResponse): LegalForm {
   });
 }
 
-/** Trims every string and turns empty ones into `null` (the API wants `null` for „not set“). */
 function cleanStrings<T>(value: T): T {
   if (typeof value === 'string') {
     const trimmed = value.trim();
@@ -48,7 +45,6 @@ function cleanStrings<T>(value: T): T {
   return value;
 }
 
-/** An address without any value is no address. */
 function cleanPerson(p: LegalPerson): LegalPerson {
   const a = p.address;
   return a && a.street === null && a.postalCode === null && a.city === null ? { ...p, address: null } : p;
@@ -56,44 +52,35 @@ function cleanPerson(p: LegalPerson): LegalPerson {
 
 const isFilled = (p: LegalPerson) => p.name !== null || p.role !== null || p.address !== null || p.email !== null || p.phone !== null;
 
-/**
- * Body for `update-settings` and `preview`: trimmed, empty → `null`, empty representative rows
- * dropped, provider fields only with an external provider.
- */
 export function cleanForm(form: LegalForm): LegalForm {
   const f = cleanStrings(form);
   f.imprintData.representatives = f.imprintData.representatives.map(cleanPerson).filter(isFilled);
   if (f.imprintData.department) f.imprintData.department.contacts = f.imprintData.department.contacts.map(cleanPerson).filter(isFilled);
   const hosting = f.privacyData.hosting;
-  if (hosting.operator !== 'provider') f.privacyData.hosting = { ...hosting, provider: null, dpaConcluded: null };
+  if (hosting.operator !== 'provider' && hosting.operator !== 'rented') f.privacyData.hosting = { ...hosting, provider: null, dpaConcluded: null };
   const idp = f.privacyData.identityServer;
   if (idp.operator !== 'provider') f.privacyData.identityServer = { ...idp, provider: null };
   return f;
 }
 
-/** Validates the cleaned form like the API: field errors keyed by path (`imprintData/address/street`). */
 export function validateForm(form: LegalForm): { body: UpdateLegalSettingsBody } | { errors: Record<string, string> } {
   const parsed = updateLegalSettingsBodySchema.safeParse(cleanForm(form));
   if (parsed.success) return { body: parsed.data };
   const errors: Record<string, string> = {};
   for (const issue of parsed.error.issues) {
     const key = issue.path.join('/');
-    // refinements carry a business code (`po_box`, `too_short`), the rest the Zod code
     errors[key] ??= issue.code === 'custom' && /^[a-z_]+$/.test(issue.message) ? issue.message : issue.code;
   }
   return { errors };
 }
 
-/** Missing fields of a document in link mode (generated documents get them from the preview). */
 export function linkMissing(settings: LegalDocumentSettings): LegalMissingField[] {
   if (!settings.mode) return ['mode'];
   return settings.mode === 'link' && !settings.url?.trim() ? ['url'] : [];
 }
 
-/** i18n key of a field label; also used for the list of missing fields. */
 export const fieldLabelKey = (path: LegalMissingField | string) => `system.settings.legal.fields.${path}`;
 
-/** Where the imprint data (also the controller of the privacy policy) is edited. */
 export function imprintDataPlace(form: Pick<LegalForm, 'imprint' | 'privacy'>): LegalDocument | null {
   if (form.imprint.mode === 'generated') return 'imprint';
   if (form.privacy.mode === 'generated') return 'privacy';
@@ -102,19 +89,16 @@ export function imprintDataPlace(form: Pick<LegalForm, 'imprint' | 'privacy'>): 
 
 export const GERMAN_STATES: readonly GermanState[] = germanStateSchema.options;
 
-/** Server locations to choose from: only EU/EEA (S-7), Germany first. */
 export const COUNTRY_CODES: readonly string[] = EEA_COUNTRY_CODES;
 
 const regionNames = new Intl.DisplayNames(['de'], { type: 'region' });
 export const countryName = (code: string) => regionNames.of(code) ?? code;
 
-/** A change of one value of a data form, e.g. `{ path: 'address.street', value: 'Weg 1' }`. */
 export interface FieldChange {
   path: string;
   value: unknown;
 }
 
-/** Immutable update of a nested value: `setPath(data, 'address.street', 'Weg 1')`; numeric segments are array indexes. */
 export function setPath<T>(data: T, path: string, value: unknown): T {
   const [head, ...rest] = path.split('.');
   const copy = (Array.isArray(data) ? [...data] : { ...(data as object) }) as Record<string, unknown>;
@@ -122,14 +106,8 @@ export function setPath<T>(data: T, path: string, value: unknown): T {
   return copy as T;
 }
 
-/** Person lists below `imprintData` whose rows are dropped from the preview when name or role is invalid. */
 const PERSON_LISTS = ['representatives', 'department/contacts'];
 
-/**
- * Data for the live preview: like `cleanForm`, but values that are still invalid while typing
- * (half an e-mail address, a PO box …) are left out, so the preview keeps working and lists them
- * as missing. Persons with an invalid name or role are dropped; their other invalid values are left out.
- */
 export function previewForm(form: LegalForm): LegalForm {
   let current = cleanForm(form);
   for (let round = 0; round < 3; round++) {

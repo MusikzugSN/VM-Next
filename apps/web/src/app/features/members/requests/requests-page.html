@@ -1,0 +1,80 @@
+<div>
+  <h1 class="text-headline-small">{{ 'nav.members.requests' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'members.requests.intro' | transloco }}</p>
+</div>
+
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <nav [attr.aria-label]="'members.requests.states' | transloco" class="flex gap-1 border-b">
+    @for (s of states; track s) {
+      <a
+        [routerLink]="path"
+        [queryParams]="{ tab: s === 'open' ? null : s }"
+        [attr.aria-current]="state() === s ? 'page' : null"
+        class="-mb-px inline-flex min-h-target items-center gap-2 border-b-2 px-3 font-medium whitespace-nowrap no-underline"
+        [class]="state() === s ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >{{ 'members.requests.stateTabs.' + s | transloco }}
+        @if (s === 'open' && inbox.hasValue() && inbox.value().counts.open) {
+          <span vm-badge tone="warning">{{ inbox.value().counts.open }}</span>
+        }
+      </a>
+    }
+  </nav>
+  <label vm-field class="w-52">
+    <span vm-field-label>{{ 'members.requests.type' | transloco }}</span>
+    <select vm-select [value]="type()" (change)="type.set($any($event.target).value)">
+      @for (t of types; track t) {
+        <option [value]="t" [selected]="t === type()">{{ 'members.requests.types.' + t | transloco }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (inbox.error()) {
+  <vm-page-problem [error]="inbox.error()" />
+} @else if (inbox.hasValue()) {
+  <ul class="flex flex-col gap-2">
+    @for (item of inbox.value().items; track item.id) {
+      <li vm-card class="flex flex-wrap items-center justify-between gap-3 p-4">
+        <span class="flex flex-col">
+          <span class="font-medium">
+            @if (item.memberId) {
+              <a [routerLink]="memberPath(item.memberId)" [queryParams]="{ tab: 'privacy' }">{{ item.name }}</a>
+            } @else {
+              {{ item.name }}
+            }
+          </span>
+          <span class="text-body-small text-muted-foreground">
+            {{ 'members.requests.types.' + item.type | transloco }} ·
+            @for (f of item.fields; track f; let last = $last) {
+              {{ 'members.fields.' + f | transloco }}{{ last ? '' : ', ' }}
+            }
+            · {{ item.createdAt | date: 'dd.MM.yyyy' }}
+          </span>
+        </span>
+        <span class="flex items-center gap-2">
+          <span vm-badge [tone]="tone(item.state)">{{ 'members.changes.states.' + item.state | transloco }}</span>
+          <button vm-button variant="outlined" size="sm" type="button" (click)="open(item.id)">{{ 'members.requests.open' | transloco }}</button>
+        </span>
+      </li>
+    } @empty {
+      <li class="text-muted-foreground">{{ (state() === 'open' ? 'members.requests.noneOpen' : 'members.requests.noneDone') | transloco }}</li>
+    }
+  </ul>
+}
+
+@if (detail(); as d) {
+  <vm-form-dialog
+    [(open)]="detailOpen"
+    titleKey="members.requests.detailTitle"
+    [titleParams]="{ name: d.member.name }"
+    [submitKey]="d.canWrite && d.state === 'open' ? 'members.changes.apply' : null"
+    [busy]="busy()"
+    (submitted)="apply()"
+  >
+    <vm-change-request-item [request]="d" />
+    @if (d.canWrite && d.state === 'open') {
+      <button vm-button variant="outlined" type="button" class="self-start" [zDisabled]="busy()" (click)="rejectOpen.set(true)">{{ 'members.changes.reject' | transloco }}</button>
+    }
+  </vm-form-dialog>
+  <vm-reject-dialog [(open)]="rejectOpen" [name]="d.member.name" [busy]="busy()" (rejected)="reject($event)" />
+}

@@ -17,7 +17,10 @@ import {
   lucideMusic,
   lucideMusic2,
   lucideNetwork,
+  lucideArchive,
+  lucideInbox,
   lucidePrinter,
+  lucideScrollText,
   lucideSettings,
   lucideShieldCheck,
   lucideTag,
@@ -41,6 +44,9 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
     provideIcons({
       lucideHouse,
       lucideContact,
+      lucideArchive,
+      lucideInbox,
+      lucideScrollText,
       lucideUserCog,
       lucideFolderOpen,
       lucideCalendar,
@@ -85,7 +91,7 @@ export class NavList {
   protected readonly reviewCount = this.review.pending;
   protected readonly checksCount = this.checks.open;
   protected readonly sections = computed(() => {
-    const check = { isMember: this.session.isMember(), can: (p: Parameters<SessionStore['can']>[0]) => this.session.can(p) };
+    const check = { isMember: this.session.isMember(), isAdmin: this.session.access()?.isAdmin === true, can: (p: Parameters<SessionStore['can']>[0]) => this.session.can(p) };
     return NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => canSee(item.access, check)) })).filter(
       (section) => section.items.length > 0,
     );

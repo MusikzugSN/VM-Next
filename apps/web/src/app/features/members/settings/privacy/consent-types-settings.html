@@ -1,0 +1,97 @@
+<section vm-card aria-labelledby="h-consent-types" class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex items-center justify-between gap-2">
+    <div>
+      <h2 id="h-consent-types" class="text-title-large">{{ 'members.consentTypes.title' | transloco }}</h2>
+      <p class="text-muted-foreground">{{ 'members.consentTypes.intro' | transloco }}</p>
+    </div>
+    <button vm-button variant="outlined" type="button" (click)="edit(null)">{{ 'members.consentTypes.add' | transloco }}</button>
+  </div>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else if (data(); as d) {
+    <ul class="flex flex-col gap-3">
+      @for (t of d.items; track t.id) {
+        <li class="flex flex-col gap-2 rounded-medium border px-3 py-2" [class.opacity-60]="t.archived">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <span class="flex flex-wrap items-center gap-2">
+              <span class="font-medium">{{ t.name }}</span>
+              @for (e of t.effects; track e) {
+                <span vm-badge tone="tertiary">{{ 'members.consentTypes.effects.' + e | transloco }}</span>
+              }
+              @if (t.archived) {
+                <span vm-badge tone="neutral">{{ 'members.consentTypes.archived' | transloco }}</span>
+              }
+            </span>
+            <span class="flex gap-1">
+              <button vm-button variant="text" size="sm" type="button" (click)="startText(t)">{{ 'members.consentTypes.newText' | transloco }}</button>
+              <button vm-button variant="text" size="sm" type="button" (click)="edit(t)">{{ 'common.edit' | transloco }}</button>
+            </span>
+          </div>
+          <span class="text-body-small text-muted-foreground">
+            {{ 'members.consentTypes.counts' | transloco: t.counts }}
+            @if (t.counts.olderText) {
+              · {{ 'members.consentTypes.olderText' | transloco: { count: t.counts.olderText } }}
+            }
+          </span>
+          @if (t.current; as c) {
+            <details class="text-body-medium">
+              <summary class="cursor-pointer text-muted-foreground">{{ 'members.consentTypes.currentText' | transloco: { date: (c.validFrom | date: 'dd.MM.yyyy') } }}</summary>
+              <p class="mt-1 whitespace-pre-line">{{ c.text }}</p>
+            </details>
+          }
+          @if (t.planned; as p) {
+            <span class="text-body-small text-warning-ink">{{ 'members.consentTypes.plannedText' | transloco: { date: (p.validFrom | date: 'dd.MM.yyyy') } }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'members.consentTypes.none' | transloco }}</li>
+      }
+    </ul>
+  }
+
+  <vm-form-dialog [(open)]="editOpen" [titleKey]="selectedType() ? 'members.consentTypes.editTitle' : 'members.consentTypes.addTitle'" [canSubmit]="editValid()" [busy]="busy()" (submitted)="save()">
+    <label vm-field>
+      <span vm-field-label>{{ 'members.consentTypes.name' | transloco }} *</span>
+      <input vm-input type="text" cdkFocusInitial maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" />
+    </label>
+    <fieldset class="flex flex-col gap-2">
+      <legend class="mb-1 text-label-large">{{ 'members.consentTypes.effectsLabel' | transloco }}</legend>
+      @for (e of effects; track e) {
+        <label class="flex items-center gap-2">
+          <input vm-checkbox type="checkbox" [checked]="selected().includes(e)" (change)="toggle(e, $any($event.target).checked)" />
+          {{ 'members.consentTypes.effects.' + e | transloco }}
+        </label>
+      }
+    </fieldset>
+    @if (selectedType()) {
+      <label class="flex items-center gap-2">
+        <input vm-checkbox type="checkbox" [checked]="archived()" (change)="archived.set($any($event.target).checked)" />
+        {{ 'members.consentTypes.archive' | transloco }}
+      </label>
+    } @else {
+      <label vm-field>
+        <span vm-field-label>{{ 'members.consentTypes.text' | transloco }} *</span>
+        <textarea vm-textarea rows="5" [maxLength]="maxText" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
+      </label>
+    }
+  </vm-form-dialog>
+
+  <vm-form-dialog
+    [(open)]="textOpen"
+    titleKey="members.consentTypes.newTextTitle"
+    [titleParams]="{ name: textFor()?.name ?? '' }"
+    descriptionKey="members.consentTypes.newTextHint"
+    [canSubmit]="textValid()"
+    [busy]="busy()"
+    (submitted)="saveText()"
+  >
+    <label vm-field class="sm:w-56">
+      <span vm-field-label>{{ 'members.consentTypes.validFrom' | transloco }} *</span>
+      <input vm-input type="date" cdkFocusInitial [min]="data()?.today ?? ''" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.consentTypes.text' | transloco }} *</span>
+      <textarea vm-textarea rows="6" [maxLength]="maxText" [value]="newText()" (input)="newText.set($any($event.target).value)"></textarea>
+    </label>
+  </vm-form-dialog>
+</section>

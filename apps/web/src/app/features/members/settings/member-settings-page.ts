@@ -6,13 +6,15 @@ import { APP_ROUTES } from '@vm-web/shared';
 import { CheckSettings } from './checks/check-settings';
 import { HonorSettings } from './honors/honor-settings';
 import { MemberNumberSettings } from './numbers/member-number-settings';
+import { ConsentTypesSettings } from './privacy/consent-types-settings';
+import { RetentionSettings } from './privacy/retention-settings';
 import { StatuteSettings } from './statute/statute-settings';
 
-type MemberSettingsTab = 'statute' | 'honors' | 'numbers' | 'checks';
+type MemberSettingsTab = 'statute' | 'honors' | 'numbers' | 'checks' | 'privacy';
 
 @Component({
   selector: 'vm-member-settings-page',
-  imports: [RouterLink, TranslocoPipe, StatuteSettings, MemberNumberSettings, CheckSettings, HonorSettings],
+  imports: [RouterLink, TranslocoPipe, StatuteSettings, MemberNumberSettings, CheckSettings, HonorSettings, ConsentTypesSettings, RetentionSettings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-settings-page.html',
 })
@@ -21,7 +23,7 @@ export class MemberSettingsPage {
   readonly section = input<string>();
 
   protected readonly path = APP_ROUTES.members.settings;
-  protected readonly tabs: readonly MemberSettingsTab[] = ['statute', 'honors', 'numbers', 'checks'];
+  protected readonly tabs: readonly MemberSettingsTab[] = ['statute', 'honors', 'numbers', 'checks', 'privacy'];
   protected readonly current = computed<MemberSettingsTab>(() => {
     const wanted = this.tab() as MemberSettingsTab;
     return this.tabs.includes(wanted) ? wanted : this.tabs[0];

@@ -1,7 +1,10 @@
 {
   "common": {
     "scores": "Stücke",
-    "scoreCount": { "one": "1 Stück", "other": "{{ count }} Stücke" },
+    "scoreCount": {
+      "one": "1 Stück",
+      "other": "{{ count }} Stücke"
+    },
     "zip": "Als ZIP herunterladen",
     "missingHint": {
       "one": "Für 1 Stück fehlt deine Stimme und es gibt keine Ersatzstimme.",
@@ -13,7 +16,10 @@
     "numberLabel": "Nummer {{ number }}",
     "composer": "Komponist",
     "pagesHeader": "Seiten",
-    "pages": { "one": "1 Seite", "other": "{{ count }} Seiten" },
+    "pages": {
+      "one": "1 Seite",
+      "other": "{{ count }} Seiten"
+    },
     "actions": "Aktionen",
     "download": "{{ title }} herunterladen",
     "upload": "Notenblatt für {{ title }} hochladen"
@@ -38,7 +44,10 @@
     "search": "Stimme suchen",
     "searchPlaceholder": "z. B. Klarinette oder Horn",
     "noMatch": "Keine Stimme gefunden.",
-    "count": { "one": "1 Stimme ausgewählt", "other": "{{ count }} Stimmen ausgewählt" },
+    "count": {
+      "one": "1 Stimme ausgewählt",
+      "other": "{{ count }} Stimmen ausgewählt"
+    },
     "later": "Später",
     "saved": "Deine Stimmen sind gespeichert."
   },
@@ -68,7 +77,10 @@
   "event": {
     "setlist": "Setlist",
     "order": "In Spielreihenfolge",
-    "setlistCount": { "one": "Setlist mit 1 Stück", "other": "Setlist mit {{ count }} Stücken" },
+    "setlistCount": {
+      "one": "Setlist mit 1 Stück",
+      "other": "Setlist mit {{ count }} Stücken"
+    },
     "empty": "Die Setlist ist noch leer."
   },
   "tags": {
@@ -122,6 +134,80 @@
     "substituteHint": "Fehlt deine Stimme in einem Stück, zeigen wir dir eine passende Ersatzstimme.",
     "ensembles": "Ensembles & Rollen",
     "role": "Deine Rolle",
-    "admin": "Du bist Administrator:in und darfst alles."
+    "admin": "Du bist Administrator:in und darfst alles.",
+    "tabs": {
+      "label": "Bereiche des Profils",
+      "account": "Konto",
+      "member-data": "Meine Mitgliedsdaten"
+    }
+  },
+  "memberData": {
+    "notLinked": "Mit deinem Konto ist noch kein Mitglied verknüpft. Wende dich an den Verein.",
+    "title": "Meine Mitgliedsdaten",
+    "name": "Name",
+    "memberNumber": "Mitgliedsnummer",
+    "birthDate": "Geburtsdatum",
+    "entry": "Eintritt",
+    "status": "Status",
+    "membership": "Mitgliedschaft",
+    "membershipText": "{{ model }} seit {{ since }}",
+    "fee": "{{ amount }} € im Jahr",
+    "years": "Jahre",
+    "yearsText": "{{ member }} als Mitglied, davon {{ active }} aktiv",
+    "fields": {
+      "lastName": "Nachname",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "street": "Straße und Hausnummer",
+      "postalCode": "PLZ",
+      "city": "Ort"
+    },
+    "achievements": "Qualifikationen, Ehrungen & Ämter",
+    "validUntil": "gültig bis {{ date }}",
+    "today": "heute",
+    "consents": {
+      "title": "Meine Einwilligungen",
+      "guardian": "Bis du 16 bist, entscheiden deine Erziehungsberechtigten. Wende dich dafür an den Verein.",
+      "states": {
+        "granted": "Erteilt",
+        "revoked": "Widerrufen",
+        "open": "Offen"
+      },
+      "since": "Entschieden am {{ date }}",
+      "text": "Text lesen",
+      "granted": "Einwilligung „{{ name }}“ erteilt.",
+      "revoked": "Einwilligung „{{ name }}“ widerrufen.",
+      "none": "Der Verein fragt keine Einwilligungen ab."
+    },
+    "changes": {
+      "title": "Meine Änderungsanträge",
+      "request": "Änderung beantragen",
+      "dialogTitle": "Änderung beantragen",
+      "dialogText": "Der Verein prüft deine Angaben und übernimmt sie.",
+      "send": "Antrag senden",
+      "sent": "Antrag gesendet.",
+      "validFrom": "Gültig ab",
+      "message": "Nachricht an den Verein",
+      "meta": "Gestellt am {{ created }}, gültig ab {{ validFrom }}",
+      "states": {
+        "open": "Offen",
+        "scheduled": "Geplant",
+        "applied": "Übernommen",
+        "rejected": "Abgelehnt",
+        "withdrawn": "Zurückgezogen"
+      },
+      "reason": "Grund: {{ reason }}",
+      "withdraw": "Zurückziehen",
+      "withdrawTitle": "Antrag zurückziehen?",
+      "withdrawText": "Der Verein bearbeitet den Antrag dann nicht mehr.",
+      "withdrawn": "Antrag zurückgezogen.",
+      "none": "Keine Anträge."
+    },
+    "export": {
+      "title": "Datenauskunft",
+      "text": "Lade alle Daten herunter, die der Verein über dich gespeichert hat.",
+      "pdf": "Als PDF",
+      "json": "Als JSON"
+    }
   }
 }

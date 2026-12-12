@@ -1,7 +1,7 @@
 ---
 document: privacy
-version: 1
-date: 2026-11-24
+version: 2
+date: 2026-12-01
 ---
 # Datenschutzerklärung
 
@@ -42,9 +42,13 @@ Kontakt {{imprint.department.name}}:
 ## Hosting und Server-Logs
 
 {{#if privacy.hosting.isProvider}}
-VM-Web wird auf Servern von {{privacy.hosting.provider.name}}, {{privacy.hosting.provider.address}}, betrieben. Der Serverstandort ist {{privacy.hosting.countryName}}.{{#if privacy.hosting.dpaConcluded}} Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO; er verarbeitet die Daten nur nach unserer Weisung.{{/if}}
+{{#if privacy.hosting.isNamed}}
+{{#if privacy.hosting.isRented}}VM-Web läuft auf einem gemieteten Server von {{privacy.hosting.provider.name}}, {{privacy.hosting.provider.address}}; die Software betreibt der Verein selbst.{{else}}VM-Web wird von {{privacy.hosting.provider.name}}, {{privacy.hosting.provider.address}}, für uns betrieben.{{/if}} Der Serverstandort ist {{privacy.hosting.countryName}}.{{#if privacy.hosting.dpaConcluded}} Mit dem Hoster besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO; er verarbeitet die Daten nur nach unserer Weisung.{{/if}}
 {{else}}
-VM-Web wird vom Verein selbst auf einem eigenen Server betrieben. Der Serverstandort ist {{privacy.hosting.countryName}}.
+Unser Hoster verarbeitet die Daten in unserem Auftrag in {{privacy.hosting.countryName}}.{{#if privacy.hosting.dpaConcluded}} Mit ihm besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.{{/if}}
+{{/if}}
+{{else}}
+VM-Web läuft auf einem eigenen Server des Vereins. Der Serverstandort ist {{privacy.hosting.countryName}}.
 {{/if}}
 
 Bei jedem Aufruf von VM-Web verarbeitet der Server technisch notwendige Daten, die Ihr Browser übermittelt:
@@ -99,7 +103,7 @@ Innerhalb des Vereins sehen nur Personen Ihre Daten, die sie für ihre Aufgabe i
 Folgende Dienstleister verarbeiten Daten für uns, soweit es für den Betrieb nötig ist:
 
 {{#if privacy.hosting.isProvider}}
-- Hosting: {{privacy.hosting.provider.name}}
+- Hosting: {{#if privacy.hosting.isNamed}}{{privacy.hosting.provider.name}}{{else}}unser Hoster{{/if}}
 {{/if}}
 {{#if privacy.identityServer.isProvider}}
 - Identity-Server: {{privacy.identityServer.provider.name}}

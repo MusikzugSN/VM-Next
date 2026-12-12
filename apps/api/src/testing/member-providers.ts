@@ -34,6 +34,29 @@ import { HonorFactsRepository } from '../members-core/honor-facts.repository';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE } from '../storage/file-storage';
 import { MembershipsService } from '../memberships/memberships.service';
+import { ActiveMembersRepository } from '../member-settings/active-members.repository';
+import { ConsentTypesService } from '../member-settings/consent-types.service';
+import { RetentionRepository } from '../member-settings/retention.repository';
+import { RetentionService } from '../member-settings/retention.service';
+import { IdpTokenService } from '../auth/idp-token.service';
+import { MemberLinkRepository } from '../auth/member-link.repository';
+import { AccountRepository } from '../privacy/account.repository';
+import { AccountService } from '../privacy/account.service';
+import { ArchiveRepository } from '../privacy/archive.repository';
+import { ArchiveService } from '../privacy/archive.service';
+import { AuditViewRepository } from '../privacy/audit-view.repository';
+import { AuditViewService } from '../privacy/audit-view.service';
+import { ChangeRequestsRepository } from '../privacy/change-requests.repository';
+import { ChangeRequestsService } from '../privacy/change-requests.service';
+import { DataExportRepository } from '../privacy/data-export.repository';
+import { DataExportService } from '../privacy/data-export.service';
+import type { FetchLike } from '../privacy/idp/identity-provider';
+import { IDP_FETCH, IdentityProviderService } from '../privacy/idp/identity-provider.service';
+import { MaintenanceService } from '../privacy/maintenance.service';
+import { MeMemberService } from '../privacy/me-member.service';
+import { MemberConsentsService } from '../privacy/member-consents.service';
+import { PrivacyRepository } from '../privacy/privacy.repository';
+import { VisibilityRepository } from '../privacy/visibility.repository';
 import type { TestApp } from './test-app';
 
 export const MEMBER_TEST_PROVIDERS = [
@@ -66,12 +89,41 @@ export const MEMBER_TEST_PROVIDERS = [
   MemberNumberRepository,
   CheckSettingsService,
   CheckSettingsRepository,
+  ConsentTypesService,
+  ActiveMembersRepository,
+  RetentionService,
+  RetentionRepository,
   MemberScopeService,
   MemberAccessRepository,
   AuditRecorder,
   AuditRepository,
   { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
 ];
+
+export function privacyTestProviders(fetcher: FetchLike, accessToken: string | null = 'idp-token') {
+  return [
+    ...MEMBER_TEST_PROVIDERS,
+    { provide: IDP_FETCH, useValue: fetcher },
+    { provide: IdpTokenService, useValue: { accessToken: async () => accessToken } },
+    IdentityProviderService,
+    MemberLinkRepository,
+    PrivacyRepository,
+    VisibilityRepository,
+    AccountRepository,
+    AccountService,
+    MemberConsentsService,
+    ChangeRequestsRepository,
+    ChangeRequestsService,
+    ArchiveRepository,
+    ArchiveService,
+    AuditViewRepository,
+    AuditViewService,
+    DataExportRepository,
+    DataExportService,
+    MeMemberService,
+    MaintenanceService,
+  ];
+}
 
 export function registerMemberResolver(t: TestApp): void {
   const access = t.app.get(MemberAccessRepository);

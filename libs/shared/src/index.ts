@@ -20,3 +20,4 @@ export * from './lib/memberships';
 export * from './lib/checks';
 export * from './lib/qualifications';
 export * from './lib/honors';
+export * from './lib/privacy';

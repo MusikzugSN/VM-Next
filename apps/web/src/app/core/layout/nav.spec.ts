@@ -25,6 +25,15 @@ describe('navigation', () => {
     expect(visible(true, ['member.read', 'member.write'])).not.toContain('/members/settings');
   });
 
+  it('shows requests to writers, the archive to readers and the audit log only to admins (V-23, V-25, V-30)', () => {
+    expect(visible(true, ['member.write'])).toContain('/members/requests');
+    expect(visible(true, ['member.read'])).toContain('/members/archive');
+    expect(visible(true, ['member.read'])).not.toContain('/members/requests');
+    expect(visible(true, ['member.read', 'member.write', 'member.delete'])).not.toContain('/members/audit');
+    const audit = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.path === '/members/audit');
+    expect(audit && canSee(audit.access, { isMember: true, isAdmin: true, can: () => true })).toBe(true);
+  });
+
   it('shows the member list with member.read and keeps it inactive in the settings (V-56)', () => {
     expect(visible(true, ['member.read'])).toContain('/members');
     expect(visible(true, ['member.settings'])).not.toContain('/members');

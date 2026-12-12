@@ -10,27 +10,36 @@ interface LoginRequest {
   codeVerifier: string;
 }
 
-/** Claims VM-Web uses from the identity server (A-4). */
+export interface IdpTokens {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresAt: number | null;
+}
+
 export interface IdentityClaims {
   sub: string;
   name: string | null;
   email: string | null;
   picture: string | null;
   idToken: string | null;
+  emailVerified?: boolean;
+  tokens?: IdpTokens | null;
+}
+
+function tokensOf(response: { access_token: string; refresh_token?: string; expires_in?: number }, now = Date.now()): IdpTokens {
+  return { accessToken: response.access_token, refreshToken: response.refresh_token ?? null, expiresAt: response.expires_in ? now + response.expires_in * 1000 : null };
 }
 
 export const OIDC_CLIENT = Symbol('OidcClient');
 
-/** Abstraction over the OIDC library so the login logic can be tested without an identity server. */
 export interface IOidcClient {
   createLoginRequest(): Promise<LoginRequest>;
-  /** Exchanges the code (PKCE), validates state, nonce and ID token, returns the claims. */
   completeLogin(callbackQuery: string, checks: { state: string; nonce: string; codeVerifier: string }): Promise<IdentityClaims>;
+  refresh(refreshToken: string): Promise<IdpTokens>;
 }
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
-/** Authorization Code flow with PKCE against the configured issuer (A-1), using `openid-client`. */
 @Injectable()
 export class OpenIdClient implements IOidcClient {
   private readonly logger = new Logger('OIDC');
@@ -76,18 +85,24 @@ export class OpenIdClient implements IOidcClient {
 
     let name = text(claims['name']) ?? text(claims['preferred_username']);
     let email = text(claims['email']);
+    let emailVerified = claims['email_verified'] === true;
     let picture = text(claims['picture']);
     if (!name || !email) {
-      // some identity servers only put profile data into the userinfo response
       const info = await oidc.fetchUserInfo(configuration, tokens.access_token, claims.sub);
       name ??= text(info.name) ?? text(info.preferred_username);
       email ??= text(info.email);
       picture ??= text(info.picture);
+      emailVerified ||= info.email_verified === true;
     }
-    return { sub: claims.sub, name, email, picture, idToken: tokens.id_token ?? null };
+    return { sub: claims.sub, name, email, picture, idToken: tokens.id_token ?? null, emailVerified, tokens: tokensOf(tokens) };
   }
 
-  /** Discovery is cached; a failed discovery is retried on the next login. */
+  async refresh(refreshToken: string): Promise<IdpTokens> {
+    const configuration = await this.discover();
+    const response = await oidc.refreshTokenGrant(configuration, refreshToken);
+    return { ...tokensOf(response), refreshToken: response.refresh_token ?? refreshToken };
+  }
+
   private discover(): Promise<oidc.Configuration> {
     this.configuration ??= this.runDiscovery().catch((error: unknown) => {
       this.configuration = undefined;

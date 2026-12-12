@@ -24,7 +24,7 @@ import { MemberScopeService } from './member-scope.service';
     HonorFactsRepository,
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
-  exports: [MemberScopeService, AuditRecorder, ConsentGate, DocumentService, HonorFactsRepository],
+  exports: [MemberScopeService, AuditRecorder, AuditRepository, MemberAccessRepository, ConsentGate, ConsentRepository, DocumentService, HonorFactsRepository],
 })
 export class MembersCoreModule implements OnModuleInit {
   constructor(

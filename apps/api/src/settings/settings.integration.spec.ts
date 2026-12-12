@@ -14,11 +14,11 @@ import { ConfigService } from '../system/config.service';
 import { SystemConfigController } from '../system/system.controller';
 import { logoMulterOptions } from '../system/system.module';
 import { LibraryBuilder } from '../testing/library-builder';
+import { MemberLinkRepository } from '../auth/member-link.repository';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { ClubSettingsRepository } from './club-settings.repository';
 
-/** PNG signature and a square IHDR header (64 × 64); the upload checks type and 1:1 from it. */
 const PNG = (() => {
   const ihdr = Buffer.alloc(17);
   ihdr.writeUInt32BE(13, 0);
@@ -73,6 +73,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Vereinseinstellungen (TEST_DATABASE_URL)', 
           { provide: OIDC_CLIENT, useValue: {} },
           { provide: USERS_REPOSITORY, useValue: {} },
           { provide: LegalService, useValue: { links: async () => legalLinks } },
+          { provide: MemberLinkRepository, useValue: { linkOnLogin: async () => null } },
         ],
       },
     );

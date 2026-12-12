@@ -18,6 +18,7 @@ import { MembersModule } from '../members/members.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { ChecksModule } from '../checks/checks.module';
 import { HonorsModule } from '../honors/honors.module';
+import { PrivacyModule } from '../privacy/privacy.module';
 import { MembersCoreModule } from '../members-core/members-core.module';
 import { ScoresModule } from '../scores/scores.module';
 import { TagsModule } from '../tags/tags.module';
@@ -54,6 +55,7 @@ import { SystemModule } from '../system/system.module';
     MembershipsModule,
     ChecksModule,
     HonorsModule,
+    PrivacyModule,
   ],
   controllers: [HealthController],
   providers: [

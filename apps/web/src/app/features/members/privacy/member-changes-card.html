@@ -1,0 +1,23 @@
+<section vm-card aria-labelledby="h-changes" class="flex flex-col gap-4 p-4 md:p-6">
+  <h2 id="h-changes" class="text-title-large">{{ 'members.changes.title' | transloco }}</h2>
+  @if (resource.error()) {
+    <vm-page-problem [error]="resource.error()" />
+  } @else {
+    <ul class="flex flex-col gap-3">
+      @for (r of items(); track r.id) {
+        <li class="flex flex-col gap-3 rounded-medium border px-3 py-2">
+          <vm-change-request-item [request]="r" />
+          @if (r.canWrite && r.state === 'open') {
+            <div class="flex flex-wrap gap-2">
+              <button vm-button variant="filled" size="sm" type="button" [zDisabled]="busy()" (click)="apply(r)">{{ 'members.changes.apply' | transloco }}</button>
+              <button vm-button variant="outlined" size="sm" type="button" [zDisabled]="busy()" (click)="startReject(r)">{{ 'members.changes.reject' | transloco }}</button>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'members.changes.none' | transloco }}</li>
+      }
+    </ul>
+  }
+  <vm-reject-dialog [(open)]="rejectOpen" [name]="rejecting()?.member?.name ?? ''" [busy]="busy()" (rejected)="reject($event)" />
+</section>

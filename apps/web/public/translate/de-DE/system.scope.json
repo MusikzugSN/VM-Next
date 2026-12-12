@@ -274,6 +274,11 @@
         "self": "Der Verein selbst",
         "provider": "Ein Dienstleister"
       },
+      "hostingOperator": {
+        "self": "Eigener Server des Vereins",
+        "rented": "Gemieteter Server, die Software betreibt der Verein",
+        "provider": "Ein Hoster betreibt alles"
+      },
       "yes": "Ja",
       "no": "Nein",
       "hints": {
@@ -300,7 +305,8 @@
         "departmentRole": "z. B. Vorsitzender des Musikzugs",
         "contactRule": "Anschrift, E-Mail und Telefon des Vereins sind jeweils optional. Fehlt eine Angabe beim Verein, muss mindestens eine Person unten sie haben.",
         "parentRepresentatives": "Vorstand des Trägervereins nach § 26 BGB, mindestens eine Person. Kontaktdaten sind hier nicht nötig.",
-        "contactRuleDepartment": "Anschrift des Trägervereins, E-Mail und Telefon der Abteilung sind jeweils optional. Fehlt eine Angabe, muss mindestens ein Ansprechpartner der Abteilung sie haben."
+        "contactRuleDepartment": "Anschrift des Trägervereins, E-Mail und Telefon der Abteilung sind jeweils optional. Fehlt eine Angabe, muss mindestens ein Ansprechpartner der Abteilung sie haben.",
+        "hostingGeneral": "Ohne Name und Anschrift steht in der Datenschutzerklärung nur: „Unser Hoster verarbeitet die Daten in unserem Auftrag in …“."
       },
       "fields": {
         "mode": "Bereitstellung",

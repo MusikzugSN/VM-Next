@@ -1,0 +1,87 @@
+<div class="flex flex-wrap items-end gap-3" role="group" [attr.aria-label]="'common.filter' | transloco">
+  <label vm-field class="w-40">
+    <span vm-field-label>{{ 'members.audit.kind' | transloco }}</span>
+    <select vm-select [value]="kind()" (change)="kind.set($any($event.target).value)">
+      <option value="">{{ 'members.audit.all' | transloco }}</option>
+      @for (k of kinds; track k) {
+        <option [value]="k" [selected]="k === kind()">{{ 'members.audit.kinds.' + k | transloco }}</option>
+      }
+    </select>
+  </label>
+  <label vm-field class="w-52">
+    <span vm-field-label>{{ 'members.audit.user' | transloco }}</span>
+    <select vm-select [value]="userId()" (change)="userId.set($any($event.target).value)">
+      <option value="">{{ 'members.audit.all' | transloco }}</option>
+      @for (u of users(); track u.id) {
+        <option [value]="u.id" [selected]="u.id === userId()">{{ u.name }}</option>
+      }
+    </select>
+  </label>
+  <label vm-field class="w-40">
+    <span vm-field-label>{{ 'members.audit.from' | transloco }}</span>
+    <input vm-input type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+  </label>
+  <label vm-field class="w-40">
+    <span vm-field-label>{{ 'members.audit.to' | transloco }}</span>
+    <input vm-input type="date" [value]="to()" (change)="to.set($any($event.target).value)" />
+  </label>
+  <button vm-button variant="text" type="button" (click)="reset()">{{ 'common.resetFilters' | transloco }}</button>
+  @if (!memberId()) {
+    <a vm-button variant="outlined" class="no-underline md:ms-auto" [href]="exportUrl()" download>{{ 'members.audit.export' | transloco }}</a>
+  }
+</div>
+@if (retentionMonths(); as months) {
+  <p class="text-body-medium text-muted-foreground">{{ 'members.audit.retention' | transloco: { months } }}</p>
+}
+
+@if (page.error()) {
+  <vm-page-problem [error]="page.error()" />
+} @else {
+  <div vm-card class="overflow-x-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.at' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.user' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.kind' | transloco }}</th>
+          @if (!memberId()) {
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.member' | transloco }}</th>
+          }
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.block' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.change' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of entries(); track e.id) {
+          <tr>
+            <td class="px-3 py-2 whitespace-nowrap tabular-nums">{{ e.at | date: 'dd.MM.yyyy HH:mm' }}</td>
+            <td class="px-3 py-2">{{ e.user.name }}</td>
+            <td class="px-3 py-2">{{ 'members.audit.kinds.' + e.kind | transloco }}</td>
+            @if (!memberId()) {
+              <td class="px-3 py-2">
+                @if (e.member; as m) {
+                  @if (m.name) {
+                    <a [routerLink]="memberPath(m.id)">{{ m.name }}</a>
+                  } @else {
+                    {{ 'members.audit.deleted' | transloco }}
+                  }
+                } @else {
+                  –
+                }
+              </td>
+            }
+            <td class="px-3 py-2">{{ e.block }}@if (e.field) { · {{ e.field }} }</td>
+            <td class="px-3 py-2 break-all">{{ value(e) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="memberId() ? 5 : 6" class="px-3 py-4 text-muted-foreground">{{ 'members.audit.none' | transloco }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (nextCursor()) {
+    <button vm-button variant="outlined" type="button" class="self-center" [zLoading]="loading()" (click)="loadMore()">{{ 'common.loadMore' | transloco }}</button>
+  }
+}

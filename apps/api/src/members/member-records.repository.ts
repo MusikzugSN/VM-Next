@@ -6,7 +6,7 @@ import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { replaceRows } from '../db/table-helpers';
 import { memberEmergencyContacts, memberEnsembles, memberRelations, members, memberStatusHistory, users } from '../db/schema';
-import { lockClubSettings } from '../system/club-settings-lock';
+import { blockUserAccount } from '../members-core/account-lock';
 import { activeAssignment } from '../members-core/member-scope';
 import { lockMember, relationValues, type GuardianToCreate } from './members.repository';
 
@@ -266,7 +266,7 @@ export class MemberRecordsRepository {
       if (latest?.statusKey === input.exitedKey) return { status: 'already-exited' };
       const exitedFrom = addDays(input.exitDate, 1);
       if (latest && exitedFrom <= latest.validFrom) return { status: 'date-conflict' };
-      const lockedAccount = input.lockAccount && member.accountUserId !== null && (await this.blockAccount(tx, member.accountUserId));
+      const lockedAccount = input.lockAccount && member.accountUserId !== null && (await blockUserAccount(tx, member.accountUserId));
       if (lockedAccount === null) return { status: 'last-admin' };
       if (latest) await tx.update(memberStatusHistory).set({ validTo: input.exitDate }).where(eq(memberStatusHistory.id, latest.id));
       await tx.insert(memberStatusHistory).values({
@@ -285,21 +285,6 @@ export class MemberRecordsRepository {
         lockedAccount: !!lockedAccount,
       };
     });
-  }
-
-  private async blockAccount(tx: Tx, userId: string): Promise<boolean | null> {
-    await lockClubSettings(tx);
-    const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
-    if (!user || user.status === 'blocked') return false;
-    if (user.isAdmin) {
-      const [{ n }] = await tx
-        .select({ n: count() })
-        .from(users)
-        .where(and(eq(users.isAdmin, true), eq(users.status, 'active')));
-      if (n <= 1) return null;
-    }
-    await tx.update(users).set({ status: 'blocked', updatedAt: new Date() }).where(eq(users.id, userId));
-    return true;
   }
 
   async accountOf(memberId: string) {
