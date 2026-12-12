@@ -16,7 +16,7 @@ import {
   lucideUser,
 } from '@ng-icons/lucide';
 import { APP_ROUTES } from '@vm-web/shared';
-import { filter, skip } from 'rxjs';
+import { filter } from 'rxjs';
 import { VmSheetImports, VmToaster } from '@vm-web/ui';
 
 import { PrintDialog } from '../../features/print/print-dialog';
@@ -31,6 +31,7 @@ import { ReviewCountStore } from '../review/review-count.store';
 import { isActive, mobileNavFor } from './nav';
 import { NavList } from './nav-list';
 import { CurrentPage } from './page';
+import { pageChanges } from './page-changes';
 import { LegalLinks } from '../legal/legal-links';
 import { UserMenu } from './user-menu';
 import { VoiceSwitcher } from './voice-switcher';
@@ -104,12 +105,8 @@ export class AppShell {
         this.navOpen.set(false);
       });
 
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        skip(1),
-        takeUntilDestroyed(inject(DestroyRef)),
-      )
+    pageChanges(this.router)
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => afterNextRender(() => this.focusHeading(), { injector: this.injector }));
   }
 
