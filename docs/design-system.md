@@ -22,7 +22,8 @@ Die Begründungen, Abweichungen und die Reihenfolge des Umbaus stehen in [`desig
 5. Zustände sind nie nur an der Farbe erkennbar. Fehler und Status tragen Icon oder Text.
 6. Neue Farbpaare müssen WCAG AA erfüllen: Text 4,5:1, Bedienelemente und Fokus 3:1.
 7. `bg-white` ist nur für die Papierfläche der Noten erlaubt.
-8. Keine `dark:`-Klassen. Der spätere Darkmode entsteht über zweite Werte der Farbrollen mit `light-dark()`.
+8. Sortierbare Listen nutzen `cdkDropList` mit `cdkDropListLockAxis="y"` und einem Griff (`cdkDragHandle`, `lucideGripVertical`). Das Aussehen beim Ziehen steht einmal in `styles.css`: Die gezogene Zeile ist deckend, gerahmt und angehoben (`level4`), das Ziel eine gestrichelte Lücke in `primary-container`, die Nachbarn rücken in 150 ms nach. Pfeil-Buttons bleiben immer als Alternative zum Ziehen (WCAG 2.5.7).
+9. Keine `dark:`-Klassen. Der spätere Darkmode entsteht über zweite Werte der Farbrollen mit `light-dark()`.
 
 ## Tokens als Tailwind-Klassen
 

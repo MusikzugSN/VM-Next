@@ -53,7 +53,7 @@
           </button>
         }
       </div>
-      <ul cdkDropList [cdkDropListDisabled]="!canReorder() || group.voices.length < 2" (cdkDropListDropped)="dropVoice(group, $event)">
+      <ul cdkDropList cdkDropListLockAxis="y" [cdkDropListDisabled]="!canReorder() || group.voices.length < 2" (cdkDropListDropped)="dropVoice(group, $event)">
         @for (voice of group.voices; track voice.id; let i = $index, first = $first, last = $last) {
           <li cdkDrag class="flex flex-col gap-2 border-t bg-card px-4 py-3 md:flex-row md:items-center">
             <div class="flex min-w-0 flex-1 items-center gap-2">
