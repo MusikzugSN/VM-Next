@@ -41,6 +41,9 @@ export const problemCodeSchema = z.enum([
   'privacy-notice-unavailable',
   'mail-not-configured',
   'rate-limited',
+  'import-invalid-file',
+  'import-not-ready',
+  'import-rollback-blocked',
   'internal-error',
 ]);
 export type ProblemCode = z.infer<typeof problemCodeSchema>;

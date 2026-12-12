@@ -23,3 +23,4 @@ export * from './lib/honors';
 export * from './lib/privacy';
 export * from './lib/forms';
 export * from './lib/join';
+export * from './lib/member-import';

@@ -1,0 +1,73 @@
+@let m = mapping();
+<section vm-card aria-labelledby="h-columns" class="flex flex-col gap-3 p-4 md:p-6">
+  <div>
+    <h2 id="h-columns" class="text-title-large">{{ 'members.import.mapping.title' | transloco }}</h2>
+    <p class="text-muted-foreground">{{ 'members.import.mapping.intro' | transloco: { file: m.fileName, rows: m.rowCount } }}</p>
+  </div>
+  <div class="overflow-x-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.mapping.column' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.mapping.samples' | transloco }}</th>
+          <th scope="col" class="px-3 py-2 text-start">{{ 'members.import.mapping.field' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of m.columns; track c.index) {
+          <tr>
+            <td class="px-3 py-2 font-medium">{{ c.header }}</td>
+            <td class="px-3 py-2 text-body-small text-muted-foreground">{{ c.samples.join(' · ') || '–' }}</td>
+            <td class="px-3 py-2">
+              <select vm-select [attr.aria-label]="'members.import.mapping.fieldFor' | transloco: { column: c.header }" [value]="targets()[c.index] ?? ''" (change)="setTarget(c.index, $any($event.target).value)">
+                <option value="">{{ 'members.import.mapping.ignore' | transloco }}</option>
+                @for (t of m.targets; track t.key) {
+                  <option [value]="t.key" [selected]="t.key === targets()[c.index]" [disabled]="taken(t.key, c.index)">
+                    {{ t.kind === 'consent' ? ('members.import.mapping.consent' | transloco: { name: targetLabel(t) }) : ('members.import.fields.' + t.key | transloco) }}{{ t.required ? ' *' : '' }}
+                  </option>
+                }
+              </select>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="text-body-small text-muted-foreground">{{ 'members.import.mapping.unmapped' | transloco }}</p>
+</section>
+
+@for (g of valueGroups(); track g.field) {
+  <section vm-card class="flex flex-col gap-3 p-4 md:p-6" [attr.aria-label]="'members.import.values.' + g.field | transloco">
+    <h2 class="text-title-large">{{ 'members.import.values.' + g.field | transloco }}</h2>
+    <div class="grid gap-2 sm:grid-cols-2">
+      @for (v of g.values; track v) {
+        <label class="flex items-center justify-between gap-3 rounded-small border px-3 py-2">
+          <span class="truncate">{{ v }}</span>
+          <select vm-select class="w-48" [value]="values()[g.field]?.[v] ?? ''" (change)="setValue(g.field, v, $any($event.target).value)">
+            <option value="">{{ 'members.import.values.none' | transloco }}</option>
+            @for (o of g.options; track o.value) {
+              <option [value]="o.value" [selected]="o.value === values()[g.field]?.[v]">
+                {{ g.field === 'gender' ? ('members.fields.genders.' + o.value | transloco) : g.field === 'consent' ? ('members.import.values.consentOptions.' + o.value | transloco) : o.label }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+  </section>
+}
+
+@if (errors().length) {
+  <ul class="rounded-small bg-destructive-soft p-3 text-body-medium text-destructive-ink" role="alert">
+    @for (e of errors(); track e) {
+      <li>{{ 'members.import.mapping.errors.' + e | transloco }}</li>
+    }
+  </ul>
+}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <label class="flex items-center gap-2">
+    <input vm-checkbox type="checkbox" [checked]="save()" (change)="save.set($any($event.target).checked)" />
+    {{ 'members.import.mapping.save' | transloco }}
+  </label>
+  <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="submit()">{{ 'members.import.mapping.check' | transloco }}</button>
+</div>

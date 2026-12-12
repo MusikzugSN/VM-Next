@@ -17,7 +17,7 @@ export const formBatches = mysqlTable(
     pdfKey: varchar('pdf_key', { length: 255 }),
     createdAt: timestamp('created_at', { fsp: 6 }).notNull().defaultNow(),
   },
-  (t) => [index('form_batches_created_idx').on(t.createdAt), check('form_batches_kind_check', sql`${t.kind} in ('open-consents', 'ensemble', 'members', 'reissue')`)],
+  (t) => [index('form_batches_created_idx').on(t.createdAt), check('form_batches_kind_check', sql`${t.kind} in ('open-consents', 'ensemble', 'members', 'reissue', 'import')`)],
 );
 
 export const consentForms = mysqlTable(

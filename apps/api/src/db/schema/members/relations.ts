@@ -72,5 +72,7 @@ export const memberSettings = mysqlTable('member_settings', {
   auditMonths: int('audit_months').notNull().default(24),
   keepOffices: boolean('keep_offices').notNull().default(false),
   joinSettings: json('join_settings').$type<unknown>(),
+  importRollbackDays: int('import_rollback_days').notNull().default(7),
+  importMapping: json('import_mapping').$type<unknown>(),
   updatedAt: timestamp('updated_at', { fsp: 6 }).notNull().defaultNow(),
 });

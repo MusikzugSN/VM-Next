@@ -19,6 +19,7 @@ export const issueBatchBodySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('open-consents') }),
   z.object({ kind: z.literal('ensemble'), ensembleId: idSchema }),
   z.object({ kind: z.literal('members'), memberIds: z.array(idSchema).min(1).max(FORM_BATCH_LIMITS.members) }),
+  z.object({ kind: z.literal('import'), importRunId: idSchema }),
 ]);
 export type IssueBatchBody = z.infer<typeof issueBatchBodySchema>;
 
@@ -36,7 +37,7 @@ export const formsOverviewResponseSchema = z.object({
     z.object({
       id: idSchema,
       createdAt: isoDateTimeSchema,
-      kind: z.enum(['open-consents', 'ensemble', 'members']),
+      kind: z.enum(['open-consents', 'ensemble', 'members', 'import']),
       ensembleName: z.string().nullable(),
       createdBy: z.string().nullable(),
       count: z.number().int(),

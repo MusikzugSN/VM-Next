@@ -312,6 +312,15 @@ Regeln: [members.md](members.md#online-aufnahme--anträge-scheibe-7-v-31-bis-v-3
 - `/aufnahme`: öffentlich, ohne Shell, Scope `join`; nur die eingestellten Felder, unter 18 der Block „Erziehungsberechtigte Person“, Modelle als Auswahl, Einwilligungen, Bestätigung der Satzung, verstecktes Honeypot-Feld. `/aufnahme/bestaetigen/:token` bestätigt beim Öffnen.
 - `/members/requests`: Aufnahmeanträge in derselben Liste (Modell, Alter, Status); Dialog mit Angaben, Erziehungsberechtigten, Einwilligungen, Vorschau „wird angelegt als …“, Start-Status, eigene Ensembles, Annehmen, Ablehnen mit Grund, Bestätigung erneut senden.
 
+## Mitgliederverwaltung – Import (Scheibe 8)
+
+Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
+
+- Seitenleiste: „Import“ mit `member.write`.
+- `/members/import?run=`: Schritte Datei → Zuordnen → Prüfen → Fertig. Datei-Schritt mit Modus, Upload und Link auf die Vorlage. Zuordnen als Tabelle Spalte → Feld und je Wertefeld eine Karte Wert → Schlüssel; „Zuordnung merken“. Prüfen mit Filtern, Familien als Schalter, Zeilen korrigieren (Dialog), überspringen, trotzdem anlegen; „Übernehmen“ erst ohne Fehler. Fertig mit Zahlen, Rücknahmefrist und Serien-PDF.
+- Darunter „Bisherige Importe“ mit Fortsetzen und Zurücknehmen.
+- Einstellungen › Datenschutz: Frist für die Rücknahme.
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

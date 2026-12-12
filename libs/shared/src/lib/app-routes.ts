@@ -65,6 +65,7 @@ export const APP_ROUTES = {
     archive: '/members/archive',
     audit: '/members/audit',
     forms: '/members/forms',
+    import: '/members/import',
     membership: '/members/memberships/:membershipId',
     member: '/members/:memberId',
   },

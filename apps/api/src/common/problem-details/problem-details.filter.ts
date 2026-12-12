@@ -46,6 +46,9 @@ const TITLES: Record<ProblemCode, string> = {
   'privacy-notice-unavailable': 'Privacy notice not available',
   'mail-not-configured': 'E-mail sending not configured',
   'rate-limited': 'Too many requests',
+  'import-invalid-file': 'Import file not readable',
+  'import-not-ready': 'Import not ready',
+  'import-rollback-blocked': 'Import cannot be rolled back',
   'internal-error': 'Internal error',
 };
 
