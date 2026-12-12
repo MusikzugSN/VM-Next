@@ -1,0 +1,163 @@
+@let m = membership();
+<div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  <div class="flex flex-col gap-1">
+    @if (embedded()) {
+      <h2 class="text-title-large">
+        @if (isGroup()) {
+          <a [routerLink]="pagePath()" class="no-underline">{{ m.model.name }} {{ names() }}</a>
+        } @else {
+          {{ 'members.membership.currentModel' | transloco }}: {{ m.model.name }}
+        }
+      </h2>
+    } @else {
+      <h1 class="text-headline-small">{{ m.model.name }} {{ names() }}</h1>
+    }
+    <p class="flex flex-wrap items-center gap-2 text-muted-foreground">
+      <span vm-badge tone="neutral">{{ isGroup() ? m.model.name : ('members.membership.single' | transloco) }}</span>
+      <span><vm-model-fee [model]="m.model" /></span>
+      <span>· {{ 'members.membership.since' | transloco: { date: (m.modelSince | date: 'dd.MM.yyyy') } }}</span>
+      @if (isGroup()) {
+        <span>
+          ·
+          @if (m.payer?.name; as payer) {
+            {{ 'members.membership.payer' | transloco: { name: payer } }}
+          } @else if (m.payer) {
+            {{ 'members.membership.payerHidden' | transloco }}
+          } @else {
+            {{ 'members.membership.noPayer' | transloco }}
+          }
+        </span>
+      }
+    </p>
+  </div>
+  @if (m.canWrite) {
+    <div class="flex flex-wrap gap-2">
+      @if (embedded() && isGroup()) {
+        <a vm-button variant="text" [routerLink]="pagePath()" class="no-underline">{{ 'members.membership.open' | transloco }}</a>
+      }
+      <button vm-button variant="outlined" type="button" (click)="changingModel.set(true)">{{ 'members.membership.changeModel' | transloco }}</button>
+      @if (isGroup()) {
+        <button vm-button variant="outlined" type="button" (click)="choosingPayer.set(true)">{{ 'members.membership.setPayer' | transloco }}</button>
+        <button vm-button type="button" (click)="adding.set(true)">{{ 'members.membership.addPerson' | transloco }}</button>
+      }
+    </div>
+  }
+</div>
+
+@for (h of m.hints; track h.id) {
+  <div role="status" class="flex flex-col gap-2 rounded-medium bg-warning-container p-3 text-on-warning-container md:flex-row md:items-center md:justify-between">
+    <span><strong class="font-semibold">{{ h.referenceDay | date: 'dd.MM.yyyy' }}:</strong> <vm-year-end-text [item]="h" /></span>
+    @if (m.canWrite) {
+      <vm-year-end-actions [item]="h" (resolved)="refresh()" />
+    }
+  </div>
+}
+
+@if (isGroup()) {
+  @if (m.limitOverride; as o) {
+    <p class="rounded-medium bg-surface-container p-3">
+      {{ 'members.membership.overridden' | transloco: { reason: o.reason } }}
+      <span class="text-muted-foreground">{{ 'members.membership.overriddenBy' | transloco: { name: o.by ?? '–', date: (o.at | date: 'dd.MM.yyyy') } }}</span>
+    </p>
+  } @else if (m.canWrite && (m.occupancy.breaches.length || m.nextOccupancy.breaches.length)) {
+    <button vm-button variant="text" type="button" class="self-start" (click)="overriding.set(true)">{{ 'members.membership.override' | transloco }}</button>
+  }
+
+  <vm-membership-occupancy [membership]="m" />
+
+  <section vm-card aria-labelledby="h-persons" class="flex flex-col gap-4 p-4 md:p-6">
+    <h2 id="h-persons" class="text-title-large">{{ 'members.membership.persons' | transloco }}</h2>
+    <div class="overflow-x-auto rounded-small border">
+      <table vm-table>
+        <thead>
+          <tr>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.membership.name' | transloco }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.membership.roleNow' | transloco: { year: yearNow() } }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.membership.roleNow' | transloco: { year: yearNext() } }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.membership.status' | transloco }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.membership.memberSince' | transloco }}</th>
+            @if (m.canWrite) {
+              <th scope="col" class="px-3 py-2"><span class="sr-only">{{ 'members.membership.actions' | transloco }}</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visible(); track p.entryId) {
+            <tr [class.bg-warning-container]="p.role !== p.nextRole">
+              <td class="px-3 py-2">
+                <a [routerLink]="memberLink(p)" class="font-medium no-underline">{{ p.name }}</a>
+                @if (p.isPayer) {
+                  <span class="block text-body-small text-muted-foreground">{{ 'members.membership.isPayer' | transloco }}</span>
+                }
+              </td>
+              <td class="px-3 py-2">{{ 'members.membership.roleAge' | transloco: { role: ('members.membership.roles.' + p.role | transloco), age: p.age ?? '–' } }}</td>
+              <td class="px-3 py-2">
+                @if (p.role !== p.nextRole) {
+                  <span vm-badge tone="warning">{{ 'members.membership.roleAge' | transloco: { role: ('members.membership.roles.' + p.nextRole | transloco), age: p.nextAge ?? '–' } }}</span>
+                } @else {
+                  {{ 'members.membership.roleAge' | transloco: { role: ('members.membership.roles.' + p.nextRole | transloco), age: p.nextAge ?? '–' } }}
+                }
+              </td>
+              <td class="px-3 py-2">
+                @if (p.status) {
+                  <span vm-badge tone="neutral">{{ p.status.name }}</span>
+                }
+              </td>
+              <td class="px-3 py-2 tabular-nums">
+                {{ p.validFrom | date: 'dd.MM.yyyy' }}
+                @if (p.validTo) {
+                  <span class="block text-body-small text-muted-foreground">{{ 'members.membership.until' | transloco: { date: (p.validTo | date: 'dd.MM.yyyy') } }}</span>
+                }
+              </td>
+              @if (m.canWrite) {
+                <td class="px-3 py-2 text-end">
+                  @if (p.canWrite && !p.validTo) {
+                    <button vm-button variant="text" size="sm" type="button" (click)="startRemove(p)">{{ 'members.membership.remove' | transloco }}</button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+          @if (hiddenCount() > 0) {
+            <tr>
+              <td class="px-3 py-2 text-muted-foreground" colspan="6">{{ 'members.membership.hidden' | tPlural: hiddenCount() }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (hiddenCount() > 0) {
+      <p class="text-body-small text-muted-foreground">{{ 'members.membership.hiddenHint' | transloco }}</p>
+    }
+  </section>
+
+  <section vm-card aria-labelledby="h-history" class="flex flex-col gap-3 p-4 md:p-6">
+    <h2 id="h-history" class="text-title-large">{{ 'members.membership.history' | transloco }}</h2>
+    <ol class="flex flex-col gap-2">
+      @for (item of m.history; track $index) {
+        <li class="flex gap-4">
+          <span class="w-24 shrink-0 text-muted-foreground tabular-nums">{{ item.date | date: 'dd.MM.yyyy' }}</span>
+          <span>{{ 'members.membership.historyKinds.' + item.kind | transloco: { name: item.name ?? ('members.membership.someone' | transloco), model: item.model } }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+}
+
+@if (m.canWrite) {
+  <vm-change-model-dialog
+    [(open)]="changingModel"
+    [membershipId]="m.id"
+    [models]="m.models"
+    [currentKey]="m.model.key"
+    [minDate]="lastModelStart()"
+    [defaultDate]="m.nextOccupancy.referenceDay"
+    (changed)="apply($event)"
+  />
+  @if (isGroup()) {
+    <vm-add-person-dialog [(open)]="adding" [membership]="m" (added)="apply($event)" (ownCreated)="refresh()" />
+    <vm-payer-dialog [(open)]="choosingPayer" [membership]="m" (changed)="apply($event)" />
+    <vm-override-dialog [(open)]="overriding" [membershipId]="m.id" (changed)="apply($event)" />
+    <vm-remove-person-dialog [(open)]="removing" [membership]="m" [person]="removed()" (removed)="apply($event)" />
+  }
+}

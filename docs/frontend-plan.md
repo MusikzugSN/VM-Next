@@ -254,6 +254,21 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 - Einstellungen Mitglieder: Reiter „Mitgliedsnummern“ (Vorsatz, Stellen, nächste Nummer mit Vorschau).
 - Texte im Scope `members`; Fehler `notice-period-violated`, `already-exited`, `guardian-required` global.
 
+## Mitgliederverwaltung – Mitgliedschaften & Prüfungen (Scheibe 3)
+
+**Mockups:** `MitgliedMitgliedschaft`, `Mitgliedschaft`, `DialogHinzufuegen`, `Jahreswechsel`, `MitgliedNeu` (Karte „Mitgliedschaft“), `MemberHead` (Reiterleiste), `Sidebar`. Regeln: [members.md](members.md#mitgliedschaften-scheibe-3-v-9-bis-v-14).
+
+- Seitenleiste: „Prüfungen“ mit `member.write` und Zahl aus `members/nav-counts` (`MemberChecksCountStore`, nach jeder Aktion neu geladen). „Mitglieder“ bleibt in Einstellungen und Prüfungen inaktiv.
+- `/members/:memberId?tab=membership`: Reiterleiste „Stammdaten“ und „Mitgliedschaft“ (weitere Reiter mit Scheibe 4 und 5). Ohne Mitgliedschaft: Karte „Keine Mitgliedschaft“ mit „Mitgliedschaft anlegen“ und „Zu bestehender Mitgliedschaft hinzufügen“. Mit Mitgliedschaft: dieselbe Ansicht wie auf der Seite der Mitgliedschaft (`vm-membership-view`, eingebettet) plus Karte „Nachweis in Ausbildung“ mit Dialog (Ablauf vorgeschlagen aus `trainingProofMonths`).
+- Einzelmodelle bleiben unsichtbar (V-9): Die Ansicht zeigt nur „Aktuelles Modell“ mit Beitrag und „Modell wechseln“, keinen Link zur Mitgliedschaft und keine Personenliste. Wechselt eine Einzelmitgliedschaft zu einem Gruppenmodell, erscheint sie ab dann als Gruppe mit Link „Mitgliedschaft öffnen“ und „Person hinzufügen“.
+- `/members/memberships/:membershipId`: Titel aus Modell und Nachnamen der sichtbaren Personen, Beitrag, „seit“, beitragszahlende Person. Hinweise zum Jahreswechsel mit Vorschlag per Klick, Belegung Erwachsene/Kinder jetzt und zum nächsten Stichtag, Regel des Modells, Personen mit Einstufung beider Jahre (Zeilen mit Wechsel markiert), „N weitere Personen“ ohne Namen, Historie. Aktionen (nur `canWrite`) über Dialoge: Person hinzufügen (Mitgliedersuche, bei 409 Vorschlag „Eigene Mitgliedschaft anlegen“), Austragen (optional eigene Einzelmitgliedschaft ab dem Folgetag), Modell wechseln, beitragszahlende Person, Grenze überschreiben mit Grund.
+- Dialog „Zu bestehender Mitgliedschaft hinzufügen“ (`vm-join-membership-dialog`): Gruppensuche mit „Passt“/„Voll“, Belegung und Datum. Am Mitglied fügt er direkt hinzu, beim Anlegen wählt er nur aus.
+- `/members/new`: Karte „Mitgliedschaft“ mit „Neue Mitgliedschaft“ (Modell, Vorschlag aus `create-form`) oder „Zu bestehender hinzufügen“. Antwortet die API mit 409 `membership-limit-exceeded`, erscheint der Hinweis mit „Neue Mitgliedschaft verwenden“.
+- `/members/checks?tab=`: Reiter Jahreswechsel, Datenqualität, Fristen & Nachweise mit Zahlen aus `checks/summary`. Jahreswechsel: Hinweis, ab wann der Reiter aktiv ist; Kacheln je Art; Tabelle Mitgliedschaft, was passiert, Beitrag vorher/nachher, Vorschläge als Knöpfe. Datenqualität und Fristen verlinken auf den passenden Reiter des Mitglieds.
+- `/members`: Filter und Spalte „Modell“.
+- Einstellungen Mitglieder: neuer Reiter „Prüfungen“ mit „Jahreswechsel prüfen ab“ (TT.MM.); in „Satzung & Beitragsordnung“ die Spalte „Wechsel“ (bis Alter, danach) je Modell.
+- Texte im Scope `members` (`membership`, `join`, `checks`, `checkSettings`); `membership-limit-exceeded` und `membership-overlap` global.
+
 ## Neue Abhängigkeiten (Freigabe nötig)
 
 | Paket | Zweck |

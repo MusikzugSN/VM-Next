@@ -10,7 +10,7 @@ export interface NavItem {
   readonly exact?: boolean;
   readonly activeFor?: readonly string[];
   readonly inactiveFor?: readonly string[];
-  readonly badge?: 'review';
+  readonly badge?: 'review' | 'member-checks';
 }
 
 export interface NavSection {
@@ -92,7 +92,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     labelKey: 'nav.members.section',
     items: [
-      { labelKey: 'nav.members.list', path: APP_ROUTES.members.root, icon: 'lucideContact', access: anyOf('member.read'), inactiveFor: [APP_ROUTES.members.settings] },
+      {
+        labelKey: 'nav.members.list',
+        path: APP_ROUTES.members.root,
+        icon: 'lucideContact',
+        access: anyOf('member.read'),
+        inactiveFor: [APP_ROUTES.members.settings, APP_ROUTES.members.checks],
+      },
+      { labelKey: 'nav.members.checks', path: APP_ROUTES.members.checks, icon: 'lucideClipboardCheck', access: anyOf('member.write'), badge: 'member-checks' },
       { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings') },
     ],
   },

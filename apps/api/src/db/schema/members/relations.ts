@@ -67,5 +67,6 @@ export const memberSettings = mysqlTable('member_settings', {
   memberNumberPrefix: varchar('member_number_prefix', { length: 16 }).notNull().default(''),
   memberNumberDigits: int('member_number_digits').notNull().default(4),
   nextMemberNumber: int('next_member_number').notNull().default(1),
+  yearEndCheckFrom: varchar('year_end_check_from', { length: 5 }).notNull().default('10-01'),
   updatedAt: timestamp('updated_at', { fsp: 6 }).notNull().defaultNow(),
 });

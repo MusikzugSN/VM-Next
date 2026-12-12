@@ -27,7 +27,8 @@
     "members": {
       "section": "Mitglieder",
       "list": "Mitglieder",
-      "settings": "Einstellungen Mitglieder"
+      "settings": "Einstellungen Mitglieder",
+      "checks": "Prüfungen"
     },
     "print": {
       "section": "Drucken",
@@ -137,6 +138,8 @@
     "notice-period-violated": "Die Kündigungsfrist ist nicht eingehalten. Gib eine Begründung für die Abweichung an.",
     "already-exited": "Dieses Mitglied ist bereits ausgetreten.",
     "guardian-required": "Minderjährige brauchen mindestens eine erziehungsberechtigte Person.",
+    "membership-limit-exceeded": "Damit würde die Grenze des Modells überschritten.",
+    "membership-overlap": "Die Person gehört in diesem Zeitraum schon zu einer Mitgliedschaft.",
     "internal-error": "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut.",
     "network-error": "VM-Web ist gerade nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
     "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -170,6 +173,7 @@
     "openNavigation": "Navigation öffnen",
     "mobileNavigation": "Hauptziele",
     "pendingUploads": "ungeprüfte Uploads",
+    "openChecks": "offene Prüfungen",
     "userMenu": "Benutzermenü {{ name }}",
     "voice": {
       "label": "Aktive Stimme: {{ voices }}. Stimme wechseln",
@@ -204,7 +208,9 @@
     },
     "importScores": "Stücke importieren",
     "newMember": "Mitglied anlegen",
-    "member": "Mitglied"
+    "member": "Mitglied",
+    "membership": "Mitgliedschaft",
+    "memberChecks": "Prüfungen"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

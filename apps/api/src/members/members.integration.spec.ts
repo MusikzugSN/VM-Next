@@ -1,28 +1,13 @@
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { addDays, earliestExitDate } from '@vm-web/shared';
 import { and, eq } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
 import { auditEntries, clubSettings, memberEnsembles, memberRelations, members, memberStatusHistory, users } from '../db/schema';
-import { MemberNumberRepository } from '../member-settings/member-number.repository';
-import { MemberNumberService } from '../member-settings/member-number.service';
-import { StatuteRepository } from '../member-settings/statute.repository';
-import { StatuteService } from '../member-settings/statute.service';
-import { AuditRecorder } from '../members-core/audit/audit-recorder';
-import { AuditInterceptor } from '../members-core/audit/audit.interceptor';
-import { AuditRepository } from '../members-core/audit/audit.repository';
-import { MemberAccessRepository } from '../members-core/member-access.repository';
-import { MemberScopeService } from '../members-core/member-scope.service';
-import { EnsembleResolvers } from '../access/ensemble-resolvers';
 import { LibraryBuilder } from '../testing/library-builder';
+import { MEMBER_TEST_PROVIDERS, registerMemberResolver } from '../testing/member-providers';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
-import { MemberRecordsRepository } from './member-records.repository';
-import { MemberRecordsService } from './member-records.service';
-import { MemberStatusService } from './member-status.service';
 import { MembersController } from './members.controller';
-import { MembersRepository } from './members.repository';
-import { MembersService } from './members.service';
 
 const TIMEZONE = 'Europe/Berlin';
 type Who = 'oskar' | 'yuna' | 'dora' | 'ada' | 'nina';
@@ -121,28 +106,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
     t = await createTestApp(
       {
         controllers: [MembersController],
-        providers: [
-          MembersService,
-          MembersRepository,
-          MemberRecordsService,
-          MemberRecordsRepository,
-          MemberStatusService,
-          StatuteService,
-          StatuteRepository,
-          MemberNumberService,
-          MemberNumberRepository,
-          MemberScopeService,
-          MemberAccessRepository,
-          AuditRecorder,
-          AuditRepository,
-          { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
-        ],
+        providers: MEMBER_TEST_PROVIDERS,
       },
       { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE } },
     );
-    const access = t.app.get(MemberAccessRepository);
-    const scope = t.app.get(MemberScopeService);
-    t.app.get(EnsembleResolvers).registerMemberEnsembles((memberId) => access.activeEnsembleIds(memberId, scope.today()));
+    registerMemberResolver(t);
   });
 
   afterAll(async () => {

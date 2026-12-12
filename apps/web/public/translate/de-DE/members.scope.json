@@ -4,7 +4,8 @@
     "sections": "Bereiche der Einstellungen",
     "tabs": {
       "statute": "Satzung & Beitragsordnung",
-      "numbers": "Mitgliedsnummern"
+      "numbers": "Mitgliedsnummern",
+      "checks": "Prüfungen"
     }
   },
   "statute": {
@@ -62,7 +63,17 @@
       "add": "Modell anlegen",
       "remove": "Modell „{{ name }}“ entfernen",
       "hint": "Beitrag leer lassen, wenn es keine Angabe gibt; 0 heißt beitragsfrei. Fällig als TT.MM., leer für keine Fälligkeit.",
-      "feeNote": "Beiträge sind hier nur Angaben. Abrechnung und Beitragsliste kommen mit dem Modul Kasse."
+      "feeNote": "Beiträge sind hier nur Angaben. Abrechnung und Beitragsliste kommen mit dem Modul Kasse.",
+      "change": "Wechsel",
+      "untilAge": "bis Alter",
+      "untilAgeLabel": "{{ name }} gilt bis zu diesem Alter",
+      "successor": "danach",
+      "successorLabel": "Modell nach {{ name }}",
+      "noSuccessor": "kein Vorschlag",
+      "changeSummary": "bis {{ age }}, danach {{ successor }}",
+      "untilSummary": "bis {{ age }}",
+      "successorSummary": "danach {{ successor }}",
+      "changeHint": "„bis Alter“: Wer am Stichtag so alt ist, wächst aus dem Modell heraus. „danach“ schlägt die Prüfung zum Jahreswechsel vor, auch wenn in einer Gruppe nur noch eine Person bleibt."
     },
     "ageLimits": {
       "title": "Altersgrenzen für Gruppenmodelle",
@@ -153,7 +164,9 @@
     "ensembles": "Ensembles",
     "since": "Mitglied seit",
     "age": "{{ age }} Jahre",
-    "empty": "Keine Mitglieder gefunden."
+    "empty": "Keine Mitglieder gefunden.",
+    "model": "Modell",
+    "allModels": "Alle Modelle"
   },
   "fields": {
     "person": "Person",
@@ -183,7 +196,15 @@
     "assignment": "Status & Ensembles",
     "noEnsembles": "Du darfst Mitglieder in keinem Ensemble zuordnen. Das Mitglied bleibt ohne Ensemble.",
     "ensemblesHint": "Du kannst nur Ensembles wählen, in denen du Mitglieder schreiben darfst. Ohne Ensemble sehen das Mitglied alle mit „Mitglieder lesen“.",
-    "created": "{{ name }} ist angelegt."
+    "created": "{{ name }} ist angelegt.",
+    "membership": "Mitgliedschaft",
+    "newMembership": "Neue Mitgliedschaft",
+    "chosen": "Hinzufügen zu: {{ names }}",
+    "chooseMembership": "Mitgliedschaft suchen",
+    "changeMembership": "Andere wählen",
+    "noMembership": "Ohne Mitgliedschaft",
+    "limitHint": "Die gewählte Mitgliedschaft ist voll. Lege stattdessen eine eigene Mitgliedschaft an.",
+    "useNew": "Neue Mitgliedschaft verwenden"
   },
   "guardians": {
     "title": "Erziehungsberechtigte",
@@ -296,7 +317,12 @@
       "active": "Zugang aktiv",
       "blocked": "Zugang gesperrt"
     },
-    "saved": "Stammdaten gespeichert."
+    "saved": "Stammdaten gespeichert.",
+    "tabs": {
+      "label": "Bereiche des Mitglieds",
+      "master-data": "Stammdaten",
+      "membership": "Mitgliedschaft"
+    }
   },
   "numbers": {
     "intro": "VM-Web vergibt Mitgliedsnummern fortlaufend. Ist eine Nummer schon vergeben, nimmt es die nächste freie.",
@@ -306,5 +332,206 @@
     "next": "Nächste Nummer",
     "example": "Nächste Mitgliedsnummer: {{ number }}",
     "saved": "Mitgliedsnummern gespeichert."
+  },
+  "checkSettings": {
+    "intro": "Ab wann der Reiter Jahreswechsel unter Prüfungen rechnet, jedes Jahr vor dem Stichtag.",
+    "yearEndFrom": "Jahreswechsel prüfen ab (TT.MM.)",
+    "yearEndFromHint": "Standard ist der 01.10.",
+    "saved": "Einstellung gespeichert."
+  },
+  "membership": {
+    "none": "Keine Mitgliedschaft",
+    "noneText": "Für diese Person ist noch keine Mitgliedschaft erfasst.",
+    "create": "Mitgliedschaft anlegen",
+    "createTitle": "Mitgliedschaft anlegen",
+    "created": "Mitgliedschaft angelegt.",
+    "join": "Zu bestehender Mitgliedschaft hinzufügen",
+    "model": "Mitgliedschaftsmodell",
+    "currentModel": "Aktuelles Modell",
+    "since": "seit {{ date }}",
+    "from": "Ab",
+    "fee": "{{ fee }} pro Jahr",
+    "feeFrom": "ab {{ fee }} pro Jahr",
+    "feeFree": "beitragsfrei",
+    "payer": "Beitrag zahlt {{ name }}",
+    "payerHidden": "Beitrag zahlt eine weitere Person",
+    "noPayer": "Keine beitragszahlende Person",
+    "setPayer": "Beitragszahlende Person ändern",
+    "payerLabel": "Beitrag zahlt",
+    "payerGuardian": "{{ name }} (erziehungsberechtigt, kein Mitglied)",
+    "payerSaved": "Beitragszahlende Person gespeichert.",
+    "open": "Mitgliedschaft öffnen",
+    "changeModel": "Modell wechseln",
+    "changeModelTitle": "Modell wechseln",
+    "modelChanged": "Modell gewechselt.",
+    "changeModelHint": "Das Modell muss in der Fassung stehen, die ab diesem Datum gilt. Wechselst du zu einem Gruppenmodell, kannst du danach weitere Personen hinzufügen.",
+    "addPerson": "Person hinzufügen",
+    "addPersonTitle": "Person zur Mitgliedschaft hinzufügen",
+    "personAdded": "{{ name }} ist hinzugefügt.",
+    "searchMember": "Mitglied suchen",
+    "noMatch": "Kein Mitglied gefunden.",
+    "remove": "Austragen",
+    "removeTitle": "{{ name }} austragen",
+    "removeTo": "Letzter Tag in der Mitgliedschaft",
+    "ownModel": "Eigene Mitgliedschaft ab dem Folgetag",
+    "noOwn": "Keine eigene Mitgliedschaft anlegen",
+    "removed": "{{ name }} ist ausgetragen.",
+    "adults": "Erwachsene",
+    "children": "Kinder",
+    "ofMax": "{{ count }} von {{ max }}",
+    "next": "{{ year }}: {{ count }} von {{ max }}",
+    "rule": "Regel des Modells",
+    "ruleText": "Kind bis {{ child }} Jahre, in Ausbildung bis {{ training }} · Stichtag {{ date }}",
+    "persons": "Personen",
+    "name": "Name",
+    "roleNow": "Einstufung {{ year }}",
+    "status": "Status",
+    "memberSince": "Dabei seit",
+    "until": "bis {{ date }}",
+    "actions": "Aktionen",
+    "isPayer": "Beitragszahlend",
+    "roles": {
+      "adult": "Erwachsen",
+      "child": "Kind",
+      "training": "In Ausbildung"
+    },
+    "roleAge": "{{ role }} ({{ age }})",
+    "hidden": {
+      "one": "1 weitere Person",
+      "other": "{{ count }} weitere Personen"
+    },
+    "hiddenHint": "Personen, die du nicht sehen darfst, erscheinen ohne Namen.",
+    "history": "Historie",
+    "historyKinds": {
+      "person-added": "{{ name }} hinzugefügt",
+      "person-removed": "{{ name }} ausgetragen",
+      "model-changed": "Modell {{ model }}"
+    },
+    "someone": "Eine weitere Person",
+    "limitExceeded": "Grenze überschritten",
+    "overridden": "Grenze überschrieben: {{ reason }}",
+    "overriddenBy": "von {{ name }} am {{ date }}",
+    "override": "Grenze überschreiben",
+    "overrideTitle": "Grenze im Einzelfall überschreiben",
+    "overrideDescription": "Die Mitgliedschaft darf dann mehr Personen haben, als das Modell erlaubt. Der Grund steht in der Historie und im Protokoll. Ein Modellwechsel hebt die Ausnahme auf.",
+    "overrideReason": "Grund",
+    "overrideSaved": "Grenze überschrieben.",
+    "limitTitle": "Grenze erreicht",
+    "limitText": "Mit dieser Person würde die Grenze des Modells überschritten.",
+    "limitAdults": "Das Modell erlaubt höchstens {{ max }} Erwachsene.",
+    "limitChildren": "Das Modell erlaubt höchstens {{ max }} Kinder.",
+    "ownInstead": "Eigene Mitgliedschaft anlegen",
+    "ownInsteadHint": "Die Person bekommt eine eigene Mitgliedschaft mit dem gewählten Modell.",
+    "otherInstead": "Andere Mitgliedschaft wählen",
+    "proof": "Nachweis „in Ausbildung“",
+    "proofNone": "Kein Nachweis erfasst.",
+    "proofValid": "Nachweis vom {{ from }}, gilt bis {{ until }}",
+    "proofExpired": "Nachweis abgelaufen am {{ until }}",
+    "recordProof": "Nachweis erfassen",
+    "recordProofTitle": "Nachweis „in Ausbildung“ erfassen",
+    "provedOn": "Nachweis vom",
+    "proofUntil": "Gilt bis",
+    "proofHint": "Vorschlag: Nachweisdatum plus {{ months }} Monate laut Satzung.",
+    "proofSaved": "Nachweis gespeichert.",
+    "hints": "Hinweise zum Jahreswechsel",
+    "single": "Einzelmitgliedschaft",
+    "chooseModel": "Modell wählen"
+  },
+  "join": {
+    "title": "{{ name }} zu bestehender Mitgliedschaft hinzufügen",
+    "titleNew": "Bestehende Mitgliedschaft wählen",
+    "intro": "Es erscheinen nur Mitgliedschaften mit Gruppenmodell, in denen du mindestens eine Person sehen darfst.",
+    "role": "Die Person zählt am Stichtag als {{ role }}.",
+    "search": "Mitgliedschaft suchen",
+    "searchPlaceholder": "Name einer Person",
+    "results": "Treffer",
+    "fits": "Passt",
+    "full": "Voll",
+    "counts": "Erwachsene {{ adults }} von {{ maxAdults }} · Kinder {{ children }} von {{ maxChildren }}",
+    "from": "Dabei ab",
+    "submit": "Hinzufügen",
+    "choose": "Auswählen",
+    "newInstead": "Stattdessen neue Mitgliedschaft",
+    "none": "Keine passende Mitgliedschaft gefunden.",
+    "added": "Zur Mitgliedschaft hinzugefügt."
+  },
+  "checks": {
+    "intro": "Was VM-Web prüft und was du entscheiden musst.",
+    "tabs": {
+      "label": "Art der Prüfung",
+      "year-end": "Jahreswechsel",
+      "data-quality": "Datenqualität",
+      "deadlines": "Fristen & Nachweise"
+    },
+    "tabCount": "{{ label }} · {{ count }}",
+    "yearEnd": {
+      "intro": "Was sich zum Stichtag {{ date }} an Mitgliedschaften und Beiträgen ändert, nach der Fassung, die dann gilt.",
+      "inactive": "Der Jahreswechsel wird ab {{ date }} geprüft.",
+      "empty": "Zum Stichtag ändert sich nichts.",
+      "membership": "Mitgliedschaft",
+      "what": "Was passiert zum {{ date }}",
+      "fee": "Beitrag",
+      "suggestion": "Vorschlag",
+      "feeChange": "{{ before }} → {{ after }}",
+      "feeOwn": "{{ fee }} bei eigener Mitgliedschaft",
+      "done": "Vorschlag ausgeführt.",
+      "kinds": {
+        "limit-exceeded": "Grenze überschritten",
+        "proof-expiring": "Nachweis fällig",
+        "model-outgrown": "Modellwechsel",
+        "single-remaining": "Modellwechsel",
+        "model-removed": "Modell entfällt"
+      },
+      "texts": {
+        "limit-exceeded": "{{ name }} wird {{ age }} und zählt als erwachsen: {{ adults }} Erwachsene, erlaubt sind {{ maxAdults }}.",
+        "limit-exceeded-group": "{{ adults }} Erwachsene und {{ children }} Kinder, erlaubt sind {{ maxAdults }} und {{ maxChildren }}.",
+        "proof-expiring": "Der Ausbildungsnachweis für {{ name }} ({{ age }}) gilt bis {{ until }}. Ohne neuen Nachweis zählt die Person als erwachsen.",
+        "model-outgrown": "{{ name }} wird {{ age }}: Das Modell {{ model }} endet.",
+        "single-remaining": "Im Modell {{ model }} bleibt nur {{ name }}.",
+        "model-removed": "Das Modell {{ model }} gibt es in der neuen Fassung nicht mehr."
+      },
+      "actions": {
+        "switch-model": "Auf {{ model }} umstellen",
+        "own-membership": "Eigene Mitgliedschaft",
+        "training-exception": "Ausnahme „in Ausbildung“",
+        "proof-recorded": "Nachweis erfasst"
+      },
+      "someone": "eine weitere Person"
+    },
+    "quality": {
+      "empty": "Keine Auffälligkeiten.",
+      "member": "Mitglied",
+      "issue": "Was fehlt",
+      "open": "Beheben",
+      "kinds": {
+        "missing-fields": "Fehlende Angaben",
+        "invalid-email": "Ungültige E-Mail-Adresse",
+        "minor-without-guardian": "Minderjährig ohne erziehungsberechtigte Person",
+        "no-membership": "Keine Mitgliedschaft"
+      },
+      "fields": {
+        "birthDate": "Geburtsdatum",
+        "entryDate": "Eintritt",
+        "street": "Straße",
+        "postalCode": "PLZ",
+        "city": "Ort"
+      },
+      "consentsLater": "Offene Einwilligungen kommen mit dem Bereich Datenschutz dazu."
+    },
+    "deadlines": {
+      "empty": "Keine Fristen in den nächsten {{ days }} Tagen.",
+      "intro": "Abgelaufene und in den nächsten {{ days }} Tagen ablaufende Nachweise.",
+      "member": "Mitglied",
+      "what": "Was",
+      "due": "Fällig",
+      "open": "Öffnen",
+      "kinds": {
+        "training-proof": "Ausbildungsnachweis"
+      },
+      "states": {
+        "expired": "Abgelaufen",
+        "expiring": "Läuft ab"
+      }
+    }
   }
 }

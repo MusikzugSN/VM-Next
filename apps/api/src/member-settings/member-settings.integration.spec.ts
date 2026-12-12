@@ -13,6 +13,8 @@ import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { MemberSettingsController } from './member-settings.controller';
 import { DEFAULT_STATUTE_CONTENT } from './statute-defaults';
+import { CheckSettingsRepository } from './check-settings.repository';
+import { CheckSettingsService } from './check-settings.service';
 import { MemberNumberRepository } from './member-number.repository';
 import { MemberNumberService } from './member-number.service';
 import { StatuteRepository } from './statute.repository';
@@ -50,7 +52,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
     t = await createTestApp(
       {
         controllers: [MemberSettingsController],
-        providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
+        providers: [StatuteService, StatuteRepository, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, MemberScopeService, AuditRecorder, AuditRepository, { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
       },
       { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE } },
     );
@@ -97,6 +99,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
         ['mo', 'member-number', undefined, 403],
         ['mo', 'save-member-number', { prefix: '', digits: 4, nextNumber: 1 }, 403],
         ['eva', 'member-number', undefined, 200],
+        ['mo', 'checks', undefined, 403],
+        ['mo', 'save-checks', { yearEndCheckFrom: '09-01' }, 403],
       ];
       const failures: string[] = [];
       for (const [who, path, body, expected] of matrix) {
@@ -212,6 +216,16 @@ describe.skipIf(!TEST_DATABASE_URL)('Einstellungen Mitglieder – Satzung & Beit
 
     it('rejects an invalid format', async () => {
       expect((await api('eva', 'save-member-number', { prefix: 'M 1', digits: 0, nextNumber: 1 })).status).toBe(400);
+    });
+  });
+
+  describe('checks (V-13)', () => {
+    it('starts on 1 October and saves another date with a log entry', async () => {
+      expect((await api('eva', 'checks')).body).toEqual({ yearEndCheckFrom: '10-01' });
+      expect((await api('eva', 'save-checks', { yearEndCheckFrom: '09-15' })).body).toEqual({ yearEndCheckFrom: '09-15' });
+      const log = await testDb.db.select().from(auditEntries);
+      expect(log.filter((e) => e.block === 'check-settings').map((e) => [e.field, e.oldValue, e.newValue])).toEqual([['yearEndCheckFrom', '10-01', '09-15']]);
+      expect((await api('eva', 'save-checks', { yearEndCheckFrom: '13-01' })).status).toBe(400);
     });
   });
 });

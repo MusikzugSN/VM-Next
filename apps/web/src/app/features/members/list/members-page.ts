@@ -39,6 +39,7 @@ export class MembersPage {
   private readonly query = debounced(this.search);
   protected readonly ensembleId = signal('');
   protected readonly statusFilter = signal('');
+  protected readonly modelFilter = signal('');
   protected readonly sort = signal<'name' | 'number'>('name');
 
   protected readonly options = rxResource({
@@ -53,13 +54,14 @@ export class MembersPage {
         ensembleId: this.ensembleId() || undefined,
         status: statusFilter && statusFilter !== SHOW_ALL_STATUSES ? statusFilter : undefined,
         showExited: statusFilter === SHOW_ALL_STATUSES ? 'true' : undefined,
+        modelId: this.modelFilter() || undefined,
         sort: this.sort(),
       };
     },
     fetch: (p, cursor) => this.api.get(apiUrl('members', 'list'), memberListResponseSchema, { ...p, cursor }),
   });
 
-  protected readonly filtered = computed(() => !!(this.query() || this.ensembleId() || this.statusFilter()));
+  protected readonly filtered = computed(() => !!(this.query() || this.ensembleId() || this.statusFilter() || this.modelFilter()));
 
   protected link(row: MemberRow): string {
     return appPath(APP_ROUTES.members.member, { memberId: row.id });
@@ -69,5 +71,6 @@ export class MembersPage {
     this.search.set('');
     this.ensembleId.set('');
     this.statusFilter.set('');
+    this.modelFilter.set('');
   }
 }

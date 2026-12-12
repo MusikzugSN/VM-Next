@@ -1,0 +1,50 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { apiUrl, checkSettingsSchema } from '@vm-web/shared';
+import { VmButton, VmCard, VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
+
+import { ActionRunner } from '../../../../core/actions/action-runner';
+import { ApiClient } from '../../../../core/api/api-client';
+import { MemberChecksCountStore } from '../../../../core/members/member-checks-count.store';
+import { PageProblem } from '../../../../shared/ui/page-problem';
+import { dayMonthInput, parseDayMonth } from '../statute/statute-format';
+
+@Component({
+  selector: 'vm-check-settings',
+  imports: [TranslocoPipe, VmButton, VmCard, VmField, VmFieldLabel, VmInput, PageProblem],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './check-settings.html',
+})
+export class CheckSettings {
+  private readonly api = inject(ApiClient);
+  private readonly actions = inject(ActionRunner);
+  private readonly counts = inject(MemberChecksCountStore);
+
+  protected readonly resource = rxResource({ stream: () => this.api.get(apiUrl('memberSettings', 'checkSettings'), checkSettingsSchema) });
+  protected readonly text = signal('');
+  protected readonly busy = signal(false);
+  private readonly parsed = computed(() => parseDayMonth(this.text()));
+  protected readonly valid = computed(() => {
+    const parsed = this.parsed();
+    return parsed.ok && parsed.value !== null;
+  });
+
+  constructor() {
+    effect(() => {
+      if (!this.resource.hasValue()) return;
+      const value = this.resource.value();
+      untracked(() => this.text.set(dayMonthInput(value.yearEndCheckFrom)));
+    });
+  }
+
+  protected async save(): Promise<void> {
+    const parsed = this.parsed();
+    if (!parsed.ok || !parsed.value || this.busy()) return;
+    const done = await this.actions.runOnce(() => this.api.post(apiUrl('memberSettings', 'saveCheckSettings'), { yearEndCheckFrom: parsed.value }, checkSettingsSchema), {
+      busy: this.busy,
+      success: { key: 'members.checkSettings.saved' },
+    });
+    if (done) this.counts.refresh();
+  }
+}

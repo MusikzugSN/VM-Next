@@ -1,0 +1,173 @@
+<div>
+  <h1 class="text-headline-small">{{ 'pages.memberChecks' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'members.checks.intro' | transloco }}</p>
+</div>
+
+<nav [attr.aria-label]="'members.checks.tabs.label' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+  @for (t of tabs; track t) {
+    <a
+      [routerLink]="path"
+      [queryParams]="tabQuery(t)"
+      [attr.aria-current]="current() === t ? 'page' : null"
+      class="-mb-px inline-flex min-h-target items-center border-b-2 px-3 font-medium whitespace-nowrap no-underline"
+      [class]="current() === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+    >
+      @if (count(t); as n) {
+        {{ 'members.checks.tabCount' | transloco: { label: ('members.checks.tabs.' + t | transloco), count: n } }}
+      } @else {
+        {{ 'members.checks.tabs.' + t | transloco }}
+      }
+    </a>
+  }
+</nav>
+
+@switch (current()) {
+  @case ('year-end') {
+    @if (yearEndResource.error()) {
+      <vm-page-problem [error]="yearEndResource.error()" />
+    } @else if (yearEnd(); as y) {
+      @if (!y.active) {
+        <p class="rounded-medium bg-surface-container p-4">{{ 'members.checks.yearEnd.inactive' | transloco: { date: (y.activeFrom | date: 'dd.MM.yyyy') } }}</p>
+      } @else {
+        <p class="text-muted-foreground">{{ 'members.checks.yearEnd.intro' | transloco: { date: (y.referenceDay | date: 'dd.MM.yyyy') } }}</p>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div vm-card class="flex flex-col gap-1 p-4">
+            <span class="text-label-large text-muted-foreground">{{ 'members.checks.yearEnd.kinds.limit-exceeded' | transloco }}</span>
+            <span class="text-title-large tabular-nums" [class.text-error]="kindCounts().limit > 0">{{ kindCounts().limit }}</span>
+          </div>
+          <div vm-card class="flex flex-col gap-1 p-4">
+            <span class="text-label-large text-muted-foreground">{{ 'members.checks.yearEnd.kinds.model-outgrown' | transloco }}</span>
+            <span class="text-title-large tabular-nums">{{ kindCounts().model }}</span>
+          </div>
+          <div vm-card class="flex flex-col gap-1 p-4">
+            <span class="text-label-large text-muted-foreground">{{ 'members.checks.yearEnd.kinds.proof-expiring' | transloco }}</span>
+            <span class="text-title-large tabular-nums">{{ kindCounts().proof }}</span>
+          </div>
+        </div>
+        @if (y.items.length) {
+          <div vm-card class="overflow-x-auto">
+            <table vm-table>
+              <thead>
+                <tr>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.yearEnd.membership' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.yearEnd.what' | transloco: { date: (y.referenceDay | date: 'dd.MM.yyyy') } }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.yearEnd.fee' | transloco }}</th>
+                  <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.yearEnd.suggestion' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of y.items; track c.id) {
+                  <tr class="align-top">
+                    <td class="px-4 py-3">
+                      <a [routerLink]="membershipLink(c)" class="font-medium no-underline">{{ membershipTitle(c) }}</a>
+                      <span class="mt-1 block"><span vm-badge [tone]="tone(c)">{{ 'members.checks.yearEnd.kinds.' + c.kind | transloco }}</span></span>
+                    </td>
+                    <td class="px-4 py-3"><vm-year-end-text [item]="c" /></td>
+                    <td class="px-4 py-3 text-body-small text-muted-foreground tabular-nums">
+                      @if (c.feeAfterCents !== null) {
+                        {{ 'members.checks.yearEnd.feeChange' | transloco: { before: (c.feeBeforeCents | fee), after: (c.feeAfterCents | fee) } }}
+                      }
+                      @for (a of c.actions; track a.action) {
+                        @if (a.action === 'own-membership' && a.feeCents !== null) {
+                          {{ 'members.checks.yearEnd.feeOwn' | transloco: { fee: (a.feeCents | fee) } }}
+                        }
+                      }
+                    </td>
+                    <td class="px-4 py-3"><vm-year-end-actions [item]="c" (resolved)="resolved($event)" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-muted-foreground">{{ 'members.checks.yearEnd.empty' | transloco }}</p>
+        }
+      }
+    } @else {
+      <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+    }
+  }
+  @case ('data-quality') {
+    @if (quality.error()) {
+      <vm-page-problem [error]="quality.error()" />
+    } @else if (quality.value(); as q) {
+      @if (q.items.length) {
+        <div vm-card class="overflow-x-auto">
+          <table vm-table>
+            <thead>
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.quality.member' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.quality.issue' | transloco }}</th>
+                <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'members.checks.quality.open' | transloco }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of q.items; track item.id) {
+                <tr>
+                  <td class="px-4 py-3 font-medium">{{ item.member.name }}</td>
+                  <td class="px-4 py-3">
+                    <span>{{ 'members.checks.quality.kinds.' + item.kind | transloco }}</span>
+                    @if (item.fields.length) {
+                      <span>: </span>
+                      @for (f of item.fields; track f; let last = $last) {
+                        <span>{{ 'members.checks.quality.fields.' + f | transloco }}{{ last ? '' : ', ' }}</span>
+                      }
+                    }
+                  </td>
+                  <td class="px-4 py-3 text-end">
+                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="targetQuery(item.target)" class="font-medium">{{ 'members.checks.quality.open' | transloco }}</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-muted-foreground">{{ 'members.checks.quality.empty' | transloco }}</p>
+      }
+      <p class="text-body-small text-muted-foreground">{{ 'members.checks.quality.consentsLater' | transloco }}</p>
+    } @else {
+      <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+    }
+  }
+  @case ('deadlines') {
+    @if (deadlines.error()) {
+      <vm-page-problem [error]="deadlines.error()" />
+    } @else if (deadlines.value(); as d) {
+      <p class="text-muted-foreground">{{ 'members.checks.deadlines.intro' | transloco: { days: windowDays } }}</p>
+      @if (d.items.length) {
+        <div vm-card class="overflow-x-auto">
+          <table vm-table>
+            <thead>
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.deadlines.member' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.deadlines.what' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.deadlines.due' | transloco }}</th>
+                <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'members.checks.deadlines.open' | transloco }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of d.items; track item.id) {
+                <tr>
+                  <td class="px-4 py-3 font-medium">{{ item.member.name }}</td>
+                  <td class="px-4 py-3">{{ 'members.checks.deadlines.kinds.' + item.kind | transloco }}</td>
+                  <td class="px-4 py-3 tabular-nums">
+                    {{ item.dueOn | date: 'dd.MM.yyyy' }}
+                    <span vm-badge [tone]="item.state === 'expired' ? 'error' : 'warning'">{{ 'members.checks.deadlines.states.' + item.state | transloco }}</span>
+                  </td>
+                  <td class="px-4 py-3 text-end">
+                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="targetQuery(item.target)" class="font-medium">{{ 'members.checks.deadlines.open' | transloco }}</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-muted-foreground">{{ 'members.checks.deadlines.empty' | transloco: { days: windowDays } }}</p>
+      }
+    } @else {
+      <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+    }
+  }
+}

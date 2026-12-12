@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ChecksModule } from '../checks/checks.module';
+import { MembershipsModule } from '../memberships/memberships.module';
 import { MemberSettingsModule } from '../member-settings/member-settings.module';
 import { MemberRecordsRepository } from './member-records.repository';
 import { MemberRecordsService } from './member-records.service';
@@ -8,7 +10,7 @@ import { MembersRepository } from './members.repository';
 import { MembersService } from './members.service';
 
 @Module({
-  imports: [MemberSettingsModule],
+  imports: [MemberSettingsModule, MembershipsModule, ChecksModule],
   controllers: [MembersController],
   providers: [MembersService, MembersRepository, MemberRecordsService, MemberRecordsRepository, MemberStatusService],
 })

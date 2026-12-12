@@ -15,6 +15,8 @@ import { FoldersModule } from '../folders/folders.module';
 import { MeModule } from '../me/me.module';
 import { MemberSettingsModule } from '../member-settings/member-settings.module';
 import { MembersModule } from '../members/members.module';
+import { MembershipsModule } from '../memberships/memberships.module';
+import { ChecksModule } from '../checks/checks.module';
 import { MembersCoreModule } from '../members-core/members-core.module';
 import { ScoresModule } from '../scores/scores.module';
 import { TagsModule } from '../tags/tags.module';
@@ -48,6 +50,8 @@ import { SystemModule } from '../system/system.module';
     MembersCoreModule,
     MemberSettingsModule,
     MembersModule,
+    MembershipsModule,
+    ChecksModule,
   ],
   controllers: [HealthController],
   providers: [

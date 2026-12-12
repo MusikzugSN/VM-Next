@@ -1,0 +1,47 @@
+@if (resource.error()) {
+  <vm-page-problem [error]="resource.error()" />
+} @else if (data(); as d) {
+  @if (d.membership; as m) {
+    <vm-membership-view [membership]="m" [embedded]="true" (changed)="applyMembership($event)" (reload)="reload()" />
+    @if (d.canWrite && !m.model.isGroup) {
+      <button vm-button variant="outlined" type="button" class="self-start" (click)="joining.set(true)">{{ 'members.membership.join' | transloco }}</button>
+    }
+  } @else {
+    <section vm-card aria-labelledby="h-no-membership" class="flex flex-col gap-3 p-4 md:p-6">
+      <h2 id="h-no-membership" class="text-title-large">{{ 'members.membership.none' | transloco }}</h2>
+      <p class="text-muted-foreground">{{ 'members.membership.noneText' | transloco }}</p>
+      @if (d.canWrite) {
+        <div class="flex flex-wrap gap-2">
+          <button vm-button type="button" (click)="creating.set(true)">{{ 'members.membership.create' | transloco }}</button>
+          <button vm-button variant="outlined" type="button" (click)="joining.set(true)">{{ 'members.membership.join' | transloco }}</button>
+        </div>
+      }
+    </section>
+  }
+
+  <section vm-card aria-labelledby="h-proof" class="flex flex-col gap-3 p-4 md:p-6">
+    <div class="flex items-center justify-between gap-2">
+      <h2 id="h-proof" class="text-title-large">{{ 'members.membership.proof' | transloco }}</h2>
+      @if (d.canWrite) {
+        <button vm-button variant="outlined" type="button" (click)="recording.set(true)">{{ 'members.membership.recordProof' | transloco }}</button>
+      }
+    </div>
+    @if (d.trainingProof; as p) {
+      @if (proofExpired(d)) {
+        <p class="text-error">{{ 'members.membership.proofExpired' | transloco: { until: (p.until | date: 'dd.MM.yyyy') } }}</p>
+      } @else {
+        <p>{{ 'members.membership.proofValid' | transloco: { from: (p.provedOn | date: 'dd.MM.yyyy'), until: (p.until | date: 'dd.MM.yyyy') } }}</p>
+      }
+    } @else {
+      <p class="text-muted-foreground">{{ 'members.membership.proofNone' | transloco }}</p>
+    }
+  </section>
+
+  @if (d.canWrite) {
+    <vm-create-membership-dialog [(open)]="creating" [memberId]="memberId()" [models]="d.models" [defaultDate]="d.today" (created)="apply($event)" />
+    <vm-join-membership-dialog [(open)]="joining" [name]="name()" [memberId]="memberId()" [date]="d.today" (joined)="reload()" (newInstead)="creating.set(true)" />
+    <vm-proof-dialog [(open)]="recording" [memberId]="memberId()" [today]="d.today" [proofMonths]="d.proofMonths" (saved)="apply($event)" />
+  }
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

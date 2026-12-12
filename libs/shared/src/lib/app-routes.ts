@@ -55,6 +55,8 @@ export const APP_ROUTES = {
     root: '/members',
     settings: '/members/settings',
     create: '/members/new',
+    checks: '/members/checks',
+    membership: '/members/memberships/:membershipId',
     member: '/members/:memberId',
   },
 } as const;

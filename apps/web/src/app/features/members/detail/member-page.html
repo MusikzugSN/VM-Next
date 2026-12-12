@@ -6,12 +6,31 @@
   <vm-page-problem [error]="header.error()" />
 } @else if (member(); as m) {
   <vm-member-head [member]="m" (exit)="exiting.set(true)" (remove)="deleting.set(true)" />
-  <h2 class="sr-only">{{ 'members.detail.masterData' | transloco }}</h2>
-  <vm-member-master-data [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />
-  <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
-    <vm-member-ensembles [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />
-    <vm-status-history [memberId]="m.id" [canWrite]="m.canWrite" [version]="statusVersion()" (changed)="refreshHeader()" />
-  </div>
+  <nav [attr.aria-label]="'members.detail.tabs.label' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+    @for (t of tabs; track t) {
+      <a
+        [routerLink]="selfPath()"
+        [queryParams]="{ tab: t === tabs[0] ? null : t }"
+        [attr.aria-current]="current() === t ? 'page' : null"
+        class="-mb-px inline-flex min-h-target items-center border-b-2 px-3 font-medium whitespace-nowrap no-underline"
+        [class]="current() === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >{{ 'members.detail.tabs.' + t | transloco }}</a
+      >
+    }
+  </nav>
+  @switch (current()) {
+    @case ('membership') {
+      <vm-member-membership [memberId]="m.id" [name]="m.name" (changed)="refreshHeader()" />
+    }
+    @default {
+      <h2 class="sr-only">{{ 'members.detail.masterData' | transloco }}</h2>
+      <vm-member-master-data [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />
+      <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <vm-member-ensembles [memberId]="m.id" [canWrite]="m.canWrite" (changed)="refreshHeader()" />
+        <vm-status-history [memberId]="m.id" [canWrite]="m.canWrite" [version]="statusVersion()" (changed)="refreshHeader()" />
+      </div>
+    }
+  }
   @if (m.canWrite) {
     <vm-exit-dialog [(open)]="exiting" [memberId]="m.id" [name]="m.name" (exited)="exited()" />
   }

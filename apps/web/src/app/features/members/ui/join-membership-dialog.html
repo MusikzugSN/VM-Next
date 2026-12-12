@@ -1,0 +1,52 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="name() ? 'members.join.title' : 'members.join.titleNew'"
+  [titleParams]="{ name: name() }"
+  descriptionKey="members.join.intro"
+  [submitKey]="memberId() ? 'members.join.submit' : 'members.join.choose'"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  width="36rem"
+  (submitted)="submit()"
+>
+  @if (role(); as r) {
+    <p class="text-muted-foreground">{{ 'members.join.role' | transloco: { role: ('members.membership.roles.' + r | transloco) } }}</p>
+  }
+  <vm-search-field [(value)]="search" labelKey="members.join.search" placeholderKey="members.join.searchPlaceholder" />
+  <fieldset class="flex flex-col gap-2">
+    <legend class="sr-only">{{ 'members.join.results' | transloco }}</legend>
+    @for (item of items(); track item.membershipId) {
+      <label class="flex cursor-pointer items-start gap-3 rounded-medium border p-3" [class.border-primary]="choice()?.membershipId === item.membershipId" [class.bg-primary-container]="choice()?.membershipId === item.membershipId">
+        <input type="radio" name="join-membership" class="mt-1" [checked]="choice()?.membershipId === item.membershipId" (change)="select(item)" />
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="font-semibold">{{ item.model.name }}</span>
+          <span class="text-body-small text-muted-foreground">
+            {{ item.names.join(', ') }}
+            @if (item.hiddenCount > 0) {
+              · {{ 'members.membership.hidden' | tPlural: item.hiddenCount }}
+            }
+          </span>
+        </span>
+        <span class="flex flex-col items-end gap-1">
+          <span vm-badge [tone]="item.fits ? 'success' : 'error'">{{ (item.fits ? 'members.join.fits' : 'members.join.full') | transloco }}</span>
+          <span class="text-body-small text-muted-foreground">{{ 'members.join.counts' | transloco: item }}</span>
+        </span>
+      </label>
+    } @empty {
+      @if (results.hasValue()) {
+        <p class="text-muted-foreground">{{ 'members.join.none' | transloco }}</p>
+      }
+    }
+  </fieldset>
+  @if (showFull()) {
+    <div role="alert" class="flex flex-col gap-2 rounded-medium bg-error-container p-3 text-on-error-container">
+      <span>{{ 'members.membership.limitText' | transloco }}</span>
+      <button vm-button variant="outlined" size="sm" type="button" class="self-start" (click)="instead()">{{ 'members.membership.ownInstead' | transloco }}</button>
+    </div>
+  }
+  <label vm-field class="sm:w-48">
+    <span vm-field-label>{{ 'members.join.from' | transloco }} *</span>
+    <input vm-input type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+  </label>
+  <button vm-button variant="text" type="button" class="self-start" (click)="instead()">{{ 'members.join.newInstead' | transloco }}</button>
+</vm-form-dialog>

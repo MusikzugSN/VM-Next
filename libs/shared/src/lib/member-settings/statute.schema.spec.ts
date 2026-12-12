@@ -1,7 +1,7 @@
 import { monthDaySchema, statuteContentSchema, type StatuteContent } from './statute.schema';
 
 const valid: StatuteContent = {
-  models: [{ key: 'active', name: 'Aktiv', annualFeeCents: 6000, feeIsMinimum: false, dueOn: '01-01', group: null }],
+  models: [{ key: 'active', name: 'Aktiv', annualFeeCents: 6000, feeIsMinimum: false, dueOn: '01-01', group: null, untilAge: null, successorKey: null }],
   ageLimits: { childUntil: 18, trainingUntil: 25, referenceDate: '01-01', trainingProofMonths: 12 },
   statuses: [
     { key: 'active', name: 'Aktiv', countsAsActive: true, canVote: true },

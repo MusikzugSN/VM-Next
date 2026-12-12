@@ -1,0 +1,11 @@
+<vm-form-dialog [(open)]="open" titleKey="members.membership.setPayer" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+  <fieldset class="flex flex-col gap-2">
+    <legend class="mb-1 text-label-large">{{ 'members.membership.payerLabel' | transloco }}</legend>
+    @for (o of options(); track o.value; let first = $first) {
+      <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="choice() === o.value">
+        <input type="radio" name="payer" [attr.cdkFocusInitial]="first ? '' : null" [checked]="choice() === o.value" (change)="choice.set(o.value)" />
+        {{ o.kind === 'guardian' ? ('members.membership.payerGuardian' | transloco: { name: o.name }) : o.name }}
+      </label>
+    }
+  </fieldset>
+</vm-form-dialog>

@@ -28,6 +28,8 @@ export const problemCodeSchema = z.enum([
   'notice-period-violated',
   'already-exited',
   'guardian-required',
+  'membership-limit-exceeded',
+  'membership-overlap',
   'internal-error',
 ]);
 export type ProblemCode = z.infer<typeof problemCodeSchema>;

@@ -219,6 +219,8 @@ export const API_ROUTES = {
     discardStatuteVersion: post('statute/:versionId/discard'),
     memberNumber: get('member-number'),
     saveMemberNumber: post('save-member-number'),
+    checkSettings: get('checks'),
+    saveCheckSettings: post('save-checks'),
   },
 
   members: {
@@ -241,6 +243,30 @@ export const API_ROUTES = {
     exitPreview: get(':memberId/exit-preview'),
     exit: post(':memberId/exit'),
     delete: post(':memberId/delete'),
+    navCounts: get('nav-counts'),
+    membership: get(':memberId/membership'),
+    createMembership: post(':memberId/create-membership'),
+    recordTrainingProof: post(':memberId/record-training-proof'),
+  },
+
+  memberships: {
+    base: 'memberships',
+    groupSearch: get('group-search'),
+    detail: get(':membershipId/detail'),
+    addPerson: post(':membershipId/add-person'),
+    removePerson: post(':membershipId/remove-person'),
+    changeModel: post(':membershipId/change-model'),
+    setPayer: post(':membershipId/set-payer'),
+    overrideLimit: post(':membershipId/override-limit'),
+  },
+
+  checks: {
+    base: 'checks',
+    summary: get('summary'),
+    yearEnd: get('year-end'),
+    resolveYearEnd: post('year-end/:caseId/resolve'),
+    dataQuality: get('data-quality'),
+    deadlines: get('deadlines'),
   },
 } as const satisfies Record<string, { base: string } & Record<string, RouteDef | string>>;
 

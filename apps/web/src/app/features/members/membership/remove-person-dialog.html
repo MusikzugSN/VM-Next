@@ -1,0 +1,23 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="members.membership.removeTitle"
+  [titleParams]="{ name: person()?.name }"
+  submitKey="members.membership.remove"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.membership.removeTo' | transloco }} *</span>
+    <input vm-input type="date" cdkFocusInitial [min]="person()?.validFrom ?? ''" [value]="to()" (change)="to.set($any($event.target).value)" />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.membership.ownModel' | transloco }}</span>
+    <select vm-select [value]="ownModelKey()" (change)="ownModelKey.set($any($event.target).value)">
+      <option value="">{{ 'members.membership.noOwn' | transloco }}</option>
+      @for (m of singleModels(); track m.key) {
+        <option [value]="m.key" [selected]="m.key === ownModelKey()">{{ m.name }}</option>
+      }
+    </select>
+  </label>
+</vm-form-dialog>

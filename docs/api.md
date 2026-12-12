@@ -1,6 +1,6 @@
 # VM-Web API-Katalog (MVP)
 
-Stand: 2026-11-15 · Status: **Entwurf zur Freigabe** · Grundlage: [requirements.md](requirements.md)
+Stand: 2026-12-01 · Status: **Entwurf zur Freigabe** · Grundlage: [requirements.md](requirements.md)
 
 Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (alles „Muss“, nicht „Später“). Die Zod-Schemas liegen in `libs/shared/src/lib/<feature>/`, die Pfade als Konstanten in `libs/shared/src/lib/routes.ts` (`API_ROUTES`, `apiUrl()`).
 
@@ -22,6 +22,8 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 14. [system – Systemverwaltung](#14-system--systemverwaltung)
 14a. [member-settings – Einstellungen Mitglieder](#14a-member-settings--einstellungen-mitglieder)
 14b. [members – Mitglieder](#14b-members--mitglieder)
+14c. [memberships – Mitgliedschaften](#14c-memberships--mitgliedschaften)
+14d. [checks – Prüfungen](#14d-checks--prüfungen)
 15. [Übersicht](#15-übersicht)
 16. [Offene Fragen & Annahmen](#16-offene-fragen--annahmen)
 
@@ -202,7 +204,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3).
+Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -1791,7 +1793,7 @@ Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beit
 
 ```json
 {
-  "models": [{ "key": "family", "name": "Familie", "annualFeeCents": 9600, "feeIsMinimum": false, "dueOn": "01-01", "group": { "maxAdults": 2, "maxChildren": 3 } }],
+  "models": [{ "key": "family", "name": "Familie", "annualFeeCents": 9600, "feeIsMinimum": false, "dueOn": "01-01", "group": { "maxAdults": 2, "maxChildren": 3 }, "untilAge": null, "successorKey": "active" }],
   "ageLimits": { "childUntil": 18, "trainingUntil": 25, "referenceDate": "01-01", "trainingProofMonths": 12 },
   "statuses": [{ "key": "active", "name": "Aktiv", "countsAsActive": true, "canVote": true }, { "key": "exited", "name": "Ausgetreten", "countsAsActive": false, "canVote": false }],
   "notice": { "amount": 6, "unit": "weeks", "until": "quarter-end" },
@@ -1802,7 +1804,7 @@ Alle Endpunkte brauchen `member.settings` (Verein). Fassungen von Satzung & Beit
 }
 ```
 
-`key` ist je Liste eindeutig und bleibt über Fassungen gleich (Mitglieder verweisen später darauf). `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. Der Status `exited` ist Pflicht. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. Links nur `http(s)`.
+`key` ist je Liste eindeutig und bleibt über Fassungen gleich (Mitglieder verweisen später darauf). `untilAge` (optional): Wer am Stichtag so alt ist, wächst aus dem Modell heraus; `successorKey` (optional, ein anderes Modell der Fassung): Vorschlag der Prüfung zum Jahreswechsel, wenn jemand herauswächst oder in einer Gruppe nur eine Person bleibt (Scheibe 3). Ältere Fassungen ohne die Felder lesen sich als `null`. `annualFeeCents`: `null` = keine Angabe, `0` = beitragsfrei. `dueOn` und `referenceDate` als `MM-DD`. Der Status `exited` ist Pflicht. `unit`: `weeks` | `months`; `until`: `any-day` | `month-end` | `quarter-end` | `half-year-end` | `year-end`. `reportedFields` ⊆ `name`, `birthDate`, `entryDate`, `status`, `address`, `instrument`. Links nur `http(s)`.
 
 #### `GET /internal/v1/member-settings/statute/versions`
 
@@ -1844,6 +1846,18 @@ Fortlaufend als `<prefix><Zahl mit digits Stellen>`, z. B. `M-00120`. Vergeben w
 - **Body:** `{ "prefix": "M-", "digits": 5, "nextNumber": 120 }` (`prefix` max. 16 Zeichen aus `A–Z a–z 0–9 . / -`, `digits` 1–10, `nextNumber` ≥ 1)
 - **Response:** `200` wie GET · **Fehler:** `400 validation-failed`
 
+### Prüfungen (V-13)
+
+Änderungen im Protokoll (Baustein `check-settings`). Schema: `libs/shared/src/lib/member-settings/check-settings.schema.ts`.
+
+#### `GET /internal/v1/member-settings/checks`
+
+- **Response:** `{ "yearEndCheckFrom": "10-01" }` (`MM-DD`; ab diesem Tag vor dem nächsten Stichtag ist der Reiter Jahreswechsel aktiv)
+
+#### `POST /internal/v1/member-settings/save-checks`
+
+- **Body:** `{ "yearEndCheckFrom": "09-15" }` · **Response:** `200` wie GET · **Fehler:** `400 validation-failed`
+
 ---
 
 ## 14b. members – Mitglieder
@@ -1859,18 +1873,18 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/list`
 
 - **Zweck:** Mitgliederliste, nur sichtbare Mitglieder (`member.read`). · V-1, V-2, V-56
-- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
-- **Response:** `{ "items": [{ "id", "memberNumber": "0012", "name": "Anna Becker", "email": "…" | null, "age": 35 | null, "entryDate": "2009-03-01" | null, "status": { "key": "active", "name": "Aktiv" } | null, "ensembles": [{ "id", "name" }] }], "nextCursor" }`. Status und Name aus der heute gültigen Fassung (`StatuteService.at`).
+- **Query:** `q` (Name, E-Mail, Mitgliedsnummer; max. 100), `ensembleId` (aktive Zuordnung genau dieses Ensembles), `status` (Status-Schlüssel), `modelId` (Modell-Schlüssel der heutigen Mitgliedschaft), `showExited` (`true` zeigt auch Ausgetretene; ohne `status` und ohne `showExited` fehlen sie), `sort` (`name` Standard | `number`), `cursor`, `limit`
+- **Response:** `{ "items": [{ "id", "memberNumber": "0012", "name": "Anna Becker", "email": "…" | null, "age": 35 | null, "entryDate": "2009-03-01" | null, "status": { "key": "active", "name": "Aktiv" } | null, "model": { "key": "family", "name": "Familie" } | null, "ensembles": [{ "id", "name" }] }], "nextCursor" }`. Status, Modell und Namen aus der heute gültigen Fassung (`StatuteService.at`).
 
 #### `GET /internal/v1/members/filter-options`
 
 - **Zweck:** Auswahl für die Filter der Liste: Ensembles mit `member.read` in Baum-Reihenfolge, alle Status der heute gültigen Fassung. · V-56
-- **Response:** `{ "ensembles": [{ "id", "name", "depth" }], "statuses": [{ "key", "name" }] }`
+- **Response:** `{ "ensembles": [{ "id", "name", "depth" }], "statuses": [{ "key", "name" }], "models": [{ "key", "name" }] }`
 
 #### `GET /internal/v1/members/create-form`
 
 - **Zweck:** Optionen für „Mitglied anlegen“: eigene Ensembles mit `member.write`, wählbare Status (ohne `exited`), Vorschlag `defaultStatusKey`, nächste Mitgliedsnummer, heutiges Datum. · V-2, V-56
-- **Response:** `{ "ensembles": […], "statuses": […], "defaultStatusKey": "active", "nextMemberNumber": "0013", "today": "2026-11-30" }`
+- **Response:** `{ "ensembles": […], "statuses": […], "defaultStatusKey": "active", "nextMemberNumber": "0013", "today": "2026-11-30", "models": [Modell], "defaultModelKey": "active" | null }`. `Modell` = `{ "key", "name", "annualFeeCents", "feeIsMinimum", "isGroup", "maxAdults", "maxChildren" }` aus der heutigen Fassung (V-10).
 
 #### `GET /internal/v1/members/duplicate-check`
 
@@ -1881,9 +1895,9 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `POST /internal/v1/members/create`
 
 - **Zweck:** Mitglied anlegen. · V-2, V-3, V-56
-- **Body:** Stammdaten (`firstName`, `lastName` Pflicht; `birthDate`, `gender` `female|male|diverse`, `email`, `phone`, `street`, `postalCode`, `city`, `entryDate` – jeweils `null` erlaubt), `ensembleIds` (nur eigene `member.write`-Ensembles, nicht archiviert, oder leer), `statusKey` (Status der Fassung zum Eintritt, nicht `exited`), `guardians`: `[{ "kind": "member", "memberId" } | { "kind": "person", "firstName", "lastName", "phone", "email" }]` (max. 5)
-- **Ablauf:** Status und Ensembles gelten ab `entryDate` (ohne Eintritt ab heute). Mitgliedsnummer siehe 14a.
-- **Response:** `201 { "id" }` · **Fehler:** `403` (fremdes Ensemble), `400 validation-failed`: `/body/guardians` `too_small` (minderjährig ohne erziehungsberechtigte Person), `/body/guardians/<i>/memberId` `invalid_value` (Mitglied nicht sichtbar), `/body/statusKey` `invalid_value`
+- **Body:** `membership`: `{ "kind": "new", "modelKey": "active" }`, `{ "kind": "join", "membershipId" }` oder `null` (Standard; ohne Mitgliedschaft). Stammdaten (`firstName`, `lastName` Pflicht; `birthDate`, `gender` `female|male|diverse`, `email`, `phone`, `street`, `postalCode`, `city`, `entryDate` – jeweils `null` erlaubt), `ensembleIds` (nur eigene `member.write`-Ensembles, nicht archiviert, oder leer), `statusKey` (Status der Fassung zum Eintritt, nicht `exited`), `guardians`: `[{ "kind": "member", "memberId" } | { "kind": "person", "firstName", "lastName", "phone", "email" }]` (max. 5)
+- **Ablauf:** Status, Ensembles und Mitgliedschaft gelten ab `entryDate` (ohne Eintritt ab heute). Mitgliedsnummer siehe 14a. `join` prüft die Grenzen wie `memberships/{id}/add-person` in derselben Transaktion; bei Überschreitung wird nichts angelegt (V-11).
+- **Response:** `201 { "id" }` · **Fehler:** `403` (fremdes Ensemble), `400 validation-failed`: `/body/guardians` `too_small` (minderjährig ohne erziehungsberechtigte Person), `/body/guardians/<i>/memberId` `invalid_value` (Mitglied nicht sichtbar), `/body/statusKey` `invalid_value`, `/body/membership/modelKey` bzw. `/body/membership/membershipId` `invalid_value` (Modell nicht in der Fassung, Mitgliedschaft nicht sichtbar); `409 membership-limit-exceeded`
 
 #### `GET /internal/v1/members/{memberId}/header`
 
@@ -1954,6 +1968,148 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 - **Ablauf:** Verknüpfungen, in denen das Mitglied erziehungsberechtigt ist, werden zu einer Person ohne Mitgliedschaft mit Name, Telefon und E-Mail. Der Protokolleintrag (`member`, alter Name) bleibt, weil `audit_entries.member_id` keinen Fremdschlüssel hat.
 - **Response:** `204` · **Fehler:** `400` (`/body/confirmName` `invalid_value`)
 
+#### `GET /internal/v1/members/nav-counts`
+
+- **Zweck:** Zahl an „Prüfungen“ in der Seitenleiste. · V-13
+- **Rechte:** `@RequireMember()`; ohne `member.write` in einem Ensemble `{ "checks": null }`.
+- **Response:** `{ "checks": 7 }` = Fälle Jahreswechsel (nur wenn aktiv) + Datenqualität + Fristen, berechnet beim Aufruf (siehe [members.md](members.md#seite-prüfungen-v-13-v-42-v-46)). Aufnahmeanträge kommen mit Scheibe 7.
+
+#### `GET /internal/v1/members/{memberId}/membership`
+
+- **Zweck:** Reiter „Mitgliedschaft“ am Mitglied. · V-9, V-12, V-56
+- **Response:** `{ "membership": Mitgliedschaft (wie 14c `detail`) | null, "trainingProof": { "provedOn", "until" } | null, "proofMonths": 12, "today", "canWrite", "models": [Modell] }`. `membership` ist die heute gültige oder, falls keine, die nächste künftige.
+- **Protokoll:** Lesezugriff für das Mitglied und jede lesbare Person der Mitgliedschaft (Baustein `membership`).
+
+#### `POST /internal/v1/members/{memberId}/create-membership`
+
+- **Zweck:** Mitgliedschaft für ein Mitglied ohne Mitgliedschaft anlegen (etwa aus Scheibe 2). · V-9
+- **Body:** `{ "modelKey": "active", "from": "2026-12-01" }` (Modell aus der Fassung zu `from`)
+- **Response:** `200` wie `membership` · **Fehler:** `400` (`/body/modelKey`), `409 membership-overlap` (das Mitglied gehört ab `from` schon zu einer Mitgliedschaft)
+
+#### `POST /internal/v1/members/{memberId}/record-training-proof`
+
+- **Zweck:** Nachweis „in Ausbildung“. · V-12
+- **Body:** `{ "provedOn": "2026-12-01", "until": "2027-11-30" }` (`until` ≥ `provedOn`; Vorschlag der Oberfläche: `provedOn` + `trainingProofMonths` − 1 Tag)
+- **Response:** `200` wie `membership` · **Protokoll:** `trainingProof.provedOn`, `trainingProof.until`
+
+---
+
+## 14c. memberships – Mitgliedschaften
+
+Scheibe 3 (V-9 bis V-11, V-14, V-56). Schema: `libs/shared/src/lib/memberships/membership.schema.ts`, Regeln in `membership-rules.ts`; Belegung, Sperren und Sichtbarkeit in [members.md](members.md#mitgliedschaften-scheibe-3-v-9-bis-v-14).
+
+**Rechte:** Alle Endpunkte tragen `@RequireMember()`. Der Service verlangt `member.read` (Detail) bzw. `member.write` (Gruppensuche, Aktionen) in einem Ensemble, sonst `403`. Eine Mitgliedschaft ohne lesbare Person ist `404`. Aktionen an der Mitgliedschaft (Modell, Zahler, Grenze) brauchen `member.write` für mindestens eine aktuelle Person (`403`); Hinzufügen und Austragen zusätzlich für die betroffene Person (nicht lesbar → `400` auf `/body/memberId`, nicht schreibbar → `403`).
+
+**Protokoll:** `detail` schreibt einen Lesezugriff je lesbarer Person; Aktionen schreiben alt → neu je betroffener lesbarer Person (Baustein `membership`).
+
+#### `GET /internal/v1/memberships/{membershipId}/detail`
+
+- **Zweck:** Seite der Mitgliedschaft. · V-9, V-13, V-56
+- **Response:**
+
+```json
+{
+  "id": "…",
+  "model": { "key": "family", "name": "Familie", "annualFeeCents": 9600, "feeIsMinimum": false, "isGroup": true, "maxAdults": 2, "maxChildren": 3 },
+  "modelSince": "2015-01-01",
+  "payer": { "kind": "member", "id": "…", "name": "Anna Becker" },
+  "persons": [
+    { "visible": true, "entryId": "…", "memberId": "…", "name": "Tom Becker", "age": 17, "role": "child", "nextRole": "adult", "nextAge": 18, "status": { "key": "active", "name": "Aktiv" }, "validFrom": "2016-09-01", "validTo": null, "isPayer": false, "canWrite": true, "trainingProofUntil": null },
+    { "visible": false, "entryId": "…", "validFrom": "2015-01-01", "validTo": null }
+  ],
+  "occupancy": { "referenceDay": "2026-01-01", "adults": 2, "children": 1, "maxAdults": 2, "maxChildren": 3, "breaches": [] },
+  "nextOccupancy": { "referenceDay": "2027-01-01", "adults": 3, "children": 0, "maxAdults": 2, "maxChildren": 3, "breaches": ["adults"] },
+  "limitOverride": { "reason": "Beschluss Vorstand", "at": "2026-12-01T09:00:00.000Z", "by": "Sandra Kessler" } | null,
+  "ageLimits": { "childUntil": 18, "trainingUntil": 25, "referenceDate": "01-01" },
+  "history": [{ "date": "2016-09-01", "kind": "person-added", "name": "Tom Becker", "model": null }],
+  "hints": [Fall wie 14d],
+  "canWrite": true,
+  "today": "2026-12-01",
+  "models": [Modell],
+  "payerOptions": [{ "kind": "member" | "guardian", "id", "name" }]
+}
+```
+
+`role`: `adult` | `child` | `training`, zum letzten (`occupancy`) bzw. nächsten Stichtag (`nextOccupancy`, mit der dann gültigen Fassung). `breaches`: `adults` | `children` | `persons` (Einzelmodell mit mehr als einer Person); leer, solange `limitOverride` gesetzt ist. `persons`: aktuelle und künftige Zugehörigkeiten. `hints` nur, wenn der Reiter Jahreswechsel aktiv ist. `history.kind`: `person-added` | `person-removed` | `model-changed`; `name` ist `null` bei nicht lesbaren Personen.
+
+#### `GET /internal/v1/memberships/group-search`
+
+- **Zweck:** „Zu bestehender Mitgliedschaft hinzufügen“: Gruppenmodelle mit Belegung. · V-11, V-56
+- **Query:** `q` (Name einer lesbaren Person, max. 100), `memberId` (Person, die hinzukommt; muss lesbar sein) oder `birthDate` (beim Anlegen), `date` (Standard heute)
+- **Response:** `{ "role": "child", "date": "2026-12-01", "items": [{ "membershipId", "model": { "key", "name" }, "names": ["Petra Hofmann"], "hiddenCount": 0, "adults": 2, "children": 1, "maxAdults": 2, "maxChildren": 3, "fits": true }] }` (max. 20, nach Nachname). `fits`: Grenze nach dem Hinzufügen eingehalten oder überschrieben.
+
+#### `POST /internal/v1/memberships/{membershipId}/add-person`
+
+- **Body:** `{ "memberId", "from": "2027-01-01" }`
+- **Ablauf:** Unter Sperre der Mitgliedschaft und der Person: Grenzen zum Datum prüfen; die bisherige Zugehörigkeit der Person endet am Vortag.
+- **Response:** `200` wie `detail` · **Fehler:** `409 membership-limit-exceeded` mit `errors: [{ "path": "/occupancy/adults", "code": "too_big" }]` (die Oberfläche schlägt eine eigene Mitgliedschaft vor), `409 membership-overlap` (schon in dieser Mitgliedschaft oder eine andere beginnt erst nach `from`)
+
+#### `POST /internal/v1/memberships/{membershipId}/remove-person`
+
+- **Body:** `{ "memberId", "to": "2026-12-31", "ownModelKey": "active" | null }` (`to` = letzter Tag)
+- **Ablauf:** Zugehörigkeit endet an `to`; mit `ownModelKey` beginnt am Folgetag eine Einzelmitgliedschaft (Modell aus der Fassung zu diesem Tag). War die Person beitragszahlend, ist danach niemand eingetragen.
+- **Response:** `200` wie `detail` · **Fehler:** `400` (`/body/to` vor dem Beginn, `/body/ownModelKey`)
+
+#### `POST /internal/v1/memberships/{membershipId}/change-model`
+
+- **Body:** `{ "modelKey": "family", "from": "2027-01-01" }` (Modell aus der Fassung zu `from`; `from` nicht vor dem Beginn des aktuellen Modells, gleiches Datum ersetzt es)
+- **Ablauf:** Grenzen des neuen Modells ohne Ausnahme prüfen; eine Grenz-Ausnahme endet. · V-9, V-10
+- **Response:** `200` wie `detail` · **Fehler:** `400` (`/body/modelKey`, `/body/from` `too_small`), `409 membership-limit-exceeded`
+
+#### `POST /internal/v1/memberships/{membershipId}/set-payer`
+
+- **Body:** `{ "kind": "member" | "guardian", "id" }` (eine Option aus `payerOptions`) · V-14
+- **Response:** `200` wie `detail` · **Fehler:** `400` (`/body/id`)
+
+#### `POST /internal/v1/memberships/{membershipId}/override-limit`
+
+- **Body:** `{ "reason": "…" }` (max. 500) · V-11; `member.write`, nicht das Admin-Kennzeichen
+- **Response:** `200` wie `detail`
+
+---
+
+## 14d. checks – Prüfungen
+
+Seite „Prüfungen“ (V-13, V-42, V-46). Schema: `libs/shared/src/lib/checks/checks.schema.ts`. Alle Endpunkte tragen `@RequireMember()`, verlangen `member.write` in einem Ensemble (`403`) und berücksichtigen nur Mitglieder, die man schreiben darf. Sie rechnen beim Aufruf; Regeln in [members.md](members.md#seite-prüfungen-v-13-v-42-v-46).
+
+#### `GET /internal/v1/checks/summary`
+
+- **Response:** `{ "yearEnd": { "active": true, "activeFrom": "2026-10-01", "referenceDay": "2027-01-01", "count": 5 }, "dataQuality": 3, "deadlines": 1 }`
+
+#### `GET /internal/v1/checks/year-end`
+
+- **Response:** `{ "active", "activeFrom", "referenceDay", "items": [Fall] }` (ohne Fälle, solange nicht aktiv)
+
+```json
+{
+  "id": "limit-exceeded.<membershipId>.<entryId>.2027-01-01",
+  "kind": "limit-exceeded",
+  "referenceDay": "2027-01-01",
+  "membership": { "id": "…", "isGroup": true, "names": ["Anna Becker", "Tom Becker"], "hiddenCount": 0 },
+  "person": { "id": "…", "name": "Tom Becker" },
+  "values": { "adults": 3, "maxAdults": 2, "children": 0, "maxChildren": 3, "age": 18 },
+  "feeBeforeCents": 9600,
+  "feeAfterCents": null,
+  "actions": [{ "action": "training-exception", "modelKey": null, "modelName": null, "feeCents": null }, { "action": "own-membership", "modelKey": "active", "modelName": "Aktiv", "feeCents": 6000 }]
+}
+```
+
+`kind`: `limit-exceeded` | `proof-expiring` (`values.until`, `age`) | `model-outgrown` (`model`, `age`, `successor`) | `single-remaining` (`model`) | `model-removed` (`model`). `person` ist `null` für Fälle ohne Person und bei nicht lesbaren Personen. `feeAfterCents` beim Modellwechsel, `actions[].feeCents` beim eigenen Modell.
+
+#### `POST /internal/v1/checks/year-end/{caseId}/resolve`
+
+- **Body:** `{ "action": "switch-model" | "own-membership" | "training-exception" | "proof-recorded" }` (eine Aktion des Falls)
+- **Ablauf:** Fall neu rechnen, Aktion ausführen (Modellwechsel ab Stichtag; Austragen zum Vortag und Einzelmitgliedschaft ab Stichtag; Nachweis ab heute). Protokoll wie 14c.
+- **Response:** `200` wie `year-end` · **Fehler:** `404` (Fall erledigt, Stichtag vorbei oder Reiter nicht aktiv), `400` (`/body/action`), `403`
+
+#### `GET /internal/v1/checks/data-quality`
+
+- **Response:** `{ "items": [{ "id": "missing-fields.<memberId>", "kind": "missing-fields" | "invalid-email" | "minor-without-guardian" | "no-membership", "member": { "id", "name" }, "fields": ["birthDate", "city"], "target": "master-data" | "membership" }] }`. `target` ist der Reiter am Mitglied (`?tab=`). Offene Einwilligungen folgen mit Scheibe 5.
+
+#### `GET /internal/v1/checks/deadlines`
+
+- **Response:** `{ "items": [{ "id", "kind": "training-proof", "member": { "id", "name" }, "dueOn": "2026-12-31", "state": "expired" | "expiring", "target": "membership" }] }` (abgelaufen oder in den nächsten 60 Tagen). Qualifikationen und Führungszeugnis kommen mit Scheibe 4 als weitere `kind`.
+
 ---
 
 ## 15. Übersicht
@@ -1972,9 +2128,11 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 | `print` | 2 | 0 | 2 | 1 / 0 |
 | `system` | 14 | 28 | 42 | 0 / 1 |
 | `public/legal` | 2 | 0 | 2 | 0 / 0 |
-| `member-settings` | 3 | 4 | 7 | 0 / 0 |
-| `members` | 9 | 9 | 18 | 0 / 0 |
-| **Summe** | **82** | **83** | **165** | **9 / 2** |
+| `member-settings` | 4 | 5 | 9 | 0 / 0 |
+| `members` | 11 | 11 | 22 | 0 / 0 |
+| `memberships` | 2 | 5 | 7 | 0 / 0 |
+| `checks` | 4 | 1 | 5 | 0 / 0 |
+| **Summe** | **91** | **92** | **183** | **9 / 2** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

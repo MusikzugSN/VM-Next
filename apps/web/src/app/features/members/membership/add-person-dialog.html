@@ -1,0 +1,58 @@
+<vm-form-dialog [(open)]="open" titleKey="members.membership.addPersonTitle" submitKey="members.join.submit" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+  @if (breaches(); as b) {
+    <div role="alert" class="flex flex-col gap-3 rounded-medium bg-error-container p-3 text-on-error-container">
+      <p class="font-semibold">{{ 'members.membership.limitTitle' | transloco }}</p>
+      <p>{{ 'members.membership.limitText' | transloco }}</p>
+      @if (b.includes('adults')) {
+        <p>{{ 'members.membership.limitAdults' | transloco: { max: membership().model.maxAdults } }}</p>
+      }
+      @if (b.includes('children')) {
+        <p>{{ 'members.membership.limitChildren' | transloco: { max: membership().model.maxChildren } }}</p>
+      }
+    </div>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.membership.model' | transloco }}</span>
+      <select vm-select [value]="ownModelKey()" (change)="ownModelKey.set($any($event.target).value)" aria-describedby="own-hint">
+        @for (m of singleModels(); track m.key) {
+          <option [value]="m.key" [selected]="m.key === ownModelKey()">{{ m.name }}</option>
+        }
+      </select>
+      <span id="own-hint" class="text-body-small text-muted-foreground">{{ 'members.membership.ownInsteadHint' | transloco }}</span>
+    </label>
+    <div class="flex flex-wrap gap-2">
+      <button vm-button type="button" [zDisabled]="!ownModelKey()" [zLoading]="busy()" (click)="createOwn()">{{ 'members.membership.ownInstead' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="chooseOther()">{{ 'members.membership.otherInstead' | transloco }}</button>
+    </div>
+  } @else {
+    <vm-search-field [(value)]="search" labelKey="members.membership.searchMember" placeholderKey="members.list.searchPlaceholder" [hideLabel]="false" />
+    <ul class="flex flex-col gap-1" [attr.aria-label]="'members.join.results' | transloco">
+      @for (m of candidates(); track m.id) {
+        <li>
+          <button
+            type="button"
+            class="flex min-h-target w-full items-center gap-2 rounded-medium border px-3 text-start"
+            [class.border-primary]="picked()?.id === m.id"
+            [attr.aria-pressed]="picked()?.id === m.id"
+            (click)="pick({ id: m.id, name: m.name })"
+          >
+            @if (picked()?.id === m.id) {
+              <ng-icon name="lucideCheck" aria-hidden="true" class="text-primary" />
+            }
+            <span class="flex-1 font-medium">{{ m.name }}</span>
+            @if (m.model) {
+              <span class="text-muted-foreground">{{ m.model.name }}</span>
+            }
+          </button>
+        </li>
+      } @empty {
+        @if (search().trim()) {
+          <li class="text-muted-foreground">{{ 'members.membership.noMatch' | transloco }}</li>
+        }
+      }
+    </ul>
+    <label vm-field class="sm:w-48">
+      <span vm-field-label>{{ 'members.join.from' | transloco }} *</span>
+      <input vm-input type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+    </label>
+  }
+</vm-form-dialog>
