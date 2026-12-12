@@ -75,6 +75,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
     const writer = await b.role('Schreiben', ['member.write']);
     const deleter = await b.role('Löschen', ['member.delete']);
     const nothing = await b.role('Nichts', []);
+    const inspector = await b.role('Einsicht', ['member.read', 'member.criminal-record-read']);
     const board = await b.role('Vorstand', ['member.write', 'member.criminal-record', 'member.reports']);
     const settings = await b.role('Einstellungen', ['member.settings']);
     ids.oskar = await b.user('Oskar');
@@ -84,6 +85,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
     ids.nina = await b.user('Nina');
     ids.carla = await b.user('Carla');
     ids.set = await b.user('Setzer');
+    ids.ina = await b.user('Ina');
     ids.ada = await b.user('Ada', { isAdmin: true });
     await b.member(ids.oskar, ens.orchestra, writer);
     await b.member(ids.yuna, ens.youth, reader);
@@ -91,6 +93,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
     await b.member(ids.dora, ens.orchestra, deleter);
     await b.member(ids.nina, ens.youth, nothing);
     await b.member(ids.carla, ens.orchestra, board);
+    await b.member(ids.ina, ens.orchestra, inspector);
     await b.member(ids.set, ens.youth, settings);
 
     m.anna = await insertMember('Anna', [ens.orchestra], `${year - 10}-03-01`);
@@ -172,12 +175,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
   describe('criminal record (V-17)', () => {
     const note = { inspectedOn: today, inspectedBy: 'Carla Vorstand', issuedOn: addDays(today, -10), resubmitOn: addDays(today, 20) };
 
-    it('shows notes only with member.criminal-record', async () => {
+    it('shows notes only with the right to see them, adding them needs its own right', async () => {
       expect((await api('oskar', `members/${m.anna}/add-criminal-record-note`, note)).status).toBe(403);
       expect((await api('oskar', `members/${m.anna}/criminal-record-notes`)).body).toMatchObject({ allowed: false, items: [] });
       const saved = await api('carla', `members/${m.anna}/add-criminal-record-note`, note);
       expect(saved.body.items).toMatchObject([{ inspectedBy: 'Carla Vorstand', recordedBy: 'Carla' }]);
       expect((await api('oskar', `members/${m.anna}/criminal-record-notes`)).body.items).toEqual([]);
+      expect((await api('ina', `members/${m.anna}/criminal-record-notes`)).body).toMatchObject({ allowed: true, items: [{}] });
+      expect((await api('ina', `members/${m.anna}/add-criminal-record-note`, note)).status).toBe(403);
       expect((await api('carla', 'checks/deadlines')).body.items.some((i: { kind: string }) => i.kind === 'criminal-record')).toBe(true);
       expect((await api('oskar', 'checks/deadlines')).body.items.some((i: { kind: string }) => i.kind === 'criminal-record')).toBe(false);
     });

@@ -10,7 +10,9 @@
   @for (group of voices.options(); track group.instrument.id) {
     <optgroup [label]="group.instrument.name">
       @for (voice of group.voices; track voice.id) {
-        <option [value]="voice.id" [selected]="voice.id === value()">{{ voice.name }}</option>
+        <option [value]="voice.id" [selected]="voice.id === value()" [disabled]="taken().has(voice.id)">
+          {{ taken().has(voice.id) ? ('common.optionTaken' | transloco: { name: voice.name }) : voice.name }}
+        </option>
       }
     </optgroup>
   }

@@ -45,7 +45,7 @@ const notes: CriminalRecordNotesResponse = {
   today: '2026-12-01',
 };
 
-async function render(criminalRecord: boolean, canWrite = true) {
+async function render(criminalRecord: boolean, canWrite = true, canEditRecord = true) {
   setViewportWidth(1440);
   const responses: Array<[string, unknown]> = [
     ['/qualifications', qualifications],
@@ -66,7 +66,7 @@ async function render(criminalRecord: boolean, canWrite = true) {
     providers: [
       provideRouter([]),
       { provide: ApiClient, useValue: api },
-      { provide: SessionStore, useValue: { can: (p: string) => p !== 'member.criminal-record' || criminalRecord, user: () => ({ name: 'Sandra' }) } },
+      { provide: SessionStore, useValue: { can: (p: string) => (p !== 'member.criminal-record-read' || criminalRecord) && (p !== 'member.criminal-record' || canEditRecord), user: () => ({ name: 'Sandra' }) } },
       { provide: LOCALE_ID, useValue: 'de-DE' },
     ],
   }).compileComponents();
@@ -95,6 +95,11 @@ describe('MemberAchievements (V-16, V-17, V-19, V-20)', () => {
     const el = await render(true);
     expect(el.textContent).toContain('Erweitertes Führungszeugnis');
     expect(el.textContent).toContain('Sandra Kessler');
+    expect(el.textContent).toContain('Einsicht vermerken');
+    TestBed.resetTestingModule();
+    const readOnly = await render(true, true, false);
+    expect(readOnly.textContent).toContain('Sandra Kessler');
+    expect(readOnly.textContent).not.toContain('Einsicht vermerken');
   });
 
   it('hides all actions without member.write', async () => {

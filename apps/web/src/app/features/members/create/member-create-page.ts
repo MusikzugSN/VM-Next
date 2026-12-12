@@ -12,6 +12,7 @@ import { of } from 'rxjs';
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { fieldProblemHandler } from '../../../core/actions/field-problem-handler';
 import { ApiClient } from '../../../core/api/api-client';
+import { SessionStore } from '../../../core/auth/session.store';
 import { debounced } from '../../../core/util/debounced';
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { PageProblem } from '../../../shared/ui/page-problem';
@@ -19,7 +20,7 @@ import { GuardianDialog, type GuardianChoice } from '../ui/guardian-dialog';
 import { JoinMembershipDialog, type GroupChoice } from '../ui/join-membership-dialog';
 import { limitBreachesOf } from '../ui/limit-problem';
 import { ModelFee } from '../ui/model-fee';
-import { emptyDraft, fieldsOf, type MemberDraft } from '../ui/member-draft';
+import { draftErrors, emptyDraft, fieldsOf, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
 import { MemberCustomFields } from '../ui/member-custom-fields';
 import { customValuesOf, type CustomFieldInput } from '../ui/custom-field-input';
@@ -35,6 +36,7 @@ export class MemberCreatePage {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly focusInvalid = focusFirstInvalid();
 
@@ -49,6 +51,7 @@ export class MemberCreatePage {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly busy = signal(false);
   protected readonly addingGuardian = signal(false);
+  protected readonly canJoin = computed(() => this.session.can('member.write'));
   protected readonly membershipMode = signal<'new' | 'join'>('new');
   protected readonly modelKey = signal('');
   protected readonly joinChoice = signal<GroupChoice | null>(null);
@@ -142,8 +145,9 @@ export class MemberCreatePage {
     this.errors.set({});
     this.membershipFull.set(false);
     const custom = customValuesOf(this.form.hasValue() ? this.form.value().customFields : [], this.custom());
-    if (Object.keys(custom.errors).length) {
-      this.errors.set(custom.errors);
+    const errors = { ...draftErrors(this.draft(), this.today()), ...custom.errors };
+    if (Object.keys(errors).length) {
+      this.errors.set(errors);
       this.focusInvalid(this.host.nativeElement);
       return;
     }

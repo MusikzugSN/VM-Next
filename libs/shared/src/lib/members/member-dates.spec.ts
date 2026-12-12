@@ -1,4 +1,4 @@
-import { addDays, addMonths, ageOn, earliestExitDate, isMinorOn } from './member-dates';
+import { addDays, addMonths, ageOn, birthDateProblem, earliestExitDate, isMinorOn, noticeDateProblem } from './member-dates';
 
 describe('member dates', () => {
   it('adds days and months across month and year ends', () => {
@@ -13,6 +13,25 @@ describe('member dates', () => {
     expect(ageOn('2008-11-30', '2026-11-30')).toBe(18);
     expect(isMinorOn('2008-12-01', '2026-11-30')).toBe(true);
     expect(isMinorOn(null, '2026-11-30')).toBe(false);
+  });
+});
+
+describe('plausible dates (V-1, V-6)', () => {
+  const today = '2026-12-12';
+
+  it('rejects a birth date in the future or after the entry', () => {
+    expect(birthDateProblem(null, '2020-01-01', today)).toBeNull();
+    expect(birthDateProblem(today, null, today)).toBeNull();
+    expect(birthDateProblem('2026-12-13', '2030-01-01', today)).toBe('date_in_future');
+    expect(birthDateProblem('2021-05-01', '2020-01-01', today)).toBe('after_entry_date');
+    expect(birthDateProblem('2020-01-01', '2020-01-01', today)).toBeNull();
+  });
+
+  it('rejects a notice in the future or after the exit', () => {
+    expect(noticeDateProblem(today, '2026-12-31', today)).toBeNull();
+    expect(noticeDateProblem('2026-12-13', '2026-12-31', today)).toBe('date_in_future');
+    expect(noticeDateProblem('2026-12-11', '2026-12-10', today)).toBe('after_exit_date');
+    expect(noticeDateProblem('2026-12-11', '', today)).toBeNull();
   });
 });
 

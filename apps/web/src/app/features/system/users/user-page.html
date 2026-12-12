@@ -3,7 +3,7 @@
 </a>
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.user" />
 } @else if (user(); as u) {
   <div class="flex items-start gap-4">
     @if (u.pictureUrl) {

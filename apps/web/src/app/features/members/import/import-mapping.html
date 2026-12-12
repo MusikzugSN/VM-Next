@@ -24,13 +24,16 @@
                 <option value="">{{ 'members.import.mapping.ignore' | transloco }}</option>
                 @for (t of m.targets; track t.key) {
                   @let text = targetText(t);
-                  <option [value]="t.key" [selected]="t.key === targets()[c.index]" [disabled]="taken(t.key, c.index)">{{ text.key | transloco: text.params }}{{ t.required ? ' *' : '' }}</option>
+                  <option [value]="t.key" [selected]="t.key === targets()[c.index]" [disabled]="taken()[c.index].has(t.key)">
+                    @let label = (text.key | transloco: text.params) + (t.required ? ' *' : '');
+                    {{ taken()[c.index].has(t.key) ? ('common.optionTaken' | transloco: { name: label }) : label }}
+                  </option>
                 }
                 @if (m.canCreateFields) {
                   <option [value]="newTarget" [selected]="targets()[c.index] === newTarget">{{ 'members.import.mapping.newField' | transloco }}</option>
                 }
               </select>
-              @if (targets()[c.index] && targets()[c.index] !== newTarget && taken(targets()[c.index]!, c.index)) {
+              @if (taken()[c.index].has(targets()[c.index] ?? '')) {
                 <span vm-field-error>{{ 'members.import.mapping.duplicate' | transloco }}</span>
               }
               @if (targets()[c.index] === newTarget && newDrafts()[c.index]; as d) {

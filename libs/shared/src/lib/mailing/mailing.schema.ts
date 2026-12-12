@@ -55,7 +55,6 @@ export const mailingFilterOptionsResponseSchema = z.object({
   models: z.array(option),
   qualificationTypes: z.array(z.object({ id: idSchema, name: z.string() })),
   mailConfigured: z.boolean(),
-  canSend: z.boolean(),
 });
 export type MailingFilterOptionsResponse = z.infer<typeof mailingFilterOptionsResponseSchema>;
 

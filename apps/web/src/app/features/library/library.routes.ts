@@ -13,7 +13,6 @@ const parents: Partial<Record<AppPath, Crumb>> = {
   [r.newScore]: { key: 'nav.library.scores', path: r.scores },
   [r.importScores]: { key: 'nav.library.scores', path: r.scores },
   [r.score]: { key: 'nav.library.scores', path: r.scores },
-  [r.reviewUpload]: { key: 'nav.library.review', path: r.review },
   [r.folder]: { key: 'nav.library.folders', path: r.folders },
   [r.event]: { key: 'nav.library.events', path: r.events },
 };

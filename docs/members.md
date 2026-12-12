@@ -8,7 +8,7 @@ Dieses Dokument beschreibt die Regeln, auf denen alle weiteren Scheiben aufbauen
 
 | Baustein | Ort | Aufgabe |
 | --- | --- | --- |
-| Rechte `member.*` | `libs/shared/src/lib/common/permissions.schema.ts` | `member.write` schließt `member.read` ein, `member.delete` beide (`IMPLIED_PERMISSIONS`); `AccessContext` rechnet das je Ensemble aus |
+| Rechte `member.*` | `libs/shared/src/lib/common/permissions.schema.ts` | `member.create` und `member.write` schließen `member.read` ein, `member.delete` schließt `member.write` ein, `member.criminal-record` und `member.settings` ihr jeweiliges `…-read` (`IMPLIED_PERMISSIONS`); `AccessContext` rechnet das je Ensemble aus |
 | `MemberScopeService` | `apps/api/src/members-core/` | Sichtbarkeit nach Ensemble als SQL-Bedingung für Repositories (V-56) |
 | `@RequirePermission(p, { memberFrom })` | `apps/api/src/access/` | Prüfung am einzelnen Mitglied; unsichtbar → 404, sichtbar ohne Recht → 403 |
 | `@Audit(kind, block)`, `AuditRecorder` | `apps/api/src/members-core/audit/` | Protokoll jedes Lesezugriffs, jeder Änderung, jedes Exports und Versands (V-25) |
@@ -23,7 +23,7 @@ Dieses Dokument beschreibt die Regeln, auf denen alle weiteren Scheiben aufbauen
 - Ohne aktive Zuordnung sieht es jede Person, die das Recht in irgendeinem Ensemble hat.
 - Repositories filtern nie selbst, sondern hängen `MemberScopeService.condition(access, recht, members.id)` an ihre Abfrage.
 - Ausgetretene behalten ihre letzte Zuordnung, indem der Austritt sie nicht beendet.
-- Anlegen und `change-ensembles` nehmen nur eigene `member.write`-Ensembles an (sonst `403`). Beim Ändern bleiben fremde Zuordnungen unverändert; wer ein eigenes Ensemble entfernt, beendet nur diese Zuordnung (Ende am Vortag des gewählten Datums).
+- Anlegen nimmt nur eigene `member.create`-Ensembles an, `change-ensembles` nur eigene `member.write`-Ensembles (sonst `403`). Beim Ändern bleiben fremde Zuordnungen unverändert; wer ein eigenes Ensemble entfernt, beendet nur diese Zuordnung (Ende am Vortag des gewählten Datums).
 - Die Dublettenprüfung sucht nur unter sichtbaren Mitgliedern, damit sie keine fremden Mitglieder verrät.
 
 ## Protokoll (V-25)
@@ -97,7 +97,7 @@ Eigene Felder für Mitglieder teilen sich mit den Stücken (N-2) die Tabelle `fi
 
 - **Zweck ist Pflicht** (10 bis 500 Zeichen). Er steht im Formular unter dem Feld und in der Datenschutzerklärung im Abschnitt Mitgliederverwaltung als Liste „Name: Zweck“ (V-26, V-47). Ein neues, umbenanntes oder gelöschtes Feld ändert den Stand der Datenschutzerklärung.
 - **Verwaltung** unter Konfiguration → „Eigene Felder“, Abschnitt „Mitglieder“, mit `member.settings`. Derselbe Tab zeigt im Abschnitt „Stücke“ die Felder der Stücke für alle mit `score.edit` oder `config.edit`; jede Person sieht nur die Abschnitte, für die sie das Recht hat. Möglich sind: anlegen, bearbeiten, verschieben, löschen. Der Typ bleibt nach dem Anlegen fest. Beim Löschen eines Felds oder einer Auswahl verschwinden die zugehörigen Werte; der Dialog nennt, wie viele Mitglieder einen Wert haben.
-- **Pflichtfelder** gelten nur in den Formularen Anlegen und Stammdaten. Import und Online-Aufnahmeantrag legen Mitglieder auch ohne Wert an, damit ein neues Pflichtfeld keinen laufenden Import oder offenen Antrag blockiert.
+- **Pflichtfelder** gelten nur in den Formularen Anlegen und Stammdaten. Import und Online-Aufnahmeantrag legen Mitglieder auch ohne Wert an, damit ein neues Pflichtfeld keinen laufenden Import oder offenen Antrag blockiert. Ebenso legt der Import Minderjährige ohne erziehungsberechtigte Person an. Die Stammdaten markieren fehlende Pflichtangaben (Geburtsdatum, Eintritt, Anschrift, Pflichtfelder, erziehungsberechtigte Person), solange das Mitglied nicht ausgetreten ist.
 - **Protokoll:** Werte als Feld `custom.<Name>` im Baustein der Stammdaten; Änderungen an den Feldern selbst im Baustein `member-fields`.
 - **Datenauskunft und Archiv:** Die Auskunft (V-27) enthält „Weitere Angaben“ mit Name, Wert und Zweck. Die Reduktion im Archiv (V-23) löscht die Werte.
 - Der Online-Aufnahmeantrag fragt eigene Felder nicht ab.
@@ -185,7 +185,7 @@ Endpunkte: [api.md › 14a](api.md#qualifikationstypen-v-15), [14b](api.md#14b-m
 
 ### Führungszeugnis (V-17)
 
-Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: angemeldete Person), ausgestellt am, Wiedervorlage (Vorschlag: Ausstellung + 5 Jahre). Lesen und Schreiben brauchen `member.criminal-record` (Verein) und ein sichtbares Mitglied; ohne das Recht liefert der GET eine leere Liste mit `allowed: false`, die Oberfläche zeigt die Karte gar nicht. Die Wiedervorlage des jüngsten Vermerks erscheint unter Fristen nur für Personen mit dem Recht.
+Nur die Einsicht wird vermerkt: eingesehen am und von (Freitext, Vorschlag: angemeldete Person), ausgestellt am, Wiedervorlage (Vorschlag: Ausstellung + 5 Jahre). Lesen braucht `member.criminal-record-read`, Schreiben `member.criminal-record` (Verein) und ein sichtbares Mitglied; ohne das Recht liefert der GET eine leere Liste mit `allowed: false`, die Oberfläche zeigt die Karte gar nicht. Die Wiedervorlage des jüngsten Vermerks erscheint unter Fristen nur für Personen mit dem Recht.
 
 ### Ämter (V-20)
 
@@ -302,7 +302,7 @@ Endpunkte: [api.md › Aufnahmeantrag](api.md#aufnahmeantrag-v-31-v-32), [14f](a
 
 ### Annehmen und Ablehnen (V-34, V-57)
 
-- Nur mit „Aufnahmeanträge bearbeiten“ (`member.applications`); Ensembles nur aus den eigenen `member.write`-Ensembles, sonst ohne Ensemble.
+- Nur mit „Aufnahmeanträge bearbeiten“ (`member.applications`); Ensembles nur aus den eigenen `member.create`-Ensembles, sonst ohne Ensemble.
 - Beim Annehmen entsteht nur das Mitglied (Herkunft `application`), mit Mitgliedschaft im gewählten Modell und den Einwilligungen; ein Konto folgt über V-27/V-28. Liegt „Zugang zu VM-Web“ vor, öffnet die Oberfläche danach den Reiter „Einwilligungen & Zugang“.
 - Ablehnen braucht einen Grund, der per Mail an die antragstellende Person geht.
 
@@ -321,7 +321,7 @@ Endpunkte: [api.md › 14l](api.md#14l-member-import--import). Code: `apps/api/s
 ### Ablauf
 
 1. **Hochladen** (CSV, erste Zeile Spaltennamen) mit Modus „Neue Mitglieder importieren“ oder „Bestehende Mitglieder ergänzen“. Rohdaten liegen in `import_rows`.
-2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.write`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen. Eigene Felder (V-2, V-52) stehen als Ziel zur Wahl; bei Auswahlfeldern werden die Werte wie beim Geschlecht zugeordnet, bei Mehrfachauswahl getrennt an `,`, `;` und `/`. Wer `member.settings` hat, wählt wie beim Stück-Import in der Feldauswahl einer Spalte „Neues eigenes Feld …“ und gibt darunter Name, Typ und Zweck an: Name aus dem Spaltennamen, Typ vorgeschlagen aus den Werten (Datum, Zahl, Ja/Nein, Auswahl bei wenigen sich wiederholenden Werten, sonst Text), Zweck Pflicht (vorbelegt mit dem zuletzt eingegebenen). Die Felder entstehen beim Klick auf „Prüfen“, vor der Prüfung der Zuordnung; Auswahlwerte entstehen aus den Werten der Spalte. Beim Ergänzen werden geänderte eigene Felder wie Stammdaten übernommen und bei der Rücknahme zurückgesetzt.
+2. **Zuordnen:** jede Spalte einem Feld oder „nicht übernehmen“; Werte für Geschlecht, Status, Mitgliedschaft, Ensembles (nur eigene mit `member.create`) und Einwilligungen (erteilt/nicht erteilt). Vorschläge kommen aus der gemerkten Zuordnung, sonst aus bekannten Spaltennamen und den Namen von Status, Modellen und Ensembles. „Merken“ speichert die Zuordnung nach Spaltennamen. Eigene Felder (V-2, V-52) stehen als Ziel zur Wahl; bei Auswahlfeldern werden die Werte wie beim Geschlecht zugeordnet, bei Mehrfachauswahl getrennt an `,`, `;` und `/`. Wer `member.settings` hat, wählt wie beim Stück-Import in der Feldauswahl einer Spalte „Neues eigenes Feld …“ und gibt darunter Name, Typ und Zweck an: Name aus dem Spaltennamen, Typ vorgeschlagen aus den Werten (Datum, Zahl, Ja/Nein, Auswahl bei wenigen sich wiederholenden Werten, sonst Text), Zweck Pflicht (vorbelegt mit dem zuletzt eingegebenen). Die Felder entstehen beim Klick auf „Prüfen“, vor der Prüfung der Zuordnung; Auswahlwerte entstehen aus den Werten der Spalte. Beim Ergänzen werden geänderte eigene Felder wie Stammdaten übernommen und bei der Rücknahme zurückgesetzt.
 3. **Prüfen:** je Zeile Pflichtfelder (Vor- und Nachname), Datumsformate (`TT.MM.JJJJ`, `TT.MM.JJ`, `JJJJ-MM-TT`), E-Mail, nicht zugeordnete Werte, unter 18 ohne erziehungsberechtigte Person, Einwilligungen ohne Datum, doppelt in der Datei (auch dieselbe Mitgliedsnummer oder beim Ergänzen dasselbe Mitglied zweimal), Mitgliedsnummer schon vergeben (auch außerhalb des eigenen Bereichs). Mögliche Doppelte: gleiche Mitgliedsnummer oder gleicher Vor- und Nachname, wenn das Geburtsdatum gleich ist oder auf einer Seite fehlt (sichtbare Mitglieder) – eine reine Namensliste wird also auch ohne Geburtsdatumsspalte gegen den Bestand geprüft. Familien: mindestens zwei fehlerfreie Zeilen mit gleicher Anschrift, wenn die Satzung ein Gruppenmodell hat. Zeilen lassen sich korrigieren, überspringen oder trotz möglichem Doppel anlegen (nicht bei gleicher Mitgliedsnummer).
 4. **Übernehmen:** nur ohne offene Fehler und Doppelte. Jede Zeile läuft durch dasselbe Anlegen wie das Formular (Herkunft `import:<Lauf>`, Mitgliedsnummer aus der Datei oder die nächste freie, Ensembles, Status, Mitgliedschaft, erziehungsberechtigte Person). Angenommene Familien bekommen eine gemeinsame Mitgliedschaft im Gruppenmodell. Einwilligungen nur mit Datum, mit der Textfassung zu diesem Datum und Form `import`; ohne Datum bleiben sie offen und wirken wie „Nein“. Es entstehen keine Konten (V-27).
 5. **Abschluss:** Serien-PDF für alle neu angelegten Mitglieder (V-55).
@@ -348,7 +348,7 @@ Endpunkte: [api.md › 14m](api.md#14m-reports--berichte) und [14n](api.md#14n-m
 
 ### Wer was sieht (V-56)
 
-Berichte und Empfängerlisten brauchen `member.reports`, Versand und Vorlagen `member.mail`. Gerechnet wird mit den Mitgliedern, die in Ensembles mit `member.reports` (bzw. `member.mail`) **und** `member.read` sichtbar sind, Mitglieder ohne Ensemble eingeschlossen. Fehlt eines der Rechte in irgendeinem Ensemble, ist das Ergebnis `complete: false`; die Oberfläche und das PDF sagen „unvollständig“.
+Berichte, Empfängerlisten, Versand und Vorlagen brauchen `member.reports`. Gerechnet wird mit den Mitgliedern, die in Ensembles mit `member.reports` **und** `member.read` sichtbar sind, Mitglieder ohne Ensemble eingeschlossen. Fehlt eines der Rechte in irgendeinem Ensemble, ist das Ergebnis `complete: false`; die Oberfläche und das PDF sagen „unvollständig“.
 
 ### Berichte
 
@@ -360,7 +360,7 @@ Berichte und Empfängerlisten brauchen `member.reports`, Versand und Vorlagen `m
 | Geburtstage & Jubiläen (V-38) | Jahr | Runde Geburtstage (ab 10 alle Zehner, ab 65 auch Fünfer) und Vereinsjahre (Zehner und 25), wenn die Person am Tag Mitglied ist; nur mit Einwilligung der Wirkung `birthday-list`, die übrigen nur als Zahl. 29.02. fällt in anderen Jahren auf den 28.02. |
 | Stimmrechtsliste (V-39) | Datum | Status mit `canVote` und Alter ≥ `voting.minAge`; ohne Geburtsdatum nicht aufgeführt, solange ein Mindestalter gilt. Alphabetisch nach Nachname; das PDF hat Spalten „Anwesend“ und „Unterschrift“. |
 | Ehrungsliste (V-40) | Jahr | bleibt `honors/export` (Scheibe 4), die Berichte-Seite verlinkt darauf. |
-| Qualifikationen (V-41) | Datum | je Mitglied und Art die neueste Qualifikation mit Stand gültig/läuft ab/abgelaufen; Führungszeugnisse nur mit `member.criminal-record`. |
+| Qualifikationen (V-41) | Datum | je Mitglied und Art die neueste Qualifikation mit Stand gültig/läuft ab/abgelaufen; Führungszeugnisse nur mit `member.criminal-record-read`. |
 | Datenqualität (V-42) | heute | wie die Seite Prüfungen, aber im Berichte-Umfang, plus abgelaufene Nachweise. Neu auch auf Prüfungen: „Einwilligungen nicht erfasst“, wenn für eine aktive Einwilligungsart keine Entscheidung vorliegt. |
 
 Jeder Bericht lässt sich als PDF und XLSX herunterladen (V-43). Der Export wird mit Art `export`, Baustein `reports` protokolliert; Berichte mit Personen (Stimmrecht, Geburtstage, Qualifikationen, Datenqualität) schreiben je Person einen Eintrag.
@@ -379,5 +379,5 @@ Das Ermitteln protokolliert je Person einen Lesezugriff, der XLSX-Export einen E
 - Protokoll: je Mitglied ein Eintrag Art `mail`, Baustein `mailing`, mit Liste (alt) und Betreff (neu). Der Verlauf zeigt wer, wann, Liste, Betreff, gesendet und fehlgeschlagen.
 - Testmail an die eigene Adresse des Kontos, Betreff mit „[Test]“.
 - Empfängerzeilen werden 180 Tage nach der Sendung im täglichen Wartungslauf (`mailRecipientsAnonymized`) geleert (Adresse, Mitglieder, Platzhalter, Token); die Zahlen im Verlauf bleiben, alte Abmeldelinks gelten dann nicht mehr.
-- „Notwendig“ darf jede Person mit `member.mail` setzen; Verlauf und Protokoll zeigen es. Listen und Vorlagen sind für alle mit dem Recht gemeinsam, gleicher Name überschreibt.
+- „Notwendig“ darf jede Person mit `member.reports` setzen; Verlauf und Protokoll zeigen es. Listen und Vorlagen sind für alle mit dem Recht gemeinsam, gleicher Name überschreibt.
 

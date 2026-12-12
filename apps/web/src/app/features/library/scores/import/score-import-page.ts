@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideFileSpreadsheet, lucideTriangleAlert, lucideUpload } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideFileSpreadsheet, lucideInfo, lucideTriangleAlert, lucideUpload } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
@@ -29,10 +29,12 @@ import {
   buildImportBody,
   examples,
   FIXED_TARGETS,
+  FOLDER_TARGETS,
   initialMapping,
   mappingProblems,
   NEW_FIELD_TYPES,
   storeMapping,
+  takenTargets,
   usesFolder,
   type ColumnMapping,
   type ColumnTarget,
@@ -48,7 +50,7 @@ type RowFilter = 'all' | 'issues' | 'matches';
 @Component({
   selector: 'vm-score-import-page',
   imports: [VmCard, VmField, VmFieldLabel, RouterLink, NgIcon, TranslocoPipe, PluralPipe, TreeLabelPipe, VmButton, VmInput, VmSelect],
-  viewProviders: [provideIcons({ lucideUpload, lucideFileSpreadsheet, lucideCircleAlert, lucideTriangleAlert })],
+  viewProviders: [provideIcons({ lucideUpload, lucideFileSpreadsheet, lucideInfo, lucideCircleAlert, lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-import-page.html',
 })
@@ -60,6 +62,8 @@ export class ScoreImportPage {
 
   protected readonly scoresPath = APP_ROUTES.library.scores;
   protected readonly fixedTargets = FIXED_TARGETS;
+  protected readonly helpColumns = ['scoreTitle', 'people', 'duration', 'folder', 'custom'] as const;
+  protected readonly folderTargets = FOLDER_TARGETS;
   protected readonly nameMax = SHORT_NAME_MAX;
   protected readonly newFieldTypes = NEW_FIELD_TYPES;
   protected readonly canEdit = computed(() => this.session.can('score.edit'));
@@ -84,6 +88,7 @@ export class ScoreImportPage {
   protected readonly ensembleItems = computed(() => selectOr(this.ensembles, (v) => v.items, []));
   protected readonly canUseFolders = computed(() => this.ensembleItems().length > 0);
 
+  protected readonly taken = computed(() => this.columns().map((column) => takenTargets(this.columns(), column)));
   protected readonly problems = computed(() => mappingProblems(this.columns(), this.options.fields()));
   /** Required custom fields without a column: new scores would fail (existing ones are only linked). */
   protected readonly requiredUnmapped = computed(() =>

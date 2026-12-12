@@ -15,6 +15,7 @@ const TITLES: Record<ProblemCode, string> = {
   'csrf-invalid': 'CSRF token invalid',
   forbidden: 'Forbidden',
   'not-found': 'Not found',
+  'folder-not-found': 'Folder not found',
   conflict: 'Conflict',
   'name-taken': 'Name already taken',
   'in-use': 'Still in use',

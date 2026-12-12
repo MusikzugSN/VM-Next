@@ -67,6 +67,7 @@ const history: StatusHistoryResponse = {
 };
 
 const preview: ExitPreviewResponse = {
+  today: '2026-12-01',
   noticeDate: '2026-11-30',
   earliestExitDate: '2027-03-31',
   minExitDate: '2009-03-01',
@@ -141,6 +142,7 @@ describe('MemberPage (V-2 bis V-6, V-8)', () => {
     expect(text).toContain('Tom Becker');
     expect(text).toContain('Jan Becker');
     expect(text).toContain('seit 01.03.2009');
+    expect(text.match(/Pflichtangabe fehlt/g)).toHaveLength(2);
     expect(button(el, 'Austritt erfassen')).toBeDefined();
     expect(button(el, 'Endgültig löschen')).toBeUndefined();
   });

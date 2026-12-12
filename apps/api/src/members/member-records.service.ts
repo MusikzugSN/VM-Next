@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  birthDateProblem,
   isMinorOn,
   type ChangeEnsemblesBody,
   type GuardianInput,
@@ -72,6 +73,8 @@ export class MemberRecordsService {
 
   async updateMasterData(access: AccessContext, memberId: string, body: UpdateMasterDataBody): Promise<MemberMasterDataResponse> {
     const fields = memberMasterFieldsSchema.parse(body);
+    const birthProblem = birthDateProblem(fields.birthDate, fields.entryDate, this.scope.today());
+    if (birthProblem) throw ProblemException.validation([{ path: '/body/birthDate', code: birthProblem }]);
     const definitions = body.customFields ? await this.fields.definitions() : [];
     const custom = body.customFields ? checkCustomValues(definitions, body.customFields, { enforceRequired: true }) : null;
     if (custom?.errors.length) throw ProblemException.validation(custom.errors);

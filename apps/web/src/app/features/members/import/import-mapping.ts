@@ -18,6 +18,7 @@ import { VmButton, VmCard, VmCheckbox, VmFieldError, VmInput, VmSelect, VmTable 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
+import { takenByOthers } from '../../../core/util/taken-values';
 import { errorsByColumn, NEW_FIELD_TARGET, newFieldDraft, newFieldProblems, newFieldsBody, type NewFieldDraft, type NewFieldErrors } from './import-new-fields';
 
 type Target = ImportMappingResponse['targets'][number];
@@ -93,6 +94,14 @@ export class ImportMapping {
   protected readonly newErrors = signal<NewFieldErrors>({});
   private lastPurpose = '';
   protected readonly valueGroups = computed(() => valueGroupsOf(this.view(), this.targets()));
+  protected readonly taken = computed<Record<number, ReadonlySet<string>>>(() => {
+    const { columns } = this.view();
+    const targetOf = ({ index }: { index: number }) => {
+      const target = this.targets()[index];
+      return target && target !== NEW_FIELD_TARGET ? target : null;
+    };
+    return Object.fromEntries(columns.map((column) => [column.index, takenByOthers(columns, column, targetOf)]));
+  });
   private readonly newIndexes = computed(() => this.view().columns.filter((c) => this.targets()[c.index] === NEW_FIELD_TARGET).map((c) => c.index));
 
   protected targetText(target: Target): { key: string; params: Record<string, unknown> } {
@@ -115,10 +124,6 @@ export class ImportMapping {
 
   protected setValue(group: string, value: string, mapped: string): void {
     this.values.update((v) => ({ ...v, [group]: { ...(v[group] ?? {}), [value]: mapped || null } }));
-  }
-
-  protected taken(target: string, index: number): boolean {
-    return Object.entries(this.targets()).some(([i, t]) => t === target && Number(i) !== index);
   }
 
   private fieldsAdded(result: CreateImportFieldsResponse): void {

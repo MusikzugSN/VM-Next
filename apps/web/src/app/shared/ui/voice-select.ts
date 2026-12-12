@@ -19,5 +19,6 @@ export class VoiceSelect {
   readonly controlId = input<string | null>(null);
   readonly invalid = input(false);
   readonly describedBy = input<string | null>(null);
+  readonly taken = input<ReadonlySet<string>>(new Set());
   readonly changed = output<string | null>();
 }

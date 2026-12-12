@@ -121,7 +121,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ['bob', 'user-assignment-options', undefined, 403],
       ['sara', `users/${ids.mia}/set-admin`, { isAdmin: true }, 403], // admin flag only (R-6)
       ['sara', 'ensemble-list', undefined, 200],
-      ['bob', 'ensemble-list', undefined, 403],
+      ['bob', 'ensemble-list', undefined, 200], // member.view (R-3)
+      ['mia', 'ensemble-list', undefined, 403],
       ['sara', 'ensemble-options', undefined, 200],
       ['bob', 'ensemble-options', undefined, 403],
       ['bob', `ensembles/${ids.orchestra}/details`, undefined, 200], // member.view (R-3)
@@ -297,6 +298,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect(names((await api('sara', `ensemble-list?limit=3&cursor=${first.nextCursor}`)).body.items)).toEqual(['Jugendorchester']);
     });
 
+    it('lists only the ensembles whose members the person may see (R-3, R-4)', async () => {
+      const items = (await api('bob', 'ensemble-list')).body.items;
+      expect(items.map((e: { name: string; depth: number; parentId: string | null }) => [e.name, e.depth, e.parentId])).toEqual([
+        ['Hauptorchester', 0, null],
+        ['Bläserklasse', 1, ids.orchestra],
+      ]);
+    });
+
     it('creates sub-ensembles, optionally with the template lineup (N-8)', async () => {
       const template = await loadLineupTemplate(lineupTemplateFile());
       const lineupSize = template.instruments.flatMap((i) => i.voices).filter((v) => v.lineup).length;
@@ -406,10 +415,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect(items[1]).toMatchObject({ hasClubPermissions: false });
       const catalog = (await api('sara', 'permission-catalog')).body;
       expect(catalog.actions).toEqual(['view', 'create', 'edit', 'delete']);
-      expect(catalog.areas.map((a: { area: string }) => a.area)).toEqual(['score', 'voice', 'tag', 'folder', 'event', 'user', 'role', 'ensemble']);
-      expect([...catalog.areas.flatMap((a: { permissions: string[] }) => a.permissions), ...catalog.singles.map((s: { permission: string }) => s.permission)].sort()).toEqual(
-        [...ALL_PERMISSIONS].sort(),
-      );
+      expect(catalog.modules.map((m: { module: string }) => m.module)).toEqual(['library', 'members', 'system']);
+      const rows = catalog.modules.flatMap((m: { rows: { row: string; scope: string; cells: Record<string, string> }[] }) => m.rows);
+      expect(rows.find((r: { row: string }) => r.row === 'member-settings')).toEqual({ row: 'member-settings', scope: 'club', cells: { view: 'member.settings-read', edit: 'member.settings' } });
+      expect(rows.flatMap((r: { cells: Record<string, string> }) => Object.values(r.cells)).sort()).toEqual([...ALL_PERMISSIONS].sort());
     });
 
     it('creates, renames and edits roles; detects changes against the defaults', async () => {

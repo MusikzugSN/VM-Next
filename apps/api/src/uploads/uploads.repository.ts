@@ -43,6 +43,13 @@ export class UploadsRepository {
       .orderBy(asc(instruments.position), asc(voices.position));
   }
 
+  async scoreCandidates(visibility: ScoreVisibility) {
+    return this.db
+      .select({ id: scores.id, title: scores.title, composer: scores.composer, arranger: scores.arranger })
+      .from(scores)
+      .where(this.visibleScores(visibility));
+  }
+
   async searchScores(visibility: ScoreVisibility, q: string, cursor: CursorKey | undefined, limit: number) {
     const pattern = likePattern(q);
     return this.db
@@ -71,6 +78,14 @@ export class UploadsRepository {
       .from(scores)
       .where(and(inArray(scores.id, [...scoreIds]), this.visibleScores(visibility)));
     return rows.length;
+  }
+
+  async occupiedVoices(visibility: ScoreVisibility, scoreIds: readonly string[]): Promise<{ scoreId: string; voiceId: string }[]> {
+    return this.db
+      .select({ scoreId: sheets.scoreId, voiceId: sheets.voiceId })
+      .from(sheets)
+      .innerJoin(scores, eq(scores.id, sheets.scoreId))
+      .where(and(inArray(sheets.scoreId, [...scoreIds]), this.visibleScores(visibility)));
   }
 
   async countVoices(voiceIds: readonly string[]): Promise<number> {

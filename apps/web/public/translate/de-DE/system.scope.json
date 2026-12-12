@@ -12,36 +12,31 @@
       "edit": "Bearbeiten",
       "delete": "Löschen"
     },
-    "areas": {
+    "modules": {
+      "library": "Noten",
+      "members": "Mitglieder",
+      "system": "System"
+    },
+    "rows": {
       "score": "Stücke",
       "voice": "Stimmen & Instrumente",
       "tag": "Vereins-Tags",
       "folder": "Mappen",
       "event": "Events",
+      "sheet-upload": "Noten hochladen",
+      "sheet-approve": "Noten freigeben (Prüfung)",
+      "member": "Mitglieder",
+      "applications": "Aufnahmeanträge",
+      "criminal-record": "Führungszeugnis-Vermerke",
+      "reports": "Berichte & E-Mails",
+      "member-settings": "Satzung & Regeln",
+      "accounts": "Konten im Ensemble",
       "user": "Benutzer",
       "role": "Rollen",
-      "ensemble": "Ensembles"
+      "ensemble": "Ensembles",
+      "config": "Konfiguration"
     },
-    "codes": {
-      "sheet_upload": "Noten hochladen",
-      "sheet_approve": "Noten freigeben (Prüfung)",
-      "member_view": "Konten im Ensemble sehen",
-      "config_view": "Konfiguration sehen",
-      "config_edit": "Konfiguration bearbeiten",
-      "member_read": "Mitglieder lesen",
-      "member_write": "Mitglieder schreiben",
-      "member_delete": "Mitglieder löschen",
-      "member_criminal-record": "Führungszeugnis-Vermerke",
-      "member_applications": "Aufnahmeanträge bearbeiten",
-      "member_reports": "Berichte & Verteiler",
-      "member_mail": "E-Mails versenden",
-      "member_settings": "Einstellungen Mitglieder"
-    },
-    "scopes": {
-      "ensemble": "Gilt im Ensemble und seinen Unter-Ensembles",
-      "any-ensemble": "Gilt für den ganzen Notenbestand",
-      "club": "Vereinsrecht – gilt für den ganzen Verein"
-    }
+    "club": "Gilt im ganzen Verein"
   },
   "users": {
     "intro": "Alle Personen mit Zugang zu VM-Web. Rollen gelten je Ensemble.",
@@ -131,8 +126,8 @@
     "rootHint": "Das Hauptensemble steht an der Spitze des Baums.",
     "moved": "Übergeordnetes Ensemble geändert.",
     "lineupHint": "Welche Stimmen spielt dieses Ensemble? Die Besetzung bestimmt die Vollständigkeit der Stücke und die Stimmen beim Drucken.",
-    "allOf": "Alle {{ name }}",
-    "noneOf": "Keine {{ name }}",
+    "selectAll": "Alle auswählen",
+    "selectNone": "Alle abwählen",
     "lineupSaved": "Besetzung gespeichert.",
     "template": "Besetzungs-Vorlage übernehmen",
     "templateTitle": "Besetzung von {{ name }} ersetzen?",
@@ -170,7 +165,6 @@
     "clubWarning": "Diese Rolle enthält Vereinsrechte. Wer sie in irgendeinem Ensemble hat, darf das im ganzen Verein.",
     "matrix": "Rechte nach Bereich",
     "area": "Bereich",
-    "singles": "Einzelrechte",
     "saved": "Rechte gespeichert.",
     "renamed": "Umbenannt in „{{ name }}“.",
     "reset": "Auf Standard zurücksetzen",
@@ -228,14 +222,6 @@
       "publicBaseUrlHint": "Unter dieser Adresse ruft der Druckservice die Noten ab, z. B. https://noten.musikverein.de."
     },
     "fields": {
-      "hint": "Eigene Felder ergänzen die Stammdaten aller Stücke, z. B. „Verlag“ oder „Schwierigkeit“. Der Typ lässt sich später nicht mehr ändern.",
-      "created": "Feld „{{ name }}“ angelegt.",
-      "editLabel": "{{ name }} bearbeiten",
-      "deleteLabel": "{{ name }} löschen",
-      "deleteTitle": "Feld {{ name }} löschen?",
-      "deleteText": "Das Feld und alle seine Werte in den Stücken werden endgültig gelöscht.",
-      "deleted": "Feld „{{ name }}“ gelöscht.",
-      "empty": "Noch keine eigenen Felder angelegt.",
       "scores": "Stücke",
       "members": "Mitglieder"
     },

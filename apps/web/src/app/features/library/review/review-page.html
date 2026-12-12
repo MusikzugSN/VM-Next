@@ -204,10 +204,10 @@
         </label>
 
         <div class="mt-auto flex gap-2 md:flex-col-reverse" [class.sticky]="viewport.isMobile()" [class.bottom-16]="viewport.isMobile()">
-          <button vm-button variant="outlined" type="button" class="flex-1 border-destructive text-destructive-ink" [zDisabled]="busy()" (click)="reject()">
+          <button vm-button variant="outlined" type="button" class="flex-1 border-destructive text-destructive-ink md:flex-none" [zDisabled]="busy()" (click)="reject()">
             {{ 'library.review.reject' | transloco }}
           </button>
-          <button vm-button type="button" class="flex-[1.6]" [zLoading]="busy()" [zDisabled]="!canApprove()" (click)="approve()">
+          <button vm-button type="button" class="flex-[1.6] md:flex-none" [zLoading]="busy()" [zDisabled]="!canApprove()" (click)="approve()">
             {{ 'library.review.approve' | transloco }}
           </button>
         </div>

@@ -10,6 +10,7 @@ export const problemCodeSchema = z.enum([
   'csrf-invalid',
   'forbidden',
   'not-found',
+  'folder-not-found',
   'conflict',
   'name-taken',
   'in-use',

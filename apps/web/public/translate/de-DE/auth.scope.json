@@ -6,6 +6,7 @@
     "tagline": "VM-Web · Notenverwaltung für Musikvereine",
     "logoLabel": "Vereinslogo {{ club }}",
     "intro": "Melde dich an, um zu deinen Noten zu kommen.",
+    "loggedOut": "Du bist abgemeldet.",
     "submit": "Mit Vereinskonto anmelden",
     "redirectHint": "Du wirst zum Anmeldedienst deines Vereins weitergeleitet."
   },

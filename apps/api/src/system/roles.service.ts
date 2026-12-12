@@ -2,9 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   ALL_PERMISSIONS,
   PERMISSION_ACTIONS,
-  PERMISSION_AREAS,
+  PERMISSION_MODULES,
   permissionScope,
-  SINGLE_PERMISSIONS,
   type CursorQuery,
   type Page,
   type Permission,
@@ -36,12 +35,10 @@ export class RolesService {
   catalog(): PermissionCatalogResponse {
     return {
       actions: [...PERMISSION_ACTIONS],
-      areas: (Object.keys(PERMISSION_AREAS) as (keyof typeof PERMISSION_AREAS)[]).map((area) => ({
-        area,
-        scope: PERMISSION_AREAS[area],
-        permissions: PERMISSION_ACTIONS.map((a) => `${area}.${a}` as Permission),
+      modules: PERMISSION_MODULES.map(({ module, rows }) => ({
+        module,
+        rows: rows.map(({ row, cells }) => ({ row, scope: permissionScope(Object.values(cells)[0]), cells })),
       })),
-      singles: (Object.keys(SINGLE_PERMISSIONS) as Permission[]).map((permission) => ({ permission, scope: permissionScope(permission) })),
     };
   }
 

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { addDays, earliestExitDate, EXITED_STATUS_KEY, type ChangeStatusBody, type ExitMemberBody, type ExitPreviewResponse, type StatusHistoryResponse } from '@vm-web/shared';
+import { addDays, earliestExitDate, EXITED_STATUS_KEY, noticeDateProblem, type ChangeStatusBody, type ExitMemberBody, type ExitPreviewResponse, type StatusHistoryResponse } from '@vm-web/shared';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { StatuteService } from '../member-settings/statute.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
@@ -65,6 +65,7 @@ export class MemberStatusService {
     const [latest] = await this.members.statusRows(memberId);
     const account = await this.records.accountOf(memberId);
     return {
+      today: this.scope.today(),
       noticeDate: notice,
       earliestExitDate: earliestExitDate(notice, content.notice),
       minExitDate: latest ? latest.validFrom : notice,
@@ -79,6 +80,8 @@ export class MemberStatusService {
   }
 
   async exit(memberId: string, userId: string, body: ExitMemberBody): Promise<StatusHistoryResponse> {
+    const noticeProblem = noticeDateProblem(body.noticeDate, body.exitDate, this.scope.today());
+    if (noticeProblem) throw ProblemException.validation([{ path: '/body/noticeDate', code: noticeProblem }]);
     const content = await this.statute.at(body.noticeDate);
     if (!(await this.statute.at(body.exitDate)).exitReasons.some((r) => r.key === body.reasonKey)) {
       throw ProblemException.validation([{ path: '/body/reasonKey', code: 'invalid_value' }]);

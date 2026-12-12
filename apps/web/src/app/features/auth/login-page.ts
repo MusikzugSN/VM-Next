@@ -37,6 +37,7 @@ export class LoginPage {
   /** Query parameters (router input binding). */
   readonly returnTo = input<string>();
   readonly error = input<string>();
+  readonly loggedOut = input<string>();
 
   protected readonly staffLines = [1, 2, 3, 4, 5];
   protected readonly clubName = computed(() => this.branding.clubName() ?? 'VM-Web');
@@ -49,9 +50,8 @@ export class LoginPage {
   });
 
   constructor() {
-    // A-2: go straight to the identity server, unless the last attempt failed (no redirect loop).
     effect(() => {
-      if (this.branding.branding()?.autoRedirect && !this.error()) this.document.location.assign(this.loginHref());
+      if (this.branding.branding()?.autoRedirect && !this.error() && !this.loggedOut()) this.document.location.assign(this.loginHref());
     });
   }
 }

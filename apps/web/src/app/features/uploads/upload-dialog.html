@@ -12,6 +12,23 @@
   </vm-dialog-header>
 
   <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto md:max-h-[55dvh] md:flex-none">
+    <section class="flex flex-col gap-3 rounded-medium border p-4" aria-labelledby="up-defaults-title">
+      <div class="flex flex-col gap-1">
+        <h3 id="up-defaults-title" class="font-semibold">{{ 'upload.defaults.title' | transloco }}</h3>
+        <p class="text-body-medium text-muted-foreground">{{ 'upload.defaults.hint' | transloco }}</p>
+      </div>
+      <div class="grid gap-3 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label class="font-medium" for="up-default-score">{{ 'terms.score' | transloco }}</label>
+          <vm-score-search-select controlId="up-default-score" [value]="defaultScore()" (changed)="setDefaultScore($event)" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="font-medium" for="up-default-voice">{{ 'terms.voice' | transloco }}</label>
+          <vm-voice-select controlId="up-default-voice" [value]="defaults().voiceId" (changed)="setDefaultVoice($event)" />
+        </div>
+      </div>
+    </section>
+
     <div
       class="flex flex-col items-center gap-2 rounded-medium border-2 border-dashed p-6 text-center"
       [class]="dragging() ? 'border-primary bg-primary-soft' : 'border-input'"
@@ -38,11 +55,13 @@
       <ul class="flex flex-col gap-3">
         @for (item of items(); track item.key; let i = $index) {
           <li class="flex flex-col gap-3 rounded-medium border p-4">
-            <div class="flex items-center gap-2">
-              <ng-icon name="lucideFileText" class="shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate font-mono text-body-medium">{{ item.file.name }}</span>
-              <span class="text-body-small text-muted-foreground tabular-nums">{{ size(item) }}</span>
-              @if (!item.problem) {
+            <div class="flex items-start gap-2 md:items-center">
+              <ng-icon name="lucideFileText" class="mt-3 shrink-0 text-muted-foreground md:mt-0" aria-hidden="true" />
+              <div class="flex min-w-0 flex-1 flex-col self-center md:flex-row md:items-center md:gap-2">
+                <span class="min-w-0 font-medium wrap-anywhere md:flex-1 md:truncate md:font-mono md:text-body-medium md:font-normal">{{ item.file.name }}</span>
+                <span class="text-body-small text-muted-foreground tabular-nums">{{ size(item) }}</span>
+              </div>
+              @if (!item.problem && !viewport.isMobile()) {
                 <button
                   vm-button
                   variant="text"
@@ -55,14 +74,7 @@
                   <ng-icon name="lucideScissors" aria-hidden="true" />{{ 'upload.split.button' | transloco }}
                 </button>
               }
-              <button
-                vm-icon-button
-               
-                type="button"
-                [zDisabled]="sending()"
-                (click)="remove(item.key)"
-                [attr.aria-label]="'upload.removeFile' | transloco: { name: item.file.name }"
-              >
+              <button vm-icon-button type="button" [zDisabled]="sending()" (click)="remove(item.key)" [attr.aria-label]="'upload.removeFile' | transloco: { name: item.file.name }">
                 <ng-icon name="lucideX" aria-hidden="true" />
               </button>
             </div>
@@ -73,19 +85,45 @@
             } @else {
               <div class="grid gap-3 md:grid-cols-2">
                 <div class="flex flex-col gap-1.5">
-                  <label class="font-medium" [for]="'up-score-' + i">{{ 'terms.score' | transloco }}</label>
+                  <label class="font-medium" [for]="'up-score-' + i">
+                    {{ 'terms.score' | transloco }}
+                    @if (item.scoreSource === 'suggested') {
+                      <span class="ms-1 rounded-small bg-primary-soft px-1.5 py-0.5 text-body-small text-primary">{{ 'upload.suggested' | transloco }}</span>
+                    }
+                  </label>
                   <vm-score-search-select [controlId]="'up-score-' + i" [value]="chosenScore(item)" (changed)="setScore(item.key, $event)" />
                 </div>
                 <div class="flex flex-col gap-1.5">
                   <label class="font-medium" [for]="'up-voice-' + i">
                     {{ 'terms.voice' | transloco }}
-                    @if (item.suggested) {
+                    @if (item.voiceSource === 'suggested') {
                       <span class="ms-1 rounded-small bg-primary-soft px-1.5 py-0.5 text-body-small text-primary">{{ 'upload.suggested' | transloco }}</span>
                     }
                   </label>
-                  <vm-voice-select [controlId]="'up-voice-' + i" [value]="item.voiceId" (changed)="setVoice(item.key, $event)" />
+                  <vm-voice-select [controlId]="'up-voice-' + i" [value]="item.voiceId" [taken]="taken().get(item.key)!" (changed)="setVoice(item.key, $event)" />
+                  @if (item.voiceId && taken().get(item.key)?.has(item.voiceId)) {
+                    <p class="text-body-medium text-warning-ink">{{ 'upload.voiceTaken' | transloco }}</p>
+                  }
                 </div>
               </div>
+              @if (replacing().has(item.key)) {
+                <p class="flex items-start gap-2 rounded-small bg-warning-soft p-3 text-body-medium text-warning-ink" role="status">
+                  <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" aria-hidden="true" />{{ 'upload.replaces' | transloco }}
+                </p>
+              }
+              @if (viewport.isMobile()) {
+                <button
+                  vm-button
+                  variant="outlined"
+                  type="button"
+                  class="w-full"
+                  [zDisabled]="sending()"
+                  (click)="splitKey.set(item.key)"
+                  [attr.aria-label]="'upload.split.open' | transloco: { name: item.file.name }"
+                >
+                  <ng-icon name="lucideScissors" aria-hidden="true" />{{ 'upload.split.file' | transloco }}
+                </button>
+              }
             }
           </li>
         }

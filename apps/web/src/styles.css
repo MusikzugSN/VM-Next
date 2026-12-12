@@ -4,7 +4,7 @@
  * noch Tailwind-Aliase auf diese Rollen.
  * Nur Lightmode; Darkmode ist laut Anforderungen „Später“.
  */
-@layer ng-icon, theme, base, components, utilities;
+@layer cdk-resets, ng-icon, theme, base, components, utilities;
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '../../../libs/ui/src/styles/m3-theme.css';
@@ -198,6 +198,33 @@ select[vm-select]:focus-visible {
   outline-offset: -1px;
 }
 
+.cdk-drag-preview {
+  border: 1px solid var(--mat-sys-primary);
+  border-radius: var(--mat-sys-corner-medium);
+  box-shadow: var(--mat-sys-level4);
+}
+.cdk-drag-placeholder {
+  background: var(--mat-sys-primary-container);
+  outline: 2px dashed var(--mat-sys-primary);
+  outline-offset: -6px;
+}
+.cdk-drag-placeholder > * {
+  visibility: hidden;
+}
+.cdk-drag-animating,
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform 150ms ease-out;
+}
+body:has(> .cdk-drag-preview) * {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-animating,
+  .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+    transition: none;
+  }
+}
+
 /* Größen-Tokens als Tailwind-Werte: h-control, min-h-target, gap-spacing-lg, w-sidebar, max-w-content … */
 @theme inline {
   --spacing-spacing-none: var(--mat-sys-spacing-none);
@@ -261,6 +288,18 @@ select[vm-select]:focus-visible {
     flex-direction: column;
     gap: var(--mat-sys-spacing-xl);
     min-width: 0;
+  }
+  @media (width < 48rem) {
+    #main {
+      gap: var(--mat-sys-spacing-sm);
+      padding-top: var(--mat-sys-spacing-md);
+    }
+    #main > router-outlet {
+      display: none;
+    }
+    #main > router-outlet + * > a:first-child {
+      margin-bottom: calc(-1 * var(--mat-sys-spacing-xl));
+    }
   }
   @media (width >= 48rem) {
     #main > router-outlet + * {

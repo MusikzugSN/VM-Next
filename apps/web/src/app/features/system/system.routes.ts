@@ -23,13 +23,13 @@ export const SYSTEM_ROUTES: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'users' },
       systemPage(r.users, 'nav.system.users', requirePermission('user.view'), () => import('./users/users-page').then((m) => m.UsersPage)),
       systemPage(r.user, 'pages.user', requirePermission('user.view'), () => import('./users/user-page').then((m) => m.UserPage)),
-      systemPage(r.ensembles, 'nav.system.ensembles', requirePermission('ensemble.view'), () =>
+      systemPage(r.ensembles, 'nav.system.ensembles', requirePermission('ensemble.view', 'member.view'), () =>
         import('./ensembles/ensembles-page').then((m) => m.EnsemblesPage),
       ),
-      systemPage(r.ensemble, 'terms.ensemble', requirePermission('ensemble.view'), () => import('./ensembles/ensemble-page').then((m) => m.EnsemblePage)),
+      systemPage(r.ensemble, 'terms.ensemble', requirePermission('ensemble.view', 'member.view'), () => import('./ensembles/ensemble-page').then((m) => m.EnsemblePage)),
       systemPage(r.roles, 'nav.system.roles', requirePermission('role.view'), () => import('./roles/roles-page').then((m) => m.RolesPage)),
       systemPage(r.role, 'terms.role', requirePermission('role.view'), () => import('./roles/role-page').then((m) => m.RolePage)),
-      systemPage(r.settings, 'nav.system.settings', requirePermission('config.view', 'score.edit', 'config.edit', 'member.settings'), () =>
+      systemPage(r.settings, 'nav.system.settings', requirePermission('config.view', 'config.edit', 'member.settings'), () =>
         import('./settings/settings-page').then((m) => m.SettingsPage),
       ),
     ],

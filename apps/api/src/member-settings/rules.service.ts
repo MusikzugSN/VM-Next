@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { STATUTE_RULE_KINDS, type RuleKind, type RulesResponse, type SaveRuleBody } from '@vm-web/shared';
+import { ruleNameTaken, STATUTE_RULE_KINDS, type RuleKind, type RulesResponse, type SaveRuleBody } from '@vm-web/shared';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
@@ -15,7 +15,7 @@ export const RULES_AUDIT_BLOCK = 'statute';
 const HONOR_KINDS: readonly RuleKind[] = ['honor-rule'];
 const ALL_KINDS: readonly RuleKind[] = [...STATUTE_RULE_KINDS, ...HONOR_KINDS];
 
-type ChangeError = RulePlanError | 'invalid' | 'overlap';
+type ChangeError = RulePlanError | 'invalid' | 'overlap' | 'name-taken';
 
 function kindsOf(kind: RuleKind): readonly RuleKind[] {
   return kind === 'honor-rule' ? HONOR_KINDS : STATUTE_RULE_KINDS;
@@ -73,6 +73,7 @@ export class RulesService {
     const today = this.clock.today();
     const valid = (rows: RuleRow[]): ChangeError | null => {
       if (overlaps(rows)) return 'overlap';
+      if (rows.some((row) => row.kind === kind && ruleNameTaken(row, rows))) return 'name-taken';
       const ok = kind === 'honor-rule' ? honorRulesValid(rows, today, DEFAULT_HONOR_RULES) : statuteValid(rows, today, DEFAULT_STATUTE_CONTENT);
       return ok ? null : 'invalid';
     };
@@ -99,6 +100,7 @@ export class RulesService {
   private problem(status: ChangeError): ProblemException {
     if (status === 'not-found') return ProblemException.notFound();
     if (status === 'not-planned') return ProblemException.conflict('version-not-planned');
+    if (status === 'name-taken') return ProblemException.conflict('name-taken');
     if (status === 'order') return ProblemException.conflict('rule-version-order');
     if (status === 'overlap') return ProblemException.conflict('rule-overlap');
     return ProblemException.conflict('rules-invalid');

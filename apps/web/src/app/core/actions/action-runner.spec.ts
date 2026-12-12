@@ -34,6 +34,16 @@ describe('ActionRunner', () => {
     expect(sonner.success).toHaveBeenCalledWith('saved');
   });
 
+  it('offers to undo when the action can be reverted', async () => {
+    const undo = vi.fn();
+    await runner.run(async () => 1, { success: { key: 'renamed', undo } });
+    const [text, options] = sonner.success.mock.calls[0];
+    expect(text).toBe('renamed');
+    expect(options.action.label).toBe('common.undo');
+    options.action.onClick();
+    expect(undo).toHaveBeenCalledOnce();
+  });
+
   it('shows the text of an API problem and returns undefined', async () => {
     const result = await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')));
     expect(result).toBeUndefined();

@@ -145,7 +145,7 @@ Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit üb
 
 ## Bewusst nicht abgedeckt
 
-- Abmelden beim Identity-Server (A-6, später). Deshalb hat jede Persona einen eigenen Browser-Kontext.
+- Abmelden beim Identity-Server (A-6): abgedeckt durch die API-Tests (`auth.controller.spec.ts`, `oidc.client.spec.ts`). Jede Persona hat deshalb einen eigenen Browser-Kontext.
 - Konto sperren (A-5), Rollen-Matrix bearbeiten (S-3) und Vorstand-Rolle. Kandidaten für einen zweiten Lauf.
 - Benachrichtigungen und Offline-Nutzung (M-10).
 - Neue Vorlagenversion übernehmen (S-7): braucht ein Update zwischen zwei Images; abgedeckt durch die API-Tests (`legal.controller.spec.ts`).

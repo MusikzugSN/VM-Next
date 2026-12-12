@@ -2,7 +2,6 @@ import type { CreateScoreBody, CustomFieldValue, FieldDefinition, ScoreDetailsRe
 
 import { formatDuration, parseDuration } from './score-query';
 
-/** Text inputs of the score form; custom fields keep their raw input per field id. */
 export interface ScoreFormInput {
   title: string;
   composer: string;
@@ -11,11 +10,9 @@ export interface ScoreFormInput {
   publisherNumber: string;
   duration: string;
   tagIds: string[];
-  /** text/link/number/date/select: string; multiselect: string[]; boolean: boolean. */
   custom: Record<string, string | string[] | boolean>;
 }
 
-/** Field → i18n key of the problem (`validation.*`), same keys as the API's JSON pointers below `/body`. */
 export type ScoreFormErrors = Record<string, string>;
 
 export function emptyScoreForm(): ScoreFormInput {
@@ -42,12 +39,17 @@ export function scoreFormFromDetails(details: ScoreDetailsResponse, fields: read
   };
 }
 
+export function withCurrentFields(input: ScoreFormInput, details: ScoreDetailsResponse, fields: readonly FieldDefinition[]): ScoreFormInput {
+  return { ...input, custom: { ...scoreFormFromDetails(details, fields).custom, ...input.custom } };
+}
+
+function existingOptions(raw: string | string[] | boolean | undefined, field: FieldDefinition): string[] {
+  const chosen = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
+  return chosen.filter((id) => field.options.some((option) => option.id === id));
+}
+
 const text = (value: string): string | null => value.trim() || null;
 
-/**
- * Checks the input like the API does and builds the request body. Errors use the API's field
- * paths (`title`, `durationSeconds`, `customFields/<id>`) so server errors land at the same place.
- */
 export function buildScoreBody(input: ScoreFormInput, fields: readonly FieldDefinition[]): { body?: CreateScoreBody; errors: ScoreFormErrors } {
   const errors: ScoreFormErrors = {};
   if (!input.title.trim()) errors['title'] = 'required';
@@ -60,7 +62,11 @@ export function buildScoreBody(input: ScoreFormInput, fields: readonly FieldDefi
     let value: CustomFieldValue = null;
     switch (field.type) {
       case 'multiselect':
-        value = Array.isArray(raw) && raw.length ? raw : null;
+        value = existingOptions(raw, field);
+        if (!value.length) value = null;
+        break;
+      case 'select':
+        value = existingOptions(raw, field)[0] ?? null;
         break;
       case 'boolean':
         value = raw === true;

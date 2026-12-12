@@ -60,13 +60,13 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Stimmen & Instrumente | `/library/voices` | `voice.view` |
 | Druckverlauf | `/print` | Mitglied |
 | Mitglieder | `/members` | `member.read` |
-| Mitglied anlegen | `/members/new` | `member.write` |
+| Mitglied anlegen | `/members/new` | `member.create` |
 | Mitglied | `/members/:memberId` (Stammdaten; weitere Tabs folgen mit ihren Scheiben) | `member.read`, Bearbeiten nach `canWrite`/`canDelete` aus `header` |
-| Satzung & Regeln | `/members/settings` (ohne Reiter: Regeln mit Zeitraum, gruppiert, „Stand am“, „+ Regel hinzufügen“; darunter „Weitere Einstellungen“) | `member.settings` |
+| Satzung & Regeln | `/members/settings` (ohne Reiter: Regeln mit Zeitraum, gruppiert, „Stand am“, „+ Regel hinzufügen“; darunter „Weitere Einstellungen“) | `member.settings-read`; ohne `member.settings` nur Ansicht |
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
-| Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view` |
+| Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view`; mit nur `member.view` zeigt die Liste die eigenen Ensembles und die Detailseite nur den Tab „Mitglieder“ |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
-| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` (Tab Eigene Felder auch für Notenwart:innen und mit `member.settings`) |
+| Konfiguration | `/system/settings` (`?tab=club\|defaults\|print\|fields`) | `config.view` oder `config.edit` (Tab Eigene Felder auch mit `member.settings`; Notenwart:innen verwalten die Felder im Stückformular) |
 
 Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links stabil und die Zurück-Taste funktioniert.
 
@@ -153,7 +153,7 @@ Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links 
 - `/library/scores/new`: Formular mit eigenen Feldern; „Feld hinzufügen“ legt ein neues eigenes Feld direkt im Formular an (N-2).
 - `/library/scores/:scoreId` mit den Tabs Stammdaten, Stimmen & Vollständigkeit sowie Mappen & Nummern.
 - `/library/scores/import` (N-19): CSV wählen → je Spalte ein Ziel wählen (festes Feld, eigenes Feld, neues eigenes Feld, Mappe, Nummer in der Mappe, nicht importieren), Mappe alternativ als fester Name, Ensemble für Mappen → Vorschau über `scores/scores/import` mit `dryRun` (Treffer, Aktion je Zeile umstellbar, Fehler und Warnungen) → Importieren. Die Zuordnung wird je Spaltenname in `localStorage` gemerkt.
-- `/library/voices`: Liste nach Instrument gruppiert, mit Autovervollständigung und Ersatzstimmen.
+- `/library/voices`: Liste nach Instrument gruppiert, mit Autovervollständigung und Ersatzstimmen. Das Plus am Instrument legt eine Stimme mit vorausgewähltem Instrument an; die Reihenfolge innerhalb eines Instruments ändert man per Ziehen oder mit den Pfeilen.
 - `/library/tags`: Tags anlegen, umbenennen und löschen; die Bestätigung erfolgt als Toast mit „Rückgängig“, wo das umkehrbar ist.
 - Mappen und Events verwalten:
   - `/library/folders` und `/library/folders/:folderId` mit Nummern je Stück.
@@ -203,7 +203,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
   - Stammdaten, Besetzung, Mitglieder und Druckregeln.
   - Import der Besetzungs-Vorlage.
 - `/system/roles` und `/system/roles/:roleId`:
-  - `PermissionMatrix` mit Einzelrechten.
+  - Rechte-Matrix, gruppiert nach Noten, Mitglieder und System; Kästchen nur, wo es das Recht gibt. Vorausgesetzte Rechte werden mit angehakt, Vereinsrechte tragen den Hinweis „Gilt im ganzen Verein“.
   - „Auf Standard zurücksetzen“.
   - Warnbanner bei Vereinsrechten (B-1).
 - `/system/settings` mit den Tabs Verein & Anmeldung (mit Logo-Upload), Standardwerte, Drucken und Eigene Felder.
@@ -247,7 +247,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 
 - Seitenleiste: „Mitglieder“ mit `member.read`; der Eintrag bleibt in „Einstellungen Mitglieder“ inaktiv (`inactiveFor`).
 - `/members`: Suche (Name, E-Mail, Nummer), Filter Ensemble und Status („Ohne Ausgetretene“ als Standard, „Alle“), Sortierung nach Name oder Nummer, „Mehr laden“. Spalten Nr., Name (E-Mail oder Alter), Status, Ensembles, Mitglied seit. Die Spalten Modell und Zugang aus dem Mockup kommen mit Scheibe 3 bzw. 5.
-- `/members/new`: Karten Person, Kontakt, Status & Ensembles (nur eigene `member.write`-Ensembles), Erziehungsberechtigte (Pflicht bei Minderjährigen, Hinweis wie im Mockup). Dublettenwarnung, sobald Vor- und Nachname stehen (`duplicate-check`, entprellt). Mitgliedschaft und Modellwahl folgen mit Scheibe 3, eigene Felder als Folgeaufgabe.
+- `/members/new`: Karten Person, Kontakt, Status & Ensembles (nur eigene `member.create`-Ensembles), Erziehungsberechtigte (Pflicht bei Minderjährigen, Hinweis wie im Mockup). Dublettenwarnung, sobald Vor- und Nachname stehen (`duplicate-check`, entprellt). Mitgliedschaft und Modellwahl folgen mit Scheibe 3, eigene Felder als Folgeaufgabe.
 - `/members/:memberId`: Kopf mit Name, Nummer, Eintritt, Alter, Ensembles, Status, Austritt und Zugang; Knöpfe „Austritt erfassen“ (`canWrite`) und „Endgültig löschen“ (`canDelete`). Darunter Stammdaten als Formular (ohne `canWrite` gesperrt), Erziehungsberechtigte mit Dialog „Person verknüpfen“ (neue Person oder Mitglied suchen), Notfallkontakte im Dialog, Ensembles mit Datum, Status-Historie mit „Status ändern“. Die Reiter des Mockups kommen, sobald es einen zweiten Reiter gibt.
 - Austritt im Dialog: Kündigungsdatum, Austrittsdatum (Vorschlag aus `exit-preview`), Grund; Warnung und Pflichtfeld Begründung, wenn die Frist unterschritten ist; Schalter „Konto sperren“, wenn ein aktives Konto verknüpft ist.
 - Löschen im Dialog mit Eingabe des Namens.
@@ -273,7 +273,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 
 Ersetzt die Reiter von „Einstellungen Mitglieder“; die Reiter-Beschreibungen der Scheiben unten gelten für die übrigen Einstellungen, die vorerst unter „Weitere Einstellungen“ stehen.
 
-- Menüpunkt „Satzung & Regeln“ (`/members/settings`, `member.settings`), ohne Reiter. Regeln: [members.md](members.md) › Satzung & Regeln.
+- Menüpunkt „Satzung & Regeln“ (`/members/settings`, `member.settings-read`), ohne Reiter. Regeln: [members.md](members.md) › Satzung & Regeln.
 - Kopf: Feld „Stand am“ (Standard heute) und Knopf „Regel hinzufügen“ mit Menü nach Gruppen (Mitgliedschaft & Beiträge, Stimmrecht, Verband & Links, Ehrungen).
 - Liste je Gruppe als Karte, darin Abschnitte je Art. Eine Zeile je Regel: Name, Kurzbeschreibung, „immer“/„seit …“/„ab …“ und „bis …“; gibt es eine spätere Fassung, steht sie gelb darunter („ab 01.01.2027: 72 € im Jahr“). Regeln, die am Stichtag noch nicht gelten, tragen „Geplant“.
 - Klick öffnet den Dialog der Regel: Fassungen als Zeitleiste (wählbar), bei der geltenden Fassung „Ab Datum ändern“ oder „Korrigieren“, Felder „Gültig ab“ (mit „Gilt schon immer“) und „Gültig bis“ (leer = offen). Beendet eine neue Fassung die alte, steht der Hinweis „Die bisherige Fassung endet am …“ im Dialog. „Ab heute beenden“ und „Fassung löschen“ (nur noch nicht gültige) unten.
@@ -325,8 +325,8 @@ Regeln: [members.md](members.md#online-aufnahme--anträge-scheibe-7-v-31-bis-v-3
 
 Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
 
-- Seitenleiste: „Import“ mit `member.write`.
-- `/members/import?run=`: ohne eigenen Menüpunkt; wie bei den Stücken erreichbar über „Importieren“ neben „Mitglied anlegen“ in der Mitgliederliste (nur mit `member.write`), Brotkrumen zurück zur Liste. Schritte Datei → Zuordnen → Prüfen → Fertig. Datei-Schritt mit Umschalter für den Modus und Dateiauswahl; keine Vorlage, Spalten werden über ihre Namen oder von Hand zugeordnet. Zuordnen als Tabelle Spalte → Feld und je Wertefeld eine Karte Wert → Schlüssel; „Zuordnung merken“. Prüfen mit Filtern, Familien als Schalter, Zeilen korrigieren (Dialog), überspringen, trotzdem anlegen; „Übernehmen“ erst ohne Fehler. Fertig mit Zahlen, Rücknahmefrist und Serien-PDF.
+- Import mit `member.create` (neue Mitglieder) oder `member.write` (Aktualisieren); die Seite bietet nur die erlaubten Arten an.
+- `/members/import?run=`: ohne eigenen Menüpunkt; wie bei den Stücken erreichbar über „Importieren“ neben „Mitglied anlegen“ in der Mitgliederliste, Brotkrumen zurück zur Liste. Schritte Datei → Zuordnen → Prüfen → Fertig. Datei-Schritt mit Umschalter für den Modus und Dateiauswahl; keine Vorlage, Spalten werden über ihre Namen oder von Hand zugeordnet. Zuordnen als Tabelle Spalte → Feld und je Wertefeld eine Karte Wert → Schlüssel; „Zuordnung merken“. Prüfen mit Filtern, Familien als Schalter, Zeilen korrigieren (Dialog), überspringen, trotzdem anlegen; „Übernehmen“ erst ohne Fehler. Fertig mit Zahlen, Rücknahmefrist und Serien-PDF.
 - Darunter „Bisherige Importe“ mit Fortsetzen und Zurücknehmen.
 - Einstellungen › Datenschutz: Frist für die Rücknahme.
 
@@ -336,7 +336,7 @@ Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)
 
 - Seitenleiste: „Berichte“ und „Verteiler & E-Mail“ mit `member.reports`.
 - `/members/reports/:report?year=&date=`: links die Berichte nach Jahreshauptversammlung, Verband (mit Link auf die Ehrungsliste) und Verwaltung, rechts Jahr bzw. Stichtag, XLSX und PDF. Mitgliederentwicklung mit Kennzahlen und Balken, Altersstruktur mit Balken und Tabelle, übrige als Tabellen. Hinweis „Unvollständig“ bei `complete: false`.
-- `/members/mailing`: Karte „Empfänger“ mit gespeicherter Liste, Filtern, „notwendig“, „Empfänger ermitteln“ (Anzahl, Ausgenommene mit Grund, Adressen kopieren, XLSX, als Liste speichern). Karte „Nachricht“ (nur `member.mail`) mit Vorlage, Betreff, Text, Platzhaltern, Testmail und „An N senden“ mit Bestätigung. Darunter der Verlauf.
+- `/members/mailing`: Karte „Empfänger“ mit gespeicherter Liste, Filtern, „notwendig“, „Empfänger ermitteln“ (Anzahl, Ausgenommene mit Grund, Adressen kopieren, XLSX, als Liste speichern). Karte „Nachricht“ mit Vorlage, Betreff, Text, Platzhaltern, Testmail und „An N senden“ mit Bestätigung. Darunter der Verlauf.
 - `/abbestellen/:token` (öffentlich, Scope `unsubscribe`): erklärt die Folge, erst der Knopf meldet ab.
 - Einstellungen › Satzung › Verband: Altersgruppen der Verbandsstatistik als Obergrenzen.
 

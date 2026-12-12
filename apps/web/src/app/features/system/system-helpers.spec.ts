@@ -1,6 +1,6 @@
 import type { Permission } from '@vm-web/shared';
 
-import { permissionKey, withDependencies } from './roles/permission-labels';
+import { withDependencies } from './roles/permission-dependencies';
 import { optionsFromText } from '../library/ui/field-draft';
 
 describe('permission matrix', () => {
@@ -20,8 +20,16 @@ describe('permission matrix', () => {
     expect([...withDependencies(set(), 'sheet.upload', true)]).toEqual(['sheet.upload']);
   });
 
-  it('builds i18n keys without dots in the code', () => {
-    expect(permissionKey('sheet.upload')).toBe('system.permissions.codes.sheet_upload');
+  it('follows the member rights: writing needs reading, deleting needs writing, creating stays separate (R-3)', () => {
+    expect([...withDependencies(set(), 'member.write', true)].sort()).toEqual(['member.read', 'member.write']);
+    expect([...withDependencies(set(), 'member.delete', true)].sort()).toEqual(['member.delete', 'member.read', 'member.write']);
+    expect([...withDependencies(set('member.read', 'member.create', 'member.write', 'member.delete'), 'member.write', false)].sort()).toEqual(['member.create', 'member.read']);
+    expect([...withDependencies(set('member.read', 'member.create', 'member.write', 'score.view'), 'member.read', false)]).toEqual(['score.view']);
+  });
+
+  it('keeps rights apart that only share the prefix', () => {
+    expect([...withDependencies(set('member.read', 'member.view'), 'member.view', false)]).toEqual(['member.read']);
+    expect([...withDependencies(set(), 'member.settings', true)].sort()).toEqual(['member.settings', 'member.settings-read']);
   });
 });
 

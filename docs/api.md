@@ -151,13 +151,15 @@ Das Admin-Kennzeichen besteht jede Prüfung. Sichtbarkeit ohne Recht: Elemente, 
 | `member.view` | „Konten im Ensemble sehen“: Konten und Rollen eines Ensembles (nicht die Mitgliederverwaltung) | Ensemble |
 | `config.view`, `config.edit` | Konfiguration | Verein |
 | `member.read` | „Mitglieder lesen“: alle Daten der Mitglieder in diesen Ensembles (V-56) | Ensemble |
-| `member.write` | „Mitglieder schreiben“; schließt `member.read` ein | Ensemble |
+| `member.create` | „Mitglieder anlegen“: Formular, Import neuer Mitglieder, Aufnahme eines Antrags in Ensembles; schließt `member.read` ein | Ensemble |
+| `member.write` | „Mitglieder bearbeiten“, auch Import zum Aktualisieren; schließt `member.read` ein, nicht `member.create` | Ensemble |
 | `member.delete` | „Mitglieder löschen“; schließt `member.write` und `member.read` ein | Ensemble |
-| `member.criminal-record` | „Führungszeugnis-Vermerke“ (V-17) | Verein |
+| `member.criminal-record-read` | „Führungszeugnis-Vermerke sehen“ (V-17), auch in Berichten und Datenauskunft | Verein |
+| `member.criminal-record` | „Führungszeugnis-Vermerke bearbeiten“; schließt `member.criminal-record-read` ein | Verein |
 | `member.applications` | „Aufnahmeanträge bearbeiten“ (V-34) | Verein |
-| `member.reports` | „Berichte & Verteiler“, nur mit lesbaren Mitgliedern | Ensemble |
-| `member.mail` | „E-Mails versenden“, nur an lesbare Mitglieder | Ensemble |
-| `member.settings` | „Satzung & Regeln“ und die übrigen Einstellungen der Mitgliederverwaltung | Verein |
+| `member.reports` | „Berichte & E-Mails“: Berichte, Verteiler und E-Mail-Versand, nur mit lesbaren Mitgliedern | Ensemble |
+| `member.settings-read` | „Satzung & Regeln sehen“: alle `GET` der Einstellungen | Verein |
+| `member.settings` | „Satzung & Regeln bearbeiten“ und die übrigen Einstellungen der Mitgliederverwaltung; schließt `member.settings-read` ein | Verein |
 
 **Mitglieder (V-56):** Ein Mitglied ist sichtbar, wenn das Recht in einem seiner aktiven Ensembles gilt (Zuordnung ohne Ende oder mit Ende ab heute); ein Mitglied ohne aktives Ensemble sieht jede Person, die das Recht in irgendeinem Ensemble hat. Endpunkte an einem Mitglied prüfen das mit `@RequirePermission(p, { memberFrom: 'param:memberId' })`: unsichtbar → `404`, sichtbar ohne das Recht → `403`. Listen filtern in SQL über `MemberScopeService` (siehe [members.md](members.md)). Die eingeschlossenen Rechte (`member.write` → `member.read` …) rechnet `AccessContext` aus; `auth/session` liefert sie mit.
 
@@ -205,7 +207,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
+Weitere fachliche Codes: `404 folder-not-found` (Stück wurde mit einer Mappe aufgerufen, zu der es nicht gehört, M-6), `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -258,11 +260,11 @@ Redirect-Ziel des Identity-Servers; legt Konto an bzw. aktualisiert es und start
 
 ### `POST /internal/v1/auth/logout`
 
-Beendet die Sitzung in VM-Web. · A-6 (RP-Logout ist „Soll“ und folgt später)
+Beendet die Sitzung in VM-Web und nennt die Adresse, an der es weitergeht. Das Frontend ruft sie auf: beim Identity-Server endet dort auch dessen Sitzung, danach landet die Person auf `/login?loggedOut=1`. Dort gibt es keine automatische Weiterleitung. · A-6, A-2
 
 - **Recht:** Angemeldet
 - **Body:** keiner
-- **Response:** `204 No Content`, löscht beide Cookies
+- **Response:** `200 { "redirect": "https://idp.example/logout?…" }`, löscht beide Cookies. Ohne `end_session_endpoint` oder bei nicht erreichbarem Identity-Server ist `redirect` = `/login?loggedOut=1`
 
 ### `GET /internal/v1/auth/session` 🌐
 
@@ -500,7 +502,7 @@ Stücke mit einem eigenen persönlichen Tag. · M-8
 Stück-Seite: Blätter der aktiven Stimmen, fehlende Stimmen, Tags. · M-3, M-6, M-8, M-9
 
 - **Recht:** Mitglied (Stück in einer freigegebenen Mappe oder einem freigegebenen Event, R-2, F-6)
-- **Path:** `scoreId` · **Query:** `voiceId`
+- **Path:** `scoreId` · **Query:** `voiceId`, `folderId` (optional, Mappe, aus der das Stück geöffnet wurde) · **Fehler:** `404 folder-not-found` (Mappe unsichtbar oder Stück nicht darin)
 - **Response 200:**
 
 ```json
@@ -655,6 +657,29 @@ Stimmenvorschlag aus Dateinamen für die Bestätigung im Dialog. · N-11
   { "fileName": "scan_0042.pdf", "voice": null }
 ] }
 ```
+
+### `GET /internal/v1/uploads/score-suggestions`
+
+Stückvorschlag aus Dateinamen für die Bestätigung im Dialog. Alle bedeutsamen Wörter des Titels müssen im Dateinamen stehen; Artikel, Instrumente und Wörter unter drei Zeichen zählen nicht. Passen mehrere Titel, gewinnt der längere, bei Gleichstand gibt es keinen Vorschlag. · N-11, R-2
+
+- **Recht:** wie `score-search`, auch für die Auswahl der Stücke
+- **Query:** `fileName` (wiederholbar, 1–50)
+- **Response 200:**
+
+```json
+{ "items": [
+  { "fileName": "Boehmischer Traum - Trp 1.pdf", "score": { "id": "score-7", "title": "Böhmischer Traum", "composer": "Norbert Gälle", "arranger": null } },
+  { "fileName": "scan_0042.pdf", "score": null }
+] }
+```
+
+### `GET /internal/v1/uploads/occupied-voices`
+
+Stimmen, für die ein Stück schon ein Notenblatt hat, für den Hinweis auf das Überschreiben. Stücke, die die Person nicht sehen darf, fehlen in der Antwort. · N-11, N-12, R-2
+
+- **Recht:** `sheet.upload`
+- **Query:** `scoreId` (mehrfach, höchstens so viele wie Dateien je Upload)
+- **Response 200:** `{ "items": [{ "scoreId": "s-1", "voiceId": "v-tp1" }] }`
 
 ### `GET /internal/v1/uploads/score-search`
 
@@ -1027,6 +1052,13 @@ Eigenes Feld samt Werten löschen. · N-2
 - **Recht:** `score.delete` · Ensemble (mind. eines), oder `config.edit` · Verein
 - **Path:** `fieldId` · **Response:** `204` · **Fehler:** `404 not-found`
 
+### `GET /internal/v1/scores/field-definitions/{fieldId}/usage`
+
+Anzahl der Stücke mit einem Wert in diesem Feld, für die Warnung vor dem Löschen. · N-2
+
+- **Recht:** wie `delete`
+- **Path:** `fieldId` · **Response 200:** `{ "scoreCount": 12 }` · **Fehler:** `404 not-found`
+
 ### `POST /internal/v1/scores/field-definitions/reorder`
 
 Reihenfolge der eigenen Felder setzen. · N-2
@@ -1343,9 +1375,11 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
   "documents": [
     { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "sheets": 1, "blankPagesAfter": 1 }
   ],
-  "missing": [{ "id": "score-12", "name": "Florentiner Marsch" }]
+  "missing": [{ "scoreId": "score-12", "number": "12", "title": "Florentiner Marsch", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" } }]
 }
 ```
+
+`missing` nennt jede gewählte Stimme, für die zu einem Stück weder ein eigenes Blatt noch eine Ersatzstimme gedruckt wird (je Stück und Stimme, M-3).
 
 - **Fehler:** `404 not-found` (Mappe/Event/Stück unsichtbar)
 
@@ -1445,7 +1479,7 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 #### `GET /internal/v1/system/ensemble-list`
 
 - **Zweck:** Ensemble-Baum in Vorordnung (Eltern vor Kindern, Geschwister nach Name) mit Mitglieder- und Besetzungszahl. Der Cursor ist hier die Position im Baum (die Liste ist klein und wird je Anfrage ganz berechnet). · S-2, F-3
-- **Recht:** `ensemble.view` · Verein · **Query:** `cursor`, `limit`, `includeArchived` (`false`)
+- **Recht:** `ensemble.view` · Verein (ganzer Baum), oder `member.view` · mindestens ein Ensemble: dann nur die Ensembles, deren Mitglieder die Person sehen darf, mit `depth` und `parentId` innerhalb dieser Auswahl; sonst `403 forbidden` · **Query:** `cursor`, `limit`, `includeArchived` (`false`)
 - **Response 200:** `{ "items": [
   { "id": "ens-root", "name": "Musikzug Beispielstadt", "parentId": null, "depth": 0, "isRoot": true, "archived": false, "isDefault": false, "memberCount": 2, "lineupSize": 0 },
   { "id": "ens-1", "name": "Hauptorchester", "parentId": "ens-root", "depth": 1, "isRoot": false, "archived": false, "isDefault": true, "memberCount": 54, "lineupSize": 24 }
@@ -1552,15 +1586,17 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 
 #### `GET /internal/v1/system/permission-catalog`
 
-- **Zweck:** Aufbau der Rechte-Matrix (Bereiche × Aktionen + Einzelrechte), nur Codes. · R-3, R-7
+- **Zweck:** Aufbau der Rechte-Matrix: je Modul die Zeilen, je Zeile nur die Aktionen, für die es ein Recht gibt (`PERMISSION_MODULES`), nur Codes. Jedes Recht steht genau einmal darin. · R-3, R-7
 - **Recht:** `role.view` · Verein
 - **Response 200:**
 
 ```json
 {
   "actions": ["view", "create", "edit", "delete"],
-  "areas": [{ "area": "score", "scope": "any-ensemble", "permissions": ["score.view", "score.create", "score.edit", "score.delete"] }],
-  "singles": [{ "permission": "sheet.approve", "scope": "any-ensemble" }, { "permission": "member.view", "scope": "ensemble" }]
+  "modules": [
+    { "module": "library", "rows": [{ "row": "sheet-approve", "scope": "any-ensemble", "cells": { "edit": "sheet.approve" } }] },
+    { "module": "members", "rows": [{ "row": "member-settings", "scope": "club", "cells": { "view": "member.settings-read", "edit": "member.settings" } }] }
+  ]
 }
 ```
 
@@ -1809,7 +1845,7 @@ Fehlende Kontaktangaben heißen `imprint.contact.address|email|phone` bzw. `impr
 
 ## 14a. member-settings – Satzung & Regeln
 
-Alle Endpunkte brauchen `member.settings` (Verein).
+Lesen (`GET`) braucht `member.settings-read`, alles andere `member.settings` (Verein).
 
 ### Regeln mit Zeitraum (V-46, V-5, V-6, V-7, V-10, V-18, V-49)
 
@@ -1862,7 +1898,7 @@ Zustand einer Fassung (zum heutigen Tag, Zeitzone `APP_TIMEZONE`): `planned` (be
   - `mode: "from"`, `key: null`: neue Regel (bei Arten mit einer Regel: neue Fassung).
   - `mode: "from"` mit `key`: neue Fassung ab `validFrom`; sie muss nach der letzten Fassung beginnen. Die letzte Fassung endet am Vortag, wenn sie bis dahin offen war.
   - `mode: "correct"`: ändert die Fassung `versionId` rückwirkend (Inhalt und Zeitraum), auch eine, die schon gilt.
-- **Response:** `200` wie `GET rules` · **Fehler:** `400 validation-failed` (`data` passt nicht zur Art, `validTo` vor `validFrom`), `404` (Regel oder Fassung unbekannt), `409 rule-version-order`, `409 rule-overlap`, `409 rules-invalid`
+- **Response:** `200` wie `GET rules` · **Fehler:** `400 validation-failed` (`data` passt nicht zur Art, `validTo` vor `validFrom`), `404` (Regel oder Fassung unbekannt), `409 name-taken` (andere Regel derselben Art heißt im selben Zeitraum so), `409 rule-version-order`, `409 rule-overlap`, `409 rules-invalid`
 
 #### `POST /internal/v1/member-settings/rules/{versionId}/delete`
 
@@ -1986,7 +2022,7 @@ Schema: `libs/shared/src/lib/member-settings/member-fields.schema.ts`. Felder in
 
 Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/src/lib/members/`. Regeln zu Sichtbarkeit, Status, Austritt und Protokoll: [members.md](members.md).
 
-**Rechte:** Liste, Auswahl, Anlegeformular, Dublettenprüfung und Anlegen tragen `@RequireMember()`; der Service verlangt `member.read` (Liste, Filter) bzw. `member.write` (Anlegen) in mindestens einem Ensemble, sonst `403`, und filtert über `MemberScopeService`. Alle Endpunkte unter `{memberId}` prüfen das Mitglied: `member.read` (Lesen), `member.write` (Ändern, Austritt, `exit-preview`), `member.delete` (Löschen); unsichtbar → `404`, sichtbar ohne Recht → `403`.
+**Rechte:** Liste, Auswahl, Anlegeformular, Dublettenprüfung und Anlegen tragen `@RequireMember()`; der Service verlangt `member.read` (Liste, Filter) bzw. `member.create` (Anlegen) in mindestens einem Ensemble, sonst `403`, und filtert über `MemberScopeService`. Alle Endpunkte unter `{memberId}` prüfen das Mitglied: `member.read` (Lesen), `member.write` (Ändern, Austritt, `exit-preview`), `member.delete` (Löschen); unsichtbar → `404`, sichtbar ohne Recht → `403`.
 
 **Protokoll (V-25):** Jeder GET unter `{memberId}` schreibt einen Lesezugriff (Bausteine `header`, `master-data`, `ensembles`, `status`, `exit`). Jede Aktion schreibt je geändertem Feld alt → neu (Bausteine `master-data`, `relations`, `emergency-contacts`, `ensembles`, `status`, `exit`, `member`). Die Liste wird nicht protokolliert.
 
@@ -2010,7 +2046,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 #### `GET /internal/v1/members/create-form`
 
-- **Zweck:** Optionen für „Mitglied anlegen“: eigene Ensembles mit `member.write`, wählbare Status (ohne `exited`), Vorschlag `defaultStatusKey`, nächste Mitgliedsnummer, heutiges Datum. · V-2, V-56
+- **Zweck:** Optionen für „Mitglied anlegen“: eigene Ensembles mit `member.create`, wählbare Status (ohne `exited`), Vorschlag `defaultStatusKey`, nächste Mitgliedsnummer, heutiges Datum. · V-2, V-56
 - **Response:** `{ "ensembles": […], "statuses": […], "defaultStatusKey": "active", "nextMemberNumber": "0013", "today": "2026-11-30", "models": [Modell], "defaultModelKey": "active" | null }`. `Modell` = `{ "key", "name", "annualFeeCents", "feeIsMinimum", "isGroup", "maxAdults", "maxChildren" }` aus der heutigen Fassung (V-10).
 
 #### `GET /internal/v1/members/duplicate-check`
@@ -2130,7 +2166,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 #### `GET /internal/v1/members/{memberId}/criminal-record-notes`
 
-- **Response:** `{ "allowed": false, "items": [], "today" }` ohne `member.criminal-record`; sonst `{ "allowed": true, "items": [{ "id", "inspectedOn", "inspectedBy", "issuedOn", "resubmitOn", "recordedBy" }] }` · V-17. Nur Vermerke, kein Dokument.
+- **Response:** `{ "allowed": false, "items": [], "today" }` ohne `member.criminal-record-read`; sonst `{ "allowed": true, "items": [{ "id", "inspectedOn", "inspectedBy", "issuedOn", "resubmitOn", "recordedBy" }] }` · V-17. Nur Vermerke, kein Dokument.
 
 #### `POST /internal/v1/members/{memberId}/add-criminal-record-note`
 
@@ -2190,7 +2226,7 @@ Lesen braucht `member.read`, Ändern `member.write` für das Mitglied; das Proto
 
 #### `GET /internal/v1/members/{memberId}/data-export?format=pdf|json` 📄
 
-- **Zweck:** Datenauskunft (V-24): Stammdaten, Ensembles, Status, Mitgliedschaft, Angehörige, Notfallkontakte, Qualifikationen, Ehrungen, Ämter, Einwilligungen mit Verlauf, Anträge, Konto; Führungszeugnis-Vermerke nur mit `member.criminal-record`. Protokoll Art `export`, Baustein `data-export`.
+- **Zweck:** Datenauskunft (V-24): Stammdaten, Ensembles, Status, Mitgliedschaft, Angehörige, Notfallkontakte, Qualifikationen, Ehrungen, Ämter, Einwilligungen mit Verlauf, Anträge, Konto; Führungszeugnis-Vermerke nur mit `member.criminal-record-read`. Protokoll Art `export`, Baustein `data-export`.
 
 ---
 
@@ -2470,7 +2506,7 @@ Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Servi
 
 ## 14l. member-import – Import
 
-Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Service verlangt `member.write` in einem Ensemble. Ein Lauf gehört der Person, die ihn hochgeladen hat (Admins sehen alle; sonst `404`). Code: `apps/api/src/member-import/`, Schemas `libs/shared/src/lib/member-import/`. Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
+Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Service verlangt je nach Art des Laufs `member.create` (neue Mitglieder) oder `member.write` (Aktualisieren) in einem Ensemble. Ein Lauf gehört der Person, die ihn hochgeladen hat (Admins sehen alle; sonst `404`). Code: `apps/api/src/member-import/`, Schemas `libs/shared/src/lib/member-import/`. Regeln: [members.md](members.md#import-scheibe-8-v-51-bis-v-55).
 
 #### `POST /internal/v1/member-import/upload`
 
@@ -2526,19 +2562,19 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 | `GET reports/age-structure` | `date` | `{ "date", "groups": [{ "group", "counts", "total" }], "withoutBirthDate", "averageAge", "youngest", "oldest" }` |
 | `GET reports/birthdays-anniversaries` | `year` | `{ "year", "items": [{ "member", "kind": "birthday" \| "anniversary", "on", "years" }], "withoutConsent" }` |
 | `GET reports/voting-list` | `date` | `{ "date", "minAge", "items": [{ "member" ("Nachname, Vorname"), "status", "birthDate" }], "notListed": [{ "reason": "status" \| "age" \| "no-birth-date", "count" }] }` |
-| `GET reports/qualifications` | `date` | `{ "date", "items": [{ "member", "qualification", "acquiredOn", "validUntil", "state" }], "criminalRecords": [...] \| null }` (nur mit `member.criminal-record`) |
+| `GET reports/qualifications` | `date` | `{ "date", "items": [{ "member", "qualification", "acquiredOn", "validUntil", "state" }], "criminalRecords": [...] \| null }` (nur mit `member.criminal-record-read`) |
 | `GET reports/data-quality` | – | `{ "quality": [wie checks/data-quality], "expired": [Fristen mit Stand abgelaufen] }` |
 | `GET reports/{report}/export` 📄 | `format=pdf\|xlsx`, `year`, `date` | Datei; Protokoll `export`, Baustein `reports` |
 
 ## 14n. mailing – Empfängerlisten & E-Mail
 
-`@RequireMember()`; Filter, Empfänger, Listen brauchen `member.reports`, Vorlagen, Versand, Testmail und Verlauf `member.mail` (`403`). V-44, V-45.
+`@RequireMember()`; alle Endpunkte brauchen `member.reports` in einem Ensemble (`403`). V-44, V-45.
 
 Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge" | null, "maxAge" | null, "votingOnly", "qualificationTypeId" | null, "target": "members" | "guardians" | "both" }`.
 
 | Endpunkt | Body | Response / Fehler |
 |---|---|---|
-| `GET mailing/filter-options` | – | `{ "ensembles", "statuses", "models", "qualificationTypes", "mailConfigured", "canSend" }` |
+| `GET mailing/filter-options` | – | `{ "ensembles", "statuses", "models", "qualificationTypes", "mailConfigured" }` |
 | `POST mailing/recipients/resolve` | `{ "filter", "necessary" }` | `{ "complete", "recipients": [{ "email", "name", "via": "member" \| "guardian", "forNames" }], "excluded": [{ "member", "reason": "no-email" \| "no-consent" }] }`; Protokoll `read` je Person |
 | `POST mailing/recipients/export` 📄 | wie resolve | XLSX (Empfänger, Ausgenommen); Protokoll `export` |
 | `GET mailing/lists` · `POST lists/save` · `POST lists/{listId}/delete` | `{ "name", "filter" }` | `{ "items": [{ "id", "name", "filter", "updatedAt", "updatedBy" }] }`; gleicher Name überschreibt |
@@ -2580,7 +2616,7 @@ Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 
-Abdeckung der Muss-Anforderungen: R-1 bis R-7, A-1 bis A-5, M-1 bis M-9, N-1 bis N-12, N-14 bis N-17, N-19, D-1 bis D-3, D-7, S-1 bis S-5, S-7. Ohne API-Anteil: D-4, D-5 (lokaler Druckservice), N-13 (Tastenkürzel, nur Frontend, nutzt `previousUploadId`/`nextUploadId`), N-18 (Sammel-PDF wird im Browser aufgeteilt und über `uploads/sheets/upload` gesendet). D-6 (Druckregeln) ist inzwischen enthalten. Bewusst nicht enthalten: A-6, A-7, M-10, S-6.
+Abdeckung der Muss-Anforderungen: R-1 bis R-7, A-1 bis A-6, M-1 bis M-9, N-1 bis N-12, N-14 bis N-17, N-19, D-1 bis D-3, D-7, S-1 bis S-5, S-7. Ohne API-Anteil: D-4, D-5 (lokaler Druckservice), N-13 (Tastenkürzel, nur Frontend, nutzt `previousUploadId`/`nextUploadId`), N-18 (Sammel-PDF wird im Browser aufgeteilt und über `uploads/sheets/upload` gesendet). D-6 (Druckregeln) ist inzwischen enthalten. Bewusst nicht enthalten: A-7, M-10, S-6.
 
 ---
 
@@ -2632,5 +2668,5 @@ Keine offenen Fragen. Laut Anforderungen bleibt nur die Feinabstimmung der Stand
 10. **Archivierte Ensembles** tauchen nicht in Mein Bereich, Auswahllisten und Druck auf; Mappen/Events bleiben in der Verwaltung mit `ensembleId`-Filter sichtbar.
 11. **Gesperrte Konten** behalten ihre Daten; Sperren beendet alle Sitzungen (Sitzungsindex pro Benutzer im `ICacheService`).
 12. **Seitenzahlen** werden beim Erzeugen eines Blatts gespeichert, nicht bei jedem Aufruf gelesen.
-13. **RP-initiated Logout** (A-6, Soll) ist vorbereitet (ID-Token bleibt in der Sitzung), aber nicht im MVP.
+13. **RP-initiated Logout** (A-6, Soll) ist umgesetzt: Das ID-Token bleibt in der Sitzung und geht beim Abmelden als `id_token_hint` an den Identity-Server.
 14. Workspace-Hinweis für Scheibe 1: `nx build shared` scheitert derzeit am Nx-Sync-Generator, weil im Root kein `tsconfig.json` liegt. Das wird im Grundgerüst behoben.

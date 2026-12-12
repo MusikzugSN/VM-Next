@@ -36,7 +36,7 @@ export class HonorsCard {
   protected readonly awarders = HONOR_AWARDERS;
   protected readonly max = HONOR_LIMITS.occasion;
   protected readonly rulesPath = APP_ROUTES.members.settings;
-  protected readonly canSeeRules = computed(() => this.session.can('member.settings'));
+  protected readonly canSeeRules = computed(() => this.session.can('member.settings-read'));
   protected readonly resource = rxResource({
     params: () => this.memberId(),
     stream: ({ params }) => this.api.get(apiUrl('members', 'honors', { memberId: params }), memberHonorsResponseSchema),

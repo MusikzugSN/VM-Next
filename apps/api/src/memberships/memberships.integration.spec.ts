@@ -58,7 +58,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     await testDb.db.insert(clubSettings).values({ clubName: 'Verein' });
     await testDb.db.insert(memberSettings).values({ id: 1, yearEndCheckFrom: today.slice(5) === '02-29' ? '02-28' : today.slice(5) });
     const reader = await b.role('Lesen', ['member.read']);
-    const writer = await b.role('Schreiben', ['member.write']);
+    const writer = await b.role('Schreiben', ['member.create', 'member.write']);
     const deleter = await b.role('Löschen', ['member.delete']);
     const nothing = await b.role('Nichts', []);
     ids.oskar = await b.user('Oskar');

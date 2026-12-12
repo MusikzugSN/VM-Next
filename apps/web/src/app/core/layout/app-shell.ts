@@ -16,7 +16,7 @@ import {
   lucideUser,
 } from '@ng-icons/lucide';
 import { APP_ROUTES } from '@vm-web/shared';
-import { filter, skip } from 'rxjs';
+import { filter } from 'rxjs';
 import { VmSheetImports, VmToaster } from '@vm-web/ui';
 
 import { PrintDialog } from '../../features/print/print-dialog';
@@ -26,10 +26,12 @@ import { SessionStore } from '../auth/session.store';
 import { BrandingStore } from '../branding/branding.store';
 import { ClubLogo } from '../branding/club-logo';
 import { ViewportService } from './viewport';
+import { FloatingBarStore } from './floating-bar.store';
 import { ReviewCountStore } from '../review/review-count.store';
-import { isActive, mobileNavFor } from './nav';
+import { isActive, mobileNavFor, sectionPathFor, type NavCheck } from './nav';
 import { NavList } from './nav-list';
 import { CurrentPage } from './page';
+import { pageChanges } from './page-changes';
 import { LegalLinks } from '../legal/legal-links';
 import { UserMenu } from './user-menu';
 import { VoiceSwitcher } from './voice-switcher';
@@ -79,13 +81,18 @@ export class AppShell {
   protected readonly page = this.currentPage.data;
   protected readonly pageName = this.currentPage.name;
   private readonly session = inject(SessionStore);
+  protected readonly floatingBar = inject(FloatingBarStore).visible;
   protected readonly reviewCount = inject(ReviewCountStore).pending;
   protected readonly navOpen = signal(false);
 
   protected readonly url = signal(this.router.url);
-  protected readonly mobileNav = computed(() =>
-    mobileNavFor(this.url(), { isMember: this.session.isMember(), can: (permission) => this.session.can(permission) }),
-  );
+  private readonly access = computed<NavCheck>(() => ({
+    isMember: this.session.isMember(),
+    isAdmin: this.session.access()?.isAdmin === true,
+    can: (permission) => this.session.can(permission),
+  }));
+  protected readonly mobileNav = computed(() => mobileNavFor(this.url(), this.access()));
+  protected readonly sectionPath = computed(() => sectionPathFor(this.page()?.sectionKey, this.page()?.sectionPath, this.access()));
   protected readonly isActive = isActive;
   protected readonly showMobileVoice = computed(
     () => this.viewport.isMobile() && (this.url() === APP_ROUTES.me.root || this.url().startsWith(`${APP_ROUTES.me.root}/`)),
@@ -102,12 +109,8 @@ export class AppShell {
         this.navOpen.set(false);
       });
 
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        skip(1),
-        takeUntilDestroyed(inject(DestroyRef)),
-      )
+    pageChanges(this.router)
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => afterNextRender(() => this.focusHeading(), { injector: this.injector }));
   }
 

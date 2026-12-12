@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft, lucideRotateCcw, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
-import { APP_ROUTES, apiUrl, permissionCatalogResponseSchema, permissionScope, roleDetailsResponseSchema, type Permission } from '@vm-web/shared';
+import { APP_ROUTES, apiUrl, permissionCatalogResponseSchema, permissionScope, roleDetailsResponseSchema, withImpliedPermissions, type Permission } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmCheckbox, VmTable } from '@vm-web/ui';
 
@@ -14,12 +14,11 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { NameDialog } from '../../../shared/ui/name-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
-import { permissionKey, withDependencies } from './permission-labels';
+import { withDependencies } from './permission-dependencies';
 import { usePageName } from '../../../core/layout/page';
 import { sameMembers } from '../../../core/util/sets';
 import { valueOr } from '../../../core/util/resource-value';
 
-/** Rolle (S-3, R-3, R-7): permission matrix (areas × actions) plus single permissions. */
 @Component({
   selector: 'vm-system-role-page',
   imports: [VmTable, VmCheckbox, VmCard, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, NameDialog, PageProblem],
@@ -28,7 +27,6 @@ import { valueOr } from '../../../core/util/resource-value';
   templateUrl: './role-page.html',
 })
 export class RolePage {
-  /** Breadcrumb and document title show the loaded element's name. */
   private readonly pageName = usePageName(() => this.role()?.name);
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
@@ -36,7 +34,6 @@ export class RolePage {
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
 
-  /** Route parameter. */
   readonly roleId = input.required<string>();
 
   protected readonly listPath = APP_ROUTES.system.roles;
@@ -56,28 +53,17 @@ export class RolePage {
 
   protected readonly selected = signal<ReadonlySet<Permission>>(new Set());
   protected readonly dirty = computed(() => {
-    const saved = new Set(this.role()?.permissions ?? []);
+    const saved = new Set(withImpliedPermissions(this.role()?.permissions ?? []));
     const chosen = this.selected();
     return !sameMembers(saved, chosen);
   });
-  /** Live warning while editing (B-1): the role would grant club-wide permissions. */
   protected readonly grantsClub = computed(() => [...this.selected()].some((p) => permissionScope(p) === 'club'));
-  protected readonly key = permissionKey;
 
   constructor() {
     effect(() => {
       const role = this.role();
-      if (role) untracked(() => this.selected.set(new Set(role.permissions)));
+      if (role) untracked(() => this.selected.set(new Set(withImpliedPermissions(role.permissions))));
     });
-  }
-
-  protected has(permission: Permission | undefined): boolean {
-    return permission !== undefined && this.selected().has(permission);
-  }
-
-  /** Permission of one cell, `undefined` if the area has no such action. */
-  protected cell(permissions: readonly Permission[], action: string): Permission | undefined {
-    return permissions.find((p) => p.endsWith(`.${action}`));
   }
 
   protected toggle(permission: Permission, on: boolean): void {

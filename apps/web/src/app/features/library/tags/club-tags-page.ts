@@ -64,10 +64,16 @@ export class ClubTagsPage {
   protected readonly rename = async (name: string): Promise<boolean> => {
     const tag = this.renaming();
     if (!tag) return false;
-    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('tags', 'renameTag', { tagId: tag.id }), { name }));
+    return this.renameTo(tag.id, name, () => void this.renameTo(tag.id, tag.name));
+  };
+
+  private async renameTo(tagId: string, name: string, undo?: () => void): Promise<boolean> {
+    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('tags', 'renameTag', { tagId }), { name }), {
+      success: { key: 'library.tags.renamed', params: { name }, undo },
+    });
     if (done) this.changed();
     return !!done;
-  };
+  }
 
   protected async remove(tag: ClubTagItem): Promise<void> {
     const done = await this.confirm.confirmedDelete('library.tags.deleteTitle', 'library.tags.deleteText', { name: tag.name, count: tag.scoreCount }, () => this.api.postVoid(apiUrl('tags', 'deleteTag', { tagId: tag.id })), {

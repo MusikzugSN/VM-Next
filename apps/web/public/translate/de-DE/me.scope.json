@@ -36,7 +36,8 @@
     "noFolders": "Für deine Ensembles sind noch keine Mappen freigegeben.",
     "uploads": "Deine Uploads",
     "allUploads": "Alle Uploads",
-    "noUploads": "Du hast noch nichts hochgeladen."
+    "noUploads": "Du hast noch nichts hochgeladen.",
+    "notLoaded": "Der Inhalt konnte nicht geladen werden."
   },
   "voices": {
     "title": "Welche Stimmen spielst du?",
@@ -103,6 +104,7 @@
     "voice": "Stimme {{ voice }}",
     "chooseSheet": "Notenblatt wählen",
     "substitute": "Ersatz",
+    "openWithoutFolder": "Stück ohne Mappe öffnen",
     "noSheet": "Für deine Stimmen gibt es zu diesem Stück noch kein Notenblatt.",
     "details": "Details & Aktionen",
     "detailsTitle": "Details",

@@ -1,19 +1,27 @@
 import { UPLOAD_MAX_FILES, type UploadSheetsMeta } from '@vm-web/shared';
 
-/** Same limit as the API default (`UPLOAD_MAX_FILE_MB`). */
+import { takenByOthers } from '../../core/util/taken-values';
+
 export const UPLOAD_MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 export type UploadFileProblem = 'not-pdf' | 'too-large';
 
-/** One file in the upload dialog with its assignment (N-11). */
+export type ValueSource = 'manual' | 'default' | 'suggested' | null;
+
+export interface UploadDefaults {
+  scoreId: string | null;
+  scoreTitle: string | null;
+  voiceId: string | null;
+}
+
 export interface UploadItem {
   key: string;
   file: File;
   scoreId: string | null;
   scoreTitle: string | null;
   voiceId: string | null;
-  /** The voice was proposed from the file name and not changed yet. */
-  suggested: boolean;
+  scoreSource: ValueSource;
+  voiceSource: ValueSource;
   problem: UploadFileProblem | null;
 }
 
@@ -24,14 +32,10 @@ export function fileProblem(file: File): UploadFileProblem | null {
   return null;
 }
 
-/**
- * Adds chosen or dropped files: skips files already in the list (same name and size), checks type
- * and size, applies the preselected score, stops at the API limit of 50 files.
- */
 export function addFiles(
   current: readonly UploadItem[],
   files: readonly File[],
-  preset: { scoreId?: string; scoreTitle?: string; voiceId?: string },
+  defaults: UploadDefaults,
 ): UploadItem[] {
   const result = [...current];
   for (const file of files) {
@@ -40,17 +44,17 @@ export function addFiles(
     result.push({
       key: `${file.name}-${file.size}-${file.lastModified}`,
       file,
-      scoreId: preset.scoreId ?? null,
-      scoreTitle: preset.scoreTitle ?? null,
-      voiceId: preset.voiceId ?? null,
-      suggested: false,
+      scoreId: defaults.scoreId,
+      scoreTitle: defaults.scoreTitle,
+      voiceId: defaults.voiceId,
+      scoreSource: defaults.scoreId ? 'default' : null,
+      voiceSource: defaults.voiceId ? 'default' : null,
       problem: fileProblem(file),
     });
   }
   return result;
 }
 
-/** Replaces a file by the parts it was split into (N-18), in place, keeping the list order. */
 export function replaceWithParts(
   items: readonly UploadItem[],
   key: string,
@@ -65,31 +69,77 @@ export function replaceWithParts(
           scoreId: part.scoreId,
           scoreTitle: part.scoreTitle,
           voiceId: part.voiceId,
-          suggested: false,
+          scoreSource: part.scoreId ? ('manual' as const) : null,
+          voiceSource: part.voiceId ? ('manual' as const) : null,
           problem: fileProblem(part.file),
         })),
   );
 }
 
-/** Batches for `POST uploads/sheets/upload`, which takes at most 50 files per request. */
 export function batches<T>(items: readonly T[], size = UPLOAD_MAX_FILES): T[][] {
   const result: T[][] = [];
   for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
   return result;
 }
 
-/** Files that can be sent (valid type and size). */
 export function sendable(items: readonly UploadItem[]): UploadItem[] {
   return items.filter((item) => item.problem === null);
 }
 
-/** `meta` part of `POST uploads/sheets/upload`, in the same order as the files. */
 export function uploadMeta(items: readonly UploadItem[]): UploadSheetsMeta {
   return { items: items.map((item) => ({ fileName: item.file.name, scoreId: item.scoreId, voiceId: item.voiceId })) };
 }
 
-/** „1,2 MB“ for the file list. */
 export function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
+export function applyDefaults(items: readonly UploadItem[], defaults: UploadDefaults): UploadItem[] {
+  return items.map((item) => ({ ...item, ...scoreFromDefault(item, defaults), ...voiceFromDefault(item, defaults) }));
+}
+
+function scoreFromDefault(item: UploadItem, { scoreId, scoreTitle }: UploadDefaults): Partial<UploadItem> {
+  if (item.scoreSource === 'manual') return {};
+  if (scoreId) return { scoreId, scoreTitle, scoreSource: 'default' };
+  return item.scoreSource === 'default' ? { scoreId: null, scoreTitle: null, scoreSource: null } : {};
+}
+
+function voiceFromDefault(item: UploadItem, { voiceId }: UploadDefaults): Partial<UploadItem> {
+  if (item.voiceSource === 'manual') return {};
+  if (voiceId) return { voiceId, voiceSource: 'default' };
+  return item.voiceSource === 'default' ? { voiceId: null, voiceSource: null } : {};
+}
+
+export function suggestScores(items: readonly UploadItem[], byFileName: ReadonlyMap<string, { id: string; title: string } | null>): UploadItem[] {
+  return items.map((item) => {
+    const score = byFileName.get(item.file.name);
+    return score && item.scoreSource === null ? { ...item, scoreId: score.id, scoreTitle: score.title, scoreSource: 'suggested' } : item;
+  });
+}
+
+export function suggestVoices(items: readonly UploadItem[], byFileName: ReadonlyMap<string, { id: string } | null>): UploadItem[] {
+  return items.map((item) => {
+    const voice = byFileName.get(item.file.name);
+    return voice && item.voiceSource === null ? { ...item, voiceId: voice.id, voiceSource: 'suggested' } : item;
+  });
+}
+
+export function fileNamesWithout(items: readonly UploadItem[], source: 'scoreSource' | 'voiceSource'): string[] {
+  return [...new Set(sendable(items).filter((item) => item[source] === null).map((item) => item.file.name))];
+}
+
+export type VoiceAssignment = Pick<UploadDefaults, 'scoreId' | 'voiceId'>;
+
+export function replacesSheet(item: VoiceAssignment, occupied: readonly { scoreId: string; voiceId: string }[]): boolean {
+  return occupied.some(({ scoreId, voiceId }) => scoreId === item.scoreId && voiceId === item.voiceId);
+}
+
+export function takenVoices<T extends VoiceAssignment>(assignments: readonly T[], self: T): ReadonlySet<string> {
+  return takenByOthers(
+    assignments,
+    self,
+    ({ voiceId }) => voiceId,
+    ({ scoreId }) => scoreId !== null && scoreId === self.scoreId,
+  );
 }

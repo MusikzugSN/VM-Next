@@ -3,7 +3,7 @@
 </a>
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.ensemble" />
 } @else if (ensemble(); as e) {
   <div>
     <h1 class="text-headline-small">{{ e.name }}</h1>
@@ -16,7 +16,7 @@
   </div>
 
   <nav [attr.aria-label]="'system.ensemble.sections' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
-    @for (t of tabs; track t.id) {
+    @for (t of tabs(); track t.id) {
       <a
         [routerLink]="selfPath()"
         [queryParams]="{ tab: t.id === 'details' ? null : t.id }"
@@ -96,7 +96,7 @@
                 <legend class="px-1 font-semibold">{{ group.instrument.name }}</legend>
                 @if (canEdit() && group.voices.length > 1) {
                   <button type="button" class="self-start text-label-large text-primary" (click)="toggleInstrument(group.voices)">
-                    {{ (allOn(group.voices) ? 'system.ensemble.noneOf' : 'system.ensemble.allOf') | transloco: { name: group.instrument.name } }}
+                    {{ (allOn(group.voices) ? 'system.ensemble.selectNone' : 'system.ensemble.selectAll') | transloco }}
                   </button>
                 }
                 @for (voice of group.voices; track voice.id) {

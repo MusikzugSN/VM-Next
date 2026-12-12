@@ -39,6 +39,21 @@ export function isMinorOn(birthDate: string | null, date: string): boolean {
   return birthDate !== null && ageOn(birthDate, date) < MINOR_AGE;
 }
 
+export type BirthDateProblem = 'date_in_future' | 'after_entry_date';
+
+export function birthDateProblem(birthDate: string | null, entryDate: string | null, today: string): BirthDateProblem | null {
+  if (!birthDate) return null;
+  if (birthDate > today) return 'date_in_future';
+  return entryDate && birthDate > entryDate ? 'after_entry_date' : null;
+}
+
+export type NoticeDateProblem = 'date_in_future' | 'after_exit_date';
+
+export function noticeDateProblem(noticeDate: string, exitDate: string, today: string): NoticeDateProblem | null {
+  if (noticeDate > today) return 'date_in_future';
+  return exitDate && noticeDate > exitDate ? 'after_exit_date' : null;
+}
+
 const PERIOD_MONTHS = {
   'any-day': 0,
   'month-end': 1,

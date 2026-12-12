@@ -6,6 +6,7 @@
     <span vm-field-label>{{ 'members.rules.date' | transloco }}</span>
     <input vm-input type="date" [value]="date()" (input)="date.set($any($event.target).value || d.today)" />
   </label>
+  @if (!readonly()) {
   <button vm-button type="button" vm-menu-trigger [zDropdownMenu]="addMenu"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.rules.add' | transloco }}</button>
   <vm-menu-content #addMenu="zDropdownMenuContent" zAlign="end" class="w-64">
     @for (entry of menu; track entry.group; let last = $last) {
@@ -16,6 +17,7 @@
     <vm-menu-separator />
     } }
   </vm-menu-content>
+  }
 </div>
 
 @for (g of groups(); track g.group) {
@@ -59,5 +61,5 @@
 </section>
 }
 
-<vm-rule-dialog [(open)]="dialogOpen" [target]="target()" [rules]="d" (saved)="saved($event)" />
+<vm-rule-dialog [(open)]="dialogOpen" [readonly]="readonly()" [target]="target()" [rules]="d" (saved)="saved($event)" />
 }

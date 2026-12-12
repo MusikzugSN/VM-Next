@@ -4,7 +4,7 @@ import type { AccessContext } from '../access/access-context';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { MeRepository } from '../me/me.repository';
 import { MeService } from '../me/me.service';
-import { relevantVoiceIds, resolveSheets, sheetsForOutput } from '../me/sheet-resolution';
+import { relevantVoiceIds, resolveSheets, sheetsForOutput, voicesWithoutOutput } from '../me/sheet-resolution';
 import { DownloadsRepository, type NumberedScoreRow } from './downloads.repository';
 
 type OutputMode = 'download' | 'print';
@@ -25,7 +25,7 @@ interface OutputDocument extends OutputEntry {
 export interface OutputPlan {
   name: string;
   documents: OutputDocument[];
-  missing: OutputEntry[];
+  missing: { entry: OutputEntry; voice: VoiceRef }[];
   activeVoices: VoiceRef[];
 }
 
@@ -46,10 +46,11 @@ export class OutputService {
     );
 
     const chosen: { entry: OutputEntry; sheet: MemberSheet }[] = [];
-    const missing: OutputEntry[] = [];
+    const missing: OutputPlan['missing'] = [];
     for (const entry of entries) {
-      const out = sheetsForOutput(resolveSheets(voices, sheetMap.get(entry.scoreId) ?? []), substitutes);
-      if (!out.length) missing.push(entry);
+      const resolved = resolveSheets(voices, sheetMap.get(entry.scoreId) ?? []);
+      const out = sheetsForOutput(resolved, substitutes);
+      for (const voice of voicesWithoutOutput(voices, resolved, out)) missing.push({ entry, voice });
       for (const sheet of out) chosen.push({ entry, sheet });
     }
     const fileKeys = await this.repo.fileKeys(chosen.map((c) => c.sheet.sheetId));

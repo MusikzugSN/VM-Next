@@ -125,7 +125,7 @@ Notenwart:innen pflegen Stücke mit frei definierbaren Feldern, eine einzige Sti
 ### Upload und Prüfung
 
 1. **N-10 (Muss)** Alle Mitglieder dürfen hochladen. Uploads von Personen mit dem Recht „Noten freigeben“ sind sofort sichtbar, alle anderen landen unter „Ungeprüft“.
-2. **N-11 (Muss)** Hochladen ist ein Dialog, erreichbar aus Notenverwaltung, Stück und Mein Bereich. Er erlaubt Mehrfach-Upload: mehrere PDFs auf einmal, die Stimme wird aus dem Dateinamen vorgeschlagen und vor dem Absenden bestätigt.
+2. **N-11 (Muss)** Hochladen ist ein Dialog, erreichbar aus Notenverwaltung, Stück und Mein Bereich. Er erlaubt Mehrfach-Upload: mehrere PDFs auf einmal, Stück und Stimme werden aus dem Dateinamen vorgeschlagen und vor dem Absenden bestätigt. Über der Liste lassen sich Stück und Stimme für alle Dateien festlegen; das ersetzt Vorschläge, aber keine von Hand gewählten Werte. Innerhalb eines Uploads ist jede Stimme je Stück nur einmal wählbar; Stimmen mit vorhandenem Blatt bleiben wählbar, damit sich Noten ersetzen lassen.
 3. **N-12 (Muss)** Prüfansicht auf einem Bildschirm: Warteschlange, PDF-Vorschau mit Blättern, Drehen und Zuschneiden, Zuordnung von Stück und Stimme, „Annehmen & weiter“ und „Ablehnen“ mit Begründung. Die eigene Seite zum Zuschneiden entfällt.
 4. **N-13 (Soll)** Tastenkürzel in der Prüfansicht: A annehmen, R ablehnen, Pfeiltasten blättern.
 5. **N-14 (Muss)** Die hochladende Person sieht den Status ihrer Uploads, inklusive Ablehnungsgrund, in VM-Web. Eine Benachrichtigung per E-Mail kommt später.
@@ -210,7 +210,7 @@ Detailseiten (›) öffnen sich aus ihrer Liste; der Druckdialog ist keine eigen
 | Stücke | Tabelle mit festen und eigenen Feldern als Spalten, Filter, Suche, Vollständigkeit 18/24, Export | `/noten/stuecke` | Stücke: Sehen | N-1, N-3, N-4 |
 | Stück anlegen | Formular mit festen und eigenen Feldern; „Feld hinzufügen“ legt ein neues eigenes Feld direkt im Formular an | `/noten/stuecke/neu` | Stücke: Anlegen | N-1, N-2 |
 | Stück | Tabs: Stammdaten · Stimmen & Vollständigkeit (fehlende Stimmen) · Mappen & Nummern | `/noten/stuecke/:id` | Stücke: Sehen / Bearbeiten | N-1 bis N-5, N-9 |
-| Hochladen | Mehrfach-Upload, Stimme aus Dateinamen vorgeschlagen, Bestätigung vor dem Absenden | kein eigener Pfad (Dialog) | Mitglied | N-10, N-11 |
+| Hochladen | Mehrfach-Upload, Stück und Stimme aus Dateinamen vorgeschlagen oder für alle Dateien festgelegt, Bestätigung vor dem Absenden | kein eigener Pfad (Dialog) | Mitglied | N-10, N-11 |
 | Prüfung | Warteschlange, PDF-Vorschau mit Blättern, Drehen, Zuschneiden; Zuordnung Stück/Stimme; Annehmen & weiter, Ablehnen mit Grund; Tastenkürzel | `/noten/pruefung`, `/noten/pruefung/:uploadId` | Noten freigeben | N-12, N-13 |
 | Mappen | Liste je Ensemble, Schalter „in Mein Bereich anzeigen“ | `/noten/mappen` | Mappen: Sehen | N-15 |
 | Mappe bearbeiten | Stücke mit eigener Nummer je Mappe | `/noten/mappen/:id` | Mappen: Bearbeiten | N-5, N-15 |
@@ -266,7 +266,7 @@ Die erste Version enthält Mein Bereich, Notenverwaltung mit Prüfung und den Dr
 | Mein Bereich | M-1 bis M-9 | Benachrichtigungen, Offline-Nutzung (M-10) |
 | Notenverwaltung & Prüfung | N-1 bis N-19 | E-Mail bei Ablehnung (N-14) |
 | Drucken | D-1 bis D-5, D-7, Druckservice für Linux | D-6, Druckservice für Windows |
-| Anmeldung | A-1 bis A-5 | A-6, Rollen aus dem Identity-Server (A-7) |
+| Anmeldung | A-1 bis A-6 | Rollen aus dem Identity-Server (A-7) |
 | Rechte | R-1 bis R-7 | – |
 | Systemverwaltung | S-1 bis S-5, S-7 | Änderungsprotokoll (S-6); Rechtstexte für Mitgliederverwaltung und E-Mail-Benachrichtigungen (Module vorbereitet) |
 | Oberfläche | Lightmode, responsiv | Darkmode |

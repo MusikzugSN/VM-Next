@@ -82,6 +82,11 @@ export function sheetsForOutput(resolved: ResolvedSheets, mode: SubstituteMode):
   return [...own, ...fallback];
 }
 
+export function voicesWithoutOutput(selection: VoiceSelection, resolved: ResolvedSheets, output: readonly MemberSheet[]): VoiceRef[] {
+  const substitutes = new Set(output.filter((s) => s.kind === 'substitute').map((s) => s.voice.id));
+  return resolved.missingVoices.filter((voice) => !(selection.substitutesOf.get(voice.id) ?? []).some((sub) => substitutes.has(sub.id)));
+}
+
 /** Pages printed in the default mode – used for the page counters in folder/event headers. */
 export function defaultPageCount(resolved: ResolvedSheets): number {
   return sheetsForOutput(resolved, 'fallback').reduce((sum, s) => sum + s.pageCount, 0);

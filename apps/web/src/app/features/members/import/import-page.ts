@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -25,6 +25,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { SessionStore } from '../../../core/auth/session.store';
 import { isApiProblem } from '../../../core/api/api-problem';
 import { readCsvFile, type CsvTable } from '../../../shared/csv/csv';
 import { importFileProblem, importUploadBody, withoutLongCells, type IgnoredCell, type ImportFileProblem } from './import-file';
@@ -49,14 +50,16 @@ export class ImportPage {
   private readonly actions = inject(ActionRunner);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
 
   readonly run = input<string>();
 
   protected readonly path = APP_ROUTES.members.import;
   protected readonly membersPath = APP_ROUTES.members.root;
   protected readonly limits = IMPORT_LIMITS;
-  protected readonly modes = IMPORT_MODES;
-  protected readonly mode = signal<ImportMode>('create');
+  protected readonly canWrite = computed(() => this.session.can('member.write'));
+  protected readonly modes = computed(() => IMPORT_MODES.filter((mode) => this.session.can(mode === 'create' ? 'member.create' : 'member.write')));
+  protected readonly mode = linkedSignal<ImportMode>(() => this.modes()[0] ?? 'create');
   protected readonly fileName = signal<string | null>(null);
   protected readonly parsed = signal<CsvTable | null>(null);
   protected readonly table = signal<CsvTable | null>(null);

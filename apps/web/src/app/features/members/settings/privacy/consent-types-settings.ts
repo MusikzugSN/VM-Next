@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { apiUrl, CONSENT_EFFECTS, CONSENT_LIMITS, consentTypesResponseSchema, type ConsentTypeItem, type ConsentTypesResponse } from '@vm-web/shared';
@@ -21,6 +21,8 @@ type Effect = (typeof CONSENT_EFFECTS)[number];
 export class ConsentTypesSettings {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
+
+  readonly readonly = input(false);
 
   protected readonly effects = CONSENT_EFFECTS;
   protected readonly maxText = CONSENT_LIMITS.text;

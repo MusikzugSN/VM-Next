@@ -98,7 +98,7 @@ export class DownloadsService {
         sheets: layout.documents[i].sheets,
         blankPagesAfter: layout.documents[i].blanks,
       })),
-      missing: plan.missing.map((m) => ({ id: m.scoreId, name: m.title })),
+      missing: plan.missing.map(({ entry, voice }) => ({ scoreId: entry.scoreId, number: entry.number, title: entry.title, voice })),
     };
   }
 

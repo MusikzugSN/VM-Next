@@ -61,6 +61,7 @@
     "durationHint": "Minuten:Sekunden, z. B. 3:40",
     "durationInvalid": "Bitte als Minuten:Sekunden eingeben, z. B. 3:40.",
     "addField": "Feld hinzufügen",
+    "manageFields": "Felder verwalten",
     "fieldCreated": "Feld „{{ name }}“ angelegt.",
     "saveScore": "Stück speichern",
     "created": "„{{ title }}“ angelegt.",
@@ -125,6 +126,7 @@
     },
     "intro": "Fehlt eine Stimme, zeigt Mein Bereich die erste vorhandene Ersatzstimme der Kette.",
     "create": "Stimme anlegen",
+    "createFor": "Stimme für {{ name }} anlegen",
     "edit": "Stimme bearbeiten",
     "search": "Stimmen durchsuchen",
     "instrument": "Instrument",
@@ -173,6 +175,7 @@
     "deleteTitle": "Tag „{{ name }}“ löschen?",
     "deleteText": "Der Tag wird von {{ count }} Stücken entfernt. Das lässt sich nicht rückgängig machen.",
     "created": "Tag „{{ name }}“ angelegt.",
+    "renamed": "Der Tag heißt jetzt „{{ name }}“.",
     "deleted": "Tag „{{ name }}“ gelöscht.",
     "empty": "Noch keine Vereins-Tags.",
     "personalHint": "Persönliche Tags (z. B. „Üben“) sind getrennt und nur für die Person selbst sichtbar. Sie liegen unter",
@@ -252,7 +255,6 @@
     "saveSetlist": "Setlist speichern",
     "setlistSaved": "Setlist gespeichert.",
     "unsaved": "Die Setlist hat ungespeicherte Änderungen.",
-    "dragLabel": "{{ title }} ziehen",
     "removeLabel": "{{ title }} aus der Setlist entfernen",
     "movedAnnounce": "{{ title }} steht jetzt an Position {{ position }} von {{ count }}.",
     "removedAnnounce": "{{ title }} aus der Setlist entfernt.",
@@ -269,6 +271,30 @@
       "preview": "3. Vorschau prüfen"
     },
     "chooseFile": "CSV-Datei wählen",
+    "help": {
+      "title": "Welche Spalten kann die Datei haben?",
+      "scoreTitle": {
+        "name": "Titel (Pflicht)",
+        "text": "Der Name des Stücks. Alle anderen Spalten sind freiwillig."
+      },
+      "people": {
+        "name": "Komponist, Arrangeur, Verlag, Verlagsnummer",
+        "text": "Freier Text."
+      },
+      "duration": {
+        "name": "Dauer",
+        "text": "Minuten:Sekunden (3:40), Stunden:Minuten:Sekunden (1:05:00) oder nur Sekunden (220)."
+      },
+      "folder": {
+        "name": "Mappe, Nummer, Nummerzusatz",
+        "text": "Legt das Stück mit seiner Nummer in eine Mappe. Der Zusatz ist ein einzelnes Zeichen, z. B. „a“ bei 1a."
+      },
+      "custom": {
+        "name": "Eigene Felder",
+        "text": "Datum als TT.MM.JJJJ, Ja/Nein-Felder als „ja“ oder „nein“. Mehrere Auswahlwerte trennst du mit Komma oder Semikolon."
+      },
+      "export": "Eine exportierte Stückliste hat englische Spaltennamen, und „durationSeconds“ enthält die Dauer in Sekunden. Ordne die Spalten beim Import einfach den passenden Feldern zu. „tags“ und „completeness“ lassen sich nicht importieren."
+    },
     "fileHint": "Erste Zeile = Spaltennamen. Trennzeichen (Komma, Semikolon) und Kodierung werden erkannt.",
     "fileInfo": "{{ rows }} Zeilen, {{ columns }} Spalten, Trennzeichen „{{ delimiter }}“, {{ encoding }}",
     "readError": "„{{ name }}“ ließ sich nicht als CSV lesen oder enthält keine Daten.",

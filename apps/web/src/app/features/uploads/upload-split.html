@@ -76,7 +76,10 @@
           </div>
           <div class="flex flex-col gap-1.5">
             <label class="font-medium" for="split-voice">{{ 'terms.voice' | transloco }}</label>
-            <vm-voice-select controlId="split-voice" [value]="c.section.voiceId" (changed)="patch(c.section.start, { voiceId: $event })" />
+            <vm-voice-select controlId="split-voice" [value]="c.section.voiceId" [taken]="taken()" (changed)="patch(c.section.start, { voiceId: $event })" />
+            @if (c.section.voiceId && taken().has(c.section.voiceId)) {
+              <p class="text-body-medium text-warning-ink">{{ 'upload.voiceTaken' | transloco }}</p>
+            }
           </div>
         }
         @if (currentPage() > 1 && c.section.start !== currentPage()) {

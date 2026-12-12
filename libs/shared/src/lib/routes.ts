@@ -68,7 +68,9 @@ export const API_ROUTES = {
   uploads: {
     base: 'uploads',
     voiceSuggestions: get('voice-suggestions'),
+    scoreSuggestions: get('score-suggestions'),
     scoreSearch: get('score-search'),
+    occupiedVoices: get('occupied-voices'),
     uploadSheets: multipart(post('sheets/upload')),
   },
 
@@ -101,6 +103,7 @@ export const API_ROUTES = {
     updateField: post('field-definitions/:fieldId/update-definition'),
     deleteField: post('field-definitions/:fieldId/delete'),
     reorderFields: post('field-definitions/reorder'),
+    fieldUsage: get('field-definitions/:fieldId/usage'),
     importScores: post('scores/import'),
   },
 

@@ -5,8 +5,9 @@
       {{ 'members.list.intro' | transloco }}
     </p>
   </div>
-  @if (canCreate()) {
+  @if (canCreate() || canWrite()) {
   <div class="flex flex-col gap-2 md:flex-row-reverse">
+    @if (canCreate()) {
     <a
       vm-button
       [routerLink]="createPath"
@@ -15,6 +16,7 @@
       <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.list.create' |
       transloco }}
     </a>
+    }
     <a
       vm-button
       variant="outlined"
@@ -126,7 +128,7 @@
 <ul class="flex flex-col gap-2">
   @for (row of list.items(); track row.id) {
   <li class="flex items-center gap-2">
-    @if (canCreate()) {
+    @if (canWrite()) {
     <input
       vm-checkbox
       type="checkbox"
@@ -159,7 +161,7 @@
   <table vm-table>
     <thead>
       <tr>
-        @if (canCreate()) {
+        @if (canWrite()) {
         <th scope="col" class="w-10 px-4 py-3">
           <input
             vm-checkbox
@@ -193,7 +195,7 @@
     <tbody>
       @for (row of list.items(); track row.id) {
       <tr>
-        @if (canCreate()) {
+        @if (canWrite()) {
         <td class="px-4 py-3">
           <input
             vm-checkbox
@@ -244,7 +246,7 @@
     </tbody>
   </table>
 </div>
-} @if (canCreate() && allSelected() && list.hasMore()) {
+} @if (canWrite() && allSelected() && list.hasMore()) {
 <p class="text-body-medium" aria-live="polite">
   @if (matches(); as m) { {{ (m.limited ? 'members.list.selection.limited' :
   'members.list.selection.all') | transloco: { count: selected().size, total:

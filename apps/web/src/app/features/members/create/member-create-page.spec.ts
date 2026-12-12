@@ -11,6 +11,7 @@ import global from '../../../../../public/translate/de-DE/global.json';
 import members from '../../../../../public/translate/de-DE/members.scope.json';
 import { setViewportWidth } from '../../../../test-setup';
 import { ApiClient } from '../../../core/api/api-client';
+import { SessionStore } from '../../../core/auth/session.store';
 import { ApiProblem } from '../../../core/api/api-problem';
 import { familyMembership } from '../membership/membership-fixture';
 import { MemberCreatePage } from './member-create-page';
@@ -28,7 +29,7 @@ const form: MemberCreateFormResponse = {
   customFields: [],
 };
 
-async function render(full = false) {
+async function render(full = false, canJoin = true) {
   setViewportWidth(1440);
   const posts: Array<{ url: string; body: unknown }> = [];
   const api = {
@@ -47,7 +48,7 @@ async function render(full = false) {
         preloadLangs: true,
       }),
     ],
-    providers: [provideRouter([{ path: '**', canActivate: [() => false], children: [] }]), { provide: ApiClient, useValue: api }, { provide: LOCALE_ID, useValue: 'de-DE' }],
+    providers: [provideRouter([{ path: '**', canActivate: [() => false], children: [] }]), { provide: ApiClient, useValue: api }, { provide: SessionStore, useValue: { can: () => canJoin } }, { provide: LOCALE_ID, useValue: 'de-DE' }],
   }).compileComponents();
   const fixture = TestBed.createComponent(MemberCreatePage);
   await fixture.whenStable();
@@ -71,11 +72,27 @@ async function render(full = false) {
 }
 
 describe('MemberCreatePage – Mitgliedschaft (V-11)', () => {
+  it('offers joining an existing membership only with member.write', async () => {
+    expect((await render()).el.querySelectorAll('input[name="membership-mode"]')).toHaveLength(2);
+    TestBed.resetTestingModule();
+    expect((await render(false, false)).el.querySelectorAll('input[name="membership-mode"]')).toHaveLength(0);
+  });
+
   it('creates the member with a new membership of the suggested model', async () => {
     const { el, posts, submit } = await render();
     expect(el.textContent).toContain('Neue Mitgliedschaft');
     await submit();
     expect(posts[0]?.body).toMatchObject({ firstName: 'Clara', lastName: 'Brandt', membership: { kind: 'new', modelKey: 'active' } });
+  });
+
+  it('names an empty required field before anything is sent (V-3)', async () => {
+    const { el, posts, submit } = await render();
+    const last = [...el.querySelectorAll<HTMLInputElement>('input[type="text"]')][1];
+    last.value = '';
+    last.dispatchEvent(new Event('input'));
+    await submit();
+    expect(el.textContent).toContain('Pflichtfeld, bitte ausfüllen');
+    expect(posts).toEqual([]);
   });
 
   it('suggests an own membership when the chosen group is full', async () => {

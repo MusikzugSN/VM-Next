@@ -10,11 +10,10 @@ import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
 
 @Component({
   selector: 'vm-criminal-record-card',
-  imports: [TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, FormDialog, PageProblem],
+  imports: [TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './criminal-record-card.html',
 })
@@ -26,6 +25,7 @@ export class CriminalRecordCard {
 
   readonly memberId = input.required<string>();
 
+  protected readonly canEdit = computed(() => this.session.can('member.criminal-record'));
   protected readonly years = CRIMINAL_RECORD_RESUBMIT_YEARS;
   protected readonly max = QUALIFICATION_LIMITS.inspectedBy;
   protected readonly resource = rxResource({

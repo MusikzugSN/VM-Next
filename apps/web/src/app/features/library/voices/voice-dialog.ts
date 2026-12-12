@@ -18,29 +18,21 @@ import { fieldProblemHandler } from '../../../core/actions/field-problem-handler
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { ApiClient } from '../../../core/api/api-client';
 import { instrumentFromVoiceName } from './voice-name';
+import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { moveItem } from '../../../core/util/move-item';
 
 type Voice = VoiceListResponse['groups'][number]['voices'][number];
 
-/** Voice being edited, or `null` for a new one. */
 export interface VoiceDialogTarget {
   voice: Voice;
   instrumentName: string;
 }
 
-/** API limit of `set-substitutes`. */
-
-/**
- * Stimme anlegen/bearbeiten (N-6, N-7, N-9): one field for the full voice name; the instrument follows
- * from it (`instrumentFromVoiceName`) and can be changed via chips or a new name, which creates the
- * instrument. Ordered substitutes with up/down instead of drag & drop.
- */
 @Component({
   selector: 'vm-voice-dialog',
-  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect],
+  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus],
   viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucideX, lucideCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The dialog renders in an overlay; its host must not take up space (or a gap) in the page.
   host: { style: 'display: contents' },
   templateUrl: './voice-dialog.html',
 })
@@ -50,13 +42,12 @@ export class VoiceDialog {
 
   readonly open = model(false);
   readonly target = input<VoiceDialogTarget | null>(null);
-  /** All voices, for the substitute selection. */
+  readonly newVoiceInstrument = input<string | null>(null);
   readonly groups = input.required<VoiceListResponse['groups']>();
   readonly saved = output<void>();
 
   protected readonly name = signal('');
   protected readonly nameMax = SHORT_NAME_MAX;
-  /** Instrument chosen by hand; `null` = derived from the voice name. */
   protected readonly override = signal<string | null>(null);
   protected readonly choosing = signal(false);
   protected readonly substitutes = signal<{ id: string; name: string }[]>([]);
@@ -65,7 +56,6 @@ export class VoiceDialog {
   protected readonly saving = signal(false);
   protected readonly max = MAX_SUBSTITUTES;
 
-  /** Existing instruments in display order. */
   protected readonly instrumentNames = computed(() => this.groups().map((g) => g.instrument.name));
   protected readonly instrument = computed(() => (this.override() ?? instrumentFromVoiceName(this.name(), this.instrumentNames())).trim());
   protected readonly isNewInstrument = computed(() => {
@@ -73,7 +63,6 @@ export class VoiceDialog {
     return !!current && !this.instrumentNames().some((n) => n.toLocaleLowerCase('de') === current);
   });
 
-  /** Voices that can still be added as substitute (not itself, not twice). */
   protected readonly candidates = computed(() => {
     const taken = new Set([this.target()?.voice.id, ...this.substitutes().map((s) => s.id)]);
     return this.groups().map((g) => ({ ...g, voices: g.voices.filter((v) => !taken.has(v.id)) })).filter((g) => g.voices.length);
@@ -84,8 +73,7 @@ export class VoiceDialog {
       if (!this.open()) return;
       untracked(() => {
         const target = this.target();
-        // Editing keeps the current instrument; a new voice derives it from the name.
-        this.override.set(target?.instrumentName ?? null);
+        this.override.set(target?.instrumentName ?? this.newVoiceInstrument());
         this.choosing.set(false);
         this.name.set(target?.voice.name ?? '');
         this.substitutes.set(target?.voice.substitutes.map((s) => ({ id: s.id, name: s.name })) ?? []);

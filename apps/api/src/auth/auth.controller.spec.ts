@@ -37,6 +37,14 @@ class FakeOidc implements IOidcClient {
   async refresh() {
     return { accessToken: 'fresh', refreshToken: null, expiresAt: null };
   }
+
+  endSessionSupported = true;
+  endSessionCalls = 0;
+  async endSessionUrl(idToken: string | null, postLogoutRedirectUri: string) {
+    this.endSessionCalls++;
+    if (!this.endSessionSupported) return null;
+    return `http://idp.test/logout?${new URLSearchParams({ id_token_hint: idToken ?? '', post_logout_redirect_uri: postLogoutRedirectUri })}`;
+  }
 }
 
 class FakeUsers implements IUsersRepository {
@@ -210,10 +218,38 @@ describe('AuthController (BFF login)', () => {
     expect(withoutToken.status).toBe(403);
 
     const res = await fetch(`${t.baseUrl}/auth/logout`, { method: 'POST', headers });
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
     expect(cookiesOf(res)[SESSION_COOKIE]).toBe('');
     expect(await (await get('session', headers)).json()).toEqual({ authenticated: false });
     expect(headers[CSRF_HEADER]).toBeTruthy();
+  });
+
+  it('logout continues at the identity server with the ID token of the session (A-6)', async () => {
+    const session = cookiesOf(await loginFlow('musician'));
+    const headers = { cookie: `${SESSION_COOKIE}=${session[SESSION_COOKIE]}; ${CSRF_COOKIE}=${session[CSRF_COOKIE]}`, [CSRF_HEADER]: session[CSRF_COOKIE] };
+    const { redirect } = (await (await fetch(`${t.baseUrl}/auth/logout`, { method: 'POST', headers })).json()) as { redirect: string };
+    const url = new URL(redirect);
+    expect(url.origin).toBe('http://idp.test');
+    expect(url.searchParams.get('id_token_hint')).toBe('id-token');
+    expect(url.searchParams.get('post_logout_redirect_uri')).toBe('http://localhost:4200/login?loggedOut=1');
+  });
+
+  it('logout falls back to the login page without logout support at the identity server', async () => {
+    oidc.endSessionSupported = false;
+    const res = await fetch(`${t.baseUrl}/auth/logout`, { method: 'POST', headers: await t.loginAs('musician') });
+    oidc.endSessionSupported = true;
+    expect(await res.json()).toEqual({ redirect: '/login?loggedOut=1' });
+  });
+
+  it('signing in again keeps the session at the identity server', async () => {
+    const before = oidc.endSessionCalls;
+    const login = await get('login');
+    const state = cookiesOf(login)[LOGIN_COOKIE];
+    oidc.next = { claims: { sub: 'musician', name: 'm', email: null, picture: null, idToken: 'id-token' } };
+    const old = await t.loginAs('musician');
+    expect((await get(`callback?code=abc&state=${state}`, { cookie: `${LOGIN_COOKIE}=${state}; ${old.cookie}` })).status).toBe(302);
+    expect(await (await get('session', old)).json()).toEqual({ authenticated: false });
+    expect(oidc.endSessionCalls).toBe(before);
   });
 
   it('login page returns branding and the legal links (S-7)', async () => {

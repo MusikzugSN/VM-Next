@@ -3,7 +3,7 @@
 </a>
 
 @if (details.error() || catalog.error()) {
-  <vm-page-problem [error]="details.error() ?? catalog.error()" />
+  <vm-page-problem [error]="details.error() ?? catalog.error()" notFoundKey="pages.notFound.titles.role" />
 } @else if (role(); as r) {
   <vm-name-dialog [(open)]="renaming" titleKey="common.rename" labelKey="system.common.name" submitKey="common.save" [initial]="r.name" [save]="rename" />
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -46,49 +46,46 @@
               </tr>
             </thead>
             <tbody>
-              @for (row of catalog.value().areas; track row.area) {
+              @for (group of catalog.value().modules; track group.module) {
                 <tr>
-                  <th scope="row" class="px-4 py-2 text-start font-medium">
-                    {{ 'system.permissions.areas.' + row.area | transloco }}
-                    <span class="block text-body-small text-muted-foreground">{{ 'system.permissions.scopes.' + row.scope | transloco }}</span>
+                  <th scope="colgroup" [attr.colspan]="catalog.value().actions.length + 1" class="bg-surface-container px-4 py-2 text-start text-label-large">
+                    {{ 'system.permissions.modules.' + group.module | transloco }}
                   </th>
-                  @for (action of catalog.value().actions; track action) {
-                    <td class="px-2 py-1 text-center">
-                      @if (cell(row.permissions, action); as p) {
-                        <label class="inline-flex size-control items-center justify-center xl:size-target-compact">
-                          <input vm-checkbox
-                            type="checkbox"
-                            [checked]="has(p)"
-                            [disabled]="!canEdit()"
-                            (change)="toggle(p, $any($event.target).checked)"
-                            [attr.aria-label]="
-                              'system.permissions.cell'
-                                | transloco: { area: 'system.permissions.areas.' + row.area | transloco, action: 'system.permissions.actions.' + action | transloco }
-                            "
-                          />
-                        </label>
-                      }
-                    </td>
-                  }
                 </tr>
+                @for (row of group.rows; track row.row) {
+                  <tr>
+                    <th scope="row" class="px-4 py-2 text-start font-medium">
+                      {{ 'system.permissions.rows.' + row.row | transloco }}
+                      @if (row.scope === 'club') {
+                        <span class="block text-body-small text-muted-foreground">{{ 'system.permissions.club' | transloco }}</span>
+                      }
+                    </th>
+                    @for (action of catalog.value().actions; track action) {
+                      <td class="px-2 py-1 text-center">
+                        @if (row.cells[action]; as p) {
+                          <label class="inline-flex size-control items-center justify-center xl:size-target-compact">
+                            <input
+                              vm-checkbox
+                              type="checkbox"
+                              [checked]="selected().has(p)"
+                              [disabled]="!canEdit()"
+                              (change)="toggle(p, $any($event.target).checked)"
+                              [attr.aria-label]="
+                                'system.permissions.cell'
+                                  | transloco: { area: 'system.permissions.rows.' + row.row | transloco, action: 'system.permissions.actions.' + action | transloco }
+                              "
+                            />
+                          </label>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
               }
             </tbody>
           </table>
         </div>
       </section>
-
-      <fieldset vm-card class="flex flex-col gap-1 p-4">
-        <legend class="px-1 text-title-large">{{ 'system.role.singles' | transloco }}</legend>
-        @for (single of catalog.value().singles; track single.permission) {
-          <label class="flex min-h-target items-center gap-3 xl:min-h-target-compact">
-            <input vm-checkbox type="checkbox" [checked]="has(single.permission)" [disabled]="!canEdit()" (change)="toggle(single.permission, $any($event.target).checked)" />
-            <span class="flex flex-col">
-              <span>{{ key(single.permission) | transloco }}</span>
-              <span class="text-body-small text-muted-foreground">{{ 'system.permissions.scopes.' + single.scope | transloco }}</span>
-            </span>
-          </label>
-        }
-      </fieldset>
 
       @if (canEdit() || canDelete()) {
         <div class="flex flex-col-reverse gap-2 md:flex-row md:justify-between">

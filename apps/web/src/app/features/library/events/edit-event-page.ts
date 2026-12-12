@@ -24,6 +24,7 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { PageProblem } from '../../../shared/ui/page-problem';
+import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { FormDialog } from '../../../shared/ui/form-dialog';
 import { ScorePicker, type CandidatePage, type PickedScore } from '../ui/score-picker';
 import { moveItem } from '../../../core/util/move-item';
@@ -40,6 +41,7 @@ type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
   selector: 'vm-library-edit-event-page',
   imports: [VmSwitch, VmCard, VmField, VmFieldLabel, 
     FormDialog,
+    KeepFocus,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,

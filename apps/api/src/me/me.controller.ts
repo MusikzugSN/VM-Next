@@ -14,6 +14,7 @@ import {
   myFolderScoresResponseSchema,
   myFoldersQuerySchema,
   myFoldersResponseSchema,
+  myScoreOverviewQuerySchema,
   myScoreOverviewResponseSchema,
   myTagScoresQuerySchema,
   myTagScoresResponseSchema,
@@ -42,6 +43,7 @@ import {
   type PersonalTagAssignmentBody,
   type RenamePersonalTagBody,
   type SetMyVoicesBody,
+  type MyScoreOverviewQuery,
   type VoiceContextQuery,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
@@ -179,9 +181,9 @@ export class MeController {
   scoreOverview(
     @CurrentAccess() access: AccessContext,
     @Param(new Zod(scoreParamsSchema)) p: { scoreId: string },
-    @Query(new Zod(voiceContextQuerySchema)) q: VoiceContextQuery,
+    @Query(new Zod(myScoreOverviewQuerySchema)) q: MyScoreOverviewQuery,
   ) {
-    return this.me.scoreOverview(access, p.scoreId, q.voiceId);
+    return this.me.scoreOverview(access, p.scoreId, q.voiceId, q.folderId);
   }
 
   @Get(R.profile.path)

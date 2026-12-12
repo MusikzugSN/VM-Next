@@ -11,16 +11,18 @@ import {
   createdResponseSchema,
   myTagScoresResponseSchema,
   myTagsResponseSchema,
+  SEARCH_MAX,
   type MyTagItem,
 } from '@vm-web/shared';
 import { of } from 'rxjs';
 
-import { VmButton, VmConfirmDialogService, VmInput } from '@vm-web/ui';
+import { VmButton, VmConfirmDialogService, VmFieldError, VmInput } from '@vm-web/ui';
 
 import { ApiClient } from '../../core/api/api-client';
 import { ActionRunner } from '../../core/actions/action-runner';
 import { cursorList } from '../../core/api/cursor-list';
 import { debounced } from '../../core/util/debounced';
+import { searchTerm, searchTooLong } from '../../core/util/search-term';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ListState } from '../../shared/ui/list-state';
 import { MemberScoreList } from './ui/member-score-list';
@@ -32,7 +34,7 @@ export type TagKind = 'club' | 'personal';
 /** Tags (M-8): club tags and own personal tags as filters; selecting one lists its scores. */
 @Component({
   selector: 'vm-me-tags-page',
-  imports: [RouterLink, NgIcon, TranslocoPipe, VmButton, VmInput, ListState, MemberScoreList, NameDialog],
+  imports: [RouterLink, NgIcon, TranslocoPipe, VmButton, VmFieldError, VmInput, ListState, MemberScoreList, NameDialog],
   viewProviders: [provideIcons({ lucidePlus, lucideSearch, lucidePencil, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tags-page.html',
@@ -56,6 +58,8 @@ export class TagsPage {
   protected readonly renaming = signal(false);
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
+  protected readonly searchMax = SEARCH_MAX;
+  protected readonly tooLong = computed(() => searchTooLong(this.search()));
 
   protected readonly tags = rxResource({ stream: () => this.api.get(apiUrl('me', 'tags'), myTagsResponseSchema) });
 
@@ -69,7 +73,7 @@ export class TagsPage {
   });
 
   protected readonly list = cursorList({
-    params: () => ({ id: this.tagId(), kind: this.kind(), voiceId: this.voices.overrideIds(), q: this.query().trim() }),
+    params: () => ({ id: this.tagId(), kind: this.kind(), voiceId: this.voices.overrideIds(), q: searchTerm(this.query()) }),
     fetch: (p, cursor) => {
       if (!p.id || !p.kind) return of({ items: [], nextCursor: null });
       const url =

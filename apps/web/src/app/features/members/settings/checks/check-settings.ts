@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { apiUrl, checkSettingsSchema } from '@vm-web/shared';
@@ -20,6 +20,8 @@ export class CheckSettings {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly counts = inject(MemberTasksCountStore);
+
+  readonly readonly = input(false);
 
   protected readonly resource = rxResource({ stream: () => this.api.get(apiUrl('memberSettings', 'checkSettings'), checkSettingsSchema) });
   protected readonly text = signal('');

@@ -87,6 +87,9 @@ export class MembersPage {
   protected readonly createPath = APP_ROUTES.members.create;
   protected readonly importPath = APP_ROUTES.members.import;
   protected readonly canCreate = computed(() =>
+    this.session.can("member.create"),
+  );
+  protected readonly canWrite = computed(() =>
     this.session.can("member.write"),
   );
   protected readonly showAll = SHOW_ALL_STATUSES;

@@ -105,7 +105,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { labelKey: 'nav.members.mailing', path: APP_ROUTES.members.mailing, icon: 'lucideMail', access: anyOf('member.reports') },
       { labelKey: 'nav.members.archive', path: APP_ROUTES.members.archive, icon: 'lucideArchive', access: anyOf('member.read') },
       { labelKey: 'nav.members.audit', path: APP_ROUTES.members.audit, icon: 'lucideScrollText', access: { admin: true } },
-      { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings') },
+      { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings-read') },
     ],
   },
   {
@@ -116,13 +116,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     labelKey: 'nav.system.section',
     items: [
       { labelKey: 'nav.system.users', path: APP_ROUTES.system.users, icon: 'lucideUsers', access: anyOf('user.view') },
-      { labelKey: 'nav.system.ensembles', path: APP_ROUTES.system.ensembles, icon: 'lucideNetwork', access: anyOf('ensemble.view') },
+      { labelKey: 'nav.system.ensembles', path: APP_ROUTES.system.ensembles, icon: 'lucideNetwork', access: anyOf('ensemble.view', 'member.view') },
       { labelKey: 'nav.system.roles', path: APP_ROUTES.system.roles, icon: 'lucideShieldCheck', access: anyOf('role.view') },
       {
         labelKey: 'nav.system.settings',
         path: APP_ROUTES.system.settings,
         icon: 'lucideSettings',
-        access: anyOf('config.view', 'config.edit', 'score.edit', 'member.settings'),
+        access: anyOf('config.view', 'config.edit', 'member.settings'),
       },
     ],
   },
@@ -143,6 +143,13 @@ export const MOBILE_NAV: Readonly<Record<NavContext, readonly NavItem[]>> = {
 
 function pathOf(url: string): string {
   return url.split(/[?#]/)[0];
+}
+
+export function sectionPathFor(sectionKey: string | undefined, preferred: string | undefined, check: NavCheck): string | undefined {
+  const section = NAV_SECTIONS.find(({ labelKey }) => labelKey === sectionKey);
+  if (!section) return preferred;
+  const visible = section.items.filter((item) => canSee(item.access, check));
+  return (visible.find(({ path }) => path === preferred) ?? visible[0])?.path;
 }
 
 export function navContext(url: string): NavContext {

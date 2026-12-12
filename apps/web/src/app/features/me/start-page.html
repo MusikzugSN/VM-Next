@@ -40,6 +40,11 @@
     </ul>
   } @else if (events.hasValue()) {
     <p class="rounded-medium border border-dashed p-6 text-center text-muted-foreground">{{ 'me.start.noEvents' | transloco }}</p>
+  } @else if (events.error()) {
+    <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
+      <p>{{ 'me.start.notLoaded' | transloco }}</p>
+      <button vm-button variant="text" type="button" (click)="events.reload()">{{ 'common.retry' | transloco }}</button>
+    </div>
   }
 </section>
 
@@ -67,6 +72,11 @@
     </ul>
   } @else if (folders.hasValue()) {
     <p class="rounded-medium border border-dashed p-6 text-center text-muted-foreground">{{ 'me.start.noFolders' | transloco }}</p>
+  } @else if (folders.error()) {
+    <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
+      <p>{{ 'me.start.notLoaded' | transloco }}</p>
+      <button vm-button variant="text" type="button" (click)="folders.reload()">{{ 'common.retry' | transloco }}</button>
+    </div>
   }
 </section>
 
@@ -98,6 +108,11 @@
     </ul>
   } @else if (myUploads.hasValue()) {
     <p class="rounded-medium border border-dashed p-6 text-center text-muted-foreground">{{ 'me.start.noUploads' | transloco }}</p>
+  } @else if (myUploads.error()) {
+    <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
+      <p>{{ 'me.start.notLoaded' | transloco }}</p>
+      <button vm-button variant="text" type="button" (click)="myUploads.reload()">{{ 'common.retry' | transloco }}</button>
+    </div>
   }
 </section>
 

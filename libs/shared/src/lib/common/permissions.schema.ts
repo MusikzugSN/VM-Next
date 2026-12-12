@@ -1,20 +1,11 @@
 import * as z from 'zod';
 
-/** CRUD actions per area (R-3). „Öffnen“ und „Auflisten“ sind in `view` zusammengefasst. */
 export const PERMISSION_ACTIONS = ['view', 'create', 'edit', 'delete'] as const;
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
 
-/**
- * How a permission is evaluated (R-4). Ensembles form a tree; a role held in an ensemble
- * also applies to all its descendants (rights complement each other, F-3).
- * - `ensemble`: must be held in the element's ensemble or one of its ancestors (folders, events, members).
- * - `any-ensemble`: element has no ensemble; held in at least one ensemble is enough (scores, voices, club tags, review, upload).
- * - `club`: system permission; held in any membership it applies club-wide (F-1).
- */
 export const permissionScopeSchema = z.enum(['ensemble', 'any-ensemble', 'club']);
 export type PermissionScope = z.infer<typeof permissionScopeSchema>;
 
-/** Areas with the four CRUD actions, as rows of the permission matrix (R-7). */
 export const PERMISSION_AREAS = {
   score: 'any-ensemble',
   voice: 'any-ensemble',
@@ -27,23 +18,21 @@ export const PERMISSION_AREAS = {
 } as const satisfies Record<string, PermissionScope>;
 export type PermissionArea = keyof typeof PERMISSION_AREAS;
 
-/** Single permissions outside the CRUD scheme (R-3). */
 export const SINGLE_PERMISSIONS = {
-  /** „Noten hochladen“ (F-2): upload dialog, missing-voice upload (M-9, N-11). */
   'sheet.upload': 'any-ensemble',
-  /** „Noten freigeben“: review uploads, own uploads are approved immediately (N-10). */
   'sheet.approve': 'any-ensemble',
-  /** „Mitglieder sehen“ in one ensemble. */
   'member.view': 'ensemble',
   'config.view': 'club',
   'config.edit': 'club',
   'member.read': 'ensemble',
+  'member.create': 'ensemble',
   'member.write': 'ensemble',
   'member.delete': 'ensemble',
+  'member.criminal-record-read': 'club',
   'member.criminal-record': 'club',
   'member.applications': 'club',
   'member.reports': 'ensemble',
-  'member.mail': 'ensemble',
+  'member.settings-read': 'club',
   'member.settings': 'club',
 } as const satisfies Record<string, PermissionScope>;
 
@@ -60,9 +49,52 @@ export const ALL_PERMISSIONS: readonly Permission[] = [
 export const permissionSchema = z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]]);
 
 export const IMPLIED_PERMISSIONS: Partial<Record<Permission, readonly Permission[]>> = {
+  'member.create': ['member.read'],
   'member.write': ['member.read'],
   'member.delete': ['member.write', 'member.read'],
+  'member.criminal-record': ['member.criminal-record-read'],
+  'member.settings': ['member.settings-read'],
 };
+
+type MatrixCells = Partial<Record<PermissionAction, Permission>>;
+export interface PermissionMatrixRow {
+  row: string;
+  cells: MatrixCells;
+}
+
+const areaRow = (area: PermissionArea): PermissionMatrixRow => ({
+  row: area,
+  cells: Object.fromEntries(PERMISSION_ACTIONS.map((action) => [action, `${area}.${action}`])) as MatrixCells,
+});
+
+export const PERMISSION_MODULES: readonly { module: string; rows: readonly PermissionMatrixRow[] }[] = [
+  {
+    module: 'library',
+    rows: [
+      areaRow('score'),
+      areaRow('voice'),
+      areaRow('tag'),
+      areaRow('folder'),
+      areaRow('event'),
+      { row: 'sheet-upload', cells: { create: 'sheet.upload' } },
+      { row: 'sheet-approve', cells: { edit: 'sheet.approve' } },
+    ],
+  },
+  {
+    module: 'members',
+    rows: [
+      { row: 'member', cells: { view: 'member.read', create: 'member.create', edit: 'member.write', delete: 'member.delete' } },
+      { row: 'applications', cells: { edit: 'member.applications' } },
+      { row: 'criminal-record', cells: { view: 'member.criminal-record-read', edit: 'member.criminal-record' } },
+      { row: 'reports', cells: { view: 'member.reports' } },
+      { row: 'member-settings', cells: { view: 'member.settings-read', edit: 'member.settings' } },
+    ],
+  },
+  {
+    module: 'system',
+    rows: [{ row: 'accounts', cells: { view: 'member.view' } }, areaRow('user'), areaRow('role'), areaRow('ensemble'), { row: 'config', cells: { view: 'config.view', edit: 'config.edit' } }],
+  },
+];
 
 export function withImpliedPermissions(permissions: Iterable<Permission>): Permission[] {
   const result = new Set<Permission>();

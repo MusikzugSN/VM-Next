@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CreateFieldBody, FieldDefinitionsResponse, UpdateFieldBody } from '@vm-web/shared';
+import type { CreateFieldBody, FieldDefinitionsResponse, FieldUsageResponse, UpdateFieldBody } from '@vm-web/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
@@ -63,6 +63,12 @@ export class FieldsService {
         }
       }),
     );
+  }
+
+  async usage(fieldId: string): Promise<FieldUsageResponse> {
+    const scoreCount = await this.repo.countScoresWithField(fieldId);
+    if (scoreCount === null) throw ProblemException.notFound();
+    return { scoreCount };
   }
 
   async delete(fieldId: string): Promise<void> {

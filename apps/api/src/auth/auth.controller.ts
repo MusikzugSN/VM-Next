@@ -3,9 +3,12 @@ import {
   API_ROUTES,
   loginPageResponseSchema,
   loginQuerySchema,
+  LOGGED_OUT_PATH,
+  logoutResponseSchema,
   sessionResponseSchema,
   type LoginQuery,
   type LoginPageResponse,
+  type LogoutResponse,
   type SessionResponse,
 } from '@vm-web/shared';
 import type { Response } from 'express';
@@ -64,13 +67,13 @@ export class AuthController {
     res.redirect(302, result.redirect);
   }
 
-  /** A-6 (RP logout) follows later; this ends the VM-Web session. */
   @RequireMember()
   @Post(R.logout.path)
-  @HttpCode(204)
-  async logout(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response): Promise<void> {
-    if (req.vmweb) await this.auth.logout(req.vmweb.sessionId);
+  @HttpCode(200)
+  @ResponseSchema(logoutResponseSchema)
+  async logout(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response): Promise<LogoutResponse> {
     clearSessionCookies(res);
+    return req.vmweb ? this.auth.logoutEverywhere(req.vmweb.sessionId, req.vmweb.session.idToken) : { redirect: LOGGED_OUT_PATH };
   }
 
   @Public({ reportBlocked: true })

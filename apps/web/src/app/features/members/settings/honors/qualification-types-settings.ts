@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -24,6 +24,8 @@ export class QualificationTypesSettings {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly confirm = inject(ConfirmService);
+
+  readonly readonly = input(false);
 
   protected readonly limits = { name: SHORT_NAME_MAX, category: QUALIFICATION_LIMITS.category, months: QUALIFICATION_LIMITS.months };
   protected readonly resource = rxResource({ stream: () => this.api.get(apiUrl('memberSettings', 'qualificationTypes'), qualificationTypesResponseSchema) });

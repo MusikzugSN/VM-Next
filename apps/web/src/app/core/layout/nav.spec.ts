@@ -1,7 +1,7 @@
 import type { Permission } from '@vm-web/shared';
 
 import { initials } from '../branding/branding.store';
-import { canSee, isActive, MOBILE_NAV, mobileNavFor, NAV_SECTIONS, navContext } from './nav';
+import { canSee, isActive, MOBILE_NAV, mobileNavFor, NAV_SECTIONS, navContext, sectionPathFor } from './nav';
 
 describe('navigation', () => {
   const visible = (isMember: boolean, permissions: Permission[]) =>
@@ -13,15 +13,30 @@ describe('navigation', () => {
     expect(visible(true, ['sheet.upload'])).toEqual(['/me', '/me/folders', '/me/events', '/me/tags', '/me/uploads', '/me/profile', '/print']);
   });
 
-  it('shows the library to librarians and the settings for their custom fields', () => {
+  it('shows the library to librarians, but not the club settings (E-2)', () => {
     const paths = visible(true, ['score.view', 'score.edit', 'sheet.approve', 'folder.view', 'event.view', 'tag.view', 'voice.view']);
     expect(paths).toContain('/library/review');
-    expect(paths).toContain('/system/settings');
+    expect(paths).not.toContain('/system/settings');
     expect(paths).not.toContain('/system/users');
   });
 
-  it('shows the member settings only with member.settings (V-46)', () => {
-    expect(visible(true, ['member.settings'])).toContain('/members/settings');
+  it('links the section in the breadcrumbs only to a page the person may open (E-2)', () => {
+    const link = (key: string, preferred: string | undefined, permissions: Permission[]) =>
+      sectionPathFor(key, preferred, { isMember: true, can: (p) => permissions.includes(p) });
+    expect(link('nav.system.section', '/system/users', ['user.view', 'config.view'])).toBe('/system/users');
+    expect(link('nav.system.section', '/system/users', ['config.view'])).toBe('/system/settings');
+    expect(link('nav.library.section', '/library/scores', ['event.view'])).toBe('/library/events');
+    expect(link('nav.system.section', '/system/users', [])).toBeUndefined();
+    expect(link('unknown', '/anywhere', [])).toBe('/anywhere');
+  });
+
+  it('shows the ensembles also to people who may only see members (R-3, S-2)', () => {
+    expect(visible(true, ['member.view'])).toContain('/system/ensembles');
+    expect(visible(true, ['score.view'])).not.toContain('/system/ensembles');
+  });
+
+  it('shows the member settings only to people who may read them (V-46)', () => {
+    expect(visible(true, ['member.settings-read'])).toContain('/members/settings');
     expect(visible(true, ['member.read', 'member.write'])).not.toContain('/members/settings');
   });
 
@@ -39,7 +54,7 @@ describe('navigation', () => {
 
   it('shows the member list with member.read and keeps it inactive in the settings (V-56)', () => {
     expect(visible(true, ['member.read'])).toContain('/members');
-    expect(visible(true, ['member.settings'])).not.toContain('/members');
+    expect(visible(true, ['member.settings-read'])).not.toContain('/members');
     const list = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.path === '/members');
     expect(list && isActive(list, '/members/0193f2a4-5b6c-7d8e-9f01-23456789abcd')).toBe(true);
     expect(list && isActive(list, '/members/settings')).toBe(false);

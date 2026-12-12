@@ -185,9 +185,13 @@ export class MeService {
 
   // --- score ------------------------------------------------------------------------------------------------
 
-  async scoreOverview(access: AccessContext, scoreId: string, overrideIds: readonly string[]): Promise<MyScoreOverviewResponse> {
-    const score = await this.repo.visibleScore(access.memberEnsembleIds(), scoreId);
+  async scoreOverview(access: AccessContext, scoreId: string, overrideIds: readonly string[], folderId?: string): Promise<MyScoreOverviewResponse> {
+    const ensembleIds = access.memberEnsembleIds();
+    const score = await this.repo.visibleScore(ensembleIds, scoreId);
     if (!score) throw ProblemException.notFound();
+    if (folderId && !((await this.repo.folder(ensembleIds, folderId)) && (await this.repo.folderScoreIds(folderId)).includes(scoreId))) {
+      throw new ProblemException(404, 'folder-not-found', 'Score is not in this folder');
+    }
     const voicesSel = await this.activeVoices(access.userId, overrideIds);
     const [sheets, tags] = await Promise.all([
       this.repo.sheetsFor([scoreId], relevantVoiceIds(voicesSel)),

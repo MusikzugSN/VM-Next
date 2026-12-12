@@ -30,6 +30,14 @@ Transloco, vorerst nur `de-DE`, Dateien unter `apps/web/public/translate/de-DE/`
 - Texte auf Deutsch, Anrede „du“, kurz und ohne Fachjargon.
 - `apps/web/src/app/core/i18n/i18n.spec.ts` prüft, dass jeder verwendete Schlüssel existiert. Nach Änderungen ausführen: `pnpm nx test web`.
 
+### Fehlermeldungen: beschreibend und immer mit Weg weiter
+
+- Eine Fehlermeldung sagt, **was** nicht stimmt und **was die Person tun soll** („Pflichtfeld, bitte ausfüllen“, nicht „Ungültiger Wert“).
+- **Jede Fehlermeldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
+- Fehler eines Felds stehen am Feld (`vm-field-error` mit `aria-describedby`), nicht nur als Toast.
+- Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, ohne Suche, Tabelle oder zweite Meldung.
+- Lädt nur ein Abschnitt einer Seite nicht, zeigt er dieselbe Infobox wie ohne Einträge, mit Hinweis und „Erneut versuchen“ (Vorbild: `features/me/start-page.html`).
+
 ## API (`apps/api`)
 
 ### Vertrag: Pfade und Schemas liegen in `libs/shared`
@@ -59,7 +67,7 @@ Der Vertrag zwischen Frontend und API steht genau einmal, maschinenlesbar, in `l
   - `@RequireAdmin()` – nur das Admin-Kennzeichen (R-6),
   - `@RequireMember()` – jede angemeldete Person eines Ensembles darf aufrufen, **der Service schränkt das Ergebnis auf ihren Zugriff ein** (Mein Bereich R-2, Downloads, Drucken, Auswahllisten wie `folder-list`).
 - **Ohne Dekorator ist der Endpunkt für jede angemeldete Person offen** – der `PermissionGuard` lässt ihn durch. `@RequireMember()` hat zur Laufzeit dieselbe Wirkung; es steht da, damit ein *vergessener* Dekorator von einem *gewollten* unterscheidbar ist. `apps/api/src/app/api-contract.spec.ts` erzwingt das.
-- Rechte und ihr Geltungsbereich stehen in `libs/shared/src/lib/common/permissions.schema.ts` (`PERMISSION_AREAS`, `SINGLE_PERMISSIONS`). Neues Recht nur dort ergänzen.
+- Rechte und ihr Geltungsbereich stehen in `libs/shared/src/lib/common/permissions.schema.ts` (`PERMISSION_AREAS`, `SINGLE_PERMISSIONS`). Neues Recht nur dort ergänzen und in `PERMISSION_MODULES` einer Zeile der Rechte-Matrix zuordnen.
 - Rechte mit Bereich `ensemble` brauchen `ensembleFrom` (`'param:folderId'` oder `{ from, resolver }`); der Resolver steht in `apps/api/src/access/ensemble-resolvers.ts`.
 - Wer ein Element gar nicht sehen darf, bekommt **404, nicht 403**. Das macht der Guard; Services sollen es nicht umgehen.
 - Prüfungen, die vom Inhalt abhängen (Mappenrechte beim Import), gehören zusätzlich in den Service – der Dekorator deckt nur das grobe Recht ab.

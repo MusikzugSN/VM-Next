@@ -1,10 +1,8 @@
-/** Voice as candidate for the suggestion, in voice-list order (instrument, voice position). */
 export interface VoiceCandidate {
   id: string;
   name: string;
 }
 
-/** Common abbreviations in file names → word as used in voice names (after `normalize`). */
 const ABBREVIATIONS: Record<string, string> = {
   tp: 'trompete', trp: 'trompete', trpt: 'trompete', tromp: 'trompete', trumpet: 'trompete',
   flh: 'flugelhorn', flg: 'flugelhorn', flgh: 'flugelhorn', flhn: 'flugelhorn', flugel: 'flugelhorn',
@@ -21,12 +19,13 @@ const ABBREVIATIONS: Record<string, string> = {
   schlz: 'schlagzeug', sz: 'schlagzeug', drums: 'schlagzeug', perc: 'schlagzeug', mall: 'mallets', glsp: 'mallets',
 };
 
-/** Key names in file names → key as in voice names („in B“, „in Es“ …). */
 const KEYS: Record<string, string> = { b: 'b', bb: 'b', es: 'es', eb: 'es', f: 'f', c: 'c', as: 'as', d: 'd' };
 
-/** Lower case, umlauts and ß folded, „ue“/„oe“/„ae“ written out folded too. */
+export const INSTRUMENT_WORDS: ReadonlySet<string> = new Set([...Object.keys(ABBREVIATIONS), ...Object.values(ABBREVIATIONS)]);
+
 export function normalize(text: string): string {
   return text
+    .normalize('NFC')
     .toLowerCase()
     .replace(/ä/g, 'a')
     .replace(/ö/g, 'o')
@@ -37,7 +36,6 @@ export function normalize(text: string): string {
     .replace(/ue/g, 'u');
 }
 
-/** Tokens split at non-alphanumerics and at letter/digit boundaries: „Trp1in-Bb“ → trp, 1, in, bb. */
 export function tokenize(text: string): string[] {
   return normalize(text)
     .replace(/\.pdf$/, '')
@@ -60,26 +58,18 @@ function parseVoice(name: string): ParsedVoice {
   return { keyword, number, key };
 }
 
-/** How specifically the file name names the voice's instrument word; 0 = not at all. */
 function keywordScore(keyword: string, tokens: readonly string[]): number {
   if (!keyword) return 0;
   const expanded = tokens.map((t) => ABBREVIATIONS[t] ?? t);
-  // two adjacent words that together form the keyword: „alt sax“ → altsaxophon
   for (let i = 0; i < expanded.length - 1; i++) {
     const pair = expanded[i] + expanded[i + 1];
     if (pair.length >= 6 && (keyword === pair || keyword.startsWith(pair) || pair.startsWith(keyword))) return 4;
   }
   if (expanded.includes(keyword)) return 3;
-  // prefix like „klari“ or a longer token containing the keyword like „trompete1“
   if (expanded.some((t) => (t.length >= 4 && keyword.startsWith(t)) || (keyword.length >= 4 && t.startsWith(keyword)))) return 2;
   return 0;
 }
 
-/**
- * Proposes the voice of an uploaded file from its name (N-11). The user confirms before sending.
- * Instrument word required; the voice number must not contradict; the key adds confidence.
- * Ties go to the earlier voice in list order. `null` if nothing fits.
- */
 export function suggestVoice(fileName: string, voices: readonly VoiceCandidate[]): VoiceCandidate | null {
   const tokens = tokenize(fileName);
   const numbers = new Set(tokens.filter((t) => /^\d{1,2}$/.test(t)));
@@ -93,7 +83,7 @@ export function suggestVoice(fileName: string, voices: readonly VoiceCandidate[]
     let score = base * 10;
     if (parsed.number) {
       if (numbers.has(parsed.number)) score += 5;
-      else if (numbers.size) continue; // file names another number
+      else if (numbers.size) continue;
     } else if (numbers.size) {
       score -= 1;
     }

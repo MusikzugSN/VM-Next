@@ -55,12 +55,15 @@ describe.skipIf(!TEST_DATABASE_URL)('Satzung & Regeln (TEST_DATABASE_URL)', () =
     ids.root = await b.ensemble('Verein', null);
     ids.orchestra = await b.ensemble('Hauptorchester', ids.root);
     const secretary = await b.role('Schriftführung', ['member.settings']);
+    const viewer = await b.role('Satzung lesen', ['member.settings-read']);
     const writer = await b.role('Mitgliederpflege', ['member.delete']);
     ids.eva = await b.user('Eva');
     ids.mo = await b.user('Mo');
+    ids.lena = await b.user('Lena');
     ids.ada = await b.user('Ada', { isAdmin: true });
     await b.member(ids.eva, ids.orchestra, secretary);
     await b.member(ids.mo, ids.root, writer);
+    await b.member(ids.lena, ids.orchestra, viewer);
 
     t = await createTestApp(
       {
@@ -95,7 +98,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Satzung & Regeln (TEST_DATABASE_URL)', () =
   const save = (body: Record<string, unknown>) => api('eva', 'rules/save', { key: null, versionId: null, validTo: null, mode: 'from', ...body });
 
   describe('permissions (V-46)', () => {
-    it('needs member.settings for every endpoint', async () => {
+    it('needs member.settings-read for reading and member.settings for changing', async () => {
       const someId = uuidv7();
       const matrix: Array<[Who | null, string, unknown, number]> = [
         [null, 'rules', undefined, 401],
@@ -104,6 +107,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Satzung & Regeln (TEST_DATABASE_URL)', () =
         ['mo', `rules/${someId}/delete`, {}, 403],
         ['eva', 'rules', undefined, 200],
         ['ada', 'rules', undefined, 200],
+        ['lena', 'rules', undefined, 200],
+        ['lena', 'member-number', undefined, 200],
+        ['lena', 'checks', undefined, 200],
+        ['lena', 'save-member-number', { prefix: '', digits: 4, nextNumber: 1 }, 403],
+        ['lena', 'save-checks', { yearEndCheckFrom: '09-01' }, 403],
+        ['lena', `rules/${someId}/delete`, {}, 403],
         ['eva', `rules/${someId}/delete`, {}, 404],
         ['mo', 'member-number', undefined, 403],
         ['mo', 'save-member-number', { prefix: '', digits: 4, nextNumber: 1 }, 403],
@@ -185,6 +194,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Satzung & Regeln (TEST_DATABASE_URL)', () =
       const version = model?.versions[0];
       expect((await save({ kind: 'model', key: 'foerdernde', mode: 'correct', versionId: version?.id, validFrom: today, validTo: today, data: version?.data })).status).toBe(200);
       expect((await t.app.get(StatuteService).at(addDays(today, 1))).models.some((m) => m.key === 'foerdernde')).toBe(false);
+    });
+
+    it('refuses a second rule with the same name at the same time', async () => {
+      expect(await save({ kind: 'status', validFrom: today, data: { name: ' aktiv ', countsAsActive: true, canVote: true } })).toMatchObject({ status: 409, body: { code: 'name-taken' } });
+      expect(await save({ kind: 'exit-reason', validFrom: today, data: { name: 'Umzug' } })).toMatchObject({ status: 409, body: { code: 'name-taken' } });
     });
 
     it('refuses rules that would be incomplete on a day', async () => {

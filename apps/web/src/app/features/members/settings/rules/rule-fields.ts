@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ageGroupsFrom, FEDERATION_FIELDS, NOTICE_UNITS, NOTICE_UNTIL, SHORT_NAME_MAX, STATUTE_LIMITS, type FederationField, type RuleData, type RuleKind } from '@vm-web/shared';
-import { VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
+import { VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
 
 import { ToggleField } from '../../../../shared/ui/toggle-field';
 import { AgeGroupLabel } from '../../ui/age-group-label';
@@ -11,7 +11,7 @@ type Data = Record<string, unknown>;
 
 @Component({
   selector: 'vm-rule-fields',
-  imports: [TranslocoPipe, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, ToggleField, AgeGroupLabel],
+  imports: [TranslocoPipe, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, ToggleField, AgeGroupLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './rule-fields.html',
@@ -20,6 +20,7 @@ export class RuleFields {
   readonly kind = input.required<RuleKind>();
   readonly data = model.required<RuleData>();
   readonly models = input<readonly { key: string; name: string }[]>([]);
+  readonly nameError = input<string | null>(null);
   readonly textErrors = model<ReadonlySet<string>>(new Set());
 
   protected readonly units = NOTICE_UNITS;

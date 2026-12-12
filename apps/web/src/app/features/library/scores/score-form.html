@@ -137,9 +137,29 @@
   </div>
 
   @if (options.canCreateField() && !readonly()) {
-    <button vm-button variant="outlined" type="button" class="self-start" (click)="addingField.set(true)">
-      <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.form.addField' | transloco }}
-    </button>
+    <div class="flex flex-wrap gap-2">
+      <button vm-button variant="outlined" type="button" (click)="addingField.set(true)">
+        <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.form.addField' | transloco }}
+      </button>
+      @if (options.fields().length) {
+        <button vm-button variant="text" type="button" (click)="managingFields.set(true)">
+          <ng-icon name="lucideSettings2" aria-hidden="true" />{{ 'library.form.manageFields' | transloco }}
+        </button>
+      }
+    </div>
     <vm-field-dialog [(open)]="addingField" [save]="createField" />
+    <vm-dialog [(zVisible)]="managingFields" zWidth="720px">
+      <vm-dialog-header>
+        <h2 vm-dialog-title>{{ 'library.form.manageFields' | transloco }}</h2>
+      </vm-dialog-header>
+      <div class="min-h-0 flex-1 overflow-y-auto md:max-h-[65dvh] md:flex-none">
+        @if (managingFields()) {
+          <vm-score-fields (changed)="options.reloadFields()" />
+        }
+      </div>
+      <vm-dialog-footer>
+        <button vm-button variant="tonal" type="button" (click)="managingFields.set(false)">{{ 'common.close' | transloco }}</button>
+      </vm-dialog-footer>
+    </vm-dialog>
   }
 </fieldset>

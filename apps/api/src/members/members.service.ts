@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   addDays,
   EXITED_STATUS_KEY,
+  birthDateProblem,
   isMinorOn,
   memberMasterFieldsSchema,
   qualificationHints,
@@ -126,13 +127,13 @@ export class MembersService {
   }
 
   async createForm(access: AccessContext): Promise<MemberCreateFormResponse> {
-    this.assertAny(access, 'member.write');
+    this.assertAny(access, 'member.create');
     const today = this.scope.today();
     const content = await this.statute.at(today);
     const statuses = selectableStatuses(content, EXITED_STATUS_KEY);
     const models = modelRefs(content);
     return {
-      ensembles: await this.repo.ensembleOptions(access.ensemblesWith('member.write')),
+      ensembles: await this.repo.ensembleOptions(access.ensemblesWith('member.create')),
       statuses,
       defaultStatusKey: statuses.find((s) => s.key === 'active')?.key ?? statuses[0]?.key ?? '',
       nextMemberNumber: await this.numbers.next(),
@@ -144,7 +145,7 @@ export class MembersService {
   }
 
   async duplicateCheck(access: AccessContext, query: DuplicateCheckQuery): Promise<DuplicateCheckResponse> {
-    this.assertAny(access, 'member.write');
+    this.assertAny(access, 'member.create');
     const rows = await this.repo.duplicates(this.scope.condition(access, 'member.read', members.id), query.firstName, query.lastName, query.birthDate);
     return {
       items: rows.map((r) => ({
@@ -156,17 +157,19 @@ export class MembersService {
     };
   }
 
-  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireWrite?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string; enforceRequiredFields?: boolean } = {}): Promise<CreatedResponse> {
-    if (options.requireWrite !== false) this.assertAny(access, 'member.write');
+  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireCreate?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string; enforceRequiredFields?: boolean; ownMembership?: boolean } = {}): Promise<CreatedResponse> {
+    if (options.requireCreate !== false) this.assertAny(access, 'member.create');
     const today = this.scope.today();
     const statusFrom = options.statusFrom ?? body.entryDate ?? today;
-    const own = new Set((await this.repo.ensembleOptions(access.ensemblesWith('member.write'))).map((e) => e.id));
-    if (body.ensembleIds.some((id) => !own.has(id))) throw ProblemException.forbidden('Ensembles outside of own member.write ensembles');
+    const own = new Set((await this.repo.ensembleOptions(access.ensemblesWith('member.create'))).map((e) => e.id));
+    if (body.ensembleIds.some((id) => !own.has(id))) throw ProblemException.forbidden('Ensembles outside of own member.create ensembles');
 
     const errors: ValidationError[] = [];
     const content = await this.statute.at(statusFrom);
     if (!selectableStatuses(content, EXITED_STATUS_KEY).some((s) => s.key === body.statusKey)) errors.push({ path: '/body/statusKey', code: 'invalid_value' });
-    if (isMinorOn(body.birthDate, today) && body.guardians.length === 0) errors.push({ path: '/body/guardians', code: 'too_small' });
+    const birthProblem = birthDateProblem(body.birthDate, body.entryDate, today);
+    if (birthProblem) errors.push({ path: '/body/birthDate', code: birthProblem });
+    else if (options.enforceRequiredFields !== false && isMinorOn(body.birthDate, today) && body.guardians.length === 0) errors.push({ path: '/body/guardians', code: 'too_small' });
     const guardianIds = body.guardians.flatMap((g) => (g.kind === 'member' ? [g.memberId] : []));
     const visible = await this.repo.visibleIds(this.scope.condition(access, 'member.read', members.id), guardianIds);
     body.guardians.forEach((g, i) => {
@@ -188,7 +191,7 @@ export class MembersService {
         () => false,
       );
       if (!visible) errors.push({ path: '/body/membership/membershipId', code: 'invalid_value' });
-      else await this.memberships.writableRecord(access, choice.membershipId);
+      else if (!options.ownMembership) await this.memberships.writableRecord(access, choice.membershipId);
     }
     if (errors.length) throw ProblemException.validation(errors);
 
@@ -293,7 +296,7 @@ export class MembersService {
     return ids.map((id) => ({ id, name: access.ensembleName(id) ?? '' })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
 
-  private assertAny(access: AccessContext, permission: 'member.read' | 'member.write'): void {
+  private assertAny(access: AccessContext, permission: 'member.read' | 'member.create'): void {
     if (!access.anyEnsemble.has(permission)) throw ProblemException.forbidden();
   }
 }

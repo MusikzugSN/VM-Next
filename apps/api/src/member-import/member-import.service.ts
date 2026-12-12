@@ -6,6 +6,7 @@ import {
   IMPORT_DATE_FIELDS,
   IMPORT_FIELDS,
   IMPORT_LIMITS,
+  IMPORT_MODES,
   IMPORT_UPDATE_FIELDS,
   IMPORT_VALUE_FIELDS,
   MEMBER_GENDERS,
@@ -21,6 +22,7 @@ import {
   type ImportPreviewQuery,
   type ImportPreviewResponse,
   type ImportUploadResponse,
+  type Permission,
   type ResolveImportRowBody,
   type SetImportMappingBody,
 } from '@vm-web/shared';
@@ -48,6 +50,8 @@ import { MemberImportRepository, type ImportRunRow } from './member-import.repos
 export const STALLED_COMMIT_MINUTES = 30;
 const norm = (value: string) => value.trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 
+const MODE_PERMISSIONS = { create: 'member.create', update: 'member.write' } as const satisfies Record<ImportMode, Permission>;
+
 @Injectable()
 export class MemberImportService implements OnModuleInit {
   constructor(
@@ -68,7 +72,7 @@ export class MemberImportService implements OnModuleInit {
   }
 
   async upload(access: AccessContext, user: AccessUser, body: ImportUploadBody): Promise<ImportUploadResponse> {
-    this.assertWriter(access);
+    this.assertMode(access, body.mode);
     const table = toImportTable(body.columns, body.rows);
     if (!table.rows.length) throw new ProblemException(400, 'import-invalid-file', 'No data row');
     const runId = uuidv7();
@@ -79,7 +83,7 @@ export class MemberImportService implements OnModuleInit {
   async mapping(access: AccessContext, user: AccessUser, runId: string): Promise<ImportMappingResponse> {
     const run = await this.ownRun(access, user, runId);
     const rows = await this.repo.rows(runId);
-    const options = await this.options(access);
+    const options = await this.options(access, run.mode as ImportMode);
     const saved = await this.repo.savedMapping();
     const targets = this.targets(run.mode as ImportMode, options.consentTypes, options.customFields);
     const mapping: ImportMappingData = run.mapping ?? { columns: {}, valueMapping: {} };
@@ -125,7 +129,7 @@ export class MemberImportService implements OnModuleInit {
   async setMapping(access: AccessContext, user: AccessUser, runId: string, body: SetImportMappingBody): Promise<ImportPreviewResponse> {
     const run = await this.ownRun(access, user, runId);
     if (run.state !== 'uploaded' && run.state !== 'validated') throw ProblemException.conflict('import-not-ready', 'Run already committed');
-    const options = await this.options(access);
+    const options = await this.options(access, run.mode as ImportMode);
     const allowed = new Set(this.targets(run.mode as ImportMode, options.consentTypes, options.customFields).map((t) => t.key));
     const errors: { path: string; code: string }[] = [];
     const used = new Set<string>();
@@ -219,7 +223,7 @@ export class MemberImportService implements OnModuleInit {
     if (body.action === 'skip') await this.repo.updateRow(runId, body.rowId, { skipped: true });
     else if (body.action === 'include') await this.repo.updateRow(runId, body.rowId, { skipped: false, included: true });
     else {
-      const options = await this.options(access);
+      const options = await this.options(access, run.mode as ImportMode);
       const targets = new Set(this.targets(run.mode as ImportMode, options.consentTypes, options.customFields).map((t) => t.key as string));
       if (Object.keys(body.values).some((k) => !targets.has(k))) throw ProblemException.validation([{ path: '/body/values', code: 'invalid_value' }]);
       await this.repo.updateRow(runId, body.rowId, { edits: { ...(row.edits ?? {}), ...body.values }, skipped: false });
@@ -277,7 +281,7 @@ export class MemberImportService implements OnModuleInit {
   }
 
   async history(access: AccessContext): Promise<ImportHistoryResponse> {
-    this.assertWriter(access);
+    this.assertImporter(access);
     const runs = await this.repo.history(access.isAdmin ? null : access.userId);
     const now = Date.now();
     return {
@@ -339,7 +343,7 @@ export class MemberImportService implements OnModuleInit {
             membership,
             customFields: d.customFields as CreateMemberBody['customFields'],
           },
-          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom, enforceRequiredFields: false },
+          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom, enforceRequiredFields: false, ownMembership: !!joinId },
         )
         .catch((error: unknown) => {
           if (error instanceof ProblemException) throw new ProblemException(409, 'import-not-ready', `Row ${row.rowNumber}: ${error.message}`, error.errors?.map((e) => ({ path: `/rows/${row.rowNumber}${e.path.replace(/^\/body/, '')}`, code: e.code })));
@@ -382,7 +386,7 @@ export class MemberImportService implements OnModuleInit {
   }
 
   private async evaluate(access: AccessContext, run: ImportRunRow) {
-    const options = await this.options(access);
+    const options = await this.options(access, run.mode as ImportMode);
     const today = this.scope.today();
     const context: ImportContext = {
       mode: run.mode as ImportMode,
@@ -403,9 +407,9 @@ export class MemberImportService implements OnModuleInit {
     return { rows: evaluateRows(await this.repo.rows(run.id), context), context };
   }
 
-  private async options(access: AccessContext) {
+  private async options(access: AccessContext, mode: ImportMode) {
     const content = await this.statute.at(this.scope.today());
-    const ensembles = await this.repo.ensembleNames(access.isAdmin ? 'all' : access.ensemblesWith('member.write'));
+    const ensembles = await this.repo.ensembleNames(access.isAdmin ? 'all' : access.ensemblesWith(MODE_PERMISSIONS[mode]));
     return {
       statuses: content.statuses.filter((s) => s.key !== EXITED_STATUS_KEY),
       models: content.models,
@@ -468,15 +472,20 @@ export class MemberImportService implements OnModuleInit {
   }
 
   private async ownRun(access: AccessContext, user: AccessUser, runId: string): Promise<ImportRunRow> {
-    this.assertWriter(access);
+    this.assertImporter(access);
     const found = await this.repo.run(runId);
     if (!found || (!access.isAdmin && found.createdBy !== user.id)) throw ProblemException.notFound();
+    this.assertMode(access, found.mode as ImportMode);
     if (found.state !== 'committing' || !(await this.releaseStalled([runId]))) return found;
     return (await this.repo.run(runId)) ?? found;
   }
 
-  private assertWriter(access: AccessContext): void {
-    if (!access.anyEnsemble.has('member.write')) throw ProblemException.forbidden();
+  private assertImporter(access: AccessContext): void {
+    if (!IMPORT_MODES.some((mode) => access.anyEnsemble.has(MODE_PERMISSIONS[mode]))) throw ProblemException.forbidden();
+  }
+
+  private assertMode(access: AccessContext, mode: ImportMode): void {
+    if (!access.anyEnsemble.has(MODE_PERMISSIONS[mode])) throw ProblemException.forbidden();
   }
 
 }

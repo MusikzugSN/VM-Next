@@ -65,13 +65,18 @@ export class EnsemblePage {
   protected readonly listPath = APP_ROUTES.system.ensembles;
   protected readonly canEdit = computed(() => this.session.can('ensemble.edit'));
   protected readonly canSeeUsers = computed(() => this.session.can('user.view'));
-  protected readonly current = computed<EnsembleTab>(() => (TABS.includes(this.tab() as EnsembleTab) ? (this.tab() as EnsembleTab) : 'details'));
-  protected readonly tabs: { id: EnsembleTab; labelKey: string }[] = [
+  private readonly canView = computed(() => this.session.can('ensemble.view'));
+  protected readonly current = computed<EnsembleTab>(() => {
+    if (!this.canView()) return 'members';
+    return TABS.includes(this.tab() as EnsembleTab) ? (this.tab() as EnsembleTab) : 'details';
+  });
+  private readonly allTabs: { id: EnsembleTab; labelKey: string }[] = [
     { id: 'details', labelKey: 'system.ensemble.tabDetails' },
     { id: 'lineup', labelKey: 'system.ensemble.tabLineup' },
     { id: 'members', labelKey: 'system.ensemble.tabMembers' },
     { id: 'print', labelKey: 'system.ensemble.tabPrint' },
   ];
+  protected readonly tabs = computed(() => this.allTabs.filter((t) => this.canView() || t.id === 'members'));
 
   protected readonly details = rxResource({
     params: () => this.ensembleId(),
@@ -83,6 +88,7 @@ export class EnsemblePage {
   // Stammdaten
   protected readonly renaming = signal(false);
   private readonly options = rxResource({
+    params: () => this.canView() || undefined,
     stream: () => this.api.get(apiUrl('system', 'ensembleOptions'), ensembleOptionsResponseSchema),
   });
   /** Possible parents: every active ensemble except this one (the API rejects descendants with `invalid-hierarchy`). */

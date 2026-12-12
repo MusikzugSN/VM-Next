@@ -47,8 +47,11 @@
     }
   },
   "common": {
+    "optionTaken": "{{ name }} (schon vergeben)",
     "save": "Speichern",
     "cancel": "Abbrechen",
+    "undo": "Rückgängig",
+    "drag": "{{ name }} ziehen",
     "close": "Schließen",
     "back": "Zurück",
     "delete": "Löschen",
@@ -124,6 +127,7 @@
     "csrf-invalid": "Die Sitzung ist nicht mehr gültig. Lade die Seite neu und versuche es erneut.",
     "forbidden": "Dafür fehlt dir die Berechtigung.",
     "not-found": "Das gesuchte Element gibt es nicht oder nicht mehr.",
+    "folder-not-found": "Die Mappe gibt es nicht mehr oder das Stück gehört nicht mehr dazu.",
     "conflict": "Das Element wurde inzwischen geändert. Lade die Seite neu und versuche es erneut.",
     "name-taken": "Dieser Name ist bereits vergeben.",
     "in-use": "Das Element wird noch verwendet und kann nicht gelöscht werden.",
@@ -173,7 +177,11 @@
     "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
   },
   "validation": {
-    "required": "Pflichtfeld",
+    "required": "Pflichtfeld, bitte ausfüllen",
+    "date_in_future": "Das Datum liegt in der Zukunft. Bitte höchstens heute angeben.",
+    "after_entry_date": "Das Geburtsdatum liegt nach dem Eintritt. Bitte prüfe beide Angaben.",
+    "after_exit_date": "Die Kündigung muss vor dem Austritt eingegangen sein. Bitte prüfe beide Angaben.",
+    "name_taken": "Dieser Name ist schon vergeben. Bitte wähle einen anderen.",
     "invalid_type": "Ungültiger Wert",
     "invalid_format": "Ungültiges Format",
     "invalid_value": "Ungültiger Wert",
@@ -187,6 +195,7 @@
     "custom": "Ungültiger Wert",
     "po_box": "Bitte die Anschrift des Vereinssitzes angeben, kein Postfach.",
     "too_short": "Zu kurz",
+    "too_many_characters": "Zu viele Zeichen. Bitte kürze den Suchbegriff auf höchstens {{ max }} Zeichen.",
     "too_many_pages": "Die PDF hat zu viele Seiten.",
     "not_eea": "Nur Standorte in der EU oder im EWR sind möglich.",
     "invalid_option": "Diesen Wert gibt es nicht mehr.",
@@ -227,6 +236,16 @@
     },
     "notFound": {
       "title": "Seite nicht gefunden",
+      "titles": {
+        "folder": "Mappe nicht gefunden",
+        "event": "Event nicht gefunden",
+        "score": "Stück nicht gefunden",
+        "member": "Mitglied nicht gefunden",
+        "membership": "Mitgliedschaft nicht gefunden",
+        "ensemble": "Ensemble nicht gefunden",
+        "role": "Rolle nicht gefunden",
+        "user": "Konto nicht gefunden"
+      },
       "text": "Diese Adresse gibt es nicht oder nicht mehr. Vielleicht wurde die Mappe oder das Event umbenannt oder archiviert.",
       "requested": "Aufgerufen:"
     },
@@ -261,7 +280,11 @@
   },
   "upload": {
     "title": "Noten hochladen",
-    "intro": "Mehrere PDFs auf einmal. Die Stimme schlagen wir aus dem Dateinamen vor; prüfe sie vor dem Absenden.",
+    "intro": "Mehrere PDFs auf einmal. Stück und Stimme schlagen wir aus dem Dateinamen vor; prüfe sie vor dem Absenden.",
+    "defaults": {
+      "title": "Für alle Dateien",
+      "hint": "Was du hier auswählst, gilt für jede Datei. Sonst nehmen wir den Vorschlag aus dem Dateinamen."
+    },
     "drop": "PDFs hierher ziehen oder",
     "choose": "Dateien auswählen",
     "limits": "Nur PDF, bis 50 MB je Datei, höchstens {{ max }} Dateien.",
@@ -269,6 +292,8 @@
     "removeAll": "Alle entfernen",
     "removeFile": "{{ name }} entfernen",
     "suggested": "Vorschlag",
+    "replaces": "Für dieses Stück und diese Stimme gibt es schon ein Notenblatt. Deine Datei kommt in die Prüfung; wird sie dort angenommen, überschreibt sie das vorhandene Blatt.",
+    "voiceTaken": "Für diese Stimme gibt es hier schon eine Datei zum selben Stück.",
     "chooseVoice": "Stimme wählen",
     "change": "Ändern",
     "searchScore": "Stück suchen",
@@ -308,6 +333,7 @@
     "scoreCreated": "Stück „{{ title }}“ angelegt.",
     "split": {
       "button": "Aufteilen …",
+      "file": "PDF aufteilen",
       "open": "{{ name }} aufteilen",
       "title": "„{{ name }}“ aufteilen",
       "intro": "Lege oben Stück und Stimme fest und scrolle weiter. Wo sich etwas ändert, setzt du mit der Schere einen neuen Abschnitt – Stück und Stimme gelten weiter, bis du sie änderst.",
@@ -337,6 +363,19 @@
   },
   "fields": {
     "create": "Eigenes Feld anlegen",
+    "created": "Feld „{{ name }}“ angelegt.",
+    "saved": "Feld gespeichert.",
+    "scoreHint": "Eigene Felder ergänzen die Stammdaten aller Stücke, z. B. „Schwierigkeit“. Der Typ lässt sich später nicht mehr ändern.",
+    "empty": "Noch keine eigenen Felder angelegt.",
+    "editLabel": "{{ name }} bearbeiten",
+    "deleteLabel": "{{ name }} löschen",
+    "deleteTitle": "Feld „{{ name }}“ löschen?",
+    "deleteUnused": "Das Feld verschwindet bei allen Stücken. Bisher hat kein Stück einen Wert darin.",
+    "deleteUsed": {
+      "one": "Das Feld verschwindet bei allen Stücken. In 1 Stück ist ein Wert eingetragen, er geht endgültig verloren.",
+      "other": "Das Feld verschwindet bei allen Stücken. In {{ count }} Stücken ist ein Wert eingetragen, diese Werte gehen endgültig verloren."
+    },
+    "deleted": "Feld „{{ name }}“ gelöscht.",
     "edit": "Feld „{{ name }}“ bearbeiten",
     "name": "Name",
     "type": "Typ",

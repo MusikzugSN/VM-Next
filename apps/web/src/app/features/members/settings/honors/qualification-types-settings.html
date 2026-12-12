@@ -1,9 +1,11 @@
 <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
   <p class="text-muted-foreground">{{ 'members.qualificationTypes.intro' | transloco }}</p>
-  <div class="flex flex-wrap gap-2">
-    <button vm-button variant="outlined" type="button" [zLoading]="busy()" (click)="applyTemplate()">{{ 'members.qualificationTypes.template' | transloco }}</button>
-    <button vm-button type="button" (click)="edit(null)">{{ 'members.qualificationTypes.add' | transloco }}</button>
-  </div>
+  @if (!readonly()) {
+    <div class="flex flex-wrap gap-2">
+      <button vm-button variant="outlined" type="button" [zLoading]="busy()" (click)="applyTemplate()">{{ 'members.qualificationTypes.template' | transloco }}</button>
+      <button vm-button type="button" (click)="edit(null)">{{ 'members.qualificationTypes.add' | transloco }}</button>
+    </div>
+  }
 </div>
 @if (resource.error()) {
   <vm-page-problem [error]="resource.error()" />
@@ -37,13 +39,15 @@
                 <td class="px-4 py-3">{{ t.reminderMonths ? ('members.qualificationTypes.monthsBefore' | tPlural: t.reminderMonths) : '–' }}</td>
                 <td class="px-4 py-3 text-end tabular-nums">{{ t.memberCount }}</td>
                 <td class="px-4 py-3 text-end whitespace-nowrap">
-                  <button vm-icon-button type="button" (click)="edit(t)" [attr.aria-label]="'members.qualificationTypes.editTitle' | transloco: { name: t.name }">
-                    <ng-icon name="lucidePencil" aria-hidden="true" />
-                  </button>
-                  @if (!t.archived) {
-                    <button vm-icon-button type="button" (click)="archive(t)" [attr.aria-label]="'members.qualificationTypes.archive' | transloco: { name: t.name }">
-                      <ng-icon name="lucideEyeOff" aria-hidden="true" />
+                  @if (!readonly()) {
+                    <button vm-icon-button type="button" (click)="edit(t)" [attr.aria-label]="'members.qualificationTypes.editTitle' | transloco: { name: t.name }">
+                      <ng-icon name="lucidePencil" aria-hidden="true" />
                     </button>
+                    @if (!t.archived) {
+                      <button vm-icon-button type="button" (click)="archive(t)" [attr.aria-label]="'members.qualificationTypes.archive' | transloco: { name: t.name }">
+                        <ng-icon name="lucideEyeOff" aria-hidden="true" />
+                      </button>
+                    }
                   }
                 </td>
               </tr>

@@ -58,6 +58,7 @@ export class EnsemblesPage {
   });
   /** Active ensembles as possible parents. */
   private readonly options = rxResource({
+    params: () => this.canCreate() || undefined,
     stream: () => this.api.get(apiUrl('system', 'ensembleOptions'), ensembleOptionsResponseSchema),
   });
   protected readonly parents = computed(() => selectOr(this.options, (v) => v.items, []));

@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   uploadSheetsMetaSchema,
+  type OccupiedVoicesResponse,
   type Page,
   type ScoreSearchItem,
   type ScoreSearchQuery,
+  type ScoreSuggestionsResponse,
   type UploadSheetsResponse,
   type ValidationError,
   type VoiceSuggestionsResponse,
@@ -17,6 +19,7 @@ import { ProblemException } from '../common/problem-details/problem.exception';
 import { toJsonPointer } from '../common/validation/zod-validation.pipe';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { InvalidPdfError, inspectPdf } from './pdf-tools';
+import { createScoreSuggester } from './score-suggestion';
 import { UploadsRepository, type ScoreVisibility } from './uploads.repository';
 import { suggestVoice } from './voice-suggestion';
 
@@ -46,11 +49,22 @@ export class UploadsService {
     };
   }
 
+  async scoreSuggestions(access: AccessContext, fileNames: readonly string[]): Promise<ScoreSuggestionsResponse> {
+    const visibility = scoreVisibility(access);
+    const suggest = createScoreSuggester(visibility === null ? [] : await this.repo.scoreCandidates(visibility));
+    return { items: fileNames.map((fileName) => ({ fileName, score: suggest(fileName) })) };
+  }
+
   async scoreSearch(access: AccessContext, query: ScoreSearchQuery): Promise<Page<ScoreSearchItem>> {
     const visibility = scoreVisibility(access);
     if (visibility === null) return { items: [], nextCursor: null };
     const rows = await this.repo.searchScores(visibility, query.q, decodeCursor(query.cursor, 2), query.limit + 1);
     return toPage(rows, query.limit, (r) => [r.sortKey, r.id], (r) => ({ id: r.id, title: r.title, composer: r.composer, arranger: r.arranger }));
+  }
+
+  async occupiedVoices(access: AccessContext, scoreIds: readonly string[]): Promise<OccupiedVoicesResponse> {
+    const visibility = scoreVisibility(access);
+    return { items: visibility === null ? [] : await this.repo.occupiedVoices(visibility, scoreIds) };
   }
 
   async upload(access: AccessContext, filesRaw: readonly UploadedFileInfo[], metaRaw: unknown): Promise<UploadSheetsResponse> {

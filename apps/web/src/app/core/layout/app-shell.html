@@ -28,8 +28,8 @@
             <ol class="flex items-center gap-1.5">
               @if (page.sectionKey) {
                 <li>
-                  @if (page.sectionPath) {
-                    <a [routerLink]="page.sectionPath" class="text-on-surface-variant no-underline hover:text-on-surface">{{
+                  @if (sectionPath(); as sectionPath) {
+                    <a [routerLink]="sectionPath" class="text-on-surface-variant no-underline hover:text-on-surface">{{
                       page.sectionKey | transloco
                     }}</a>
                   } @else {
@@ -76,7 +76,7 @@
       }
     </header>
 
-    <main id="main" tabindex="-1" class="mx-auto flex w-full max-w-content flex-1 flex-col gap-6 p-4 outline-none md:p-6 xl:p-8" [class.pb-20]="viewport.isMobile()">
+    <main id="main" tabindex="-1" class="mx-auto flex w-full max-w-content flex-1 flex-col gap-6 p-4 outline-none md:p-6 xl:p-8" [class.pb-20]="viewport.isMobile() && !floatingBar()" [class.pb-52]="viewport.isMobile() && floatingBar()" [class.pb-28]="!viewport.isMobile() && floatingBar()">
       @if (showMobileVoice()) {
         <vm-voice-switcher />
       }

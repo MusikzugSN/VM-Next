@@ -58,9 +58,8 @@ export class ZardDropdownMenuItemComponent {
       return;
     }
 
-    setTimeout(() => {
-      this.dropdownService.closeAndFocusTrigger();
-    }, 0);
+    this.dropdownService.focusTrigger();
+    setTimeout(() => this.dropdownService.close(), 0);
   }
 
   protected readonly isDisabled = computed(() => this.zDisabled() ?? this.disabled());

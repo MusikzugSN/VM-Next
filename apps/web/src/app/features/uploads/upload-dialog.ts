@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideFileText, lucideInfo, lucideScissors, lucideUpload, lucideX } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideFileText, lucideInfo, lucideScissors, lucideTriangleAlert, lucideUpload, lucideX } from '@ng-icons/lucide';
 import {
   apiUrl,
+  occupiedVoicesResponseSchema,
+  scoreSuggestionsResponseSchema,
   UPLOAD_FILE_FIELD,
   UPLOAD_MAX_FILES,
   UPLOAD_META_FIELD,
@@ -21,21 +24,41 @@ import { isApiProblem } from '../../core/api/api-problem';
 import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe, pluralKey } from '../../core/i18n/plural.pipe';
 import { ReviewCountStore } from '../../core/review/review-count.store';
+import { selectOr } from '../../core/util/resource-value';
+import { ViewportService } from '../../core/layout/viewport';
+import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ScoreSearchSelect, type ChosenScore } from '../../shared/ui/score-search-select';
 import { VoiceSelect } from '../../shared/ui/voice-select';
 import { UploadSplit, type SplitPart } from './upload-split';
-import { addFiles, batches, formatSize, replaceWithParts, sendable, uploadMeta, type UploadItem } from './upload-model';
+import {
+  addFiles,
+  applyDefaults,
+  batches,
+  fileNamesWithout,
+  formatSize,
+  replacesSheet,
+  replaceWithParts,
+  sendable,
+  suggestScores,
+  suggestVoices,
+  takenVoices,
+  uploadMeta,
+  type UploadDefaults,
+  type UploadItem,
+} from './upload-model';
 
-/**
- * Noten hochladen (N-10, N-11, M-9): several PDFs at once, voice proposed from the file name,
- * score and voice per file, summary before sending, progress while sending.
- */
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+const NO_DEFAULTS: UploadDefaults = { scoreId: null, scoreTitle: null, voiceId: null };
+
+const chosenScore = ({ scoreId, scoreTitle }: Pick<UploadDefaults, 'scoreId' | 'scoreTitle'>): ChosenScore | null =>
+  scoreId && scoreTitle ? { id: scoreId, title: scoreTitle } : null;
+
 @Component({
   selector: 'vm-upload-dialog',
   imports: [NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, VmDialogImports, ScoreSearchSelect, VoiceSelect, UploadSplit],
-  viewProviders: [provideIcons({ lucideUpload, lucideFileText, lucideX, lucideInfo, lucideCircleAlert, lucideScissors })],
+  viewProviders: [provideIcons({ lucideUpload, lucideFileText, lucideX, lucideInfo, lucideCircleAlert, lucideScissors, lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The dialog renders in an overlay; its host must not take up space (or a gap) in the page.
   host: { style: 'display: contents' },
   templateUrl: './upload-dialog.html',
 })
@@ -44,6 +67,7 @@ export class UploadDialog {
   private readonly launcher = inject(UploadLauncher);
   private readonly session = inject(SessionStore);
   private readonly review = inject(ReviewCountStore);
+  private readonly voices = inject(VoiceContextStore);
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
 
@@ -52,27 +76,43 @@ export class UploadDialog {
   protected readonly items = signal<UploadItem[]>([]);
   protected readonly dragging = signal(false);
   protected readonly sending = signal(false);
-  /** 0–100 while sending. */
   protected readonly progress = signal(0);
   protected readonly canApprove = computed(() => this.session.can('sheet.approve'));
-  /** File shown in the split viewer (N-18); `null` = file list. */
   protected readonly splitKey = signal<string | null>(null);
   protected readonly splitItem = computed(() => this.items().find((item) => item.key === this.splitKey()) ?? null);
-  protected readonly splitPreset = computed(() => this.launcher.request() ?? {});
+  protected readonly defaults = signal<UploadDefaults>(NO_DEFAULTS);
+  protected readonly defaultScore = computed(() => chosenScore(this.defaults()));
+  protected readonly splitPreset = computed(() => {
+    const { scoreId, scoreTitle, voiceId } = this.defaults();
+    return { scoreId: scoreId ?? undefined, scoreTitle: scoreTitle ?? undefined, voiceId: voiceId ?? undefined };
+  });
 
   protected readonly valid = computed(() => sendable(this.items()));
+  protected readonly taken = computed(() => new Map(this.valid().map((item) => [item.key, takenVoices(this.valid(), item)])));
   protected readonly invalidCount = computed(() => this.items().length - this.valid().length);
   protected readonly unassigned = computed(() => this.valid().filter((item) => !item.scoreId || !item.voiceId).length);
 
+  protected readonly viewport = inject(ViewportService);
+  private readonly scoreIds = computed(() => [...new Set(this.valid().flatMap((item) => item.scoreId ?? []))].sort(), { equal: sameList });
+  private readonly occupied = rxResource({
+    params: () => (this.open() && this.scoreIds().length ? this.scoreIds() : undefined),
+    stream: ({ params }) => this.api.get(apiUrl('uploads', 'occupiedVoices'), occupiedVoicesResponseSchema, { scoreId: params }),
+  });
+  protected readonly replacing = computed(() => {
+    const occupied = selectOr(this.occupied, (v) => v.items, []);
+    return new Set(this.valid().filter((item) => replacesSheet(item, occupied)).map((item) => item.key));
+  });
+
   constructor() {
-    // The launcher opens the dialog; closing it (Esc, X, Abbrechen) resets the launcher.
     effect(() => {
       const request = this.launcher.request();
       untracked(() => {
         if (request && !this.open()) {
           this.items.set([]);
+          this.defaults.set({ scoreId: request.scoreId ?? null, scoreTitle: request.scoreTitle ?? null, voiceId: request.voiceId ?? null });
           this.splitKey.set(null);
           this.progress.set(0);
+          this.voices.reloadOptions();
           this.open.set(true);
         }
       });
@@ -108,11 +148,19 @@ export class UploadDialog {
   }
 
   protected setScore(key: string, score: ChosenScore | null): void {
-    this.patch(key, { scoreId: score?.id ?? null, scoreTitle: score?.title ?? null });
+    this.patch(key, { scoreId: score?.id ?? null, scoreTitle: score?.title ?? null, scoreSource: 'manual' });
   }
 
   protected setVoice(key: string, voiceId: string | null): void {
-    this.patch(key, { voiceId, suggested: false });
+    this.patch(key, { voiceId, voiceSource: 'manual' });
+  }
+
+  protected setDefaultScore(score: ChosenScore | null): void {
+    void this.changeDefaults({ scoreId: score?.id ?? null, scoreTitle: score?.title ?? null });
+  }
+
+  protected setDefaultVoice(voiceId: string | null): void {
+    void this.changeDefaults({ voiceId });
   }
 
   protected onSplit(parts: SplitPart[]): void {
@@ -121,9 +169,7 @@ export class UploadDialog {
     this.splitKey.set(null);
   }
 
-  protected chosenScore(item: UploadItem): ChosenScore | null {
-    return item.scoreId && item.scoreTitle ? { id: item.scoreId, title: item.scoreTitle } : null;
-  }
+  protected readonly chosenScore = chosenScore;
 
   protected async send(): Promise<void> {
     const items = this.valid();
@@ -132,7 +178,6 @@ export class UploadDialog {
     this.progress.set(0);
     const sent = new Set<string>();
     try {
-      // More than 50 files (e.g. after splitting, N-18) go in several requests.
       const total = items.reduce((sum, item) => sum + item.file.size, 0) || 1;
       let done = 0;
       const results: UploadSheetsResponse['items'] = [];
@@ -149,7 +194,6 @@ export class UploadDialog {
       this.launcher.notifyCompleted();
       this.open.set(false);
     } catch (error) {
-      // Batches already sent are not sent twice when trying again.
       if (sent.size) {
         this.items.update((list) => list.filter((item) => !sent.has(item.key)));
         this.review.refresh();
@@ -168,29 +212,33 @@ export class UploadDialog {
     return firstValueFrom(this.api.uploadWithProgress(apiUrl('uploads', 'uploadSheets'), form, uploadSheetsResponseSchema, progress));
   }
 
-  /** Adds files and asks the API for a voice per file name (N-11). */
   private async add(files: File[]): Promise<void> {
-    const preset = this.launcher.request() ?? {};
-    const before = new Set(this.items().map((item) => item.key));
-    this.items.set(addFiles(this.items(), files, preset));
-    const added = this.items().filter((item) => !before.has(item.key) && !item.problem && !item.voiceId);
-    if (!added.length) return;
-    try {
-      const result = await firstValueFrom(
-        this.api.get(apiUrl('uploads', 'voiceSuggestions'), voiceSuggestionsResponseSchema, { fileName: added.map((i) => i.file.name) }),
-      );
-      for (const suggestion of result.items) {
-        const item = added.find((i) => i.file.name === suggestion.fileName);
-        if (item && suggestion.voice) this.patch(item.key, { voiceId: suggestion.voice.id, suggested: true }, true);
-      }
-    } catch {
-      // Without suggestions the voices are chosen by hand.
-    }
+    this.items.set(addFiles(this.items(), files, this.defaults()));
+    await this.suggest();
   }
 
-  private patch(key: string, patch: Partial<UploadItem>, onlyIfEmpty = false): void {
-    this.items.update((items) =>
-      items.map((item) => (item.key === key && (!onlyIfEmpty || !item.voiceId) ? { ...item, ...patch } : item)),
-    );
+  private async changeDefaults(change: Partial<UploadDefaults>): Promise<void> {
+    this.defaults.update((defaults) => ({ ...defaults, ...change }));
+    this.items.update((items) => applyDefaults(items, this.defaults()));
+    await this.suggest();
+  }
+
+  private async suggest(): Promise<void> {
+    await Promise.allSettled([
+      ...batches(fileNamesWithout(this.items(), 'voiceSource')).map(async (fileName) => {
+        const { items } = await firstValueFrom(this.api.get(apiUrl('uploads', 'voiceSuggestions'), voiceSuggestionsResponseSchema, { fileName }));
+        const voices = new Map(items.map((item) => [item.fileName, item.voice]));
+        this.items.update((current) => suggestVoices(current, voices));
+      }),
+      ...batches(fileNamesWithout(this.items(), 'scoreSource')).map(async (fileName) => {
+        const { items } = await firstValueFrom(this.api.get(apiUrl('uploads', 'scoreSuggestions'), scoreSuggestionsResponseSchema, { fileName }));
+        const scores = new Map(items.map((item) => [item.fileName, item.score]));
+        this.items.update((current) => suggestScores(current, scores));
+      }),
+    ]);
+  }
+
+  private patch(key: string, patch: Partial<UploadItem>): void {
+    this.items.update((items) => items.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 }

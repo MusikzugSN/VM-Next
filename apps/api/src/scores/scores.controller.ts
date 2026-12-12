@@ -5,6 +5,7 @@ import {
   createFieldBodySchema,
   createScoreBodySchema,
   fieldDefinitionsResponseSchema,
+  fieldUsageResponseSchema,
   fieldParamsSchema,
   librarySheetPdfQuerySchema,
   reorderFieldsBodySchema,
@@ -182,6 +183,13 @@ export class ScoresController {
   @HttpCode(204)
   async updateField(@Param(new Zod(fieldParamsSchema)) p: { fieldId: string }, @Body(new Zod(updateFieldBodySchema)) body: UpdateFieldBody) {
     await this.fields.update(p.fieldId, body);
+  }
+
+  @RequirePermission(['score.delete', 'config.edit'])
+  @Get(R.fieldUsage.path)
+  @ResponseSchema(fieldUsageResponseSchema)
+  fieldUsage(@Param(new Zod(fieldParamsSchema)) p: { fieldId: string }) {
+    return this.fields.usage(p.fieldId);
   }
 
   @RequirePermission(['score.delete', 'config.edit'])

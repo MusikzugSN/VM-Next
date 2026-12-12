@@ -3,7 +3,7 @@
 </a>
 
 @if (resource.error()) {
-  <vm-page-problem [error]="resource.error()" />
+  <vm-page-problem [error]="resource.error()" notFoundKey="pages.notFound.titles.membership" />
 } @else if (data(); as m) {
   <vm-membership-view [membership]="m" (changed)="update($event)" (reload)="reload()" />
 } @else {

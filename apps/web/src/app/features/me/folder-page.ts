@@ -5,15 +5,16 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft, lucideFileArchive, lucidePrinter, lucideSearch, lucideX } from '@ng-icons/lucide';
-import { APP_ROUTES, apiUrl, myFolderOverviewResponseSchema, myFolderScoresResponseSchema } from '@vm-web/shared';
+import { APP_ROUTES, apiUrl, myFolderOverviewResponseSchema, myFolderScoresResponseSchema, SEARCH_MAX } from '@vm-web/shared';
 
-import { VmButton, VmInput } from '@vm-web/ui';
+import { VmButton, VmFieldError, VmInput } from '@vm-web/ui';
 
 import { PrintLauncher } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
 import { cursorList } from '../../core/api/cursor-list';
 import { folderZipUrl } from '../../core/api/urls';
 import { debounced } from '../../core/util/debounced';
+import { searchTerm, searchTooLong } from '../../core/util/search-term';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ListState } from '../../shared/ui/list-state';
 import { MemberScoreList } from './ui/member-score-list';
@@ -30,6 +31,7 @@ import { selectOr } from '../../core/util/resource-value';
     NgIcon,
     TranslocoPipe,
     VmButton,
+    VmFieldError,
     VmInput,
     ListState,
     MemberScoreList,
@@ -54,6 +56,8 @@ export class FolderPage {
   protected readonly search = signal('');
   protected readonly tagFilter = signal<TagFilterValue>(null);
   private readonly query = debounced(this.search);
+  protected readonly searchMax = SEARCH_MAX;
+  protected readonly tooLong = computed(() => searchTooLong(this.search()));
 
   protected readonly overview = rxResource({
     params: () => ({ folderId: this.folderId(), voiceId: this.voices.overrideIds() }),
@@ -67,7 +71,7 @@ export class FolderPage {
     params: () => ({
       folderId: this.folderId(),
       voiceId: this.voices.overrideIds(),
-      q: this.query().trim(),
+      q: searchTerm(this.query()),
       filter: this.tagFilter(),
     }),
     fetch: (p, cursor) =>

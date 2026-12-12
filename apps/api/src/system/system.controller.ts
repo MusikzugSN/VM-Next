@@ -60,7 +60,7 @@ import {
   type UserTableQuery,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
-import { CurrentAccess, RequireAdmin, RequirePermission } from '../access/decorators';
+import { CurrentAccess, RequireAdmin, RequireMember, RequirePermission } from '../access/decorators';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { ConfigService } from './config.service';
@@ -158,11 +158,11 @@ export class SystemEnsemblesController {
     @Inject(PrintRulesService) private readonly printRules: PrintRulesService,
   ) {}
 
-  @RequirePermission('ensemble.view')
+  @RequireMember()
   @Get(R.ensembleList.path)
   @ResponseSchema(ensembleListResponseSchema)
-  list(@Query(new Zod(ensembleListQuerySchema)) q: EnsembleListQuery) {
-    return this.ensembles.list(q);
+  list(@CurrentAccess() access: AccessContext, @Query(new Zod(ensembleListQuerySchema)) q: EnsembleListQuery) {
+    return this.ensembles.list(access, q);
   }
 
   @RequirePermission('ensemble.view')

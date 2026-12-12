@@ -1,7 +1,10 @@
 @switch (kind()) { @case ('model') { @let m = model();
 <label vm-field>
   <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
-  <input vm-input type="text" [maxLength]="nameMax" [value]="m.name" (input)="patch({ name: $any($event.target).value })" />
+  <input vm-input type="text" [maxLength]="nameMax" [value]="m.name" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
+  @if (nameError(); as code) {
+  <span vm-field-error id="rule-name-error">{{ 'validation.' + code | transloco }}</span>
+  }
 </label>
 <div class="grid gap-3 sm:grid-cols-2">
   <label vm-field>
@@ -80,7 +83,10 @@
 } @case ('status') { @let s = status();
 <label vm-field>
   <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
-  <input vm-input type="text" [maxLength]="nameMax" [value]="s.name" (input)="patch({ name: $any($event.target).value })" />
+  <input vm-input type="text" [maxLength]="nameMax" [value]="s.name" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
+  @if (nameError(); as code) {
+  <span vm-field-error id="rule-name-error">{{ 'validation.' + code | transloco }}</span>
+  }
 </label>
 <label class="flex min-h-target items-center gap-2">
   <input vm-checkbox type="checkbox" [checked]="s.countsAsActive" (change)="patch({ countsAsActive: $any($event.target).checked })" />
@@ -93,7 +99,10 @@
 } @case ('exit-reason') {
 <label vm-field>
   <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
-  <input vm-input type="text" [maxLength]="nameMax" [value]="name()" (input)="patch({ name: $any($event.target).value })" />
+  <input vm-input type="text" [maxLength]="nameMax" [value]="name()" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
+  @if (nameError(); as code) {
+  <span vm-field-error id="rule-name-error">{{ 'validation.' + code | transloco }}</span>
+  }
 </label>
 } @case ('notice') { @let n = notice();
 <div class="grid gap-3 sm:grid-cols-3">

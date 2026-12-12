@@ -2,25 +2,22 @@ import { SCORE_TITLE_MAX } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus } from '@ng-icons/lucide';
+import { lucidePlus, lucideSettings2 } from '@ng-icons/lucide';
 import { apiUrl, createdResponseSchema, type FieldDefinition } from '@vm-web/shared';
 
-import { VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
+import { VmButton, VmCard, VmCheckbox, VmDialogImports, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { LibraryOptions } from '../library-options';
 import { FieldDialog, type FieldDialogValue } from '../ui/field-dialog';
+import { ScoreFields } from '../ui/score-fields';
 import type { ScoreFormErrors, ScoreFormInput } from './score-form-model';
 
-/**
- * Fields of a score (N-1, N-2, N-17): fixed fields, club tags, custom fields by type and
- * „Feld hinzufügen“. The parent owns the value (`[(value)]`) and the errors.
- */
 @Component({
   selector: 'vm-score-form',
-  imports: [VmCheckbox, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmSelect, FieldDialog],
-  viewProviders: [provideIcons({ lucidePlus })],
+  imports: [VmCheckbox, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmSelect, VmDialogImports, FieldDialog, ScoreFields],
+  viewProviders: [provideIcons({ lucidePlus, lucideSettings2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-form.html',
 })
@@ -42,6 +39,7 @@ export class ScoreForm {
   ] as const;
 
   protected readonly addingField = signal(false);
+  protected readonly managingFields = signal(false);
 
   protected set<K extends keyof ScoreFormInput>(key: K, value: ScoreFormInput[K]): void {
     this.value.update((current) => ({ ...current, [key]: value }));
@@ -75,7 +73,6 @@ export class ScoreForm {
     return this.errors()[key] ?? null;
   }
 
-  /** „Feld hinzufügen“ (N-2): creates the custom field for all scores right from the form. */
   protected readonly createField = async (value: FieldDialogValue): Promise<boolean> => {
     const done = await this.actions.runOnce(() => this.api.post(apiUrl('scores', 'createField'), value, createdResponseSchema), {
       success: { key: 'library.form.fieldCreated', params: { name: value.name } },

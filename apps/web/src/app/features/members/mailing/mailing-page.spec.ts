@@ -17,26 +17,25 @@ registerLocaleData(localeDe);
 
 const YOUTH = '01900000-0000-7000-8000-000000000011';
 const BEN = '01900000-0000-7000-8000-000000000012';
-const options = (canSend: boolean): MailingFilterOptionsResponse => ({
+const options: MailingFilterOptionsResponse = {
   ensembles: [{ id: YOUTH, name: 'Jugendorchester' }],
   statuses: [{ key: 'active', name: 'Aktiv' }],
   models: [{ key: 'youth', name: 'Jugend' }],
   qualificationTypes: [],
   mailConfigured: true,
-  canSend,
-});
+};
 const resolved: ResolvedRecipientsResponse = {
   complete: true,
   recipients: [{ email: 'dirk@example.org', name: 'Dirk Becker', via: 'guardian', forNames: ['Yvo'] }],
   excluded: [{ member: { id: BEN, name: 'Ben Becker' }, reason: 'no-email' }],
 };
 
-async function render(canSend = true) {
+async function render() {
   setViewportWidth(1440);
   const posts: Array<{ url: string; body: unknown }> = [];
   const api = {
     get: (url: string) => {
-      if (url.endsWith('/filter-options')) return of(options(canSend));
+      if (url.endsWith('/filter-options')) return of(options);
       if (url.endsWith('/history')) return of({ items: [{ id: BEN, createdAt: '2026-11-30T18:00:00.000Z', by: 'Mia', listName: null, subject: 'Probe', necessary: false, recipients: 3, sent: 2, failed: 1, state: 'done' }] });
       return of({ items: [] });
     },
@@ -81,14 +80,10 @@ describe('MailingPage (V-44, V-45)', () => {
     expect(text).toContain('An 1 senden');
   });
 
-  it('shows the message and the history only with member.mail', async () => {
-    const withMail = await render(true);
-    expect(withMail.el.textContent).toContain('2 · Nachricht');
-    expect(withMail.el.textContent).toContain('2 von 3');
-    expect(withMail.el.textContent).toContain('1 fehlgeschlagen');
-    TestBed.resetTestingModule();
-    const without = await render(false);
-    expect(without.el.textContent).not.toContain('2 · Nachricht');
-    expect(without.el.textContent).not.toContain('Verlauf');
+  it('shows the message and the history', async () => {
+    const { el } = await render();
+    expect(el.textContent).toContain('2 · Nachricht');
+    expect(el.textContent).toContain('2 von 3');
+    expect(el.textContent).toContain('1 fehlgeschlagen');
   });
 });

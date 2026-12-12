@@ -66,7 +66,7 @@ export class MemberAchievementsService {
 
   async criminalRecordNotes(access: AccessContext, memberId: string): Promise<CriminalRecordNotesResponse> {
     const today = this.scope.today();
-    if (!access.has('member.criminal-record')) return { allowed: false, items: [], today };
+    if (!access.has('member.criminal-record-read')) return { allowed: false, items: [], today };
     const rows = await this.repo.criminalRecordNotes(memberId);
     return {
       allowed: true,

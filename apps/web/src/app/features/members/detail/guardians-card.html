@@ -5,8 +5,15 @@
       <button vm-button variant="outlined" type="button" (click)="adding.set(true)">{{ 'members.guardians.add' | transloco }}</button>
     }
   </div>
-  @if (data().isMinor && data().guardians.length < 2) {
-    <p class="text-body-medium text-muted-foreground">{{ 'members.guardians.minorHint' | transloco }}</p>
+  @if (data().isMinor) {
+    @if (markMissing() && data().guardians.length === 0) {
+      <p class="flex items-start gap-2 rounded-small bg-warning-soft p-3 text-body-medium text-warning-ink" role="status">
+        <ng-icon name="lucideTriangleAlert" class="mt-px shrink-0" aria-hidden="true" />
+        <span>{{ 'members.guardians.missing' | transloco }}</span>
+      </p>
+    } @else if (data().guardians.length < 2) {
+      <p class="text-body-medium text-muted-foreground">{{ 'members.guardians.minorHint' | transloco }}</p>
+    }
   }
   <ul class="flex flex-col gap-2">
     @for (g of data().guardians; track g.id) {

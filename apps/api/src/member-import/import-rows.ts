@@ -182,6 +182,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   const guardianEmail = text('guardianEmail');
   if (guardianEmail && !EMAIL.test(guardianEmail)) errors.push({ field: 'guardianEmail', code: 'invalid_email' });
   if (birthDate && (birthDate > context.today || ageOn(birthDate, context.today) > 120)) errors.push({ field: 'birthDate', code: 'invalid_date' });
+  else if (birthDate && entryDate && birthDate > entryDate) errors.push({ field: 'entryDate', code: 'invalid_date' });
 
   const gender = mapValue('gender', values['gender'] ?? null, context.mapping);
   if (gender === undefined) errors.push({ field: 'gender', code: 'unknown_value' });

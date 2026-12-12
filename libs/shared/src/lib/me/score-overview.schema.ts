@@ -1,11 +1,15 @@
 import * as z from 'zod';
 import { idSchema, refSchema } from '../common/ids.schema';
 import { memberSheetSchema, sheetAvailabilitySchema } from '../common/sheet.schema';
+import { voiceContextQuerySchema } from '../common/voice.schema';
 
 /**
  * GET me/scores/:scoreId/overview – score page in Mein Bereich (M-3, M-6, M-8, M-9).
- * Query: `voiceContextQuerySchema`. 404 if the score is in no released folder/event of the member (R-2, F-6).
+ * 404 if the score is in no released folder/event of the member (R-2, F-6).
  */
+
+export const myScoreOverviewQuerySchema = voiceContextQuerySchema.extend({ folderId: idSchema.optional() });
+export type MyScoreOverviewQuery = z.infer<typeof myScoreOverviewQuerySchema>;
 
 export const myScoreOverviewResponseSchema = z.object({
   id: idSchema,

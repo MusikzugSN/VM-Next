@@ -47,12 +47,14 @@ describe('default roles', () => {
       'event.delete',
       'member.view',
       'member.read',
+      'member.create',
       'member.write',
       'member.delete',
+      'member.criminal-record-read',
       'member.criminal-record',
       'member.applications',
       'member.reports',
-      'member.mail',
+      'member.settings-read',
       'member.settings',
     ]);
   });

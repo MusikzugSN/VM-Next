@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 export const PAGE_LIMIT_DEFAULT = 50;
 export const PAGE_LIMIT_MAX = 200;
+export const SEARCH_MAX = 100;
 
 /** Query parameters of every paginated list endpoint. */
 export const cursorQuerySchema = z.object({

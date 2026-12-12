@@ -8,6 +8,7 @@ import {
   type ScoreImportRow,
 } from '@vm-web/shared';
 
+import { takenByOthers } from '../../../../core/util/taken-values';
 import type { CsvTable } from '../../../../shared/csv/csv';
 
 /**
@@ -26,6 +27,8 @@ export type ColumnTarget =
 
 export const FIXED_TARGETS: readonly ScoreImportFixedField[] = ['title', 'composer', 'arranger', 'publisher', 'publisherNumber', 'duration'];
 
+export const FOLDER_TARGETS = ['folder', 'folderNumber', 'folderNumberSuffix'] as const satisfies readonly ColumnTarget[];
+
 /** Custom field types offered for new fields (links are rare in old lists but possible). */
 export const NEW_FIELD_TYPES: readonly CustomFieldType[] = ['text', 'select', 'multiselect', 'number', 'boolean', 'date', 'link'];
 
@@ -42,6 +45,8 @@ export interface ImportSettings {
   fixedFolder: string;
   folderEnsembleId: string;
 }
+
+const REUSABLE_TARGETS: readonly ColumnTarget[] = ['ignore', 'new'];
 
 const STORAGE_KEY = 'vm-web.score-import.mapping';
 
@@ -126,11 +131,15 @@ export function initialMapping(headers: readonly string[], fields: readonly Fiel
   });
 }
 
+export function takenTargets(columns: readonly ColumnMapping[], self: ColumnMapping): ReadonlySet<string> {
+  return takenByOthers<ColumnMapping, string>(columns, self, ({ target }) => (REUSABLE_TARGETS.includes(target) ? null : target));
+}
+
 /** Problems that block the preview: title not mapped, a target used twice, a new field without name. */
 export function mappingProblems(columns: readonly ColumnMapping[], fields: readonly FieldDefinition[]): string[] {
   const problems: string[] = [];
   if (!columns.some((c) => c.target === 'fixed:title')) problems.push('titleMissing');
-  const single = columns.filter((c) => c.target !== 'ignore' && c.target !== 'new').map((c) => c.target);
+  const single = columns.filter((c) => !REUSABLE_TARGETS.includes(c.target)).map((c) => c.target);
   if (new Set(single).size !== single.length) problems.push('duplicateTarget');
   const names = columns.filter((c) => c.target === 'new').map((c) => c.newName.trim().toLowerCase());
   if (names.some((n) => !n)) problems.push('newFieldName');

@@ -3,7 +3,7 @@
 </a>
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.event" />
 } @else if (details.hasValue()) {
   @let event = details.value();
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -11,12 +11,12 @@
       <h1 class="text-headline-small">{{ 'pages.editEvent' | transloco }}</h1>
       <p class="mt-2 text-muted-foreground">{{ event.name }} · {{ event.ensemble.name }} · {{ 'library.event.setlistCount' | transloco: { count: items().length } }}</p>
     </div>
-    <div class="flex flex-col gap-2 md:flex-row">
-      <button vm-button variant="outlined" type="button" class="w-full md:w-auto" (click)="print()">
+    <div class="flex flex-wrap gap-2">
+      <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="print()">
         <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.print' | transloco }}
       </button>
       @if (canEdit()) {
-        <button vm-button variant="outlined" type="button" class="w-full md:w-auto" (click)="adding.set(true)">
+        <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="adding.set(true)">
           <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.common.addScore' | transloco }}
         </button>
       }
@@ -72,7 +72,7 @@
     <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
 
     @if (items().length) {
-      <ol cdkDropList [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event)" vm-card class="overflow-hidden">
+      <ol vmKeepFocus cdkDropList cdkDropListLockAxis="y" [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event)" vm-card class="overflow-hidden">
         @for (item of items(); track item.scoreId; let i = $index, first = $first, last = $last) {
           <li cdkDrag class="flex items-center gap-2 bg-card px-3 py-2.5" [class.border-t]="!first">
             @if (canEdit()) {
@@ -80,7 +80,7 @@
                 cdkDragHandle
                 type="button"
                 class="flex size-control shrink-0 cursor-grab items-center justify-center rounded-full text-muted-foreground hover:bg-accent xl:size-control-compact"
-                [attr.aria-label]="'library.event.dragLabel' | transloco: { title: item.title }"
+                [attr.aria-label]="'common.drag' | transloco: { name: item.title }"
               >
                 <ng-icon name="lucideGripVertical" aria-hidden="true" />
               </button>
