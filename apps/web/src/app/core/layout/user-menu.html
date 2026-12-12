@@ -40,10 +40,10 @@
   </ng-template>
 
   <vm-menu-content #menu="zDropdownMenuContent" [zSide]="variant() === 'sidebar' ? 'top' : 'bottom'" zAlign="end" class="w-56">
-    <vm-menu-label>
-      <span class="block truncate">{{ user.name }}</span>
+    <vm-menu-label class="flex-col items-start gap-0">
+      <span class="block max-w-full truncate text-title-medium">{{ user.name }}</span>
       @if (user.email) {
-        <span class="block truncate text-body-small text-muted-foreground">{{ user.email }}</span>
+        <span class="block max-w-full truncate text-body-small text-muted-foreground">{{ user.email }}</span>
       }
     </vm-menu-label>
     <vm-menu-separator />

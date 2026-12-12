@@ -13,7 +13,7 @@
         </label>
         @if (numbering() !== 'none') {
           <span
-            class="flex size-control shrink-0 self-start items-center justify-center rounded-small bg-primary-soft text-title-medium text-primary tabular-nums"
+            class="flex h-control min-w-16 shrink-0 self-start items-center justify-center rounded-small px-2 whitespace-nowrap bg-primary-soft text-title-medium text-primary tabular-nums"
             [attr.aria-label]="'me.list.numberLabel' | transloco: { number: item.number }"
             >{{ item.number }}</span
           >
@@ -67,17 +67,19 @@
     <table vm-table>
       <thead>
         <tr>
-          <th scope="col" class="w-12 px-4 py-3">
-            <input vm-checkbox
-              type="checkbox"
-              [checked]="allSelected()"
-              [disabled]="!selectable().length"
-              (change)="toggleAll()"
-              [attr.aria-label]="'common.selection.selectAll' | transloco"
-            />
+          <th scope="col" class="w-12 px-1 py-1">
+            <label class="flex size-control items-center justify-center">
+              <input vm-checkbox
+                type="checkbox"
+                [checked]="allSelected()"
+                [disabled]="!selectable().length"
+                (change)="toggleAll()"
+                [attr.aria-label]="'common.selection.selectAll' | transloco"
+              />
+            </label>
           </th>
           @if (numbering() !== 'none') {
-            <th scope="col" class="w-16 px-4 py-3 text-start">{{ 'me.list.number' | transloco }}</th>
+            <th scope="col" class="w-24 px-4 py-3 text-start">{{ 'me.list.number' | transloco }}</th>
           }
           <th scope="col" class="px-4 py-3 text-start">{{ 'terms.score' | transloco }}</th>
           <th scope="col" class="px-4 py-3 text-start">{{ 'me.list.composer' | transloco }}</th>
@@ -88,19 +90,21 @@
       <tbody>
         @for (item of items(); track item.row.scoreId) {
           <tr [class.bg-primary-soft]="selected().has(item.row.scoreId)">
-            <td class="px-4 py-3">
-              <input vm-checkbox
-              type="checkbox"
-              [checked]="selected().has(item.row.scoreId)"
-              [disabled]="item.missing"
-              (change)="toggle(item.row.scoreId)"
-              [attr.aria-label]="'common.selection.selectRow' | transloco: { title: item.row.title }"
-            />
+            <td class="px-1 py-1">
+              <label class="flex size-control items-center justify-center">
+                <input vm-checkbox
+                  type="checkbox"
+                  [checked]="selected().has(item.row.scoreId)"
+                  [disabled]="item.missing"
+                  (change)="toggle(item.row.scoreId)"
+                  [attr.aria-label]="'common.selection.selectRow' | transloco: { title: item.row.title }"
+                />
+              </label>
             </td>
             @if (numbering() !== 'none') {
               <td class="px-4 py-3">
                 <span
-                  class="flex size-10 items-center justify-center rounded-small bg-primary-soft text-title-medium text-primary tabular-nums"
+                  class="flex h-10 min-w-16 items-center justify-center rounded-small px-2 whitespace-nowrap bg-primary-soft text-title-medium text-primary tabular-nums"
                   [attr.aria-label]="'me.list.numberLabel' | transloco: { number: item.number }"
                   >{{ item.number }}</span
                 >

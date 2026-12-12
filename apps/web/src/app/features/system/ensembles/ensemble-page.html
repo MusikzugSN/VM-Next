@@ -96,7 +96,7 @@
                 <legend class="px-1 font-semibold">{{ group.instrument.name }}</legend>
                 @if (canEdit() && group.voices.length > 1) {
                   <button type="button" class="self-start text-label-large text-primary" (click)="toggleInstrument(group.voices)">
-                    {{ (allOn(group.voices) ? 'system.ensemble.noneOf' : 'system.ensemble.allOf') | transloco: { name: group.instrument.name } }}
+                    {{ (allOn(group.voices) ? 'system.ensemble.selectNone' : 'system.ensemble.selectAll') | transloco }}
                   </button>
                 }
                 @for (voice of group.voices; track voice.id) {

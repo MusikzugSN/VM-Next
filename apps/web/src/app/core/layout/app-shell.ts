@@ -26,6 +26,7 @@ import { SessionStore } from '../auth/session.store';
 import { BrandingStore } from '../branding/branding.store';
 import { ClubLogo } from '../branding/club-logo';
 import { ViewportService } from './viewport';
+import { FloatingBarStore } from './floating-bar.store';
 import { ReviewCountStore } from '../review/review-count.store';
 import { isActive, mobileNavFor } from './nav';
 import { NavList } from './nav-list';
@@ -79,6 +80,7 @@ export class AppShell {
   protected readonly page = this.currentPage.data;
   protected readonly pageName = this.currentPage.name;
   private readonly session = inject(SessionStore);
+  protected readonly floatingBar = inject(FloatingBarStore).visible;
   protected readonly reviewCount = inject(ReviewCountStore).pending;
   protected readonly navOpen = signal(false);
 
