@@ -1,0 +1,97 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  <p class="text-muted-foreground">{{ 'members.qualificationTypes.intro' | transloco }}</p>
+  <div class="flex flex-wrap gap-2">
+    <button vm-button variant="outlined" type="button" [zLoading]="busy()" (click)="applyTemplate()">{{ 'members.qualificationTypes.template' | transloco }}</button>
+    <button vm-button type="button" (click)="edit(null)">{{ 'members.qualificationTypes.add' | transloco }}</button>
+  </div>
+</div>
+@if (resource.error()) {
+  <vm-page-problem [error]="resource.error()" />
+} @else if (data(); as d) {
+  @if (d.items.length) {
+    <div vm-card class="overflow-x-auto">
+      <table vm-table>
+        <thead>
+          <tr>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'members.qualificationTypes.type' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'members.qualificationTypes.validity' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'members.qualificationTypes.reminder' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-end">{{ 'members.qualificationTypes.members' | transloco }}</th>
+            <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'members.membership.actions' | transloco }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (g of groups(); track g.category) {
+            <tr>
+              <th scope="colgroup" colspan="5" class="bg-surface-container px-4 py-2 text-start text-label-large text-muted-foreground">{{ g.category }}</th>
+            </tr>
+            @for (t of g.items; track t.id) {
+              <tr [class.text-muted-foreground]="t.archived">
+                <td class="px-4 py-3 font-medium">
+                  {{ t.name }}
+                  @if (t.archived) {
+                    <span vm-badge tone="neutral">{{ 'members.qualificationTypes.archived' | transloco }}</span>
+                  }
+                </td>
+                <td class="px-4 py-3">{{ t.validityMonths ? ('members.qualificationTypes.months' | tPlural: t.validityMonths) : ('members.qualificationTypes.unlimited' | transloco) }}</td>
+                <td class="px-4 py-3">{{ t.reminderMonths ? ('members.qualificationTypes.monthsBefore' | tPlural: t.reminderMonths) : '–' }}</td>
+                <td class="px-4 py-3 text-end tabular-nums">{{ t.memberCount }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap">
+                  <button vm-icon-button type="button" (click)="edit(t)" [attr.aria-label]="'members.qualificationTypes.editTitle' | transloco: { name: t.name }">
+                    <ng-icon name="lucidePencil" aria-hidden="true" />
+                  </button>
+                  @if (!t.archived) {
+                    <button vm-icon-button type="button" (click)="archive(t)" [attr.aria-label]="'members.qualificationTypes.archive' | transloco: { name: t.name }">
+                      <ng-icon name="lucideEyeOff" aria-hidden="true" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="text-muted-foreground">{{ 'members.qualificationTypes.empty' | transloco }}</p>
+  }
+}
+
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="editing() ? 'members.qualificationTypes.editTitle' : 'members.qualificationTypes.addTitle'"
+  [titleParams]="{ name: editing()?.name }"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.qualificationTypes.name' | transloco }} *</span>
+    <input vm-input type="text" cdkFocusInitial [maxLength]="limits.name" [value]="name()" (input)="name.set($any($event.target).value)" />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'members.qualificationTypes.category' | transloco }} *</span>
+    <input vm-input type="text" list="qualification-categories" [maxLength]="limits.category" [value]="category()" (input)="category.set($any($event.target).value)" />
+    <datalist id="qualification-categories">
+      @for (c of categories(); track c) {
+        <option [value]="c"></option>
+      }
+    </datalist>
+  </label>
+  <label class="flex min-h-target items-center gap-2">
+    <input vm-checkbox type="checkbox" [checked]="expires()" (change)="expires.set($any($event.target).checked)" />{{ 'members.qualificationTypes.expires' | transloco }}
+  </label>
+  @if (expires()) {
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'members.qualificationTypes.validityMonths' | transloco }} *</span>
+        <input vm-input type="number" min="1" [max]="limits.months" inputmode="numeric" [value]="validityMonths()" (input)="validityMonths.set($any($event.target).value)" />
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'members.qualificationTypes.reminderMonths' | transloco }}</span>
+        <input vm-input type="number" min="1" [max]="limits.months" inputmode="numeric" [value]="reminderMonths()" (input)="reminderMonths.set($any($event.target).value)" />
+      </label>
+    </div>
+  }
+  <p class="text-body-small text-muted-foreground">{{ 'members.qualificationTypes.expiresHint' | transloco }}</p>
+</vm-form-dialog>

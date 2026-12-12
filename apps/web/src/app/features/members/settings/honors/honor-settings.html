@@ -1,0 +1,20 @@
+<nav [attr.aria-label]="'members.qualificationTypes.sections.label' | transloco" class="inline-flex gap-1 self-start rounded-medium bg-surface-container p-1">
+  @for (s of sections; track s) {
+    <a
+      [routerLink]="path"
+      [queryParams]="{ tab: 'honors', section: s === 'types' ? null : s }"
+      [attr.aria-current]="current() === s ? 'page' : null"
+      class="inline-flex min-h-target items-center rounded-small px-3 font-medium no-underline"
+      [class]="current() === s ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+      >{{ 'members.qualificationTypes.sections.' + s | transloco }}</a
+    >
+  }
+</nav>
+@switch (current()) {
+  @case ('rules') {
+    <vm-honor-rules-settings />
+  }
+  @default {
+    <vm-qualification-types-settings />
+  }
+}

@@ -1,0 +1,83 @@
+<p class="text-muted-foreground">{{ 'members.honorRules.intro' | transloco }}</p>
+@if (resource.error()) {
+  <vm-page-problem [error]="resource.error()" />
+} @else if (data(); as d) {
+  <div vm-card variant="outlined" class="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
+    @if (d.versions.length) {
+      <div class="flex flex-wrap items-center gap-3">
+        <label for="honor-version" class="font-medium">{{ 'members.statute.version' | transloco }}</label>
+        <select id="honor-version" vm-select class="w-auto min-w-64" (change)="selectedId.set($any($event.target).value)">
+          @for (v of d.versions; track v.id) {
+            <option [value]="v.id" [selected]="v.id === d.version?.id">
+              {{ 'members.statute.versionOption' | transloco: { date: (v.validFrom | date: 'dd.MM.yyyy'), state: ('members.statute.states.' + v.state | transloco) } }}
+            </option>
+          }
+        </select>
+        @if (d.version; as v) {
+          <span vm-badge [tone]="tone(v.state)">{{ 'members.statute.states.' + v.state | transloco }}</span>
+          @if (v.note) {
+            <span class="text-body-medium text-muted-foreground">{{ v.note }}</span>
+          }
+        }
+      </div>
+    } @else {
+      <p class="text-muted-foreground">{{ 'members.honorRules.defaults' | transloco }}</p>
+    }
+    <div class="flex flex-wrap gap-2">
+      @if (editable()) {
+        <button vm-button variant="text" type="button" (click)="discard()">{{ 'members.statute.discard' | transloco }}</button>
+        <button vm-button type="button" (click)="edit(null)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.honorRules.add' | transloco }}</button>
+      }
+      <button vm-button variant="outlined" type="button" (click)="createOpen.set(true)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.statute.newVersion' | transloco }}</button>
+    </div>
+  </div>
+  @if (d.version && !editable()) {
+    <p class="text-muted-foreground">{{ 'members.honorRules.readonly' | transloco }}</p>
+  }
+
+  <div vm-card class="overflow-x-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.honorRules.honor' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.honorRules.kind' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.honorRules.conditions' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'members.honorRules.awardedBy' | transloco }}</th>
+          @if (editable()) {
+            <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'members.membership.actions' | transloco }}</span></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of d.rules; track r.key) {
+          <tr>
+            <td class="px-4 py-3 font-medium">
+              {{ r.name }}
+              @if (isNew(r)) {
+                <span vm-badge tone="warning">{{ 'members.statute.new' | transloco }}</span>
+              }
+            </td>
+            <td class="px-4 py-3"><span vm-badge [tone]="r.kind === 'mandatory' ? 'success' : 'warning'">{{ 'members.honorRules.kinds.' + r.kind | transloco }}</span></td>
+            <td class="px-4 py-3"><vm-honor-conditions [conditions]="r.conditions" [combinator]="r.combinator" [ruleNames]="ruleNames()" [typeNames]="typeNames()" /></td>
+            <td class="px-4 py-3"><span vm-badge [tone]="r.awardedBy === 'federation' ? 'primary' : 'tertiary'">{{ 'members.honors.awarders.' + r.awardedBy | transloco }}</span></td>
+            @if (editable()) {
+              <td class="px-4 py-3 text-end whitespace-nowrap">
+                <button vm-icon-button type="button" (click)="edit(r)" [attr.aria-label]="'members.honorRules.editTitle' | transloco: { name: r.name }">
+                  <ng-icon name="lucidePencil" aria-hidden="true" />
+                </button>
+                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(r)" [attr.aria-label]="'members.honorRules.remove' | transloco: { name: r.name }">
+                  <ng-icon name="lucideTrash2" aria-hidden="true" />
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (editable() && d.version; as v) {
+    <vm-honor-rule-dialog [(open)]="ruleOpen" [versionId]="v.id" [data]="d" [editing]="editing()" (saved)="data.set($event)" />
+  }
+}
+<vm-create-version-dialog [(open)]="createOpen" [minDate]="minDate" [save]="create" />

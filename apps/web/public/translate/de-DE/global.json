@@ -28,7 +28,8 @@
       "section": "Mitglieder",
       "list": "Mitglieder",
       "settings": "Einstellungen Mitglieder",
-      "checks": "Prüfungen"
+      "checks": "Prüfungen",
+      "honors": "Ehrungen"
     },
     "print": {
       "section": "Drucken",
@@ -210,7 +211,8 @@
     "newMember": "Mitglied anlegen",
     "member": "Mitglied",
     "membership": "Mitgliedschaft",
-    "memberChecks": "Prüfungen"
+    "memberChecks": "Prüfungen",
+    "memberHonors": "Ehrungen"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

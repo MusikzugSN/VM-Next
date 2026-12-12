@@ -1,6 +1,25 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   API_ROUTES,
+  createHonorRuleVersionBodySchema,
+  honorRulesQuerySchema,
+  honorRulesResponseSchema,
+  honorRuleVersionParamsSchema,
+  previewHonorRuleBodySchema,
+  previewHonorRuleResponseSchema,
+  qualificationTypeParamsSchema,
+  qualificationTypesResponseSchema,
+  removeHonorRuleBodySchema,
+  saveHonorRuleBodySchema,
+  saveQualificationTypeBodySchema,
+  type CreateHonorRuleVersionBody,
+  type HonorRulesQuery,
+  type HonorRuleVersionParams,
+  type PreviewHonorRuleBody,
+  type QualificationTypeParams,
+  type RemoveHonorRuleBody,
+  type SaveHonorRuleBody,
+  type SaveQualificationTypeBody,
   checkSettingsSchema,
   type CheckSettings,
   createdResponseSchema,
@@ -21,6 +40,8 @@ import { CurrentUser, RequirePermission } from '../access/decorators';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit } from '../members-core/audit/audit.decorator';
+import { HONOR_RULES_AUDIT_BLOCK, HonorRulesService } from './honor-rules.service';
+import { QUALIFICATION_TYPES_AUDIT_BLOCK, QualificationTypesService } from './qualification-types.service';
 import { CHECK_SETTINGS_AUDIT_BLOCK, CheckSettingsService } from './check-settings.service';
 import { MEMBER_NUMBER_AUDIT_BLOCK, MemberNumberService } from './member-number.service';
 import { STATUTE_AUDIT_BLOCK, StatuteService } from './statute.service';
@@ -34,6 +55,8 @@ export class MemberSettingsController {
     @Inject(StatuteService) private readonly statute: StatuteService,
     @Inject(MemberNumberService) private readonly memberNumber: MemberNumberService,
     @Inject(CheckSettingsService) private readonly checks: CheckSettingsService,
+    @Inject(QualificationTypesService) private readonly qualificationTypes: QualificationTypesService,
+    @Inject(HonorRulesService) private readonly honorRules: HonorRulesService,
   ) {}
 
   @Get(R.statuteVersions.path)
@@ -96,5 +119,78 @@ export class MemberSettingsController {
   @ResponseSchema(checkSettingsSchema)
   saveCheckSettings(@Body(new Zod(checkSettingsSchema)) body: CheckSettings) {
     return this.checks.save(body);
+  }
+
+  @Get(R.qualificationTypes.path)
+  @ResponseSchema(qualificationTypesResponseSchema)
+  qualificationTypeList() {
+    return this.qualificationTypes.list();
+  }
+
+  @Post(R.saveQualificationType.path)
+  @HttpCode(200)
+  @Audit('change', QUALIFICATION_TYPES_AUDIT_BLOCK)
+  @ResponseSchema(qualificationTypesResponseSchema)
+  saveQualificationType(@Body(new Zod(saveQualificationTypeBodySchema)) body: SaveQualificationTypeBody) {
+    return this.qualificationTypes.save(body);
+  }
+
+  @Post(R.applyQualificationTemplate.path)
+  @HttpCode(200)
+  @Audit('change', QUALIFICATION_TYPES_AUDIT_BLOCK)
+  @ResponseSchema(qualificationTypesResponseSchema)
+  applyQualificationTemplate() {
+    return this.qualificationTypes.applyTemplate();
+  }
+
+  @Post(R.archiveQualificationType.path)
+  @HttpCode(200)
+  @Audit('change', QUALIFICATION_TYPES_AUDIT_BLOCK)
+  @ResponseSchema(qualificationTypesResponseSchema)
+  archiveQualificationType(@Param(new Zod(qualificationTypeParamsSchema)) p: QualificationTypeParams) {
+    return this.qualificationTypes.archive(p.typeId);
+  }
+
+  @Get(R.honorRules.path)
+  @ResponseSchema(honorRulesResponseSchema)
+  honorRuleDetails(@Query(new Zod(honorRulesQuerySchema)) query: HonorRulesQuery) {
+    return this.honorRules.details(query.versionId);
+  }
+
+  @Post(R.createHonorRuleVersion.path)
+  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
+  @ResponseSchema(createdResponseSchema)
+  createHonorRuleVersion(@Body(new Zod(createHonorRuleVersionBodySchema)) body: CreateHonorRuleVersionBody, @CurrentUser() user: AccessUser) {
+    return this.honorRules.create(body, user.id);
+  }
+
+  @Post(R.previewHonorRule.path)
+  @HttpCode(200)
+  @ResponseSchema(previewHonorRuleResponseSchema)
+  previewHonorRule(@Body(new Zod(previewHonorRuleBodySchema)) body: PreviewHonorRuleBody) {
+    return this.honorRules.preview(body.rule);
+  }
+
+  @Post(R.saveHonorRule.path)
+  @HttpCode(200)
+  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
+  @ResponseSchema(honorRulesResponseSchema)
+  saveHonorRule(@Param(new Zod(honorRuleVersionParamsSchema)) p: HonorRuleVersionParams, @Body(new Zod(saveHonorRuleBodySchema)) body: SaveHonorRuleBody) {
+    return this.honorRules.saveRule(p.versionId, body);
+  }
+
+  @Post(R.removeHonorRule.path)
+  @HttpCode(200)
+  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
+  @ResponseSchema(honorRulesResponseSchema)
+  removeHonorRule(@Param(new Zod(honorRuleVersionParamsSchema)) p: HonorRuleVersionParams, @Body(new Zod(removeHonorRuleBodySchema)) body: RemoveHonorRuleBody) {
+    return this.honorRules.removeRule(p.versionId, body.key);
+  }
+
+  @Post(R.discardHonorRuleVersion.path)
+  @HttpCode(204)
+  @Audit('change', HONOR_RULES_AUDIT_BLOCK)
+  async discardHonorRuleVersion(@Param(new Zod(honorRuleVersionParamsSchema)) p: HonorRuleVersionParams) {
+    await this.honorRules.discard(p.versionId);
   }
 }

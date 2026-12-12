@@ -1,0 +1,31 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="editing() ? 'members.qualifications.editTitle' : 'members.qualifications.addTitle'"
+  [titleParams]="{ name: editing()?.type?.name }"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (!editing()) {
+    <label vm-field>
+      <span vm-field-label>{{ 'members.qualifications.type' | transloco }} *</span>
+      <select vm-select cdkFocusInitial [value]="typeId()" (change)="chooseType($any($event.target).value)">
+        <option value="">{{ 'members.qualifications.chooseType' | transloco }}</option>
+        @for (t of data().types; track t.id) {
+          <option [value]="t.id" [selected]="t.id === typeId()">{{ t.category }} · {{ t.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'members.qualifications.acquiredOn' | transloco }} *</span>
+      <input vm-input type="date" [value]="acquiredOn()" (change)="setAcquired($any($event.target).value)" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'members.qualifications.validUntil' | transloco }}</span>
+      <input vm-input type="date" [min]="acquiredOn()" [value]="validUntil()" (change)="validUntil.set($any($event.target).value)" aria-describedby="qualification-valid-hint" />
+      <span id="qualification-valid-hint" class="text-body-small text-muted-foreground">{{ 'members.qualifications.validUntilHint' | transloco }}</span>
+    </label>
+  </div>
+</vm-form-dialog>

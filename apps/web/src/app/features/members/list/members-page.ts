@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus } from '@ng-icons/lucide';
-import { APP_ROUTES, apiUrl, appPath, memberFilterOptionsResponseSchema, memberListResponseSchema, type MemberRow } from '@vm-web/shared';
+import { APP_ROUTES, apiUrl, appPath, MEMBER_HINTS, memberFilterOptionsResponseSchema, memberListResponseSchema, type MemberHint, type MemberRow } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, VmTable } from '@vm-web/ui';
 
 import { ApiClient } from '../../../core/api/api-client';
@@ -40,6 +40,8 @@ export class MembersPage {
   protected readonly ensembleId = signal('');
   protected readonly statusFilter = signal('');
   protected readonly modelFilter = signal('');
+  protected readonly hintFilter = signal<MemberHint | ''>('');
+  protected readonly hints = MEMBER_HINTS;
   protected readonly sort = signal<'name' | 'number'>('name');
 
   protected readonly options = rxResource({
@@ -55,13 +57,14 @@ export class MembersPage {
         status: statusFilter && statusFilter !== SHOW_ALL_STATUSES ? statusFilter : undefined,
         showExited: statusFilter === SHOW_ALL_STATUSES ? 'true' : undefined,
         modelId: this.modelFilter() || undefined,
+        hint: this.hintFilter() || undefined,
         sort: this.sort(),
       };
     },
     fetch: (p, cursor) => this.api.get(apiUrl('members', 'list'), memberListResponseSchema, { ...p, cursor }),
   });
 
-  protected readonly filtered = computed(() => !!(this.query() || this.ensembleId() || this.statusFilter() || this.modelFilter()));
+  protected readonly filtered = computed(() => !!(this.query() || this.ensembleId() || this.statusFilter() || this.modelFilter() || this.hintFilter()));
 
   protected link(row: MemberRow): string {
     return appPath(APP_ROUTES.members.member, { memberId: row.id });
@@ -72,5 +75,6 @@ export class MembersPage {
     this.ensembleId.set('');
     this.statusFilter.set('');
     this.modelFilter.set('');
+    this.hintFilter.set('');
   }
 }

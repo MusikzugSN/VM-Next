@@ -19,6 +19,20 @@ import { AuditRepository } from '../members-core/audit/audit.repository';
 import { MemberAccessRepository } from '../members-core/member-access.repository';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { MembershipsRepository } from '../memberships/memberships.repository';
+import { HonorsRepository } from '../honors/honors.repository';
+import { HonorsService } from '../honors/honors.service';
+import { HonorRulesRepository } from '../member-settings/honor-rules.repository';
+import { HonorRulesService } from '../member-settings/honor-rules.service';
+import { QualificationTypesRepository } from '../member-settings/qualification-types.repository';
+import { QualificationTypesService } from '../member-settings/qualification-types.service';
+import { MemberAchievementsRepository } from '../members/member-achievements.repository';
+import { MemberAchievementsService } from '../members/member-achievements.service';
+import { ConsentGate } from '../members-core/consents/consent-gate.service';
+import { ConsentRepository } from '../members-core/consents/consent.repository';
+import { DocumentService } from '../members-core/documents/document.service';
+import { HonorFactsRepository } from '../members-core/honor-facts.repository';
+import { ClubSettingsRepository } from '../settings/club-settings.repository';
+import { FILE_STORAGE } from '../storage/file-storage';
 import { MembershipsService } from '../memberships/memberships.service';
 import type { TestApp } from './test-app';
 
@@ -32,6 +46,20 @@ export const MEMBER_TEST_PROVIDERS = [
   MembershipsRepository,
   ChecksService,
   ChecksRepository,
+  HonorsService,
+  HonorsRepository,
+  HonorRulesService,
+  HonorRulesRepository,
+  QualificationTypesService,
+  QualificationTypesRepository,
+  MemberAchievementsService,
+  MemberAchievementsRepository,
+  HonorFactsRepository,
+  ConsentGate,
+  ConsentRepository,
+  DocumentService,
+  ClubSettingsRepository,
+  { provide: FILE_STORAGE, useValue: {} },
   StatuteService,
   StatuteRepository,
   MemberNumberService,
