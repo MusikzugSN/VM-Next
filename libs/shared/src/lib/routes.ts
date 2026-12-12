@@ -309,6 +309,25 @@ export const API_ROUTES = {
     reduceNow: post(':memberId/reduce-now'),
   },
 
+  forms: {
+    base: 'forms',
+    overview: get('overview'),
+    issueBatch: post('issue-batch'),
+    batchPdf: binary(get('batches/:batchId/pdf')),
+    blankApplication: binary(get('blank-application')),
+    privacyNotice: binary(get('privacy-notice')),
+    lookup: get('lookup'),
+    recordPaper: post(':code/record-paper'),
+    invalidate: post(':code/invalidate'),
+  },
+
+  consentCode: {
+    base: 'consent-code',
+    resolve: pub(get(':code')),
+    verify: pub(post(':code/verify')),
+    submit: pub(post(':code/submit')),
+  },
+
   audit: {
     base: 'audit',
     entries: get('entries'),

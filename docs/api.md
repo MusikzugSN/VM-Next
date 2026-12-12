@@ -2352,6 +2352,51 @@ Nur das Admin-Kennzeichen (`@RequireAdmin()`, V-25).
 
 - **filter-options:** `{ "users": [{ "id", "name" }], "retentionMonths" }`. **export:** XLSX mit denselben Filtern (höchstens 10 000 Zeilen).
 
+## 14i. forms – Formulare & Rücklauf
+
+Seite „Formulare“ (V-47, V-48). Alle Endpunkte `@RequireMember()`; der Service verlangt `member.write` in einem Ensemble und zeigt nur Mitglieder, die die Person ändern darf (sonst `404`). Code: `apps/api/src/forms/`, Schemas `libs/shared/src/lib/forms/`. Regeln: [members.md](members.md#formulare--qr-code-scheibe-6-v-47-v-48).
+
+#### `GET /internal/v1/forms/overview`
+
+- **Response:** `{ "batches": [{ "id", "createdAt", "kind": "open-consents" | "ensemble" | "members", "ensembleName", "createdBy", "count", "returned", "expired", "pdfAvailable" }], "recent": [{ "memberId", "name", "via": "paper" | "online", "granted": [Name], "grantedBy", "recordedBy", "at" }], "openConsents", "ensembles": [{ "id", "name" }], "today" }`. `openConsents` = nicht ausgetretene Mitglieder mit mindestens einer offenen Einwilligung und ohne offenes Formular.
+
+#### `POST /internal/v1/forms/issue-batch`
+
+- **Body:** `{ "kind": "open-consents" }` · `{ "kind": "ensemble", "ensembleId" }` · `{ "kind": "members", "memberIds": [1–500] }` · **Response:** `{ "batchId", "count" }` · **Fehler:** `400` (niemand oder mehr als 500), `403` (Ensemble ohne `member.write`), `404` (Mitglied nicht änderbar)
+- Erzeugt je Mitglied einen Code (90 Tage) und das Serien-PDF (Einwilligungserklärung mit QR-Code, dahinter die Datenschutzhinweise, wenn die erzeugte Datenschutzerklärung vollständig ist), sortiert nach Ensemble und Name. Das PDF liegt im Dateispeicher und wird nach 90 Tagen gelöscht. Protokoll: Art `export`, Baustein `forms`, je Mitglied.
+
+#### `GET /internal/v1/forms/batches/{batchId}/pdf` 📄 · `GET …/forms/privacy-notice` 📄 · `GET …/forms/blank-application` 📄
+
+- **privacy-notice:** Datenschutzhinweise aus der erzeugten Datenschutzerklärung · **Fehler:** `409 privacy-notice-unavailable`. **blank-application:** leerer Aufnahmeantrag mit Modellen und Beiträgen der heutigen Satzung und den Einwilligungsarten.
+
+#### `GET /internal/v1/forms/lookup?code=EW-7K3Q-9M2D`
+
+- **Response:** `{ "code", "state": "open" | "used" | "expired" | "locked" | "invalidated", "issuedOn", "validUntil", "textsFrom", "member": { "id", "name", "memberNumber", "age", "needsGuardian" }, "guardians", "types": [{ "id", "name", "current" }], "today" }`. Der Code darf klein, ohne `EW` und mit Leerzeichen kommen.
+
+#### `POST /internal/v1/forms/{code}/record-paper`
+
+- **Body:** `{ "decisions": [{ "consentTypeId", "decision": "yes" | "no" | null }], "receivedOn", "grantedBy" | null }` · **Response:** wie `lookup` · **Fehler:** `400` (`/body/grantedBy` unter 16), `409 form-code-invalid`. Gespeichert mit Form `paper`, der Textfassung des Formulars und der erfassenden Person; der Code ist danach verbraucht.
+
+#### `POST /internal/v1/forms/{code}/invalidate`
+
+- **Body:** `{ "reissue": boolean }` · **Response:** `{ "batchId" | null }` (neues Formular für das Mitglied) · **Fehler:** `409 form-code-invalid`
+
+## 14j. consent-code – Einwilligung per Formular-Code (öffentlich)
+
+`@Public()`; eine Sitzung wird mitgelesen, wenn es eine gibt (V-48). Unbekannte Codes zählen je IP-Adresse; nach 20 in einer Stunde antworten alle drei Endpunkte `429 rate-limited`.
+
+#### `GET /internal/v1/consent-code/{code}`
+
+- **Response** je Fall: `{ "state": "anonymous", "code", "clubName", "initials", "validUntil", "types": [{ "id", "name", "text" }] }` · `{ "state": "self", …, "name", "needsGuardian", "types": [{ …, "current" }] }` (angemeldet als das Mitglied) · `{ "state": "quick-entry", "code" }` (angemeldet mit `member.write` für das Mitglied) · `{ "state": "foreign" }` · `{ "state": "expired" | "used" | "locked" | "invalid" }`. Texte sind die Fassung, die auf dem Formular steht.
+
+#### `POST /internal/v1/consent-code/{code}/verify`
+
+- **Body:** `{ "birthDate" }` · **Response:** `{ "token", "name", "needsGuardian", "types": [{ "id", "current" }] }` (Token 30 Minuten) · **Fehler:** `400 form-code-mismatch`, nach dem 5. Fehlversuch `423 form-code-locked`, `409 form-code-invalid`
+
+#### `POST /internal/v1/consent-code/{code}/submit`
+
+- **Body:** `{ "token" | null, "decisions": [{ "consentTypeId", "decision": "granted" | "revoked" }], "grantedBy" | null }` · **Response:** `204` · **Fehler:** `401` (Token fehlt oder abgelaufen; ohne Token nur angemeldet als das Mitglied), `403 csrf-invalid` (angemeldet ohne CSRF-Header), `400` (`/body/grantedBy` unter 16), `409 form-code-invalid`. Gespeichert mit Form `form-code`; Protokoll mit Person „Formular-Code“ bzw. dem Mitglied.
+
 ---
 
 ## 15. Übersicht
@@ -2378,7 +2423,9 @@ Nur das Admin-Kennzeichen (`@RequireAdmin()`, V-25).
 | `requests` | 2 | 2 | 4 | 0 / 0 |
 | `member-archive` | 1 | 1 | 2 | 0 / 0 |
 | `audit` | 3 | 0 | 3 | 1 / 0 |
-| **Summe** | **119** | **125** | **244** | **13 / 2** |
+| `forms` | 5 | 3 | 8 | 3 / 0 |
+| `consent-code` | 1 | 2 | 3 | 0 / 0 |
+| **Summe** | **125** | **130** | **255** | **16 / 2** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

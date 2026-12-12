@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, CONSENT_LIMITS, memberConsentsResponseSchema, type MemberConsent, type MemberConsentsResponse } from '@vm-web/shared';
+import { apiUrl, CONSENT_LIMITS, issueBatchResponseSchema, memberConsentsResponseSchema, type MemberConsent, type MemberConsentsResponse } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
@@ -48,6 +48,8 @@ export class ConsentsCard {
   protected readonly form = signal<RecordForm>('paper');
   protected readonly decidedOn = signal('');
   protected readonly grantedBy = signal('');
+  protected readonly printing = signal(false);
+  protected readonly printedBatch = signal<string | null>(null);
   protected readonly needsGuardian = computed(() => this.data()?.needsGuardian ?? false);
   protected readonly valid = computed(() => !!this.typeId() && !!this.decidedOn() && (!this.needsGuardian() || !!this.grantedBy().trim()));
 
@@ -62,6 +64,19 @@ export class ConsentsCard {
         this.grantedBy.set(data?.guardians[0] ?? '');
       });
     });
+  }
+
+  protected batchUrl(batchId: string): string {
+    return apiUrl('forms', 'batchPdf', { batchId });
+  }
+
+  protected async printForm(): Promise<void> {
+    if (this.printing()) return;
+    const done = await this.actions.runOnce(() => this.api.post(apiUrl('forms', 'issueBatch'), { kind: 'members', memberIds: [this.memberId()] }, issueBatchResponseSchema), {
+      busy: this.printing,
+      success: { key: 'members.consents.formIssued' },
+    });
+    if (done) this.printedBatch.set(done.value.batchId);
   }
 
   protected record(item: MemberConsent | null): void {

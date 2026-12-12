@@ -27,6 +27,8 @@ describe('navigation', () => {
 
   it('shows requests to writers, the archive to readers and the audit log only to admins (V-23, V-25, V-30)', () => {
     expect(visible(true, ['member.write'])).toContain('/members/requests');
+    expect(visible(true, ['member.write'])).toContain('/members/forms');
+    expect(visible(true, ['member.read'])).not.toContain('/members/forms');
     expect(visible(true, ['member.read'])).toContain('/members/archive');
     expect(visible(true, ['member.read'])).not.toContain('/members/requests');
     expect(visible(true, ['member.read', 'member.write', 'member.delete'])).not.toContain('/members/audit');

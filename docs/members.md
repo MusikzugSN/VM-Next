@@ -238,3 +238,31 @@ Das Modul `members` der Datenschutzerklärung ist aktiv, sobald es ein Mitglied 
 ### Protokoll
 
 Bausteine `consents`, `account`, `change-requests`, `data-export`, `archive`, `maintenance`; in den Einstellungen `consent-types` und `retention`.
+
+## Formulare & QR-Code (Scheibe 6: V-47, V-48)
+
+Endpunkte: [api.md › 14i, 14j](api.md#14i-forms--formulare--rücklauf). Code: `apps/api/src/forms/`; QR-Code-Erzeugung ohne Fremdbibliothek in `apps/api/src/forms/qr/qr-code.ts` (Byte-Modus, Fehlerkorrektur M, Version 1–10, gegen eine Referenzbibliothek geprüft).
+
+### Formular-Code
+
+- Format `EW-XXXX-XXXX`, 8 Zeichen aus `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (ohne 0, O, 1, I, L), zufällig (`crypto.randomInt`). Gespeichert wird nur der SHA-256-Hash; der Klartext steht nur im PDF.
+- Gilt 90 Tage ab Ausstellung, für genau ein Mitglied und die Textfassungen, die gedruckt wurden. Verbraucht ist er nach dem ersten Erfassen (Papier oder online).
+- Der QR-Code enthält `<PUBLIC_BASE_URL>/einwilligung/<Code>`; ohne Scanner gibt man den Code auf `/einwilligung` ein.
+- Nicht angemeldet: Initialen und Texte sind sichtbar, der volle Name erst nach dem richtigen Geburtsdatum (steht nicht auf dem Formular). Nach 5 Fehlversuchen ist der Code gesperrt. Unter 16 bestätigt eine erziehungsberechtigte Person mit Namen.
+- Angemeldet als das Mitglied: direkt, ohne Geburtsdatum (mit CSRF-Prüfung). Angemeldet mit `member.write` für das Mitglied: Weiterleitung zur Schnellerfassung. Sonst: Hinweis „gehört zu einer anderen Person“ mit Abmelden.
+
+### Serien-PDF und Rücklauf
+
+- „Alle mit offenen Einwilligungen“: nicht ausgetretene, änderbare Mitglieder, denen zu mindestens einer aktiven Einwilligungsart eine Entscheidung fehlt und die kein offenes Formular haben. Daneben ein Ensemble oder einzelne Mitglieder (am Mitglied „Formular drucken“).
+- Je Mitglied eine Einwilligungserklärung (vorausgefüllt mit Name, Mitgliedsnummer, Ausstellungsdatum, ohne Geburtsdatum; Ja/Nein je Art; Unterschriftsfelder auch für Erziehungsberechtigte), dahinter die Datenschutzhinweise. Die Hinweise sind die erzeugte Datenschutzerklärung (S-7) als PDF; ohne vollständige Erklärung fehlt das Beiblatt und die Vorschau meldet `privacy-notice-unavailable`.
+- Das Serien-PDF liegt 90 Tage im Dateispeicher (Wartungsjob `formPdfsRemoved`), danach nur noch die Statistik.
+- Schnellerfassung: je Art Ja, Nein oder leer; leer schreibt nichts. Gespeichert als `paper` mit Eingangsdatum und erfassender Person. „Code ungültig machen“ stellt sofort ein neues Formular aus.
+- Unterschriebene Formulare werden nicht eingescannt; VM-Web vermerkt nur, dass das Papier vorliegt.
+
+### Leerer Aufnahmeantrag
+
+Felder der Stammdaten, Modelle mit Beiträgen der heutigen Satzung, Erziehungsberechtigte, Einwilligungsarten zum Ankreuzen und ein Feld „Vom Verein auszufüllen“. Der QR-Code zum Online-Antrag kommt mit Scheibe 7 (V-31).
+
+### Protokoll
+
+Ausgabe einer Serie: Art `export`, Baustein `forms`, je Mitglied. Erfassen: Baustein `consents`, Feld `consent.<Art>`; online ohne Anmeldung mit Person „Formular-Code“. Ungültig machen: Baustein `forms`.

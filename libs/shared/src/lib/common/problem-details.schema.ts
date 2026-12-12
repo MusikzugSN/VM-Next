@@ -35,6 +35,11 @@ export const problemCodeSchema = z.enum([
   'idp-unavailable',
   'idp-rejected',
   'already-linked',
+  'form-code-locked',
+  'form-code-mismatch',
+  'form-code-invalid',
+  'privacy-notice-unavailable',
+  'rate-limited',
   'internal-error',
 ]);
 export type ProblemCode = z.infer<typeof problemCodeSchema>;

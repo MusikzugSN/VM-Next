@@ -85,6 +85,21 @@ export class LegalService {
     return { mode: 'generated', html, asOf, templateVersion: row.acceptedTemplate.version };
   }
 
+  async privacyMarkdown(): Promise<string | null> {
+    const state = await this.store.get();
+    const row = state.documents.privacy;
+    if (row.mode !== 'generated' || !row.acceptedTemplate || this.missing('privacy', state).length) return null;
+    const active = await this.activeModules();
+    const asOf = await this.ensureAsOf('privacy', state, active);
+    try {
+      const { markdown, missing } = this.renderMarkdown({ document: 'privacy', template: row.acceptedTemplate, imprint: state.imprintData, privacy: state.privacyData, active, asOf, preview: false });
+      return missing.length ? null : markdown;
+    } catch (error) {
+      if (error instanceof TemplateError) return null;
+      throw error;
+    }
+  }
+
   async links(): Promise<Record<LegalDocument, LegalLink>> {
     const state = await this.store.get();
     const link = (document: LegalDocument, internal: string): LegalLink => {
@@ -208,6 +223,11 @@ export class LegalService {
   }
 
   private render(input: RenderInput): { html: string; missing: string[] } {
+    const { markdown, missing } = this.renderMarkdown(input);
+    return { html: markdownToHtml(markdown), missing };
+  }
+
+  private renderMarkdown(input: RenderInput): { markdown: string; missing: string[] } {
     const source =
       input.document === 'privacy' ? composePrivacyTemplate(input.template, input.active) : input.template.main;
     const context = buildLegalContext({
@@ -219,10 +239,9 @@ export class LegalService {
       asOf: input.asOf,
       templateVersion: input.template.version,
     });
-    const { markdown, missing } = renderTemplate(parseTemplate(source), context, {
+    return renderTemplate(parseTemplate(source), context, {
       missing: input.preview ? (path) => `**${escapeMarkdownInline(`[fehlt: ${path}]`)}**` : undefined,
     });
-    return { html: markdownToHtml(markdown), missing };
   }
 
   private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[]): Promise<string> {

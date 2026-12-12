@@ -5,7 +5,6 @@ import { APP_ROUTES, childSegment, DEFAULT_APP_PATH } from '@vm-web/shared';
 import { authGuard, guestGuard, memberGuard } from './core/auth/guards';
 import { page } from './core/layout/page';
 
-/** All paths from `APP_ROUTES` (`@vm-web/shared`); areas are lazy routes with their own translation scope. */
 export const appRoutes: Route[] = [
   {
     path: childSegment(APP_ROUTES.login, '/'),
@@ -20,13 +19,18 @@ export const appRoutes: Route[] = [
     ...page('auth.blocked.title'),
     loadComponent: () => import('./features/auth/blocked-page').then((m) => m.BlockedPage),
   },
-  // S-7: public, without session and without the app shell
   ...(['imprint', 'privacy'] as const).map((document) => ({
     path: childSegment(APP_ROUTES[document], '/'),
     ...page(`legal.${document}`),
     data: { ...page(`legal.${document}`).data, document },
     providers: [provideTranslocoScope('legal')],
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+  })),
+  ...([APP_ROUTES.consentCode, APP_ROUTES.consentCodeForm] as const).map((path) => ({
+    path: childSegment(path, '/'),
+    ...page('pages.consentCode'),
+    providers: [provideTranslocoScope('consent')],
+    loadComponent: () => import('./features/consent-code/consent-code-page').then((m) => m.ConsentCodePage),
   })),
   {
     path: childSegment(APP_ROUTES.dependencies, '/'),

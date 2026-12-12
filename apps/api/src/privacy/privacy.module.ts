@@ -45,6 +45,6 @@ import { VisibilityRepository } from './visibility.repository';
     MeMemberService,
     MaintenanceService,
   ],
-  exports: [ChangeRequestsService, MaintenanceService],
+  exports: [ChangeRequestsService, MaintenanceService, MemberConsentsService, AccountRepository, PrivacyRepository],
 })
 export class PrivacyModule {}

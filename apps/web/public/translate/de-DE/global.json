@@ -32,7 +32,8 @@
       "honors": "Ehrungen",
       "requests": "Anträge",
       "archive": "Archiv",
-      "audit": "Protokoll"
+      "audit": "Protokoll",
+      "forms": "Formulare"
     },
     "print": {
       "section": "Drucken",
@@ -157,7 +158,12 @@
     "account-permission-missing": "Für dieses Mitglied liegt noch keine Erlaubnis für ein Konto vor.",
     "idp-unavailable": "Die Anmeldung des Vereins ist gerade nicht erreichbar. Versuche es später noch einmal.",
     "idp-rejected": "Die Anmeldung des Vereins hat das Konto abgelehnt. Prüfe Benutzername und E-Mail.",
-    "already-linked": "Dieses Konto ist schon mit einem anderen Mitglied verknüpft."
+    "already-linked": "Dieses Konto ist schon mit einem anderen Mitglied verknüpft.",
+    "form-code-locked": "Dieser Code ist nach zu vielen Fehlversuchen gesperrt. Der Verein stellt dir ein neues Formular aus.",
+    "form-code-mismatch": "Das Geburtsdatum passt nicht zu diesem Formular.",
+    "form-code-invalid": "Dieser Code ist nicht mehr gültig.",
+    "privacy-notice-unavailable": "Die Datenschutzhinweise lassen sich erst erzeugen, wenn die Datenschutzerklärung in den Einstellungen vollständig ist.",
+    "rate-limited": "Zu viele Anfragen in kurzer Zeit. Bitte versuche es später noch einmal."
   },
   "validation": {
     "required": "Pflichtfeld",
@@ -223,7 +229,9 @@
     "memberHonors": "Ehrungen",
     "memberRequests": "Anträge",
     "memberArchive": "Archiv",
-    "memberAudit": "Protokoll"
+    "memberAudit": "Protokoll",
+    "memberForms": "Formulare & Rücklauf",
+    "consentCode": "Einwilligungen"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",
