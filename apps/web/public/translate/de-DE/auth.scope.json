@@ -13,8 +13,7 @@
   "blocked": {
     "title": "Dein Konto ist gesperrt",
     "text": "Dein Konto wurde im {{ club }} gesperrt. Solange die Sperre besteht, kannst du keine Noten, Mappen oder Events öffnen. Deine Daten bleiben erhalten.",
-    "contactTitle": "Kontakt zum Verein",
-    "contactText": "Wenn du glaubst, dass das ein Versehen ist, wende dich an den Vorstand deines Vereins.",
+    "contact": "Zum Kontakt",
     "otherAccount": "Mit anderem Konto anmelden"
   }
 }
