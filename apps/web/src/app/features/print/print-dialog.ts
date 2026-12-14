@@ -23,18 +23,11 @@ import { toggleSetItem } from '../../core/util/sets';
 import { valueOr } from '../../core/util/resource-value';
 import { PrintServiceGuide } from './print-service-guide';
 
-/**
- * Druckdialog (D-1 bis D-3, M-7): scope, voices, duplex and substitutes; shows how each score lands
- * on paper and decides up front between browser printing (up to the page limit) and the local
- * print service. Without a running service it warns and offers the browser (D-3). On phones and
- * tablets the PDF is opened or shared instead – printing works through the device there.
- */
 @Component({
   selector: 'vm-print-dialog',
   imports: [VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VoiceSelect, PrintServiceGuide],
   viewProviders: [provideIcons({ lucidePrinter, lucideCheck, lucideCircleAlert, lucideExternalLink, lucideShare2, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The dialog renders in an overlay; its host must not take up space in the shell.
   host: { style: 'display: contents' },
   templateUrl: './print-dialog.html',
 })
@@ -50,11 +43,9 @@ export class PrintDialog {
   protected readonly open = signal(false);
   protected readonly request = signal<PrintRequest | null>(null);
 
-  // Choices
   protected readonly mode = signal<PrintOptions['mode']>('all');
   protected readonly selectedScores = signal<ReadonlySet<string>>(new Set());
   protected readonly voiceIds = signal<readonly string[]>([]);
-  /** Voices offered as chips: active, profile, preselected and added ones. */
   protected readonly voiceChoices = signal<readonly VoiceRef[]>([]);
   protected readonly withSubstitutes = signal(true);
   protected readonly printerId = signal<string | null>(null);
@@ -68,7 +59,6 @@ export class PrintDialog {
   }));
   protected readonly ready = computed(() => this.voiceIds().length > 0 && (this.mode() === 'all' || this.selectedScores().size > 0));
 
-  /** Plan of the whole folder/event: the list for „Auswahl“. */
   private readonly fullPlan = rxResource({
     params: () => {
       const request = this.request();
@@ -78,7 +68,6 @@ export class PrintDialog {
   });
   protected readonly selectableScores = computed(() => (this.fullPlan.hasValue() ? planScores(this.fullPlan.value()) : []));
 
-  /** Plan of the current choice: pages, route, documents, missing voices. */
   protected readonly plan = rxResource({
     params: () => {
       const request = this.request();
@@ -88,7 +77,6 @@ export class PrintDialog {
   });
   protected readonly current = computed(() => (this.plan.hasValue() && this.ready() ? this.plan.value() : null));
 
-  /** The print service is asked only when the plan needs it (D-3). */
   protected readonly serviceState = rxResource({
     params: () => (this.current()?.route === 'print-service' && !this.viewport.isMobile() ? this.request() : undefined),
     stream: () => from(this.service.state()),
@@ -97,12 +85,10 @@ export class PrintDialog {
     const state = valueOr(this.serviceState, null);
     return state?.kind === 'ready' ? state.status.printers : [];
   });
-  /** Why the service isn't usable, for the inline install guide (D-3). */
   protected readonly serviceIssue = computed<PrintServiceIssue | null>(() => {
     const state = valueOr(this.serviceState, null);
     return state && state.kind !== 'ready' ? state : null;
   });
-  /** What the main button does. */
   protected readonly action = computed<'browser' | 'service' | 'fallback' | 'device' | null>(() => {
     const plan = this.current();
     if (!plan) return null;
@@ -124,14 +110,12 @@ export class PrintDialog {
     effect(() => {
       if (!this.open()) untracked(() => this.launcher.close());
     });
-    // Preselect the system's default printer once the service answered.
     effect(() => {
       const printers = this.printers();
       untracked(() => {
         if (!printers.some((p) => p.id === this.printerId())) this.printerId.set(printers.find((p) => p.isDefault)?.id ?? printers[0]?.id ?? null);
       });
     });
-    // „Auswahl“ starts with every score of the folder/event.
     effect(() => {
       const scores = this.selectableScores();
       untracked(() => {
@@ -142,7 +126,7 @@ export class PrintDialog {
 
   private start(request: PrintRequest): void {
     const active = this.voices.activeVoices();
-    const preselected = request.voiceIds?.length ? [...request.voiceIds] : active.map((v) => v.id);
+    const preselected = request.voiceIds?.length || request.preselect === 'none' ? [...(request.voiceIds ?? [])] : active.map((v) => v.id);
     const known = new Map([...active, ...this.voices.profileVoices()].map((v) => [v.id, v]));
     for (const id of preselected) if (!known.has(id)) known.set(id, this.voiceRef(id));
     this.request.set(request);
@@ -176,7 +160,6 @@ export class PrintDialog {
     this.serviceState.reload();
   }
 
-  /** Main button: browser print, print service, or – on phones – open the PDF. */
   protected async run(): Promise<void> {
     const action = this.action();
     if (!action || this.busy()) return;
@@ -197,7 +180,6 @@ export class PrintDialog {
   }
 
   protected async openOnDevice(): Promise<void> {
-    // Open the tab within the click, otherwise pop-up blockers stop it.
     const tab = openPdfTab();
     const pdf = await this.loadPdf();
     if (!pdf) return tab.close();
@@ -225,7 +207,6 @@ export class PrintDialog {
         source: { kind: this.mode() === 'selection' && request.scope !== 'score' ? 'selection' : request.scope, title: request.title || '–', voices: this.voiceNames() },
         printerId: this.printerId(),
         pages: plan.totalPages,
-        // The plan decides by the ensemble's print rules (D-6).
         duplex: plan.duplex,
         copies: 1,
       });

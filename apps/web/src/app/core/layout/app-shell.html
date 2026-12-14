@@ -68,7 +68,7 @@
         </span>
       }
 
-      @if (!viewport.isMobile()) {
+      @if (showVoiceSwitcher()) {
         <vm-voice-switcher />
       }
       @if (!viewport.isDesktop()) {

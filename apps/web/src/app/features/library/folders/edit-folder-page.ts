@@ -33,7 +33,6 @@ import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
 
-/** Mappe bearbeiten (N-5, N-15): name, visibility, scores with their own number in this folder. */
 @Component({
   selector: 'vm-library-edit-folder-page',
   imports: [VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, 
@@ -55,7 +54,6 @@ import { selectOr } from '../../../core/util/resource-value';
 })
 export class EditFolderPage {
   private readonly printer = inject(PrintLauncher);
-  /** Breadcrumb and document title show the loaded element's name. */
   private readonly pageName = usePageName(() => selectOr(this.details, (v) => v.name, null));
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
@@ -64,7 +62,6 @@ export class EditFolderPage {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
 
-  /** Route parameter. */
   readonly folderId = input.required<string>();
 
   protected readonly foldersPath = APP_ROUTES.library.folders;
@@ -75,7 +72,6 @@ export class EditFolderPage {
   private readonly query = debounced(this.search);
   protected readonly adding = signal(false);
   protected readonly nameError = signal<string | null>(null);
-  /** Last problem per score number input, shown below the field. */
   protected readonly numberErrors = signal<Record<string, string>>({});
 
   protected readonly details = rxResource({
@@ -124,7 +120,6 @@ export class EditFolderPage {
     if (done) this.details.reload();
   }
 
-  /** Blur of the number or suffix field: reads both fields of the row and saves them together. */
   protected saveNumber(entry: FolderEntry, event: Event): void {
     const row = (event.target as HTMLElement).closest('[data-number-row]');
     const number = row?.querySelector<HTMLInputElement>('[data-number]')?.value ?? entry.number;
@@ -132,7 +127,6 @@ export class EditFolderPage {
     void this.setNumber(entry, number, suffix);
   }
 
-  /** Saves number and optional one-character suffix (`1a`, `1b`) together. */
   protected async setNumber(entry: FolderEntry, value: string, suffixValue: string): Promise<void> {
     const number = value.trim();
     const numberSuffix = suffixValue.trim() || null;
@@ -191,13 +185,11 @@ export class EditFolderPage {
     if (done) void this.router.navigateByUrl(this.foldersPath);
   }
 
-  /** Druckdialog (D-1) for the whole folder; the voices come from the voice switch. */
   protected print(): void {
-    this.printer.open({ scope: 'folder', id: this.folderId(), title: selectOr(this.details, (v) => v.name, '') });
+    this.printer.open({ preselect: 'none', scope: 'folder', id: this.folderId(), title: selectOr(this.details, (v) => v.name, '') });
   }
 }
 
-/** Text key for a failed number change: duplicate numbers come as `conflict`/`name-taken`. */
 export function problemKey(problem: unknown): string {
   const code = (problem as { code?: string } | null)?.code;
   if (code === 'conflict' || code === 'name-taken') return 'library.folder.numberTaken';

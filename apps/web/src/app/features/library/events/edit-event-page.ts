@@ -32,11 +32,9 @@ import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
 
-/** API limit of `set-setlist`. */
 
 type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
 
-/** Event bearbeiten (N-15, N-16): date, name, visibility and the setlist in playing order. */
 @Component({
   selector: 'vm-library-edit-event-page',
   imports: [VmSwitch, VmCard, VmField, VmFieldLabel, 
@@ -59,7 +57,6 @@ type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
 })
 export class EditEventPage {
   private readonly printer = inject(PrintLauncher);
-  /** Breadcrumb and document title show the loaded element's name. */
   private readonly pageName = usePageName(() => selectOr(this.details, (v) => v.name, null));
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
@@ -68,7 +65,6 @@ export class EditEventPage {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
 
-  /** Route parameter. */
   readonly eventId = input.required<string>();
 
   protected readonly eventsPath = APP_ROUTES.library.events;
@@ -91,20 +87,17 @@ export class EditEventPage {
     return this.name().trim() !== d.name || this.date() !== d.date;
   });
 
-  /** Setlist as edited; `saved` is the order on the server. */
   protected readonly items = signal<Item[]>([]);
   private readonly saved = signal<string[]>([]);
   protected readonly setlistLoaded = signal(false);
   protected readonly setlistDirty = computed(() => this.items().map((i) => i.scoreId).join() !== this.saved().join());
   protected readonly adding = signal(false);
-  /** Announced after each move (aria-live). */
   protected readonly announcement = signal('');
 
   protected readonly candidates = computed(() => {
     const eventId = this.eventId();
     return (q: string): Observable<CandidatePage> =>
       this.api.get(apiUrl('events', 'scoreCandidates', { eventId }), eventScoreCandidatesResponseSchema, { q }).pipe(
-        // Scores added here but not saved yet count as contained, too.
         map((page) => {
           const local = new Set(untracked(this.items).map((i) => i.scoreId));
           return { items: page.items.map((s) => ({ ...s, alreadyContained: s.alreadyContained || local.has(s.id) })) };
@@ -199,25 +192,23 @@ export class EditEventPage {
     if (done) void this.router.navigateByUrl(this.eventsPath);
   }
 
-  /** The setlist is edited as a whole (set-setlist replaces it), so all pages are loaded. */
   private async loadSetlist(eventId: string): Promise<void> {
     this.setlistLoaded.set(false);
-    const all: Item[] = [];
-    let cursor: string | undefined;
-    try {
-      do {
-        const page = await firstValueFrom(
-          this.api.get(apiUrl('events', 'setlist', { eventId }), setlistResponseSchema, { cursor, limit: MAX_SETLIST }),
-        );
-        all.push(...page.items.map(({ scoreId, title, composer }) => ({ scoreId, title, composer })));
-        cursor = page.nextCursor ?? undefined;
-      } while (cursor);
-    } catch {
-      // The details request shows the problem; the setlist stays empty.
-    }
+    const all = await this.fetchSetlist(eventId).catch((): Item[] => []);
     this.items.set(all);
     this.saved.set(all.map((i) => i.scoreId));
     this.setlistLoaded.set(true);
+  }
+
+  private async fetchSetlist(eventId: string): Promise<Item[]> {
+    const all: Item[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await firstValueFrom(this.api.get(apiUrl('events', 'setlist', { eventId }), setlistResponseSchema, { cursor, limit: MAX_SETLIST }));
+      all.push(...page.items.map(({ scoreId, title, composer }) => ({ scoreId, title, composer })));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    return all;
   }
 
   private announce(item: Item, index: number): void {
@@ -226,8 +217,7 @@ export class EditEventPage {
     );
   }
 
-  /** Druckdialog (D-1) for the whole event; the voices come from the voice switch. */
   protected print(): void {
-    this.printer.open({ scope: 'event', id: this.eventId(), title: selectOr(this.details, (v) => v.name, '') });
+    this.printer.open({ preselect: 'none', scope: 'event', id: this.eventId(), title: selectOr(this.details, (v) => v.name, '') });
   }
 }

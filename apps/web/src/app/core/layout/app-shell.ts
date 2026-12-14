@@ -15,7 +15,6 @@ import {
   lucideMusic,
   lucideUser,
 } from '@ng-icons/lucide';
-import { APP_ROUTES } from '@vm-web/shared';
 import { filter } from 'rxjs';
 import { VmSheetImports, VmToaster } from '@vm-web/ui';
 
@@ -28,7 +27,7 @@ import { ClubLogo } from '../branding/club-logo';
 import { ViewportService } from './viewport';
 import { FloatingBarStore } from './floating-bar.store';
 import { ReviewCountStore } from '../review/review-count.store';
-import { isActive, mobileNavFor, sectionPathFor, type NavCheck } from './nav';
+import { isActive, isMyArea, mobileNavFor, sectionPathFor, type NavCheck } from './nav';
 import { NavList } from './nav-list';
 import { CurrentPage } from './page';
 import { pageChanges } from './page-changes';
@@ -94,9 +93,8 @@ export class AppShell {
   protected readonly mobileNav = computed(() => mobileNavFor(this.url(), this.access()));
   protected readonly sectionPath = computed(() => sectionPathFor(this.page()?.sectionKey, this.page()?.sectionPath, this.access()));
   protected readonly isActive = isActive;
-  protected readonly showMobileVoice = computed(
-    () => this.viewport.isMobile() && (this.url() === APP_ROUTES.me.root || this.url().startsWith(`${APP_ROUTES.me.root}/`)),
-  );
+  protected readonly showMobileVoice = computed(() => this.viewport.isMobile() && isMyArea(this.url()));
+  protected readonly showVoiceSwitcher = computed(() => !this.viewport.isMobile() && isMyArea(this.url()));
 
   constructor() {
     this.router.events

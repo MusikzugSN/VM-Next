@@ -43,7 +43,6 @@ import { selectOr } from '../../../core/util/resource-value';
 
 export type ScoreTab = 'details' | 'voices' | 'folders';
 
-/** Lineup voices grouped by instrument in lineup order, with instrument names (N-6). */
 export function groupCompleteness(
   completeness: ScoreCompletenessResponse,
   instruments: ReadonlyMap<string, string>,
@@ -62,7 +61,6 @@ export function groupCompleteness(
   return groups;
 }
 
-/** Stück in der Notenverwaltung (N-1 bis N-5, N-9): tabs Stammdaten · Stimmen & Vollständigkeit · Mappen & Nummern. */
 @Component({
   selector: 'vm-library-score-page',
   imports: [VmTable, VmCard, TreeLabelPipe, 
@@ -85,7 +83,6 @@ export function groupCompleteness(
 })
 export class LibraryScorePage {
   private readonly printer = inject(PrintLauncher);
-  /** Breadcrumb and document title show the loaded element's name. */
   private readonly pageName = usePageName(() => selectOr(this.details, (v) => v.title, null));
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
@@ -95,7 +92,6 @@ export class LibraryScorePage {
   private readonly uploads = inject(UploadLauncher);
   protected readonly options = inject(LibraryOptions);
 
-  /** Route parameter and query parameters. */
   readonly scoreId = input.required<string>();
   readonly tab = input<string>();
   readonly ensembleId = input<string>();
@@ -141,7 +137,6 @@ export class LibraryScorePage {
     const names = new Map((selectOr(this.voiceOptions, (v) => v.groups, [])).map((g) => [g.instrument.id, g.instrument.name]));
     return groupCompleteness(this.completeness.value(), names);
   });
-  /** Sheet id → page count for „2 Seiten“ in the voice list. */
   protected readonly sheetPages = computed(
     () => new Map((selectOr(this.sheets, (v) => v.items, [])).map((s) => [s.sheetId, s] as const)),
   );
@@ -236,8 +231,7 @@ export class LibraryScorePage {
     if (done) void this.router.navigateByUrl(APP_ROUTES.library.scores);
   }
 
-  /** Druckdialog (D-1) for the whole score; the voices come from the voice switch. */
   protected print(): void {
-    this.printer.open({ scope: 'score', id: this.scoreId(), title: selectOr(this.details, (v) => v.title, '') });
+    this.printer.open({ preselect: 'none', scope: 'score', id: this.scoreId(), title: selectOr(this.details, (v) => v.title, '') });
   }
 }
