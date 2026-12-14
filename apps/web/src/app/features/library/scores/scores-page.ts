@@ -15,6 +15,7 @@ import {
   lucidePrinter,
   lucideSlidersHorizontal,
   lucideX,
+  lucideUpload,
 } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
@@ -53,7 +54,8 @@ import {
   scoreTableQuery,
   type ScoreQueryState,
 } from './score-query';
-import { PrintLauncher } from '../../../core/actions/pending-features';
+import { onUploadCompleted } from '../../../core/actions/on-upload';
+import { PrintLauncher, UploadLauncher } from '../../../core/actions/pending-features';
 import { SelectionBar } from '../../../shared/ui/selection-bar';
 import { ignoreStorageErrors, readStoredStrings } from '../../../core/util/stored';
 import { toggleSetItem } from '../../../core/util/sets';
@@ -68,7 +70,6 @@ interface Column {
   sortable: boolean;
 }
 
-/** Stücke (N-1, N-3, N-4): table with fixed and custom fields, search, filter, sort, completeness, export. */
 @Component({
   selector: 'vm-library-scores-page',
   imports: [VmTable, VmBadgeCount, VmCheckbox, VmCard, 
@@ -98,6 +99,7 @@ interface Column {
       lucideArrowDown,
       lucideChevronsUpDown,
       lucidePrinter,
+      lucideUpload,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,9 +120,9 @@ export class ScoresPage {
   protected readonly importPath = APP_ROUTES.library.importScores;
   protected readonly canImport = computed(() => this.session.can('score.create') && this.session.can('score.edit'));
   protected readonly canDelete = computed(() => this.session.can('score.delete'));
+  protected readonly canUpload = computed(() => this.session.can('sheet.upload'));
   protected readonly filterOpen = signal(false);
 
-  /** URL query → table state. */
   protected readonly state = toSignal(this.route.queryParams.pipe(map(parseScoreQuery)), {
     initialValue: parseScoreQuery(this.route.snapshot.queryParams),
   });
@@ -138,7 +140,6 @@ export class ScoresPage {
     ...this.options.fields().map((field) => ({ id: fieldColumn(field), label: field.name, field, sortable: true })),
     { id: 'completeness', labelKey: 'library.fields.completeness', sortable: true },
   ]);
-  /** The title column is always shown. */
   protected readonly columns = computed(() => this.allColumns().filter((c) => c.id === 'title' || !this.hidden().has(c.id)));
 
   protected readonly list = cursorList({
@@ -148,7 +149,6 @@ export class ScoresPage {
         .get(apiUrl('scores', 'scoreTable'), scoreTableResponseSchema, { ...scoreTableQuery(state), cursor })
         .pipe(tap((page) => this.meta.set({ total: page.totalCount, ensemble: page.completenessEnsemble?.name ?? null }))),
   });
-  /** Total count and completeness ensemble, from the last loaded page. */
   protected readonly meta = signal<{ total: number; ensemble: string | null } | null>(null);
 
   protected readonly filterCount = computed(() => activeFilterCount(this.state()));
@@ -167,16 +167,20 @@ export class ScoresPage {
   protected readonly exportUrl = computed(() => withQuery(apiUrl('scores', 'scoreTableExport'), scoreTableQuery(this.state())));
 
   constructor() {
-    // Search typed in the field → URL (replaces the history entry, no entry per keystroke).
     effect(() => {
       const q = this.searchDebounced();
       if (q !== untracked(this.state).q) this.navigate({ ...untracked(this.state), q }, true);
     });
+    onUploadCompleted(() => this.list.reload());
+  }
+
+  protected upload(): void {
+    this.uploads.open();
   }
 
   private readonly printer = inject(PrintLauncher);
+  private readonly uploads = inject(UploadLauncher);
 
-  /** Selected scores for „Drucken“ (M-7); kept while filtering, cleared on demand. */
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly emptySelection: ReadonlySet<string> = new Set();
   protected readonly allSelected = computed(() => {
@@ -192,7 +196,6 @@ export class ScoresPage {
     this.selected.set(this.allSelected() ? new Set() : new Set(this.list.items().map((row) => row.id)));
   }
 
-  /** Prints the selection in table order (F-9: any score with score.view). */
   protected printSelection(): void {
     const order = this.list.items().map((row) => row.id);
     const chosen = this.selected();
@@ -267,7 +270,6 @@ function readHidden(): Set<string> {
   return new Set(readStoredStrings(() => localStorage, HIDDEN_COLUMNS_KEY));
 }
 
-/** With blocked storage the choice lasts until reload. */
 function writeHidden(hidden: ReadonlySet<string>): void {
   ignoreStorageErrors(() => localStorage.setItem(HIDDEN_COLUMNS_KEY, JSON.stringify([...hidden])));
 }
