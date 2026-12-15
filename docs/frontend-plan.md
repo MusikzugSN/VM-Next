@@ -120,7 +120,7 @@ Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links 
 
 **Mockups:** Start, Stimmen wählen, Mappen, Mappe, Events, Event, Tags, Stück, Meine Uploads, Profil.
 
-**Eigene Komponenten:** `StatusBadge`, `VoiceChip`, `ScoreRow` (mit Nummernfeld 40×40) und `PdfViewer` (pdf.js).
+**Eigene Komponenten:** `StatusBadge`, `VmChip` mit `VoiceChipPicker`, `ScoreRow` (mit Nummernfeld 40×40) und `PdfViewer` (pdf.js).
 
 **Aufgaben:**
 

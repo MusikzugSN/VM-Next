@@ -2,7 +2,7 @@ import { SHORT_NAME_MAX } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDown, lucideArrowUp, lucideCheck, lucideX } from '@ng-icons/lucide';
+import { lucideArrowDown, lucideArrowUp, lucideX } from '@ng-icons/lucide';
 import {
   apiUrl,
   createVoiceResponseSchema,
@@ -11,7 +11,7 @@ import {
 } from '@vm-web/shared';
 import { firstValueFrom } from 'rxjs';
 
-import { VmBadge, VmButton, VmDialogImports, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
+import { VmBadge, VmButton, VmChip, VmDialogImports, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { fieldProblemHandler } from '../../../core/actions/field-problem-handler';
@@ -30,8 +30,8 @@ export interface VoiceDialogTarget {
 
 @Component({
   selector: 'vm-voice-dialog',
-  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus],
-  viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucideX, lucideCheck })],
+  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus, VmChip],
+  viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './voice-dialog.html',

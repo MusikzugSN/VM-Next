@@ -67,7 +67,14 @@ Die shadcn-Namen wie `bg-muted` oder `text-muted-foreground` bestehen nur noch a
 | `input[type=checkbox][vm-checkbox]`, `vm-switch` | Checkbox und Schalter |
 | `vm-dialog`, `vm-sheet`, `VmConfirmDialogService` | Dialog, Seitenpanel, Bestätigung |
 | `[vm-card]` | `variant="outlined \| filled \| elevated"` |
+| `button[vm-chip]` | Auswahl-Chip mit Haken, `[selected]`; als Umschalter mit `aria-pressed`, mit `role="radio"` setzt die Seite `aria-checked` selbst |
 | `[vm-badge]`, `[vm-badge-count]` | `tone="neutral \| primary \| tertiary \| error \| success \| warning"`, Zähler |
 | `[vm-menu-trigger]`, `vm-menu-content`, `[vm-menu-item]` | Menü, Import über `VmMenuImports` |
 | `vm-toaster`, `VmToastService` | Snackbar |
 | `table[vm-table]` | Datentabelle mit Kopf, Trennlinien und Zeilen-Hover |
+
+## Stimmenauswahl
+
+- Stimmen wählt man immer über Chips (`button[vm-chip]`), nie über ein Dropdown.
+- Mehr als die angebotenen Stimmen: `vm-voice-chip-picker` (`apps/web/src/app/shared/ui/`) mit Suchfeld und Gruppen je Instrument (N-6). Eingaben `selected`, `max`, `idPrefix`, `autofocus`, Ausgabe `toggled`. An der Grenze `max` sind nicht gewählte Chips gesperrt.
+- Verwendet in „Welche Stimmen spielst du?“, „Andere Stimme anzeigen“ und im Druckdialog. Dort klappt „Weitere Stimme hinzufügen“ die Auswahl auf (`aria-expanded`); höchstens `MAX_PRINT_VOICES` Stimmen je Druckauftrag.

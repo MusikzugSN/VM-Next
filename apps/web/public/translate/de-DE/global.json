@@ -85,6 +85,11 @@
       "print": "Drucken",
       "zipFailed": "Das ZIP ließ sich nicht erstellen.",
       "title": "Auswahl"
+    },
+    "voiceSearch": {
+      "label": "Stimme suchen",
+      "placeholder": "z. B. Trompete oder Horn",
+      "noMatch": "Keine Stimme gefunden."
     }
   },
   "terms": {
@@ -217,9 +222,6 @@
       "other": "Andere Stimme …",
       "standInTitle": "Andere Stimme anzeigen",
       "standInText": "Zum Aushelfen: Mein Bereich zeigt dann die Noten dieser Stimme. Deine Stimmen im Profil bleiben unverändert.",
-      "search": "Stimme suchen",
-      "searchPlaceholder": "z. B. Trompete oder Horn",
-      "noMatch": "Keine Stimme gefunden.",
       "editProfile": "Eigene Stimmen im Profil ändern"
     }
   },
@@ -410,6 +412,7 @@
     "selectScores": "Stücke für den Druck",
     "voices": "Stimmen",
     "addVoice": "Weitere Stimme hinzufügen",
+    "voiceLimit": "Höchstens {{ max }} Stimmen pro Druckauftrag.",
     "noVoice": "Wähle mindestens eine Stimme.",
     "substitutes": "Ersatzstimmen verwenden",
     "substitutesHint": "Fehlt eine Stimme, wird die hinterlegte Ersatzstimme gedruckt.",

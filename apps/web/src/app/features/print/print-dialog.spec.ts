@@ -12,6 +12,11 @@ import { PrintDialog } from './print-dialog';
 
 const trumpet = { id: '0190a000-0000-7000-8000-000000000001', name: 'Trompete 1 in B', instrumentId: 'i' };
 const horn = { id: '0190a000-0000-7000-8000-000000000002', name: 'Flügelhorn 1 in B', instrumentId: 'i' };
+const tuba = { id: '0190a000-0000-7000-8000-000000000003', name: 'Tuba in C', instrumentId: 'b' };
+const options = [
+  { instrument: { id: 'i', name: 'Trompete' }, voices: [trumpet, horn] },
+  { instrument: { id: 'b', name: 'Tuba' }, voices: [tuba] },
+];
 
 const service: PrintServiceClient = {
   state: async () => ({ kind: 'offline' }) as never,
@@ -36,7 +41,7 @@ async function open(request: PrintRequest) {
     providers: [
       { provide: ApiClient, useValue: { get: () => NEVER, getBlob: () => NEVER } },
       { provide: PRINT_SERVICE, useValue: service },
-      { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet, horn]), options: signal([]) } },
+      { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet, horn]), options: signal(options) } },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PrintDialog);
@@ -72,6 +77,24 @@ describe('PrintDialog preselection (M-2, M-7, D-1)', () => {
     expect(chips()).toEqual([
       ['Trompete 1 in B', 'true'],
       ['Flügelhorn 1 in B', 'false'],
+    ]);
+  });
+
+  it('adds a further voice from the chip picker (M-7)', async () => {
+    const fixture = await open({ scope: 'folder', id: 'f1', title: 'Marschmappe' });
+    const toggle = document.body.querySelector('button[aria-controls="print-voice-picker"]') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const picker = document.body.querySelector('#print-voice-picker') as HTMLElement;
+    [...picker.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Tuba in C')?.click();
+    fixture.detectChanges();
+    const row = [...document.body.querySelectorAll('button[aria-pressed]')].filter((b) => !picker.contains(b));
+    expect(row.map((b) => [b.textContent?.trim(), b.getAttribute('aria-pressed')])).toEqual([
+      ['Trompete 1 in B', 'true'],
+      ['Flügelhorn 1 in B', 'false'],
+      ['Tuba in C', 'true'],
     ]);
   });
 });
