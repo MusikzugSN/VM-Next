@@ -1,29 +1,17 @@
 import { degrees, PDFDocument } from 'pdf-lib';
-import { A4, buildPrintPdf, layoutDocuments, MARGIN, placePage, printRoute } from './print-layout';
+import { A4, buildSingleDocumentPdf, MARGIN, placePage, printRoute, sheetsFor, sidesFor } from './print-layout';
 
-describe('layoutDocuments (D-1, D-6, F-8)', () => {
-  it('starts every duplex score on a new sheet and never ends with a blank page', () => {
-    const layout = layoutDocuments([2, 3, 1], ['duplex', 'duplex', 'duplex']);
-    expect(layout.duplex).toBe(true);
-    expect(layout.documents.map((d) => [d.blanks, d.sheets])).toEqual([
-      [0, 1],
-      [1, 2],
-      [0, 1],
-    ]);
-    expect(layout.totalPages).toBe(7);
+describe('sheetsFor and sidesFor (D-6)', () => {
+  it('counts sheets per piece by its print mode', () => {
+    expect(sheetsFor(3, 'duplex')).toBe(2);
+    expect(sheetsFor(2, 'duplex')).toBe(1);
+    expect(sheetsFor(3, 'simplex')).toBe(3);
   });
 
-  it('gives single-sided scores a blank back page in a duplex job', () => {
-    const layout = layoutDocuments([1, 2, 2], ['simplex', 'duplex', 'simplex']);
-    expect(layout.documents.map((d) => d.slots.join(','))).toEqual(['page,blank', 'page,page', 'page,blank,page']);
-    expect(layout.documents.map((d) => d.sheets)).toEqual([1, 1, 2]);
-  });
-
-  it('inserts nothing when every score is single-sided', () => {
-    const layout = layoutDocuments([1, 3], ['simplex', 'simplex']);
-    expect(layout).toMatchObject({ duplex: false, totalPages: 4 });
-    expect(layout.documents.map((d) => d.sheets)).toEqual([1, 3]);
-    expect(layoutDocuments([], []).totalPages).toBe(0);
+  it('turns along the short edge for landscape pieces', () => {
+    expect(sidesFor('simplex', 'landscape')).toBe('one-sided');
+    expect(sidesFor('duplex', 'portrait')).toBe('two-sided-long-edge');
+    expect(sidesFor('duplex', 'landscape')).toBe('two-sided-short-edge');
   });
 });
 
@@ -57,7 +45,6 @@ describe('placePage (D-1)', () => {
 
   it('puts landscape pages on A4 landscape', () => {
     expect(placePage({ width: 842, height: 595 }, 0).page).toEqual({ width: A4.height, height: A4.width });
-    // a portrait page rotated by 90° is shown as landscape
     expect(placePage(portrait, 90).page).toEqual({ width: A4.height, height: A4.width });
   });
 
@@ -72,7 +59,6 @@ describe('placePage (D-1)', () => {
     const box = inside(p, shown);
     const w = portrait.width * p.scale;
     const h = portrait.height * p.scale;
-    // corners of the content box after rotating around (x, y) – must equal the target box
     const rad = (rotate * Math.PI) / 180;
     const corners = [
       [0, 0],
@@ -89,7 +75,7 @@ describe('placePage (D-1)', () => {
   });
 });
 
-describe('buildPrintPdf (D-1)', () => {
+describe('buildSingleDocumentPdf (D-1)', () => {
   async function doc(pages: number, opts: { rotate?: number; size?: [number, number] } = {}) {
     const d = await PDFDocument.create();
     for (let i = 0; i < pages; i++) {
@@ -100,20 +86,16 @@ describe('buildPrintPdf (D-1)', () => {
     return d.save();
   }
 
-  it('places every page on A4 and inserts blank pages for duplex', async () => {
-    const { bytes, pageCount } = await buildPrintPdf([await doc(1), await doc(2, { size: [842, 595] }), await doc(3, { rotate: 90 })], ['duplex', 'duplex', 'duplex']);
-    expect(pageCount).toBe(1 + 1 + 2 + 3);
+  it('places every page of one piece on A4 without blank pages', async () => {
+    const { bytes, pageCount, orientation } = await buildSingleDocumentPdf(await doc(3));
+    expect(pageCount).toBe(3);
+    expect(orientation).toBe('portrait');
     const out = await PDFDocument.load(bytes);
-    const sizes = out.getPages().map((p) => {
-      const { width, height } = p.getSize();
-      return width > height ? 'landscape' : 'portrait';
-    });
-    expect(sizes).toEqual(['portrait', 'portrait', 'landscape', 'landscape', 'landscape', 'landscape', 'landscape']);
-    // output pages carry no rotation of their own
-    expect(out.getPages().every((p) => p.getRotation().angle === 0)).toBe(true);
+    expect(out.getPages().every((p) => p.getSize().width === A4.width && p.getRotation().angle === 0)).toBe(true);
   });
 
-  it('adds no blank pages when every score is single-sided', async () => {
-    expect((await buildPrintPdf([await doc(1), await doc(1)], ['simplex', 'simplex'])).pageCount).toBe(2);
+  it('reports landscape for landscape and rotated pieces', async () => {
+    expect((await buildSingleDocumentPdf(await doc(2, { size: [842, 595] }))).orientation).toBe('landscape');
+    expect((await buildSingleDocumentPdf(await doc(1, { rotate: 90 }))).orientation).toBe('landscape');
   });
 });

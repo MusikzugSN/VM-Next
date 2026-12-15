@@ -1,18 +1,26 @@
-import type { PrintJob, PrintJobStatus, PrintMode, PrintPlanResponse, SubstituteMode } from '@vm-web/shared';
+import type { PrintJob, PrintJobDocument, PrintJobResponse, PrintJobStatus, PrintMode, PrintPlanResponse, SubstituteMode } from '@vm-web/shared';
 
 import type { ApiQuery } from '../../core/api/api-client';
 import type { PrintRequest } from '../../core/actions/pending-features';
 
-/** Choices of the print dialog. */
 export interface PrintOptions {
-  /** Folders and events: everything or a selection of their scores. */
   mode: 'all' | 'selection';
   scoreIds: readonly string[];
   voiceIds: readonly string[];
   substitutes: SubstituteMode;
 }
 
-/** Query of `print/print-plan` and `print/document` (`printQuerySchema`); both get the same one. */
+export interface PrintQueue {
+  kind: 'browser' | 'device';
+  job: PrintJobResponse;
+  done: ReadonlySet<number>;
+  files: ReadonlyMap<number, Blob>;
+}
+
+export function pieceTitle(piece: Pick<PrintJobDocument, 'number' | 'title' | 'voice'>): string {
+  return [piece.number, piece.title, piece.voice.name].filter(Boolean).join(' – ');
+}
+
 export function printQuery(request: PrintRequest, options: PrintOptions): ApiQuery {
   const base: ApiQuery = {
     voiceId: [...options.voiceIds],
@@ -28,7 +36,6 @@ export function printQuery(request: PrintRequest, options: PrintOptions): ApiQue
   return { ...base, ...context, scope: request.scope };
 }
 
-/** Scores of a plan in print order, once each (a score appears per voice). */
 export function planScores(plan: PrintPlanResponse): { scoreId: string; number: string | null; title: string }[] {
   const seen = new Set<string>();
   const result: { scoreId: string; number: string | null; title: string }[] = [];
@@ -40,18 +47,15 @@ export function planScores(plan: PrintPlanResponse): { scoreId: string; number: 
   return result;
 }
 
-/** How a score lands on paper by its print rule (D-6), as i18n key + params: „→ 1 Blatt beidseitig“. */
 export function sheetsLabel(sheets: number, mode: PrintMode): { key: string; params: { sheets: number } } {
   if (mode === 'simplex') return { key: sheets === 1 ? 'print.sheets.single' : 'print.sheets.simplex', params: { sheets } };
   return { key: sheets === 1 ? 'print.sheets.duplexOne' : 'print.sheets.duplex', params: { sheets } };
 }
 
-/** Status changes between two polls of the history, for the toasts (D-5). */
 export function statusChanges(before: readonly PrintJob[], after: readonly PrintJob[]): { job: PrintJob; status: PrintJobStatus }[] {
   const previous = new Map(before.map((job) => [job.id, job.status]));
   return after.filter((job) => previous.has(job.id) && previous.get(job.id) !== job.status).map((job) => ({ job, status: job.status }));
 }
 
-/** Jobs that can still be cancelled, resp. sent again. */
 export const isRunning = (status: PrintJobStatus) => status === 'waiting' || status === 'printing';
 export const canRetry = (status: PrintJobStatus) => status === 'failed' || status === 'done' || status === 'cancelled';

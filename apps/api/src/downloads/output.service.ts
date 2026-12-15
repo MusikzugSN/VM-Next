@@ -20,6 +20,7 @@ type OutputEntry = NumberedScoreRow;
 interface OutputDocument extends OutputEntry {
   sheet: MemberSheet;
   fileKey: string;
+  sizeBytes: number;
 }
 
 export interface OutputPlan {
@@ -53,10 +54,13 @@ export class OutputService {
       for (const voice of voicesWithoutOutput(voices, resolved, out)) missing.push({ entry, voice });
       for (const sheet of out) chosen.push({ entry, sheet });
     }
-    const fileKeys = await this.repo.fileKeys(chosen.map((c) => c.sheet.sheetId));
+    const files = await this.repo.fileKeys(chosen.map((c) => c.sheet.sheetId));
     return {
       name,
-      documents: chosen.map(({ entry, sheet }) => ({ ...entry, sheet, fileKey: fileKeys.get(sheet.sheetId) as string })),
+      documents: chosen.map(({ entry, sheet }) => {
+        const file = files.get(sheet.sheetId) as { fileKey: string; sizeBytes: number };
+        return { ...entry, sheet, fileKey: file.fileKey, sizeBytes: file.sizeBytes };
+      }),
       missing,
       activeVoices: [...voices.active],
     };

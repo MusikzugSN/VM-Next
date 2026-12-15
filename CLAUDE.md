@@ -61,11 +61,12 @@ Der Vertrag zwischen Frontend und API steht genau einmal, maschinenlesbar, in `l
 
 ### Rechte: `@RequirePermission` an jedem Handler
 
-- **Jeder Handler trägt genau einen von vier Dekoratoren**, am Handler oder an seiner Klasse:
+- **Jeder Handler trägt genau einen von fünf Dekoratoren**, am Handler oder an seiner Klasse:
   - `@Public()` – ohne Sitzung erreichbar (nur Anmeldeablauf, Logo, Impressum/Datenschutz),
   - `@RequirePermission(...)` – ein Recht aus dem Rechtemodell,
   - `@RequireAdmin()` – nur das Admin-Kennzeichen (R-6),
-  - `@RequireMember()` – jede angemeldete Person eines Ensembles darf aufrufen, **der Service schränkt das Ergebnis auf ihren Zugriff ein** (Mein Bereich R-2, Downloads, Drucken, Auswahllisten wie `folder-list`).
+  - `@RequireMember()` – jede angemeldete Person eines Ensembles darf aufrufen, **der Service schränkt das Ergebnis auf ihren Zugriff ein** (Mein Bereich R-2, Downloads, Drucken, Auswahllisten wie `folder-list`),
+  - `@RequirePrintToken()` – ohne Sitzung, das Token eines Druckauftrags im Pfad berechtigt (nur die Stücke eines Druckauftrags, die der Druckservice lädt; im Vertrag mit `printToken: true` markiert).
 - **Ohne Dekorator ist der Endpunkt für jede angemeldete Person offen** – der `PermissionGuard` lässt ihn durch. `@RequireMember()` hat zur Laufzeit dieselbe Wirkung; es steht da, damit ein *vergessener* Dekorator von einem *gewollten* unterscheidbar ist. `apps/api/src/app/api-contract.spec.ts` erzwingt das.
 - Rechte und ihr Geltungsbereich stehen in `libs/shared/src/lib/common/permissions.schema.ts` (`PERMISSION_AREAS`, `SINGLE_PERMISSIONS`). Neues Recht nur dort ergänzen und in `PERMISSION_MODULES` einer Zeile der Rechte-Matrix zuordnen.
 - Rechte mit Bereich `ensemble` brauchen `ensembleFrom` (`'param:folderId'` oder `{ from, resolver }`); der Resolver steht in `apps/api/src/access/ensemble-resolvers.ts`.
@@ -107,7 +108,7 @@ Die Anforderungen in `docs/requirements.md` tragen IDs (`R-4`, `N-19`, `D-3`, `A
 - `*.integration.spec.ts` brauchen MySQL über `TEST_DATABASE_URL` und legen sich ihre eigene Datenbank an. Ohne die Variable überspringen sie sich.
 - Nest-Tests bauen die App mit `createTestApp()` (`apps/api/src/testing/test-app.ts`) – mit echten Guards, Filter und Interceptor, damit Rechte und Fehlercodes mitgeprüft werden. `loginAs()` liefert Cookie und CSRF-Header.
 - **Jedes Feature-Modul der API hat mindestens einen Integrationstest**, der seine Endpunkte mit und ohne Recht aufruft.
-- `apps/api/src/app/api-contract.spec.ts` hält `API_ROUTES` gegen die gebauten Controller: jede Route hat einen Handler, jeder Handler steht im Vertrag, jede Antwort mit Körper hat ein Schema, jeder Handler hat einen der vier Rechte-Dekoratoren. Der Test braucht keine Datenbank und läuft in Millisekunden – er ersetzt kein Review, verhindert aber das Vergessen.
+- `apps/api/src/app/api-contract.spec.ts` hält `API_ROUTES` gegen die gebauten Controller: jede Route hat einen Handler, jeder Handler steht im Vertrag, jede Antwort mit Körper hat ein Schema, jeder Handler hat einen der fünf Rechte-Dekoratoren, und genau die Routen mit `printToken` tragen `@RequirePrintToken()`. Der Test braucht keine Datenbank und läuft in Millisekunden – er ersetzt kein Review, verhindert aber das Vergessen.
 - Neue Logik mit Verzweigungen, Sortierung, Rechten oder Geld bekommt mindestens einen Test. Reine Verdrahtung nicht.
 
 ### Commits

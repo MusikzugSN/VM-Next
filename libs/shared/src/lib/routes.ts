@@ -8,6 +8,7 @@ interface RouteDef {
   readonly multipart?: true;
   readonly redirect?: true;
   readonly public?: true;
+  readonly printToken?: true;
 }
 
 const get = <P extends string>(path: P) => ({ method: 'GET', path }) as const;
@@ -16,6 +17,7 @@ const binary = <R extends RouteDef>(r: R) => ({ ...r, binary: true }) as const;
 const multipart = <R extends RouteDef>(r: R) => ({ ...r, multipart: true }) as const;
 const pub = <R extends RouteDef>(r: R) => ({ ...r, public: true }) as const;
 const redirect = <R extends RouteDef>(r: R) => ({ ...r, redirect: true }) as const;
+const printToken = <R extends RouteDef>(r: R) => ({ ...r, printToken: true }) as const;
 
 export const API_ROUTES = {
   auth: {
@@ -161,7 +163,9 @@ export const API_ROUTES = {
   print: {
     base: 'print',
     printPlan: get('print-plan'),
-    printDocument: binary(get('document')),
+    printJob: post('print-job'),
+    printJobDocument: printToken(binary(get('print-job/:token/documents/:index'))),
+    closePrintJob: post('print-job/:token/close'),
   },
 
   system: {

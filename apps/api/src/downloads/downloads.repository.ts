@@ -72,9 +72,12 @@ export class DownloadsRepository {
       .orderBy(asc(setlistEntries.position));
   }
 
-  async fileKeys(sheetIds: readonly string[]): Promise<Map<string, string>> {
+  async fileKeys(sheetIds: readonly string[]): Promise<Map<string, { fileKey: string; sizeBytes: number }>> {
     if (!sheetIds.length) return new Map();
-    const rows = await this.db.select({ id: sheets.id, fileKey: sheets.fileKey }).from(sheets).where(inArray(sheets.id, [...sheetIds]));
-    return new Map(rows.map((r) => [r.id, r.fileKey]));
+    const rows = await this.db
+      .select({ id: sheets.id, fileKey: sheets.fileKey, sizeBytes: sheets.sizeBytes })
+      .from(sheets)
+      .where(inArray(sheets.id, [...sheetIds]));
+    return new Map(rows.map((r) => [r.id, { fileKey: r.fileKey, sizeBytes: r.sizeBytes }]));
   }
 }

@@ -15,7 +15,7 @@ function fakeService(initial: PrintServiceState, options: { seen?: boolean; fail
   const service: PrintServiceClient = {
     state: async () => state,
     jobs: async () => [],
-    submit: async () => Promise.reject(new Error('unused')),
+    submitJob: async () => Promise.reject(new Error('unused')),
     cancel: async () => Promise.reject(new Error('unused')),
     retry: async () => Promise.reject(new Error('unused')),
     update: async (version) => {

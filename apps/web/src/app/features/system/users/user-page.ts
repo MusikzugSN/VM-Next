@@ -4,10 +4,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideChevronLeft, lucideLock, lucideLockOpen, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
+import { lucideChevronLeft, lucideLock, lucideLockOpen, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { MAX_PROFILE_VOICES, APP_ROUTES, apiUrl, userAssignmentOptionsResponseSchema, userDetailsResponseSchema } from '@vm-web/shared';
 
-import { VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmSelect, VmSwitch } from '@vm-web/ui';
+import { VmButton, VmCard, VmChip, VmField, VmFieldLabel, VmIconButton, VmSelect, VmSwitch } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
@@ -22,16 +22,14 @@ import { usePageName } from '../../../core/layout/page';
 import { sameMembers, toggleSetItem } from '../../../core/util/sets';
 import { selectOr, valueOr } from '../../../core/util/resource-value';
 
-/** Benutzer-Detail (S-1, A-5, R-1, R-6): roles per ensemble, voices, admin flag, block and delete. */
 @Component({
   selector: 'vm-system-user-page',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmSelect, PageProblem, UserStatusBadge, FormDialog],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucidePlus, lucideX, lucideCheck, lucideLock, lucideLockOpen, lucideTrash2 })],
+  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmSelect, PageProblem, UserStatusBadge, FormDialog, VmChip],
+  viewProviders: [provideIcons({ lucideChevronLeft, lucidePlus, lucideX, lucideLock, lucideLockOpen, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-page.html',
 })
 export class UserPage {
-  /** Breadcrumb and document title show the loaded element's name. */
   private readonly pageName = usePageName(() => this.user()?.name);
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
@@ -40,7 +38,6 @@ export class UserPage {
   private readonly router = inject(Router);
   protected readonly voices = inject(VoiceContextStore);
 
-  /** Route parameter. */
   readonly userId = input.required<string>();
 
   protected readonly usersPath = APP_ROUTES.system.users;
@@ -56,7 +53,6 @@ export class UserPage {
     stream: () => this.api.get(apiUrl('system', 'userAssignmentOptions'), userAssignmentOptionsResponseSchema),
   });
   protected readonly user = computed(() => valueOr(this.details, null));
-  /** Ensembles the person is not member of yet, for „Ensemble hinzufügen“. */
   protected readonly freeEnsembles = computed(() => {
     const taken = new Set(this.user()?.memberships.map((m) => m.ensemble.id) ?? []);
     return (selectOr(this.options, (v) => v.ensembles, [])).filter((e) => !taken.has(e.id));
@@ -148,7 +144,6 @@ export class UserPage {
     if (done) void this.router.navigateByUrl(this.usersPath);
   }
 
-  /** Memberships or admin flag changed: reload; the own permissions may have changed, too. */
   private changed(): void {
     this.details.reload();
     if (this.isSelf()) void this.session.reload();

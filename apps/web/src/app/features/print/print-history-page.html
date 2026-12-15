@@ -95,6 +95,9 @@
       {{ 'print.jobStatus.' + job.status | transloco }}
     }
   </span>
+  @if (job.parts?.total > 1) {
+    <span class="ms-2 text-body-small whitespace-nowrap text-muted-foreground">{{ 'print.history.parts' | transloco: job.parts }}</span>
+  }
 </ng-template>
 
 <ng-template #actions let-job>

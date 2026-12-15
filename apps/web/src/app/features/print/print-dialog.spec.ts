@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { NEVER } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 
 import global from '../../../../public/translate/de-DE/global.json';
+import { setViewportWidth } from '../../../test-setup';
 import { PrintLauncher, type PrintRequest } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
 import { PRINT_SERVICE, type PrintServiceClient } from '../../core/print/print-service-client';
@@ -12,11 +13,16 @@ import { PrintDialog } from './print-dialog';
 
 const trumpet = { id: '0190a000-0000-7000-8000-000000000001', name: 'Trompete 1 in B', instrumentId: 'i' };
 const horn = { id: '0190a000-0000-7000-8000-000000000002', name: 'Flügelhorn 1 in B', instrumentId: 'i' };
+const tuba = { id: '0190a000-0000-7000-8000-000000000003', name: 'Tuba in C', instrumentId: 'b' };
+const options = [
+  { instrument: { id: 'i', name: 'Trompete' }, voices: [trumpet, horn] },
+  { instrument: { id: 'b', name: 'Tuba' }, voices: [tuba] },
+];
 
 const service: PrintServiceClient = {
   state: async () => ({ kind: 'offline' }) as never,
   jobs: async () => [],
-  submit: async () => Promise.reject(new Error('unused')),
+  submitJob: async () => Promise.reject(new Error('unused')),
   cancel: async () => Promise.reject(new Error('unused')),
   retry: async () => Promise.reject(new Error('unused')),
   update: async () => Promise.reject(new Error('unused')),
@@ -36,7 +42,7 @@ async function open(request: PrintRequest) {
     providers: [
       { provide: ApiClient, useValue: { get: () => NEVER, getBlob: () => NEVER } },
       { provide: PRINT_SERVICE, useValue: service },
-      { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet, horn]), options: signal([]) } },
+      { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet, horn]), options: signal(options) } },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PrintDialog);
@@ -72,6 +78,136 @@ describe('PrintDialog preselection (M-2, M-7, D-1)', () => {
     expect(chips()).toEqual([
       ['Trompete 1 in B', 'true'],
       ['Flügelhorn 1 in B', 'false'],
+    ]);
+  });
+
+  it('adds a further voice from the chip picker (M-7)', async () => {
+    const fixture = await open({ scope: 'folder', id: 'f1', title: 'Marschmappe' });
+    const toggle = document.body.querySelector('button[aria-controls="print-voice-picker"]') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const picker = document.body.querySelector('#print-voice-picker') as HTMLElement;
+    [...picker.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Tuba in C')?.click();
+    fixture.detectChanges();
+    const row = [...document.body.querySelectorAll('button[aria-pressed]')].filter((b) => !picker.contains(b));
+    expect(row.map((b) => [b.textContent?.trim(), b.getAttribute('aria-pressed')])).toEqual([
+      ['Trompete 1 in B', 'true'],
+      ['Flügelhorn 1 in B', 'false'],
+      ['Tuba in C', 'true'],
+    ]);
+  });
+});
+
+describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
+  const voice = trumpet;
+  const piece = (index: number, title: string) => ({ index, scoreId: `0190a000-0000-7000-8000-00000000010${index}`, number: String(index + 1), title, voice, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, copies: 1 });
+  const job = { token: 'T'.repeat(43), expiresAt: '2026-12-15T10:00:00.000Z', documents: [piece(0, 'Alte Kameraden'), piece(1, 'Böhmischer Traum')] };
+  const plan = (route: 'browser' | 'print-service') => ({
+    totalPages: 4,
+    pageLimit: 3,
+    route,
+    rules: { source: null, items: [{ fromPages: 1, mode: 'duplex' as const }] },
+    documents: job.documents.map((d) => ({ scoreId: d.scoreId, number: d.number, title: d.title, voice, kind: 'own' as const, pages: 2, mode: 'duplex' as const, sheets: 1 })),
+    missing: [],
+  });
+
+  let posts: string[];
+  let submitted: unknown[];
+  let tabs: { location: { href: string }; close: () => void }[];
+
+  async function openWith(route: 'browser' | 'print-service', width: number) {
+    setViewportWidth(width);
+    posts = [];
+    submitted = [];
+    tabs = [];
+    vi.spyOn(window, 'open').mockImplementation(() => {
+      const tab = { location: { href: '' }, close: () => undefined };
+      tabs.push(tab);
+      return tab as unknown as Window;
+    });
+    URL.createObjectURL = () => 'blob:piece';
+    URL.revokeObjectURL = () => undefined;
+    const api = {
+      get: () => of(plan(route)),
+      post: (url: string) => (posts.push(url), of(job)),
+      postVoid: (url: string) => (posts.push(url), of(undefined)),
+      getBlob: () => of(new Blob(['%PDF-'], { type: 'application/pdf' })),
+    };
+    const ready: PrintServiceClient = {
+      ...service,
+      state: async () => ({ kind: 'ready', status: { version: '2.0.0', contracts: [1, 2], printers: [{ id: 'hp', name: 'HP', isDefault: true }] } }),
+      submitJob: async (request) => (submitted.push(request), Promise.reject(new Error('stop'))),
+    };
+    await TestBed.configureTestingModule({
+      imports: [
+        PrintDialog,
+        TranslocoTestingModule.forRoot({ langs: { 'de-DE': global }, translocoConfig: { availableLangs: ['de-DE'], defaultLang: 'de-DE' }, preloadLangs: true }),
+      ],
+      providers: [
+        { provide: ApiClient, useValue: api },
+        { provide: PRINT_SERVICE, useValue: ready },
+        { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet]), options: signal(options) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PrintDialog);
+    fixture.detectChanges();
+    TestBed.inject(PrintLauncher).open({ scope: 'folder', id: 'f1', title: 'Marschmappe' });
+    for (let i = 0; i < 3; i++) {
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const settle = async (fixture: { detectChanges(): void }) => {
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    }
+  };
+  const button = (label: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+    setViewportWidth(1280);
+  });
+
+  it('opens every piece on its own on phones and closes the print job afterwards', async () => {
+    const fixture = await openWith('browser', 390);
+    button('PDF öffnen')?.click();
+    await settle(fixture);
+    expect(posts).toEqual(['/internal/v1/print/print-job']);
+    expect(text()).toContain('Der Auftrag hat 2 Stücke. Öffne jedes einzeln.');
+    const openButtons = [...document.body.querySelectorAll('ul[aria-label="Stücke des Druckauftrags"] button')] as HTMLButtonElement[];
+    expect(openButtons).toHaveLength(2);
+    openButtons[0].click();
+    await settle(fixture);
+    expect(tabs.at(-1)?.location.href).toBe('blob:piece');
+    expect(document.body.querySelector('ul[aria-label="Stücke des Druckauftrags"] li')?.textContent).toContain('Geöffnet');
+    button('Schließen')?.click();
+    await settle(fixture);
+    expect(posts.at(-1)).toBe(`/internal/v1/print/print-job/${job.token}/close`);
+  });
+
+  it('sends the pieces of a print job to the print service by token', async () => {
+    const fixture = await openWith('print-service', 1280);
+    button('An Druckservice senden')?.click();
+    await settle(fixture);
+    expect(submitted).toEqual([
+      {
+        contract: 2,
+        token: job.token,
+        source: { kind: 'folder', title: 'Marschmappe', voices: ['Trompete 1 in B'] },
+        printerId: 'hp',
+        documents: [
+          { index: 0, title: '1 – Alte Kameraden – Trompete 1 in B', pages: 2, copies: 1 },
+          { index: 1, title: '2 – Böhmischer Traum – Trompete 1 in B', pages: 2, copies: 1 },
+        ],
+      },
     ]);
   });
 });
