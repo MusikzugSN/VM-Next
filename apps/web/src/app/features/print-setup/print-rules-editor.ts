@@ -3,40 +3,32 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideRotateCcw, lucideX } from '@ng-icons/lucide';
-import { apiUrl, ensemblePrintRulesResponseSchema, printRulesSchema, type PrintMode, type PrintRule } from '@vm-web/shared';
+import { apiUrl, ensemblePrintRulesResponseSchema, printRulesSchema, type PaperFormat, type PrintMode, type PrintRule } from '@vm-web/shared';
 
-import { VmButton, VmCard, VmIconButton, VmInput, VmSelect, VmTable } from '@vm-web/ui';
+import { VmButton, VmCard, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
 
-import { ActionRunner } from '../../../core/actions/action-runner';
-import { ApiClient } from '../../../core/api/api-client';
-import { pluralKey } from '../../../core/i18n/plural.pipe';
-import { PageProblem } from '../../../shared/ui/page-problem';
-import { selectOr } from '../../../core/util/resource-value';
-
-/** Sheets for a page count under a mode, for the example column („3 Seiten → 2 Blätter“). */
+import { ActionRunner } from '../../core/actions/action-runner';
+import { ApiClient } from '../../core/api/api-client';
+import { pluralKey } from '../../core/i18n/plural.pipe';
+import { PageProblem } from '../../shared/ui/page-problem';
+import { selectOr } from '../../core/util/resource-value';
 export function sheetsFor(pages: number, mode: PrintMode): number {
   return mode === 'duplex' ? Math.ceil(pages / 2) : pages;
 }
-
-/** Last page a rule covers, `null` = open end („ab 4 Seiten“). */
 export function ruleEnd(rules: readonly PrintRule[], index: number): number | null {
   const next = rules[index + 1];
   return next ? next.fromPages - 1 : null;
 }
 
-/**
- * Tab „Druck“ of an ensemble (S-2, D-6): how scores land on paper by page count. Own rules or
- * inherited ones (parent ensemble or shipped default); members only see them in the print dialog.
- */
 @Component({
-  selector: 'vm-print-rules-tab',
-  imports: [VmTable, VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, PageProblem],
+  selector: 'vm-print-rules-editor',
+  imports: [VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, PageProblem],
   viewProviders: [provideIcons({ lucidePlus, lucideX, lucideRotateCcw })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
-  templateUrl: './print-rules-tab.html',
+  templateUrl: './print-rules-editor.html',
 })
-export class PrintRulesTab {
+export class PrintRulesEditor {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly transloco = inject(TranslocoService);
@@ -46,6 +38,7 @@ export class PrintRulesTab {
   readonly canEdit = input(false);
 
   protected readonly modes: PrintMode[] = ['simplex', 'duplex'];
+  protected readonly papers: PaperFormat[] = ['a4', 'a3'];
   protected readonly ruleEnd = ruleEnd;
   protected readonly sheetsFor = sheetsFor;
 
@@ -67,23 +60,20 @@ export class PrintRulesTab {
       untracked(() => this.draft.set(rules.map((r) => ({ ...r }))));
     });
   }
-
-  /** „3 Seiten → 2 Blätter, Beidseitig, lange Kante“ for the example column. */
-  protected sampleText(pages: number, mode: PrintMode): string {
+  protected sampleText(pages: number, mode: PrintMode, paper: PaperFormat): string {
     const sheets = sheetsFor(pages, mode);
-    return this.transloco.translate('system.printRules.sample', {
+    return this.transloco.translate('print.setup.rules.sample', {
       pages: this.transloco.translate(pluralKey('print.pages', pages), { count: pages }),
-      sheets: this.transloco.translate(pluralKey('system.printRules.sheets', sheets), { count: sheets }),
-      mode: this.transloco.translate(`system.printRules.modes.${mode}`),
+      sheets: this.transloco.translate(pluralKey('print.setup.rules.sheets', sheets), { count: sheets }),
+      mode: this.transloco.translate(`print.setup.rules.modes.${mode}`),
+      paper: this.transloco.translate(`print.paper.${paper}`),
     });
   }
-
-  /** „1 Seite“, „2–3 Seiten“, „ab 4 Seiten“. */
   protected rangeLabel(from: number, end: number | null): string {
     const t = (key: string, params: Record<string, unknown>) => this.transloco.translate(key, params);
-    if (end === null) return t('system.printRules.rangeFrom', { from });
-    if (end === from) return t(from === 1 ? 'system.printRules.rangeOne' : 'system.printRules.rangeSingle', { from });
-    return t('system.printRules.range', { from, end });
+    if (end === null) return t('print.setup.rules.rangeFrom', { from });
+    if (end === from) return t(from === 1 ? 'print.setup.rules.rangeOne' : 'print.setup.rules.rangeSingle', { from });
+    return t('print.setup.rules.range', { from, end });
   }
 
   protected validAt(index: number): boolean {
@@ -99,10 +89,14 @@ export class PrintRulesTab {
     this.draft.update((rules) => rules.map((r, i) => (i === index ? { ...r, mode } : r)));
   }
 
+  protected setPaper(index: number, paper: PaperFormat): void {
+    this.draft.update((rules) => rules.map((r, i) => (i === index ? { ...r, paper } : r)));
+  }
+
   protected add(): void {
     this.draft.update((rules) => {
       const last = rules.at(-1);
-      return [...rules, { fromPages: (last?.fromPages ?? 0) + 1, mode: last?.mode === 'duplex' ? 'simplex' : 'duplex' }];
+      return [...rules, { fromPages: (last?.fromPages ?? 0) + 1, mode: last?.mode === 'duplex' ? 'simplex' : 'duplex', paper: last?.paper ?? 'a4' }];
     });
   }
 
@@ -115,14 +109,14 @@ export class PrintRulesTab {
     if (!parsed.success) return;
     const done = await this.actions.runOnce(
       () => this.api.postVoid(apiUrl('system', 'setPrintRules', { ensembleId: this.ensembleId() }), { rules: parsed.data }),
-      { success: { key: 'system.printRules.saved' } },
+      { success: { key: 'print.setup.rules.saved' } },
     );
     if (done) this.data.reload();
   }
 
   protected async reset(): Promise<void> {
     const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'resetPrintRules', { ensembleId: this.ensembleId() })), {
-      success: { key: 'system.printRules.resetDone' },
+      success: { key: 'print.setup.rules.resetDone' },
     });
     if (done) this.data.reload();
   }

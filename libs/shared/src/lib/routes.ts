@@ -163,6 +163,7 @@ export const API_ROUTES = {
   print: {
     base: 'print',
     printPlan: get('print-plan'),
+    setupEnsembles: get('setup-ensembles'),
     printJob: post('print-job'),
     printJobDocument: printToken(binary(get('print-job/:token/documents/:index'))),
     closePrintJob: post('print-job/:token/close'),

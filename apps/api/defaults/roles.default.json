@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "roles": [
     {
       "key": "admin",
@@ -14,7 +14,7 @@
     {
       "key": "librarian",
       "name": "Notenwart:in",
-      "permissions": ["score.*", "voice.*", "folder.*", "event.*", "tag.*", "sheet.upload", "sheet.approve", "member.view"]
+      "permissions": ["score.*", "voice.*", "folder.*", "event.*", "tag.*", "sheet.upload", "sheet.approve", "ensemble.print-setup", "member.view"]
     },
     {
       "key": "board",

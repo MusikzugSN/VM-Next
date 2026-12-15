@@ -19,7 +19,6 @@ import { logoMulterOptions, SYSTEM_PROVIDERS } from './system.module';
 import { PrintRulesService } from '../print-rules/print-rules.service';
 import { PrintRulesRepository } from '../print-rules/print-rules.repository';
 
-/** PNG signature and IHDR header; enough for the type and size checks. */
 const png = (width: number, height: number) => {
   const ihdr = Buffer.alloc(17);
   ihdr.writeUInt32BE(13, 0);
@@ -30,13 +29,6 @@ const png = (width: number, height: number) => {
 };
 const PNG = png(512, 512);
 
-/**
- * System administration (slice 7) against a real MySQL (TEST_DATABASE_URL).
- * Starts from the real first-start seed: root „Verein“, default roles, defaults root + admin.
- *
- * Tree: root ─┬─ orchestra ── windClass
- *             └─ youth
- */
 describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
   let t: TestApp;
@@ -273,7 +265,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ]);
       const [won, lost] = results.map((r) => r.status).sort();
       expect(won).toBe(204);
-      // 409: both passed the admin check before either committed; 403: the loser's check already saw the demotion
       expect([403, 409]).toContain(lost);
       const admins = await testDb.db.select({ id: users.id }).from(users).where(eq(users.isAdmin, true));
       expect(admins).toHaveLength(1);
@@ -317,7 +308,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ids.chamber = bare.body.id;
       expect((await api('sara', `ensembles/${ids.chamber}/lineup`)).body.voices).toEqual([]);
       expect((await api('sara', 'ensembles/create', { name: 'big band', parentId: ids.root })).body.code).toBe('name-taken');
-      // same name under another parent is fine
       expect((await api('sara', 'ensembles/create', { name: 'Big Band', parentId: ids.youth, applyLineupTemplate: false })).status).toBe(201);
     });
 
@@ -378,11 +368,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
     });
 
     it('keeps print rules per ensemble, inherited by sub-ensembles (S-2, D-6, F-3)', async () => {
-      // Without own rules: shipped default.
       expect((await api('sara', `ensembles/${ids.windClass}/print-rules`)).body).toEqual({
         rules: [
-          { fromPages: 1, mode: 'simplex' },
-          { fromPages: 2, mode: 'duplex' },
+          { fromPages: 1, mode: 'simplex', paper: 'a4' },
+          { fromPages: 2, mode: 'duplex', paper: 'a4' },
         ],
         own: false,
         inheritedFrom: null,
@@ -393,9 +382,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ];
       expect((await api('sara', `ensembles/${ids.orchestra}/set-print-rules`, { rules })).status).toBe(204);
       expect((await api('sara', `ensembles/${ids.orchestra}/print-rules`)).body).toMatchObject({ rules, own: true, inheritedFrom: null });
-      // The wind class sits below the orchestra and inherits its rules.
       expect((await api('sara', `ensembles/${ids.windClass}/print-rules`)).body).toMatchObject({ rules, own: false, inheritedFrom: { id: ids.orchestra } });
-      // Incomplete or unordered rule sets are refused.
       expect((await api('sara', `ensembles/${ids.orchestra}/set-print-rules`, { rules: [{ fromPages: 2, mode: 'duplex' }] })).status).toBe(400);
       expect((await api('sara', `ensembles/${ids.orchestra}/reset-print-rules`, {})).status).toBe(204);
       expect((await api('sara', `ensembles/${ids.orchestra}/print-rules`)).body.own).toBe(false);

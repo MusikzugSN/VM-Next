@@ -34,6 +34,7 @@ export const SINGLE_PERMISSIONS = {
   'member.reports': 'ensemble',
   'member.settings-read': 'club',
   'member.settings': 'club',
+  'ensemble.print-setup': 'ensemble',
 } as const satisfies Record<string, PermissionScope>;
 
 type AreaPermission = `${PermissionArea}.${PermissionAction}`;
@@ -78,6 +79,7 @@ export const PERMISSION_MODULES: readonly { module: string; rows: readonly Permi
       areaRow('event'),
       { row: 'sheet-upload', cells: { create: 'sheet.upload' } },
       { row: 'sheet-approve', cells: { edit: 'sheet.approve' } },
+      { row: 'print-setup', cells: { edit: 'ensemble.print-setup' } },
     ],
   },
   {

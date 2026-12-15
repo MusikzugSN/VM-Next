@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucidePrinter, lucideShare2, lucideX } from '@ng-icons/lucide';
 import {
+  APP_ROUTES,
   MAX_PRINT_VOICES,
   PRINT_SERVICE_CONTRACT,
   apiUrl,
+  appPath,
   printJobResponseSchema,
   printPlanResponseSchema,
   type PrintJobDocument,
@@ -35,7 +38,7 @@ import { PrintServiceGuide } from './print-service-guide';
 
 @Component({
   selector: 'vm-print-dialog',
-  imports: [VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
+  imports: [RouterLink, VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
   viewProviders: [provideIcons({ lucidePrinter, lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucideShare2, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
@@ -183,6 +186,10 @@ export class PrintDialog {
 
   protected toggleScore(id: string): void {
     this.selectedScores.update((current) => toggleSetItem(current, id));
+  }
+
+  protected setupPath(ensembleId: string): string {
+    return appPath(APP_ROUTES.library.printSetupEnsemble, { ensembleId });
   }
 
   protected sheets(sheets: number, mode: PrintMode) {

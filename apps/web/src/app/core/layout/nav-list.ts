@@ -20,6 +20,7 @@ import {
   lucideMusic2,
   lucideNetwork,
   lucideArchive,
+  lucideFileCog,
   lucideFileText,
   lucideInbox,
   lucidePrinter,
@@ -46,6 +47,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
   viewProviders: [
     provideIcons({
       lucideHouse,
+      lucideFileCog,
       lucideContact,
       lucideArchive,
       lucideChartColumn,

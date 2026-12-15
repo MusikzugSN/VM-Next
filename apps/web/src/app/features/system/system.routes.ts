@@ -18,7 +18,7 @@ const systemPage = guardedPageFactory(r.root, section, parents);
 export const SYSTEM_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('system')],
+    providers: [provideTranslocoScope('system'), provideTranslocoScope('print')],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'users' },
       systemPage(r.users, 'nav.system.users', requirePermission('user.view'), () => import('./users/users-page').then((m) => m.UsersPage)),

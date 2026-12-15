@@ -74,7 +74,6 @@ type UserParams = { userId: string };
 type EnsembleParams = { ensembleId: string };
 type RoleParams = { roleId: string };
 
-/** Users (S-1, A-5, R-1, R-6). System permissions apply club-wide (R-4, F-1). */
 @Controller(R.base)
 export class SystemUsersController {
   constructor(@Inject(UsersService) private readonly users: UsersService) {}
@@ -150,7 +149,6 @@ export class SystemUsersController {
   }
 }
 
-/** Ensembles (S-2, F-3, N-4, N-8). Members also with `member.view` in the ensemble (R-3). */
 @Controller(R.base)
 export class SystemEnsemblesController {
   constructor(
@@ -172,7 +170,7 @@ export class SystemEnsemblesController {
     return this.ensembles.options();
   }
 
-  @RequirePermission(['ensemble.view', 'member.view'], { ensembleFrom: 'param:ensembleId' })
+  @RequirePermission(['ensemble.view', 'member.view', 'ensemble.print-setup'], { ensembleFrom: 'param:ensembleId' })
   @Get(R.ensembleDetails.path)
   @ResponseSchema(ensembleDetailsResponseSchema)
   details(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
@@ -228,23 +226,21 @@ export class SystemEnsemblesController {
     await this.ensembles.unarchive(p.ensembleId);
   }
 
-  /** Print rules in effect, own or inherited (S-2, D-6). */
-  @RequirePermission('ensemble.view')
+  @RequirePermission(['ensemble.view', 'ensemble.print-setup'], { ensembleFrom: 'param:ensembleId' })
   @Get(R.ensemblePrintRules.path)
   @ResponseSchema(ensemblePrintRulesResponseSchema)
   printRulesOf(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
     return this.printRules.forEnsemble(p.ensembleId);
   }
 
-  @RequirePermission('ensemble.edit')
+  @RequirePermission(['ensemble.edit', 'ensemble.print-setup'], { ensembleFrom: 'param:ensembleId' })
   @Post(R.setPrintRules.path)
   @HttpCode(204)
   async setPrintRules(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams, @Body(new Zod(setPrintRulesBodySchema)) body: SetPrintRulesBody) {
     await this.printRules.set(p.ensembleId, body.rules);
   }
 
-  /** Drops own rules; the ensemble inherits again. */
-  @RequirePermission('ensemble.edit')
+  @RequirePermission(['ensemble.edit', 'ensemble.print-setup'], { ensembleFrom: 'param:ensembleId' })
   @Post(R.resetPrintRules.path)
   @HttpCode(204)
   async resetPrintRules(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
@@ -267,7 +263,6 @@ export class SystemEnsemblesController {
   }
 }
 
-/** Roles with permission matrix (S-3, R-3, R-5, R-7). */
 @Controller(R.base)
 export class SystemRolesController {
   constructor(@Inject(RolesService) private readonly roles: RolesService) {}
@@ -337,7 +332,6 @@ export class SystemRolesController {
   }
 }
 
-/** Configuration (S-4, D-2, D-4). Custom fields live under `scores/field-definitions` (F-13). */
 @Controller(R.base)
 export class SystemConfigController {
   constructor(@Inject(ConfigService) private readonly config: ConfigService) {}

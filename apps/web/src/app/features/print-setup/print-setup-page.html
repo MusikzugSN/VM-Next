@@ -1,0 +1,38 @@
+<div>
+  <h1 class="text-headline-small">{{ 'nav.library.printSetup' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'print.setup.intro' | transloco }}</p>
+</div>
+
+@if (ensembles.error()) {
+  <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
+    <p>{{ 'print.setup.loadError' | transloco }}</p>
+    <button vm-button variant="text" type="button" (click)="ensembles.reload()">{{ 'common.retry' | transloco }}</button>
+  </div>
+} @else if (ensembles.hasValue()) {
+  @let items = ensembles.value().items;
+  @if (items.length === 0) {
+    <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
+      <p>{{ 'print.setup.empty' | transloco }}</p>
+      <p class="text-body-medium">{{ 'print.setup.emptyHint' | transloco }}</p>
+    </div>
+  } @else {
+    <section aria-labelledby="h-print-setup-choose" class="flex flex-col gap-3">
+      <h2 id="h-print-setup-choose" class="text-title-medium">{{ 'print.setup.choose' | transloco }}</h2>
+      <ul class="flex flex-col gap-2">
+        @for (ensemble of items; track ensemble.id) {
+          <li>
+            <a
+              vm-card
+              [routerLink]="pathFor(ensemble.id)"
+              class="flex min-h-target items-center justify-between gap-3 p-4 font-medium text-foreground no-underline"
+              [attr.aria-label]="'print.setup.open' | transloco: { name: ensemble.name }"
+            >
+              <span>{{ ensemble.name }}</span>
+              <ng-icon name="lucideChevronRight" aria-hidden="true" />
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

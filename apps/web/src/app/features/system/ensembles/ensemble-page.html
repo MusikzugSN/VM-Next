@@ -112,7 +112,7 @@
       </section>
     }
     @case ('print') {
-      <vm-print-rules-tab [ensembleId]="e.id" [ensembleName]="e.name" [canEdit]="canEdit()" />
+      <vm-print-rules-editor [ensembleId]="e.id" [ensembleName]="e.name" [canEdit]="canEditPrint()" />
     }
     @case ('members') {
       <vm-search-field [(value)]="memberSearch" labelKey="system.ensemble.searchMembers" />

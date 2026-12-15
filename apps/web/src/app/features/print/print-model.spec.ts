@@ -56,13 +56,16 @@ describe('planScores', () => {
       kind: 'own' as const,
       pages: 1,
       mode: 'simplex' as const,
+      paper: 'a4' as const,
       sheets: 1,
     });
     const plan: PrintPlanResponse = {
       totalPages: 3,
       pageLimit: 10,
       route: 'browser',
-      rules: { source: null, items: [{ fromPages: 1, mode: 'simplex' }] },
+      rules: { source: null, items: [{ fromPages: 1, mode: 'simplex', paper: 'a4' }] },
+      canEditSetup: false,
+      setupEnsembleId: null,
       documents: [doc('a', 'v1'), doc('a', 'v2'), doc('b', 'v1')],
       missing: [],
     };

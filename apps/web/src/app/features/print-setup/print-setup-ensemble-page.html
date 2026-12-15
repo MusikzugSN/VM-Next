@@ -1,0 +1,12 @@
+@if (showBack()) {
+  <a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'print.setup.back' | transloco }}
+  </a>
+}
+
+<div>
+  <h1 class="text-headline-small">{{ ensembleName() || ('nav.library.printSetup' | transloco) }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'print.setup.intro' | transloco }}</p>
+</div>
+
+<vm-print-rules-editor [ensembleId]="ensembleId()" [ensembleName]="ensembleName()" [canEdit]="canEdit()" />

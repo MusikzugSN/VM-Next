@@ -1,0 +1,131 @@
+@if (data.error()) {
+  <vm-page-problem [error]="data.error()" notFoundKey="pages.notFound.titles.ensemble" />
+} @else if (data.hasValue()) {
+  @let info = data.value();
+  <section aria-labelledby="h-print-rules" vm-card class="flex flex-col gap-4 p-4 md:p-6">
+    <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+      <div>
+        <h2 id="h-print-rules" class="text-title-large">{{ 'print.setup.rules.title' | transloco }}</h2>
+        <p class="text-muted-foreground">{{ 'print.setup.rules.hint' | transloco: { name: ensembleName() } }}</p>
+      </div>
+      @if (canEdit()) {
+        <div class="flex flex-col gap-2 md:flex-row">
+          @if (info.own) {
+            <button vm-button variant="outlined" type="button" (click)="reset()">
+              <ng-icon name="lucideRotateCcw" aria-hidden="true" />{{ 'print.setup.rules.reset' | transloco }}
+            </button>
+          }
+          <button vm-button type="button" [zDisabled]="!dirty() || !valid()" (click)="save()">{{ 'common.save' | transloco }}</button>
+        </div>
+      }
+    </div>
+
+    <p class="rounded-small bg-muted px-4 py-3 text-body-medium">
+      @if (info.own) {
+        {{ 'print.setup.rules.own' | transloco }}
+      } @else if (info.inheritedFrom; as parent) {
+        {{ 'print.setup.rules.inherited' | transloco: { name: parent.name } }}
+      } @else {
+        {{ 'print.setup.rules.default' | transloco }}
+      }
+    </p>
+
+    <div class="flex flex-col rounded-small border">
+      <div class="hidden gap-4 border-b bg-muted px-4 py-3 text-label-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7rem_minmax(0,1.3fr)_2.5rem]" aria-hidden="true">
+        <span>{{ 'print.setup.rules.pages' | transloco }}</span>
+        <span>{{ 'print.setup.rules.mode' | transloco }}</span>
+        <span>{{ 'print.setup.rules.paper' | transloco }}</span>
+        <span>{{ 'print.setup.rules.example' | transloco }}</span>
+      </div>
+      <ul class="flex flex-col">
+        @for (rule of draft(); track $index; let i = $index, first = $first) {
+          @let end = ruleEnd(draft(), i);
+          <li class="flex flex-col gap-3 p-4 md:grid md:items-center md:gap-4 md:py-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7rem_minmax(0,1.3fr)_2.5rem]" [class.border-t]="!first">
+            <div class="flex items-start justify-between gap-2">
+              @if (first || !canEdit()) {
+                <span class="flex min-h-target items-center font-medium">{{ rangeLabel(rule.fromPages, end) }}</span>
+              } @else {
+                <label class="flex flex-wrap items-center gap-2">
+                  <span>{{ 'print.setup.rules.from' | transloco }}</span>
+                  <input
+                    vm-input
+                    type="number"
+                    min="2"
+                    max="500"
+                    inputmode="numeric"
+                    class="w-20"
+                    [value]="rule.fromPages"
+                    (change)="setFrom(i, $any($event.target).valueAsNumber)"
+                    [attr.aria-label]="'print.setup.rules.fromLabel' | transloco: { index: i + 1 }"
+                    [attr.aria-invalid]="!validAt(i)"
+                  />
+                  <span>{{ 'print.setup.rules.pagesUnit' | transloco }}</span>
+                  @if (end !== null) {
+                    <span class="text-muted-foreground">({{ 'print.setup.rules.until' | transloco: { end: end } }})</span>
+                  }
+                </label>
+              }
+              @if (canEdit() && !first) {
+                <button vm-icon-button type="button" class="md:hidden" (click)="remove(i)" [attr.aria-label]="'print.setup.rules.remove' | transloco: { range: rangeLabel(rule.fromPages, end) }">
+                  <ng-icon name="lucideX" aria-hidden="true" />
+                </button>
+              }
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-label-medium text-muted-foreground md:hidden" aria-hidden="true">{{ 'print.setup.rules.mode' | transloco }}</span>
+              @if (canEdit()) {
+                <select
+                  vm-select
+                  [value]="rule.mode"
+                  (change)="setMode(i, $any($event.target).value)"
+                  [attr.aria-label]="'print.setup.rules.modeLabel' | transloco: { range: rangeLabel(rule.fromPages, end) }"
+                >
+                  @for (mode of modes; track mode) {
+                    <option [value]="mode" [selected]="mode === rule.mode">{{ 'print.setup.rules.modes.' + mode | transloco }}</option>
+                  }
+                </select>
+              } @else {
+                <span>{{ 'print.setup.rules.modes.' + rule.mode | transloco }}</span>
+              }
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-label-medium text-muted-foreground md:hidden" aria-hidden="true">{{ 'print.setup.rules.paper' | transloco }}</span>
+              @if (canEdit()) {
+                <select
+                  vm-select
+                  [value]="rule.paper"
+                  (change)="setPaper(i, $any($event.target).value)"
+                  [attr.aria-label]="'print.setup.rules.paperLabel' | transloco: { range: rangeLabel(rule.fromPages, end) }"
+                >
+                  @for (paper of papers; track paper) {
+                    <option [value]="paper" [selected]="paper === rule.paper">{{ 'print.paper.' + paper | transloco }}</option>
+                  }
+                </select>
+              } @else {
+                <span>{{ 'print.paper.' + rule.paper | transloco }}</span>
+              }
+            </div>
+            @let sample = end ?? rule.fromPages;
+            <span class="text-body-medium text-muted-foreground">{{ sampleText(sample, rule.mode, rule.paper) }}</span>
+            <div class="hidden md:block">
+              @if (canEdit() && !first) {
+                <button vm-icon-button type="button" (click)="remove(i)" [attr.aria-label]="'print.setup.rules.remove' | transloco: { range: rangeLabel(rule.fromPages, end) }">
+                  <ng-icon name="lucideX" aria-hidden="true" />
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+    @if (canEdit()) {
+      <button vm-button variant="outlined" type="button" class="self-start" [zDisabled]="draft().length >= 20" (click)="add()">
+        <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'print.setup.rules.add' | transloco }}
+      </button>
+      @if (!valid()) {
+        <p role="alert" class="text-body-medium text-destructive-ink">{{ 'print.setup.rules.invalid' | transloco }}</p>
+      }
+    }
+    <p class="text-body-medium text-muted-foreground">{{ 'print.setup.rules.footnote' | transloco }}</p>
+  </section>
+}

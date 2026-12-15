@@ -38,7 +38,7 @@ describe('default roles', () => {
     expect(Object.keys(byKey)).toEqual(['admin', 'musician', 'librarian', 'board']);
     expect(byKey['admin']).toEqual(ALL_PERMISSIONS);
     expect(byKey['musician']).toEqual(['sheet.upload']);
-    expect(byKey['librarian']).toEqual(expect.arrayContaining(['score.delete', 'sheet.approve', 'sheet.upload', 'member.view']));
+    expect(byKey['librarian']).toEqual(expect.arrayContaining(['score.delete', 'sheet.approve', 'sheet.upload', 'ensemble.print-setup', 'member.view']));
     expect(byKey['librarian']).not.toContain('user.view');
     expect(byKey['board']).toEqual([
       'event.view',

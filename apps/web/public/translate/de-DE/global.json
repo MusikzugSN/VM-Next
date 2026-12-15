@@ -22,7 +22,8 @@
       "folders": "Mappen verwalten",
       "events": "Events verwalten",
       "tags": "Vereins-Tags",
-      "voices": "Stimmen & Instrumente"
+      "voices": "Stimmen & Instrumente",
+      "printSetup": "Druck & Besetzung"
     },
     "members": {
       "section": "Mitglieder",
@@ -516,7 +517,12 @@
       "opened": "Geöffnet",
       "open": "Öffnen",
       "shareAll": "Alle teilen"
-    }
+    },
+    "paper": {
+      "a4": "A4",
+      "a3": "A3"
+    },
+    "editSetup": "Druck & Besetzung bearbeiten"
   },
   "legal": {
     "imprint": "Impressum",

@@ -29,10 +29,8 @@ function readSource(req: AuthenticatedRequest, source: `${Location}:${string}`):
   return value as string;
 }
 
-/**
- * Second global guard: evaluates `@RequirePermission` against the caller's `AccessContext` (R-2..R-6).
- * For elements of an ensemble the caller cannot even see (`<area>.view` missing) it answers 404, otherwise 403.
- */
+const VISIBLE_WITH: Partial<Record<string, Permission[]>> = { ensemble: ['ensemble.view', 'member.view'] };
+
 @Injectable()
 export class PermissionGuard implements CanActivate {
   constructor(
@@ -80,11 +78,12 @@ export class PermissionGuard implements CanActivate {
     return ensembleId;
   }
 
-  /** Whether the caller holds `<area>.view` for any required permission's area. */
   private canSeeAny(permissions: Permission[], has: (p: Permission) => boolean): boolean {
     return permissions.some((p) => {
-      const view = `${p.split('.')[0]}.view` as Permission;
-      return !ALL_PERMISSIONS.includes(view) || has(view);
+      const area = p.split('.')[0];
+      const view = `${area}.view` as Permission;
+      if (!ALL_PERMISSIONS.includes(view)) return true;
+      return (VISIBLE_WITH[area] ?? [view]).some(has);
     });
   }
 }

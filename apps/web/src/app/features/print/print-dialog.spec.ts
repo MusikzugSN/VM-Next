@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { NEVER, of } from 'rxjs';
 
@@ -104,12 +105,14 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
   const voice = trumpet;
   const piece = (index: number, title: string) => ({ index, scoreId: `0190a000-0000-7000-8000-00000000010${index}`, number: String(index + 1), title, voice, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, copies: 1 });
   const job = { token: 'T'.repeat(43), expiresAt: '2026-12-15T10:00:00.000Z', documents: [piece(0, 'Alte Kameraden'), piece(1, 'Böhmischer Traum')] };
-  const plan = (route: 'browser' | 'print-service') => ({
+  const plan = (route: 'browser' | 'print-service', canEditSetup = false) => ({
     totalPages: 4,
     pageLimit: 3,
     route,
-    rules: { source: null, items: [{ fromPages: 1, mode: 'duplex' as const }] },
-    documents: job.documents.map((d) => ({ scoreId: d.scoreId, number: d.number, title: d.title, voice, kind: 'own' as const, pages: 2, mode: 'duplex' as const, sheets: 1 })),
+    rules: { source: null, items: [{ fromPages: 1, mode: 'duplex' as const, paper: 'a4' as const }] },
+    canEditSetup,
+    setupEnsembleId: canEditSetup ? '0190a000-0000-7000-8000-000000000e01' : null,
+    documents: job.documents.map((d) => ({ scoreId: d.scoreId, number: d.number, title: d.title, voice, kind: 'own' as const, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, sheets: 1 })),
     missing: [],
   });
 
@@ -117,7 +120,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
   let submitted: unknown[];
   let tabs: { location: { href: string }; close: () => void }[];
 
-  async function openWith(route: 'browser' | 'print-service', width: number) {
+  async function openWith(route: 'browser' | 'print-service', width: number, canEditSetup = false) {
     setViewportWidth(width);
     posts = [];
     submitted = [];
@@ -130,7 +133,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     URL.createObjectURL = () => 'blob:piece';
     URL.revokeObjectURL = () => undefined;
     const api = {
-      get: () => of(plan(route)),
+      get: () => of(plan(route, canEditSetup)),
       post: (url: string) => (posts.push(url), of(job)),
       postVoid: (url: string) => (posts.push(url), of(undefined)),
       getBlob: () => of(new Blob(['%PDF-'], { type: 'application/pdf' })),
@@ -146,6 +149,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
         TranslocoTestingModule.forRoot({ langs: { 'de-DE': global }, translocoConfig: { availableLangs: ['de-DE'], defaultLang: 'de-DE' }, preloadLangs: true }),
       ],
       providers: [
+        provideRouter([]),
         { provide: ApiClient, useValue: api },
         { provide: PRINT_SERVICE, useValue: ready },
         { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet]), options: signal(options) } },
@@ -191,6 +195,22 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     button('Schließen')?.click();
     await settle(fixture);
     expect(posts.at(-1)).toBe(`/internal/v1/print/print-job/${job.token}/close`);
+  });
+
+  it('links to the print setup only for people who may edit it (D-6)', async () => {
+    const fixture = await openWith('print-service', 1280, true);
+    const link = [...document.body.querySelectorAll('a')].find((a) => a.textContent?.trim() === 'Druck & Besetzung bearbeiten');
+    expect(link?.getAttribute('href')).toBe('/library/print-setup/0190a000-0000-7000-8000-000000000e01');
+    expect(document.body.textContent).toContain('1 Blatt beidseitig, A4');
+    button('An Druckservice senden')?.click();
+    await settle(fixture);
+  });
+
+  it('hides the print setup link without the right (D-6)', async () => {
+    const fixture = await openWith('print-service', 1280);
+    expect(document.body.textContent).not.toContain('Druck & Besetzung bearbeiten');
+    button('An Druckservice senden')?.click();
+    await settle(fixture);
   });
 
   it('sends the pieces of a print job to the print service by token', async () => {

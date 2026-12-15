@@ -11,10 +11,10 @@ import { PrintRulesRepository } from './print-rules.repository';
 import { PrintRulesService } from './print-rules.service';
 
 const ORCHESTRA_RULES: PrintRule[] = [
-  { fromPages: 1, mode: 'simplex' },
-  { fromPages: 4, mode: 'duplex' },
+  { fromPages: 1, mode: 'simplex', paper: 'a4' },
+  { fromPages: 4, mode: 'duplex', paper: 'a3' },
 ];
-const ROOT_RULES: PrintRule[] = [{ fromPages: 1, mode: 'duplex' }];
+const ROOT_RULES: PrintRule[] = [{ fromPages: 1, mode: 'duplex', paper: 'a4' }];
 
 describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
@@ -33,12 +33,15 @@ describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
     const editor = await b.role('Vorstand', ['ensemble.view', 'ensemble.edit']);
     const viewer = await b.role('Kassenwart:in', ['ensemble.view']);
     const musician = await b.role('Musiker:in', ['score.view', 'member.view']);
+    const librarian = await b.role('Notenwart:in', ['score.view', 'ensemble.print-setup']);
     ids.eva = await b.user('Eva');
     ids.vik = await b.user('Vik');
     ids.mo = await b.user('Mo');
+    ids.lu = await b.user('Lu');
     await b.member(ids.eva, ids.youth, editor);
     await b.member(ids.vik, ids.orchestra, viewer);
     await b.member(ids.mo, ids.orchestra, musician);
+    await b.member(ids.lu, ids.orchestra, librarian);
 
     t = await createTestApp(
       { controllers: [SystemEnsemblesController], providers: [PrintRulesRepository, PrintRulesService] },
@@ -51,7 +54,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
     await testDb?.close();
   });
 
-  type Who = 'eva' | 'vik' | 'mo';
+  type Who = 'eva' | 'vik' | 'mo' | 'lu';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const api = async (who: Who | null, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
     const headers: Record<string, string> = who ? await t.loginAs({ userId: ids[who] }) : {};
@@ -70,7 +73,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
   const resetRules = (who: Who, ensembleId: string) => api(who, `${ensembleId}/reset-print-rules`, {});
 
   describe('permissions (R-4, F-1)', () => {
-    it('reads with ensemble.view and changes with ensemble.edit, club-wide', async () => {
+    it('reads with ensemble.view and changes with ensemble.edit, club-wide; others do not see the rules', async () => {
       const matrix: Array<[Who | null, () => Promise<{ status: number }>, number]> = [
         [null, () => api(null, `${ids.orchestra}/print-rules`), 401],
         ['mo', () => api('mo', `${ids.orchestra}/print-rules`), 403],
@@ -98,6 +101,29 @@ describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
     });
   });
 
+  describe('print setup per ensemble (R-3, D-6)', () => {
+    it('lets ensemble.print-setup read and change the rules of its ensemble and the ones below, nothing else', async () => {
+      expect((await api('lu', `${ids.orchestra}/print-rules`)).status).toBe(200);
+      expect((await setRules('lu', ids.windClass, ORCHESTRA_RULES)).status).toBe(204);
+      expect((await rulesOf(ids.windClass)).body).toEqual({ rules: ORCHESTRA_RULES, own: true, inheritedFrom: null });
+      expect((await resetRules('lu', ids.windClass)).status).toBe(204);
+      expect((await api('lu', `${ids.youth}/print-rules`)).status).toBe(404);
+      expect((await setRules('lu', ids.youth, ORCHESTRA_RULES)).status).toBe(404);
+      expect((await resetRules('lu', ids.root)).status).toBe(404);
+      expect(await testDb.db.select().from(ensemblePrintRules)).toEqual([]);
+    });
+
+    it('stores the paper format and fills in A4 when it is left out (D-1)', async () => {
+      expect((await api('eva', `${ids.youth}/set-print-rules`, { rules: [{ fromPages: 1, mode: 'duplex' }, { fromPages: 9, mode: 'duplex', paper: 'a3' }] })).status).toBe(204);
+      expect((await rulesOf(ids.youth)).body.rules).toEqual([
+        { fromPages: 1, mode: 'duplex', paper: 'a4' },
+        { fromPages: 9, mode: 'duplex', paper: 'a3' },
+      ]);
+      expect((await api('eva', `${ids.youth}/set-print-rules`, { rules: [{ fromPages: 1, mode: 'duplex', paper: 'a5' }] })).status).toBe(400);
+      await resetRules('eva', ids.youth);
+    });
+  });
+
   describe('rules and inheritance (S-2, D-6, F-3)', () => {
     it('falls back to the shipped default without own rules anywhere', async () => {
       expect((await rulesOf(ids.windClass)).body).toEqual({ rules: [...DEFAULT_PRINT_RULES], own: false, inheritedFrom: null });
@@ -120,9 +146,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
 
     it('replaces the whole rule set instead of merging', async () => {
       const replacement: PrintRule[] = [
-        { fromPages: 1, mode: 'duplex' },
-        { fromPages: 2, mode: 'simplex' },
-        { fromPages: 10, mode: 'duplex' },
+        { fromPages: 1, mode: 'duplex', paper: 'a4' },
+        { fromPages: 2, mode: 'simplex', paper: 'a4' },
+        { fromPages: 10, mode: 'duplex', paper: 'a3' },
       ];
       expect((await setRules('eva', ids.orchestra, replacement)).status).toBe(204);
       expect((await rulesOf(ids.orchestra)).body.rules).toEqual(replacement);
@@ -132,13 +158,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
 
     it('keeps one complete rule set when two requests replace it at the same time', async () => {
       const a: PrintRule[] = [
-        { fromPages: 1, mode: 'simplex' },
-        { fromPages: 3, mode: 'duplex' },
+        { fromPages: 1, mode: 'simplex', paper: 'a4' },
+        { fromPages: 3, mode: 'duplex', paper: 'a4' },
       ];
       const b: PrintRule[] = [
-        { fromPages: 1, mode: 'duplex' },
-        { fromPages: 5, mode: 'simplex' },
-        { fromPages: 9, mode: 'duplex' },
+        { fromPages: 1, mode: 'duplex', paper: 'a4' },
+        { fromPages: 5, mode: 'simplex', paper: 'a3' },
+        { fromPages: 9, mode: 'duplex', paper: 'a4' },
       ];
       const results = await Promise.all([setRules('eva', ids.youth, a), setRules('eva', ids.youth, b), setRules('eva', ids.youth, a)]);
       expect(results.map((r) => r.status)).toEqual([204, 204, 204]);
@@ -148,12 +174,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Druckregeln (TEST_DATABASE_URL)', () => {
     });
 
     it('refuses incomplete or unordered rule sets', async () => {
-      expect((await setRules('eva', ids.orchestra, [{ fromPages: 2, mode: 'duplex' }])).status).toBe(400);
+      expect((await setRules('eva', ids.orchestra, [{ fromPages: 2, mode: 'duplex', paper: 'a4' }])).status).toBe(400);
       expect(
         (
           await setRules('eva', ids.orchestra, [
-            { fromPages: 1, mode: 'simplex' },
-            { fromPages: 1, mode: 'duplex' },
+            { fromPages: 1, mode: 'simplex', paper: 'a4' },
+            { fromPages: 1, mode: 'duplex', paper: 'a4' },
           ])
         ).status,
       ).toBe(400);

@@ -74,7 +74,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
     await testDb.db.update(clubSettings).set({ browserPrintPageLimit: 3 });
 
     const musician = await b.role('Musiker:in', ['sheet.upload']);
-    const printer = await b.role('Druckwart:in', ['score.view', 'folder.view', 'event.view']);
+    const printer = await b.role('Druckwart:in', ['score.view', 'folder.view', 'event.view', 'ensemble.print-setup']);
     ids.anna = await b.user('Anna');
     ids.ben = await b.user('Ben');
     ids.pia = await b.user('Pia');
@@ -256,10 +256,18 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
         totalPages: 3,
         pageLimit: 3,
         route: 'browser',
-        rules: { source: null, items: [{ fromPages: 1, mode: 'simplex' }, { fromPages: 2, mode: 'duplex' }] },
+        rules: {
+          source: null,
+          items: [
+            { fromPages: 1, mode: 'simplex', paper: 'a4' },
+            { fromPages: 2, mode: 'duplex', paper: 'a4' },
+          ],
+        },
+        canEditSetup: false,
+        setupEnsembleId: ids.orchestra,
         documents: [
-          expect.objectContaining({ number: '2', title: 'Alte Kameraden', kind: 'own', pages: 1, mode: 'simplex', sheets: 1 }),
-          expect.objectContaining({ number: '10', title: 'Böhmischer Traum', kind: 'substitute', pages: 2, mode: 'duplex', sheets: 1 }),
+          expect.objectContaining({ number: '2', title: 'Alte Kameraden', kind: 'own', pages: 1, mode: 'simplex', paper: 'a4', sheets: 1 }),
+          expect.objectContaining({ number: '10', title: 'Böhmischer Traum', kind: 'substitute', pages: 2, mode: 'duplex', paper: 'a4', sheets: 1 }),
         ],
         missing: [expect.objectContaining({ scoreId: ids.hymn, title: 'Highland Cathedral', voice: expect.objectContaining({ id: ids.tp1 }) })],
       });
@@ -309,6 +317,31 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect((await fetchAs('anna', `print/print-job/${job.token}/close`, {})).status).toBe(204);
       expect((await document(job.token, 0)).status).toBe(404);
       expect((await fetchAs('anna', `print/print-job/${job.token}/close`, {})).status).toBe(204);
+    });
+
+    it('lists the ensembles whose print setup the caller may change and links the plan to it (R-3, D-6)', async () => {
+      expect(json(await fetchAs('pia', 'print/setup-ensembles'))).toEqual({ items: [{ id: ids.youth, name: 'Jugendorchester' }] });
+      expect(json(await fetchAs('anna', 'print/setup-ensembles'))).toEqual({ items: [] });
+      expect((await fetchAs(null, 'print/setup-ensembles')).status).toBe(401);
+      const youth = json(await fetchAs('pia', `print/print-plan?scope=folder&folderId=${ids.youthHidden}&voiceId=${ids.flh1}`));
+      expect(youth).toMatchObject({ canEditSetup: true, setupEnsembleId: ids.youth });
+      const single = json(await fetchAs('pia', `print/print-plan?scope=score&scoreId=${ids.secret}&voiceId=${ids.tp1}`));
+      expect(single).toMatchObject({ canEditSetup: false, setupEnsembleId: ids.root });
+    });
+
+    it('prints a piece on A3 when its rule says so (D-1, D-6)', async () => {
+      await testDb.db.insert(ensemblePrintRules).values([
+        { ensembleId: ids.orchestra, fromPages: 1, mode: 'simplex', paper: 'a4' },
+        { ensembleId: ids.orchestra, fromPages: 2, mode: 'duplex', paper: 'a3' },
+      ]);
+      const job = json(await printJob('anna', { scope: 'folder', folderId: ids.marschbuch }));
+      expect(job.documents.map((d: { paper: string }) => d.paper)).toEqual(['a4', 'a3']);
+      const a3 = await document(job.token, 1);
+      expect(a3.headers.get('vmweb-print-media')).toBe('A3');
+      const [page] = (await PDFDocument.load(a3.bytes)).getPages();
+      expect([Math.round(page.getWidth()), Math.round(page.getHeight())]).toEqual([842, 1191]);
+      expect((await document(job.token, 0)).headers.get('vmweb-print-media')).toBe('A4');
+      await testDb.db.delete(ensemblePrintRules);
     });
 
     it('applies the print rules of the folder ensemble, inherited by sub-ensembles (D-6, F-3)', async () => {

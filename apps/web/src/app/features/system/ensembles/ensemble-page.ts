@@ -33,23 +33,21 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { SearchField } from '../../../shared/ui/search-field';
 import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 import { usePageName } from '../../../core/layout/page';
-import { PrintRulesTab } from './print-rules-tab';
+import { PrintRulesEditor } from '../../print-setup/print-rules-editor';
 import { sameMembers, toggleSetItem } from '../../../core/util/sets';
 import { valueOr } from '../../../core/util/resource-value';
 
 type EnsembleTab = 'details' | 'lineup' | 'members' | 'print';
 const TABS: readonly EnsembleTab[] = ['details', 'lineup', 'members', 'print'];
 
-/** Ensemble (S-2, F-3, N-8): Stammdaten · Besetzung · Mitglieder (tab in `?tab=`). */
 @Component({
   selector: 'vm-system-ensemble-page',
-  imports: [VmCheckbox, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmSelect, ListState, NameDialog, PageProblem, SearchField, PrintRulesTab],
+  imports: [VmCheckbox, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmSelect, ListState, NameDialog, PageProblem, SearchField, PrintRulesEditor],
   viewProviders: [provideIcons({ lucideChevronLeft, lucideWandSparkles })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ensemble-page.html',
 })
 export class EnsemblePage {
-  /** Breadcrumb and document title show the loaded element's name. */
   private readonly pageName = usePageName(() => this.ensemble()?.name);
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
@@ -57,13 +55,12 @@ export class EnsemblePage {
   private readonly session = inject(SessionStore);
   protected readonly voices = inject(VoiceContextStore);
 
-  /** Route parameter. */
   readonly ensembleId = input.required<string>();
-  /** Query parameter. */
   readonly tab = input<string>();
 
   protected readonly listPath = APP_ROUTES.system.ensembles;
   protected readonly canEdit = computed(() => this.session.can('ensemble.edit'));
+  protected readonly canEditPrint = computed(() => this.canEdit() || this.session.can('ensemble.print-setup', this.ensembleId()));
   protected readonly canSeeUsers = computed(() => this.session.can('user.view'));
   private readonly canView = computed(() => this.session.can('ensemble.view'));
   protected readonly current = computed<EnsembleTab>(() => {
@@ -85,20 +82,17 @@ export class EnsemblePage {
   protected readonly ensemble = computed(() => valueOr(this.details, null));
   protected readonly selfPath = computed(() => appPath(APP_ROUTES.system.ensemble, { ensembleId: this.ensembleId() }));
 
-  // Stammdaten
   protected readonly renaming = signal(false);
   private readonly options = rxResource({
     params: () => this.canView() || undefined,
     stream: () => this.api.get(apiUrl('system', 'ensembleOptions'), ensembleOptionsResponseSchema),
   });
-  /** Possible parents: every active ensemble except this one (the API rejects descendants with `invalid-hierarchy`). */
   protected readonly parents = computed(() => (this.options.hasValue() ? this.options.value().items.filter((e) => e.id !== this.ensembleId()) : []));
   protected readonly parentName = computed(() => {
     const parentId = this.ensemble()?.parentId;
     return (this.options.hasValue() ? this.options.value().items.find((e) => e.id === parentId)?.name : undefined) ?? '–';
   });
 
-  // Besetzung
   protected readonly lineup = rxResource({
     params: () => (this.current() === 'lineup' ? this.ensembleId() : undefined),
     stream: ({ params }) => this.api.get(apiUrl('system', 'ensembleLineup', { ensembleId: params }), ensembleLineupResponseSchema),
@@ -110,7 +104,6 @@ export class EnsemblePage {
     return !sameMembers(saved, chosen);
   });
 
-  // Mitglieder
   protected readonly memberSearch = signal('');
   private readonly memberQuery = debounced(this.memberSearch);
   protected readonly members = cursorList({
@@ -146,7 +139,6 @@ export class EnsemblePage {
     const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'moveEnsemble', { ensembleId: this.ensembleId() }), { parentId }), {
       success: { key: 'system.ensemble.moved' },
     });
-    // Reload either way: on `invalid-hierarchy` the select must show the old parent again.
     this.details.reload();
     if (done) void this.session.reload();
   }
@@ -155,7 +147,6 @@ export class EnsemblePage {
     this.selected.update((current) => toggleSetItem(current, id));
   }
 
-  /** All voices of one instrument on or off. */
   protected toggleInstrument(voices: readonly { id: string }[]): void {
     const voiceIds = voices.map((v) => v.id);
     const allOn = this.allOn(voices);
@@ -174,7 +165,6 @@ export class EnsemblePage {
   }
 
   protected async saveLineup(): Promise<void> {
-    // Order of the lineup = order of instruments and voices (N-4).
     const voiceIds = this.voices
       .options()
       .flatMap((g) => g.voices)

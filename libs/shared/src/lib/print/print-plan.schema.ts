@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { idSchema, queryArray, refSchema } from '../common/ids.schema';
 import { voiceRefSchema } from '../common/voice.schema';
 import { substituteModeSchema } from '../me/downloads.schema';
-import { printModeSchema, printRulesSchema } from './print-rules.schema';
+import { paperFormatSchema, printModeSchema, printRulesSchema } from './print-rules.schema';
 
 export const MAX_PRINT_VOICES = 20;
 
@@ -31,6 +31,8 @@ export const printPlanResponseSchema = z.object({
   pageLimit: z.number().int(),
   route: z.enum(['browser', 'print-service']),
   rules: z.object({ source: refSchema.nullable(), items: printRulesSchema }),
+  canEditSetup: z.boolean(),
+  setupEnsembleId: idSchema.nullable(),
   documents: z.array(
     z.object({
       scoreId: idSchema,
@@ -40,9 +42,13 @@ export const printPlanResponseSchema = z.object({
       kind: z.enum(['own', 'substitute']),
       pages: z.number().int(),
       mode: printModeSchema,
+      paper: paperFormatSchema,
       sheets: z.number().int(),
     }),
   ),
   missing: z.array(z.object({ scoreId: idSchema, number: z.string().nullable(), title: z.string(), voice: voiceRefSchema })),
 });
 export type PrintPlanResponse = z.infer<typeof printPlanResponseSchema>;
+
+export const printSetupEnsemblesResponseSchema = z.object({ items: z.array(refSchema) });
+export type PrintSetupEnsemblesResponse = z.infer<typeof printSetupEnsemblesResponseSchema>;
