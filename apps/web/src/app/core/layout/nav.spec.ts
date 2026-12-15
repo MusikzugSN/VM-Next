@@ -1,13 +1,18 @@
 import type { Permission } from '@vm-web/shared';
 
 import { initials } from '../branding/branding.store';
-import { canSee, isActive, MOBILE_NAV, mobileNavFor, NAV_SECTIONS, navContext, sectionPathFor } from './nav';
+import { canSee, isActive, isMyArea, MOBILE_NAV, mobileNavFor, NAV_SECTIONS, navContext, sectionPathFor } from './nav';
 
 describe('navigation', () => {
   const visible = (isMember: boolean, permissions: Permission[]) =>
     NAV_SECTIONS.flatMap((s) => s.items)
       .filter((item) => canSee(item.access, { isMember, can: (p) => permissions.includes(p) }))
       .map((item) => item.path);
+
+  it('shows the voice switcher only in Mein Bereich (M-2)', () => {
+    expect(['/me', '/me/folders/x', '/me?tab=1'].map(isMyArea)).toEqual([true, true, true]);
+    expect(['/library', '/system/users', '/members', '/print', '/media'].map(isMyArea)).toEqual([false, false, false, false, false]);
+  });
 
   it('shows a musician only Mein Bereich and Drucken', () => {
     expect(visible(true, ['sheet.upload'])).toEqual(['/me', '/me/folders', '/me/events', '/me/tags', '/me/uploads', '/me/profile', '/print']);

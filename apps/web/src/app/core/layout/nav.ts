@@ -152,6 +152,12 @@ export function sectionPathFor(sectionKey: string | undefined, preferred: string
   return (visible.find(({ path }) => path === preferred) ?? visible[0])?.path;
 }
 
+export function isMyArea(url: string): boolean {
+  const path = pathOf(url);
+  const me = APP_ROUTES.me.root;
+  return path === me || path.startsWith(`${me}/`);
+}
+
 export function navContext(url: string): NavContext {
   const path = pathOf(url);
   const library = APP_ROUTES.library.root;
