@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,6 +12,7 @@ import {
   lucideDownload,
   lucideEllipsis,
   lucideFileSpreadsheet,
+  lucideFolderOpen,
   lucidePlus,
   lucidePrinter,
   lucideSlidersHorizontal,
@@ -50,6 +52,7 @@ import {
   fieldColumn,
   formatDuration,
   parseScoreQuery,
+  readHiddenColumns,
   scoreQueryParams,
   scoreTableQuery,
   type ScoreQueryState,
@@ -57,13 +60,19 @@ import {
 import { onUploadCompleted } from '../../../core/actions/on-upload';
 import { PrintLauncher, UploadLauncher } from '../../../core/actions/pending-features';
 import { SelectionBar } from '../../../shared/ui/selection-bar';
-import { ignoreStorageErrors, readStoredStrings } from '../../../core/util/stored';
+import { ignoreStorageErrors } from '../../../core/util/stored';
 import { toggleSetItem } from '../../../core/util/sets';
 
-const HIDDEN_COLUMNS_KEY = 'vmweb.scoreTable.hiddenColumns';
+const HIDDEN_COLUMNS_KEY = 'vmweb.scoreTable.hiddenColumns.v2';
+
+interface FilterChip {
+  key: string;
+  text: string;
+  index?: number;
+}
 
 interface Column {
-  id: ScoreColumn;
+  id: ScoreColumn | 'folders';
   labelKey?: string;
   label?: string;
   field?: FieldDefinition;
@@ -72,7 +81,7 @@ interface Column {
 
 @Component({
   selector: 'vm-library-scores-page',
-  imports: [VmTable, VmBadgeCount, VmCheckbox, VmCard, 
+  imports: [VmTable, VmBadgeCount, VmCheckbox, VmCard, NgTemplateOutlet,
     RouterLink,
     NgIcon,
     TranslocoPipe,
@@ -91,6 +100,7 @@ interface Column {
       lucidePlus,
       lucideDownload,
       lucideFileSpreadsheet,
+  lucideFolderOpen,
       lucideSlidersHorizontal,
       lucideColumns3,
       lucideX,
@@ -134,6 +144,7 @@ export class ScoresPage {
     { id: 'title', labelKey: 'library.fields.title', sortable: true },
     { id: 'composer', labelKey: 'library.fields.composer', sortable: true },
     { id: 'arranger', labelKey: 'library.fields.arranger', sortable: true },
+    { id: 'folders', labelKey: 'library.score.inFolders', sortable: false },
     { id: 'publisher', labelKey: 'library.fields.publisher', sortable: true },
     { id: 'publisherNumber', labelKey: 'library.fields.publisherNumber', sortable: true },
     { id: 'durationSeconds', labelKey: 'library.fields.duration', sortable: true },
@@ -160,9 +171,15 @@ export class ScoresPage {
       yes: this.transloco.translate('library.filter.yes'),
       no: this.transloco.translate('library.filter.no'),
     };
-    const chips = state.filters.map((filter, index) => ({ key: `f${index}`, text: describeFilter(filter, this.options.fields(), labels), index }));
+    const chips: FilterChip[] = [];
     const tag = state.tagId ? this.options.tags().find((t) => t.id === state.tagId) : null;
-    return tag ? [{ key: 'tag', text: tag.name, index: -1 }, ...chips] : chips;
+    if (tag) chips.push({ key: 'tag', text: tag.name });
+    if (state.folderId) {
+      const folder = this.options.folders().find((f) => f.id === state.folderId);
+      chips.push({ key: 'folder', text: folder?.name ?? this.transloco.translate('library.filter.folder') });
+    }
+    state.filters.forEach((filter, index) => chips.push({ key: `f${index}`, text: describeFilter(filter, this.options.fields(), labels), index }));
+    return chips;
   });
   protected readonly exportUrl = computed(() => withQuery(apiUrl('scores', 'scoreTableExport'), scoreTableQuery(this.state())));
 
@@ -209,7 +226,7 @@ export class ScoresPage {
   }
 
   protected sortBy(column: Column): void {
-    if (!column.sortable) return;
+    if (!column.sortable || column.id === 'folders') return;
     const state = this.state();
     const dir = state.sort === column.id && state.dir === 'asc' ? 'desc' : 'asc';
     this.navigate({ ...state, sort: column.id, dir });
@@ -217,7 +234,7 @@ export class ScoresPage {
 
   protected ariaSort(column: Column): 'ascending' | 'descending' | null {
     const state = this.state();
-    if (state.sort !== column.id) return null;
+    if (!column.sortable || state.sort !== column.id) return null;
     return state.dir === 'asc' ? 'ascending' : 'descending';
   }
 
@@ -225,14 +242,15 @@ export class ScoresPage {
     this.navigate({ ...this.state(), ...result });
   }
 
-  protected removeChip(index: number): void {
+  protected removeChip(chip: FilterChip): void {
     const state = this.state();
-    if (index < 0) this.navigate({ ...state, tagId: null });
-    else this.navigate({ ...state, filters: state.filters.filter((_, i) => i !== index) });
+    if (chip.key === 'tag') this.navigate({ ...state, tagId: null });
+    else if (chip.key === 'folder') this.navigate({ ...state, folderId: null });
+    else this.navigate({ ...state, filters: state.filters.filter((_, i) => i !== chip.index) });
   }
 
   protected resetFilters(): void {
-    this.navigate({ ...this.state(), tagId: null, filters: [] });
+    this.navigate({ ...this.state(), tagId: null, folderId: null, filters: [] });
   }
 
   protected toggleColumn(id: string, visible: boolean): void {
@@ -267,7 +285,11 @@ export class ScoresPage {
 }
 
 function readHidden(): Set<string> {
-  return new Set(readStoredStrings(() => localStorage, HIDDEN_COLUMNS_KEY));
+  try {
+    return readHiddenColumns(localStorage.getItem(HIDDEN_COLUMNS_KEY));
+  } catch {
+    return readHiddenColumns(null);
+  }
 }
 
 function writeHidden(hidden: ReadonlySet<string>): void {

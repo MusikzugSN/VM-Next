@@ -78,7 +78,7 @@
             type="button"
             class="relative flex size-8 items-center justify-center rounded-full after:absolute after:-inset-1.5 hover:bg-on-primary-container/8 xl:after:inset-0"
             [attr.aria-label]="'library.filter.remove' | transloco: { name: chip.text }"
-            (click)="removeChip(chip.index)"
+            (click)="removeChip(chip)"
           >
             <ng-icon name="lucideX" aria-hidden="true" />
           </button>
@@ -107,6 +107,9 @@
           <span class="flex min-w-0 flex-1 flex-col">
             <span class="text-title-medium">{{ row.title }}</span>
             <span class="text-muted-foreground">{{ row.composer ?? '' }}</span>
+            @if (row.folders.length) {
+              <span class="mt-1.5"><ng-container [ngTemplateOutlet]="folderChips" [ngTemplateOutletContext]="{ $implicit: row }" /></span>
+            }
           </span>
           <vm-completeness-badge [value]="row.completeness" />
         </a>
@@ -128,6 +131,9 @@
           </th>
           @for (column of columns(); track column.id) {
             <th scope="col" class="px-3 py-2.5 text-start whitespace-nowrap" [attr.aria-sort]="ariaSort(column)">
+              @if (!column.sortable) {
+                <span class="inline-flex min-h-9 items-center">{{ column.label ?? (column.labelKey! | transloco) }}</span>
+              } @else {
               <button type="button" class="inline-flex min-h-9 items-center gap-1 hover:text-foreground" (click)="sortBy(column)">
                 {{ column.label ?? (column.labelKey! | transloco) }}
                 @switch (ariaSort(column)) {
@@ -142,6 +148,7 @@
                   }
                 }
               </button>
+              }
             </th>
           }
           @if (canDelete()) {
@@ -170,6 +177,9 @@
                         <span class="rounded-small bg-muted px-1.5 py-0.5 text-body-small">{{ tag.name }}</span>
                       }
                     </div>
+                  }
+                  @case ('folders') {
+                    <ng-container [ngTemplateOutlet]="folderChips" [ngTemplateOutletContext]="{ $implicit: row }" />
                   }
                   @case ('composer') {
                     {{ row.composer ?? '–' }}
@@ -221,6 +231,22 @@
     </table>
   </div>
 }
+
+<ng-template #folderChips let-row>
+  @if (row.folders.length) {
+    <ul [attr.aria-label]="'library.score.inFolders' | transloco" class="flex flex-wrap gap-1.5">
+      @for (entry of row.folders; track entry.folder.id) {
+        <li class="inline-flex items-center gap-1 rounded-small border bg-muted px-1.5 py-0.5 text-body-small whitespace-nowrap">
+          <ng-icon name="lucideFolderOpen" size="var(--mat-sys-icon-size-xs)" class="text-muted-foreground" aria-hidden="true" />
+          {{ entry.folder.name }} <span aria-hidden="true" class="text-muted-foreground">·</span>
+          <span class="font-semibold text-primary tabular-nums">{{ 'library.score.number' | transloco: { number: entry.number } }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    –
+  }
+</ng-template>
 
 <vm-list-state [list]="list" emptyKey="library.scores.empty" />
 <vm-selection-bar [count]="selected().size" (cleared)="selected.set(emptySelection)">

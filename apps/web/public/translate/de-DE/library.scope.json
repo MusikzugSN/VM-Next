@@ -36,6 +36,8 @@
     "intro": "Stücke im Notenarchiv eingrenzen.",
     "tag": "Vereins-Tag",
     "allTags": "Alle Tags",
+    "folder": "Mappe",
+    "allFolders": "Alle Mappen",
     "ensemble": "Vollständigkeit für",
     "defaultEnsemble": "Standard-Ensemble",
     "ensembleHint": "Die Vollständigkeit wird an der Besetzung dieses Ensembles gemessen.",

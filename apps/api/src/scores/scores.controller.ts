@@ -47,7 +47,6 @@ import { ScoresService } from './scores.service';
 
 const R = API_ROUTES.scores;
 
-/** Library: scores and custom fields. Scores have no ensemble → `score.*` in at least one ensemble (R-4). */
 @Controller(R.base)
 export class ScoresController {
   constructor(
@@ -59,14 +58,14 @@ export class ScoresController {
   @RequirePermission('score.view')
   @Get(R.scoreTable.path)
   @ResponseSchema(scoreTableResponseSchema)
-  scoreTable(@Query(new Zod(scoreTableQuerySchema)) q: ScoreTableQuery) {
-    return this.scores.table(q);
+  scoreTable(@Query(new Zod(scoreTableQuerySchema)) q: ScoreTableQuery, @CurrentAccess() access: AccessContext) {
+    return this.scores.table(q, access);
   }
 
   @RequirePermission('score.view')
   @Get(R.scoreTableExport.path)
-  async export(@Query(new Zod(scoreTableExportQuerySchema)) q: ScoreTableExportQuery): Promise<StreamableFile> {
-    const csv = await this.scores.export(q);
+  async export(@Query(new Zod(scoreTableExportQuerySchema)) q: ScoreTableExportQuery, @CurrentAccess() access: AccessContext): Promise<StreamableFile> {
+    const csv = await this.scores.export(q, access);
     return new StreamableFile(Buffer.from(csv, 'utf8'), {
       type: 'text/csv; charset=utf-8',
       disposition: contentDisposition('attachment', `stuecke-${todayIn('UTC')}.csv`),
@@ -139,7 +138,6 @@ export class ScoresController {
     return this.scores.create(body);
   }
 
-  /** CSV import (N-19); the service additionally checks `score.edit` and the folder permissions. */
   @RequirePermission('score.create')
   @Post(R.importScores.path)
   @HttpCode(200)
@@ -169,7 +167,6 @@ export class ScoresController {
     await this.scores.deleteSheet(p.sheetId);
   }
 
-  // --- custom fields (N-2, F-13) ------------------------------------------------------------------------------
 
   @RequirePermission(['score.edit', 'config.edit'])
   @Post(R.createField.path)

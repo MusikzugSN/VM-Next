@@ -146,7 +146,9 @@ Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links 
 
 - `/library/scores`:
   - Tabelle mit festen und eigenen Feldern als Spalten.
-  - Sortierung und Filter-Dialog.
+  - Spalte „In Mappen“ mit einem Chip je Mappe und Nummer (nicht sortierbar); mobil unter Titel und Komponist (N-5).
+  - Standardmäßig sichtbar: Titel, Arrangeur, Mappen, eigene Felder, Vollständigkeit. Komponist, Dauer, Verlag und Verlagsnummer nur über das Spaltenmenü; die Auswahl steht in `localStorage` unter `vmweb.scoreTable.hiddenColumns.v2`.
+  - Sortierung und Filter-Dialog, darin „Mappe“ (`folderId`, Mappen aus `folders/folder-list`).
   - Vollständigkeit „18/24“.
   - CSV-Export.
   - Mobil als Karten.

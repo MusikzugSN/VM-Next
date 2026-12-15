@@ -805,10 +805,10 @@ Modul `ScoresModule`, Schemas `libs/shared/src/lib/scores/`. Stücke haben kein 
 
 ### `GET /internal/v1/scores/score-table`
 
-Stücke-Tabelle mit festen und eigenen Feldern, Suche, Filter, Sortierung und Vollständigkeit. · N-1, N-3, N-4
+Stücke-Tabelle mit festen und eigenen Feldern, Mappen, Suche, Filter, Sortierung und Vollständigkeit. · N-1, N-3, N-4, N-5
 
 - **Recht:** `score.view` · Ensemble (mind. eines)
-- **Query:** `cursor`, `limit`, `q` (Volltext über Titel, Komponist, Arrangeur, Verlag, Text-Felder), `sort` (`title` Standard | `composer` | `arranger` | `publisher` | `publisherNumber` | `durationSeconds` | `completeness` | `field:<fieldId>`), `dir` (`asc`|`desc`), `filter` (URL-kodiertes JSON-Array), `ensembleId` (Basis der Vollständigkeit, Standard: Standard-Ensemble), `tagId`
+- **Query:** `cursor`, `limit`, `q` (Volltext über Titel, Komponist, Arrangeur, Verlag, Text-Felder), `sort` (`title` Standard | `composer` | `arranger` | `publisher` | `publisherNumber` | `durationSeconds` | `completeness` | `field:<fieldId>`), `dir` (`asc`|`desc`), `filter` (URL-kodiertes JSON-Array), `ensembleId` (Basis der Vollständigkeit, Standard: Standard-Ensemble), `tagId`, `folderId` (nur Stücke dieser Mappe)
   - Beispiel `filter`: `[{"column":"composer","op":"contains","value":"Gälle"},{"column":"field:f-diff","op":"between","value":[2,4]}]`
 - **Response 200:**
 
@@ -819,6 +819,7 @@ Stücke-Tabelle mit festen und eigenen Feldern, Suche, Filter, Sortierung und Vo
     "publisher": "Rundel", "publisherNumber": "R-1234", "durationSeconds": 210,
     "customFields": { "f-diff": 3, "f-archive": "A-117", "f-audio": "https://example.org/hoerprobe" },
     "tags": [{ "id": "tag-2", "name": "Polka" }],
+    "folders": [{ "folder": { "id": "folder-1", "name": "Marschbuch" }, "number": "7a" }],
     "completeness": { "present": 18, "substituted": 2, "total": 24 }
   }],
   "nextCursor": "eyJ0IjoiQsO2aG0uLi4ifQ",
@@ -827,7 +828,8 @@ Stücke-Tabelle mit festen und eigenen Feldern, Suche, Filter, Sortierung und Vo
 }
 ```
 
-- **Fehler:** `400 validation-failed` (z. B. Filter-Operator passt nicht zum Feldtyp), `404 not-found` (`ensembleId`)
+- `folders` enthält nur Mappen aus Ensembles, in denen die Person `folder.view` hat (Admin: alle), sortiert nach Name; die Nummer mit Zusatz (`7a`). R-4
+- **Fehler:** `400 validation-failed` (z. B. Filter-Operator passt nicht zum Feldtyp), `404 not-found` (`ensembleId`; `folderId` unbekannt oder ohne `folder.view` in ihrem Ensemble)
 
 ### `GET /internal/v1/scores/score-table/export` 📄
 
@@ -835,7 +837,7 @@ Export der gefilterten Tabelle inkl. eigener Felder. · N-3
 
 - **Recht:** `score.view` · Ensemble (mind. eines)
 - **Query:** wie `score-table` ohne `cursor`/`limit`
-- **Response 200:** `text/csv; charset=utf-8` (mit BOM für Excel, Trennzeichen `;`), `Content-Disposition: attachment; filename="stuecke-2026-11-15.csv"`. Spalten: feste Felder, eigene Felder in Reihenfolge, Tags, Vollständigkeit `18/24`.
+- **Response 200:** `text/csv; charset=utf-8` (mit BOM für Excel, Trennzeichen `;`), `Content-Disposition: attachment; filename="stuecke-2026-11-15.csv"`. Spalten: feste Felder, eigene Felder in Reihenfolge, Tags, Mappen (`folders`, „Marschbuch 7a, Jugendmappe 3“, sichtbar wie in der Tabelle), Vollständigkeit `18/24`.
 
 ### `GET /internal/v1/scores/field-definitions`
 

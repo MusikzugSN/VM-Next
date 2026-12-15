@@ -44,10 +44,10 @@ export class ScoresService {
     @Inject(FILE_STORAGE) private readonly storage: IFileStorage,
   ) {}
 
-  async table(query: ScoreTableQuery): Promise<ScoreTableResponse> {
+  async table(query: ScoreTableQuery, access: AccessContext): Promise<ScoreTableResponse> {
     const fields = await this.repo.fields();
     const ensemble = await this.completenessEnsemble(query.ensembleId);
-    const { where, plan } = this.plan(query, fields, ensemble?.id ?? null);
+    const { where, plan } = await this.plan(query, fields, ensemble?.id ?? null, access);
     const cursor = decodeCursor(query.cursor, 3);
 
     const [rows, totalCount] = await Promise.all([
@@ -55,7 +55,7 @@ export class ScoresService {
       this.repo.countScores(where),
     ]);
     const page = rows.slice(0, query.limit);
-    const items = await this.tableRows(page.map((r) => r.score), ensemble?.id ?? null);
+    const items = await this.tableRows(page.map((r) => r.score), ensemble?.id ?? null, access);
     const last = page.at(-1);
     return {
       items,
@@ -65,14 +65,14 @@ export class ScoresService {
     };
   }
 
-  async export(query: ScoreTableExportQuery): Promise<string> {
+  async export(query: ScoreTableExportQuery, access: AccessContext): Promise<string> {
     const fields = await this.repo.fields();
     const ensemble = await this.completenessEnsemble(query.ensembleId);
-    const { where, plan } = this.plan(query, fields, ensemble?.id ?? null);
+    const { where, plan } = await this.plan(query, fields, ensemble?.id ?? null, access);
     const rows = await this.repo.scoreTable(where, plan, EXPORT_MAX_ROWS);
-    const items = await this.tableRows(rows.map((r) => r.score), ensemble?.id ?? null);
+    const items = await this.tableRows(rows.map((r) => r.score), ensemble?.id ?? null, access);
 
-    const header = ['title', 'composer', 'arranger', 'publisher', 'publisherNumber', 'durationSeconds', ...fields.map((f) => f.name), 'tags', 'completeness'];
+    const header = ['title', 'composer', 'arranger', 'publisher', 'publisherNumber', 'durationSeconds', ...fields.map((f) => f.name), 'tags', 'folders', 'completeness'];
     let csv = CSV_BOM + csvLine(header);
     for (const row of items) {
       csv += csvLine([
@@ -84,6 +84,7 @@ export class ScoresService {
         row.durationSeconds,
         ...fields.map((f) => displayValue(f, row.customFields[f.id])),
         row.tags.map((t) => t.name).join(', '),
+        row.folders.map((f) => `${f.folder.name} ${f.number}`).join(', '),
         ensemble ? `${row.completeness.present}/${row.completeness.total}` : '',
       ]);
     }
@@ -150,8 +151,7 @@ export class ScoresService {
 
   async folders(scoreId: string, access: AccessContext): Promise<ScoreFoldersResponse> {
     await this.requireScore(scoreId);
-    const ensembleIds = access.isAdmin ? 'all' : access.ensemblesWith('folder.view');
-    return { items: await this.repo.foldersOfScore(scoreId, ensembleIds) };
+    return { items: await this.repo.foldersOfScore(scoreId, folderScope(access)) };
   }
 
   private async requireScore(scoreId: string): Promise<void> {
@@ -180,12 +180,21 @@ export class ScoresService {
     return { items: await this.repo.allClubTags() };
   }
 
-  private plan(query: ScoreTableExportQuery, fields: FieldDef[], ensembleId: string | null) {
+  private async plan(query: ScoreTableExportQuery, fields: FieldDef[], ensembleId: string | null, access: AccessContext) {
     const byId = new Map(fields.map((f) => [f.id, f]));
     const where: SQL[] = buildFilters(query.filter ?? [], byId, ensembleId);
     if (query.q) where.push(searchSql(query.q));
     if (query.tagId) where.push(hasClubTag(query.tagId));
+    if (query.folderId) {
+      await this.requireVisibleFolder(query.folderId, access);
+      where.push(this.repo.inFolder(query.folderId));
+    }
     return { where, plan: buildSort(query.sort, query.dir, byId, ensembleId) };
+  }
+
+  private async requireVisibleFolder(folderId: string, access: AccessContext): Promise<void> {
+    const ensembleId = await this.repo.folderEnsemble(folderId);
+    if (!ensembleId || !access.has('folder.view', ensembleId)) throw ProblemException.notFound('Unknown folder');
   }
 
   private async completenessEnsemble(ensembleId: string | undefined) {
@@ -204,15 +213,20 @@ export class ScoresService {
     return { lineup, substitutesOf, voiceIds: [...voiceIds] };
   }
 
-  private async tableRows(rows: ScoreRow[], ensembleId: string | null): Promise<ScoreTableRow[]> {
+  private async tableRows(rows: ScoreRow[], ensembleId: string | null, access: AccessContext): Promise<ScoreTableRow[]> {
     const ids = rows.map((r) => r.id);
-    const [tags, lineupInfo] = await Promise.all([this.repo.tagsOf(ids), ensembleId ? this.lineupWithSubstitutes(ensembleId) : undefined]);
+    const [tags, folders, lineupInfo] = await Promise.all([
+      this.repo.tagsOf(ids),
+      this.repo.foldersOf(ids, folderScope(access)),
+      ensembleId ? this.lineupWithSubstitutes(ensembleId) : undefined,
+    ]);
     const sheets = lineupInfo ? await this.repo.sheetIdsByVoice(ids, lineupInfo.voiceIds) : new Map<string, Map<string, string>>();
     return rows.map((score) => ({
       ...fixedOf(score),
       id: score.id,
       customFields: score.customValues as ScoreTableRow['customFields'],
       tags: tags.get(score.id) ?? [],
+      folders: folders.get(score.id) ?? [],
       completeness: lineupInfo
         ? completenessOf(lineupInfo.lineup, lineupInfo.substitutesOf, sheets.get(score.id) ?? new Map()).summary
         : { present: 0, substituted: 0, total: 0 },
@@ -233,6 +247,10 @@ export class ScoresService {
       await this.storage.delete(key).catch((error: unknown) => this.logger.warn(`Could not delete ${key}: ${String(error)}`));
     }
   }
+}
+
+function folderScope(access: AccessContext): readonly string[] | 'all' {
+  return access.isAdmin ? 'all' : access.ensemblesWith('folder.view');
 }
 
 function fixedOf(s: CreateScoreBody | ScoreRow) {

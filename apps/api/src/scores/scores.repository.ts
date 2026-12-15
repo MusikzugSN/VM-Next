@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CustomFieldType, EnsembleOption, ScoreFixedFields, VoiceRef } from '@vm-web/shared';
+import type { CustomFieldType, EnsembleOption, ScoreFixedFields, ScoreTableFolder, VoiceRef } from '@vm-web/shared';
 import { and, asc, count, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { DATABASE, type Database, type Tx } from '../db/database';
@@ -254,5 +254,27 @@ export class ScoresRepository {
       .innerJoin(ensembles, eq(ensembles.id, folders.ensembleId))
       .where(and(eq(folderEntries.scoreId, scoreId), ensembleIds === 'all' ? undefined : inArray(folders.ensembleId, [...ensembleIds])))
       .orderBy(sql`lower(${ensembles.name})`, sql`lower(${folders.name})`);
+  }
+
+  async foldersOf(scoreIds: readonly string[], ensembleIds: readonly string[] | 'all'): Promise<Map<string, ScoreTableFolder[]>> {
+    const result = new Map<string, ScoreTableFolder[]>();
+    if (!scoreIds.length || (ensembleIds !== 'all' && !ensembleIds.length)) return result;
+    const rows = await this.db
+      .select({ scoreId: folderEntries.scoreId, folder: { id: folders.id, name: folders.name }, number: displayFolderNumber })
+      .from(folderEntries)
+      .innerJoin(folders, eq(folders.id, folderEntries.folderId))
+      .where(and(inArray(folderEntries.scoreId, [...scoreIds]), ensembleIds === 'all' ? undefined : inArray(folders.ensembleId, [...ensembleIds])))
+      .orderBy(sql`lower(${folders.name})`, folders.id);
+    for (const { scoreId, ...entry } of rows) appendTo(result, scoreId, entry);
+    return result;
+  }
+
+  async folderEnsemble(folderId: string): Promise<string | null> {
+    const [row] = await this.db.select({ ensembleId: folders.ensembleId }).from(folders).where(eq(folders.id, folderId));
+    return row?.ensembleId ?? null;
+  }
+
+  inFolder(folderId: string): SQL {
+    return sql`exists (select 1 from folder_entries x where x.score_id = ${scores.id} and x.folder_id = ${folderId})`;
   }
 }
