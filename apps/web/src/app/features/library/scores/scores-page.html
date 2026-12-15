@@ -14,6 +14,11 @@
     @if (canCreate()) {
       <a vm-button [routerLink]="newScorePath" class="grow md:grow-0"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.scores.create' | transloco }}</a>
     }
+    @if (canUpload()) {
+      <button vm-button type="button" variant="outlined" class="grow md:grow-0" (click)="upload()">
+        <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'upload.title' | transloco }}
+      </button>
+    }
     @if (canImport()) {
       <a vm-button variant="outlined" [routerLink]="importPath" class="grow md:grow-0">
         <ng-icon name="lucideFileSpreadsheet" aria-hidden="true" />{{ 'library.scores.import' | transloco }}

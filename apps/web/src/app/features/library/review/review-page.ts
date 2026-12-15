@@ -11,6 +11,7 @@ import {
   lucidePanelLeftClose,
   lucidePanelLeftOpen,
   lucideRotateCw,
+  lucideUpload,
   lucideZoomIn,
   lucideZoomOut,
 } from '@ng-icons/lucide';
@@ -30,6 +31,7 @@ import { VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { onUploadCompleted } from '../../../core/actions/on-upload';
+import { UploadLauncher } from '../../../core/actions/pending-features';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
 import { cursorList } from '../../../core/api/cursor-list';
@@ -48,10 +50,6 @@ import { valueOr } from '../../../core/util/resource-value';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-/**
- * Prüfung (N-12, N-13): queue, preview with paging, rotating and cropping, assignment of score
- * and voice, „Annehmen & weiter“ and „Ablehnen“ with a reason; shortcuts A, R and ←/→.
- */
 @Component({
   selector: 'vm-library-review-page',
   imports: [VmCheckbox, VmField, VmFieldLabel, VmFieldError, 
@@ -79,6 +77,7 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
       lucideZoomOut,
       lucidePanelLeftClose,
       lucidePanelLeftOpen,
+      lucideUpload,
     }),
   ],
   host: { '(document:keydown)': 'onKey($event)' },
@@ -90,11 +89,11 @@ export class ReviewPage {
   private readonly actions = inject(ActionRunner);
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
+  private readonly uploads = inject(UploadLauncher);
   private readonly reviewCount = inject(ReviewCountStore);
   private readonly transloco = inject(TranslocoService);
   protected readonly viewport = inject(ViewportService);
 
-  /** Route parameter; without it the first upload of the queue opens. */
   readonly uploadId = input<string>();
 
   protected readonly queueOpen = signal(true);
@@ -119,7 +118,6 @@ export class ReviewPage {
     return index < 0 ? null : index + 1;
   });
 
-  // Edit state of the current upload.
   protected readonly score = signal<ChosenScore | null>(null);
   protected readonly voiceId = signal<string | null>(null);
   protected readonly reason = signal('');
@@ -136,6 +134,7 @@ export class ReviewPage {
   protected readonly zoom = computed(() => ZOOM_STEPS[this.zoomIndex()]);
   protected readonly keptPages = computed(() => this.pages().filter((p) => p.keep).length);
   protected readonly canReplace = computed(() => this.session.can('score.delete'));
+  protected readonly canUpload = computed(() => this.session.can('sheet.upload'));
   protected readonly needsReplace = computed(() => !!this.upload()?.existingSheetId);
   protected readonly canApprove = computed(
     () => !!this.score() && !!this.voiceId() && this.keptPages() > 0 && (!this.needsReplace() || this.replaceExisting()) && !this.busy(),
@@ -144,13 +143,11 @@ export class ReviewPage {
   private readonly reasonField = viewChild<string, ElementRef<HTMLTextAreaElement>>('reasonField', { read: ElementRef });
 
   constructor() {
-    // /library/review without id → first upload of the queue.
     effect(() => {
       if (this.uploadId()) return;
       const first = this.queue.items()[0];
       if (first) untracked(() => this.openUpload(first.uploadId, true));
     });
-    // New upload loaded → reset the edit state from it.
     effect(() => {
       const upload = this.upload();
       if (!upload) return;
@@ -173,12 +170,15 @@ export class ReviewPage {
   }
 
   protected onPageCount(count: number): void {
-    // The PDF may have a different count than stored (should not happen); trust the file.
     if (count !== this.pages().length) this.pages.set(initialPages(count));
   }
 
   protected goPage(delta: number): void {
     this.page.update((p) => Math.min(Math.max(1, p + delta), Math.max(1, this.pages().length)));
+  }
+
+  protected startUpload(): void {
+    this.uploads.open();
   }
 
   protected rotateCurrent(): void {
@@ -256,7 +256,6 @@ export class ReviewPage {
     void this.router.navigateByUrl(appPath(APP_ROUTES.library.reviewUpload, { uploadId: id }), { replaceUrl });
   }
 
-  /** N-13: A = annehmen, R = ablehnen (focuses the reason first), ←/→ = previous/next upload. */
   protected onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) return;
     if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;

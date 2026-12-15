@@ -15,6 +15,7 @@ import {
   lucidePrinter,
   lucideSlidersHorizontal,
   lucideX,
+  lucideUpload,
 } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
@@ -53,7 +54,8 @@ import {
   scoreTableQuery,
   type ScoreQueryState,
 } from './score-query';
-import { PrintLauncher } from '../../../core/actions/pending-features';
+import { onUploadCompleted } from '../../../core/actions/on-upload';
+import { PrintLauncher, UploadLauncher } from '../../../core/actions/pending-features';
 import { SelectionBar } from '../../../shared/ui/selection-bar';
 import { ignoreStorageErrors, readStoredStrings } from '../../../core/util/stored';
 import { toggleSetItem } from '../../../core/util/sets';
@@ -97,6 +99,7 @@ interface Column {
       lucideArrowDown,
       lucideChevronsUpDown,
       lucidePrinter,
+      lucideUpload,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,6 +120,7 @@ export class ScoresPage {
   protected readonly importPath = APP_ROUTES.library.importScores;
   protected readonly canImport = computed(() => this.session.can('score.create') && this.session.can('score.edit'));
   protected readonly canDelete = computed(() => this.session.can('score.delete'));
+  protected readonly canUpload = computed(() => this.session.can('sheet.upload'));
   protected readonly filterOpen = signal(false);
 
   protected readonly state = toSignal(this.route.queryParams.pipe(map(parseScoreQuery)), {
@@ -167,9 +171,15 @@ export class ScoresPage {
       const q = this.searchDebounced();
       if (q !== untracked(this.state).q) this.navigate({ ...untracked(this.state), q }, true);
     });
+    onUploadCompleted(() => this.list.reload());
+  }
+
+  protected upload(): void {
+    this.uploads.open();
   }
 
   private readonly printer = inject(PrintLauncher);
+  private readonly uploads = inject(UploadLauncher);
 
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly emptySelection: ReadonlySet<string> = new Set();
