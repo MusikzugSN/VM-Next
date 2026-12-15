@@ -4,6 +4,7 @@ import type {
   ScoreCompletenessResponse,
   ScoreDetailsResponse,
   ScoreEnsembleOptionsResponse,
+  ScoreFixedFields,
   ScoreFoldersResponse,
   ScoreSheetsResponse,
   ScoreTableExportQuery,
@@ -21,6 +22,7 @@ import { sheetFileName } from '../common/files/download-names';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { decodeCursor, encodeCursor } from '../common/pagination/cursor';
 import { ProblemException } from '../common/problem-details/problem.exception';
+import { withNameTaken } from '../db/db-errors';
 import { MeRepository } from '../me/me.repository';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
@@ -105,11 +107,20 @@ export class ScoresService {
     };
   }
 
-  async create(body: CreateScoreBody): Promise<{ id: string }> {
+  async create(body: CreateScoreBody, access: AccessContext): Promise<{ id: string }> {
     const { customValues, tagIds } = await this.validate(body);
+    await this.requireEditableFolders(body.folders.map((f) => f.folderId), access);
     const id = uuidv7();
-    await this.repo.insertScore(id, fixedOf(body), customValues, tagIds);
+    const result = await withNameTaken(() => this.repo.insertScore(id, fixedOf(body), customValues, tagIds, body.folders));
+    if (result.kind === 'unknown-folder') throw ProblemException.notFound('Unknown folder');
+    if (result.kind === 'number-taken') throw ProblemException.validation([{ path: `/body/folders/${result.index}/number`, code: 'taken' }]);
     return { id };
+  }
+
+  private async requireEditableFolders(folderIds: readonly string[], access: AccessContext): Promise<void> {
+    const ensembles = await Promise.all(folderIds.map((id) => this.repo.folderEnsemble(id)));
+    if (ensembles.some((ensembleId) => !ensembleId || !access.has('folder.view', ensembleId))) throw ProblemException.notFound('Unknown folder');
+    if (ensembles.some((ensembleId) => !access.has('folder.edit', ensembleId as string))) throw ProblemException.forbidden();
   }
 
   async update(scoreId: string, body: UpdateScoreDetailsBody): Promise<void> {
@@ -233,7 +244,7 @@ export class ScoresService {
     }));
   }
 
-  private async validate(body: CreateScoreBody | UpdateScoreDetailsBody) {
+  private async validate(body: UpdateScoreDetailsBody) {
     const { values, errors } = validateCustomValues(await this.repo.fields(), body.customFields);
     if (errors.length) throw ProblemException.validation(errors);
     const tagIds = [...new Set(body.tagIds)];
@@ -253,7 +264,7 @@ function folderScope(access: AccessContext): readonly string[] | 'all' {
   return access.isAdmin ? 'all' : access.ensemblesWith('folder.view');
 }
 
-function fixedOf(s: CreateScoreBody | ScoreRow) {
+function fixedOf(s: ScoreFixedFields | ScoreRow) {
   return {
     title: s.title,
     composer: s.composer ?? null,

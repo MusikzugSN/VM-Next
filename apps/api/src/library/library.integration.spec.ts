@@ -67,6 +67,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       config: await b.role('Konfiguration', ['config.view', 'config.edit']),
       viewer: await b.role('Lesend', ['folder.view', 'score.view']),
       scoresOnly: await b.role('Nur Stücke', ['score.view']),
+      creator: await b.role('Stücke anlegen', ['score.view', 'score.create', 'folder.view']),
     };
     for (const [name, ensemble, role] of [
       ['lib', ids.orchestra, roles.librarian],
@@ -75,6 +76,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       ['cfg', ids.youth, roles.config],
       ['viewer', ids.orchestra, roles.viewer],
       ['scoresOnly', ids.orchestra, roles.scoresOnly],
+      ['creator', ids.orchestra, roles.creator],
     ] as const) {
       ids[name] = await b.user(name);
       await b.member(ids[name], ensemble, role);
@@ -108,7 +110,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
     if (storageDir) await rm(storageDir, { recursive: true, force: true });
   });
 
-  type Who = 'lib' | 'mus' | 'board' | 'cfg' | 'viewer' | 'scoresOnly' | 'admin';
+  type Who = 'lib' | 'mus' | 'board' | 'cfg' | 'viewer' | 'scoresOnly' | 'creator' | 'admin';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const api = async (who: Who, path: string, body?: unknown): Promise<{ status: number; body: any; headers: Headers; text: string }> => {
     const headers: Record<string, string> = await t.loginAs({ userId: ids[who] });
@@ -364,6 +366,38 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       expect((await api('lib', `scores/score-table/export?folderId=${ids.youthFolder}`)).status).toBe(404);
 
       await testDb.db.delete(folderEntries).where(inArray(folderEntries.folderId, [ids.orchestraFolder, ids.youthFolder]));
+    });
+
+    it('creates a score and its folder entries atomically, all or nothing (N-1, N-5, R-4)', async () => {
+      const count = async () => (await api('admin', 'scores/score-table')).body.totalCount as number;
+      const before = await count();
+      const b = new LibraryBuilder(testDb.db);
+      const windBook = await b.folder(ids.windClass, 'Notenheft');
+      await b.inFolder(ids.orchestraFolder, [[ids.hymn, '4']]);
+
+      const created = await api('lib', 'scores/scores/create', { ...fixed, title: 'Florentiner Marsch', folders: [{ folderId: ids.orchestraFolder }, { folderId: windBook, number: '7', numberSuffix: 'b' }] });
+      expect(created.status).toBe(201);
+      expect((await api('lib', `scores/scores/${created.body.id}/folders`)).body.items.map((f: { folder: { name: string }; number: string }) => [f.folder.name, f.number])).toEqual([
+        ['Notenheft', '7b'],
+        ['Marschbuch', '5'],
+      ]);
+
+      const taken = await api('lib', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: windBook }, { folderId: ids.orchestraFolder, number: '4' }] });
+      expect(taken.status).toBe(400);
+      expect(taken.body.errors).toEqual([{ path: '/body/folders/1/number', code: 'taken' }]);
+      expect((await api('lib', `folders/folders/${windBook}/entries`)).body.items).toHaveLength(1);
+
+      expect((await api('creator', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: ids.orchestraFolder }] })).status).toBe(403);
+      expect((await api('creator', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: ids.youthFolder }] })).status).toBe(404);
+      expect((await api('lib', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: ids.youthFolder }] })).status).toBe(404);
+      expect((await api('lib', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: '00000000-0000-7000-8000-000000000000' }] })).status).toBe(404);
+      expect((await api('lib', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: windBook }, { folderId: windBook }] })).body.errors).toEqual([
+        { path: '/body/folders/1/folderId', code: 'duplicate' },
+      ]);
+      expect(await count()).toBe(before + 1);
+
+      expect((await api('lib', `scores/scores/${created.body.id}/delete`, {})).status).toBe(204);
+      await testDb.db.delete(folderEntries).where(inArray(folderEntries.folderId, [ids.orchestraFolder, windBook]));
     });
 
     it('lists and streams sheets, then deletes a sheet with its file', async () => {

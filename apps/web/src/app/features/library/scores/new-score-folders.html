@@ -1,0 +1,48 @@
+<section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="new-score-folders-title">
+  <div class="flex flex-col gap-1">
+    <h2 id="new-score-folders-title" class="text-title-large">{{ 'library.form.folders' | transloco }}</h2>
+    <p class="text-muted-foreground">{{ 'library.form.foldersHint' | transloco }}</p>
+  </div>
+
+  @if (value().length) {
+    <ul class="flex flex-col divide-y">
+      @for (entry of value(); track entry.folder.id; let i = $index) {
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="font-medium">{{ entry.folder.name }}</span>
+            <span class="text-body-small text-muted-foreground">{{ entry.folder.ensemble.name }}</span>
+          </span>
+          <input
+            vm-input
+            type="text"
+            class="w-24 text-center tabular-nums"
+            [maxLength]="numberMax"
+            [attr.aria-label]="'library.form.folderNumber' | transloco: { name: entry.folder.name }"
+            [placeholder]="nextNumbers()[entry.folder.id] ?? ''"
+            [value]="entry.number"
+            (input)="setNumber(entry.folder.id, $any($event.target).value)"
+            [attr.aria-invalid]="errorOf(i) ? 'true' : null"
+            [attr.aria-describedby]="errorOf(i) ? 'new-score-folder-err-' + i : null"
+          />
+          <button vm-icon-button type="button" (click)="remove(entry.folder.id)" [attr.aria-label]="'library.form.removeFolder' | transloco: { name: entry.folder.name }">
+            <ng-icon name="lucideX" aria-hidden="true" />
+          </button>
+          @if (errorOf(i); as code) {
+            <span vm-field-error class="w-full" [id]="'new-score-folder-err-' + i" role="alert">{{ 'validation.' + code | transloco }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <button vm-button variant="outlined" type="button" class="self-start" (click)="openChoice()">
+    <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.form.addFolder' | transloco }}
+  </button>
+</section>
+
+<vm-form-dialog [(open)]="choosing" titleKey="library.form.chooseFolders" submitKey="library.form.applyFolders" width="32rem" [canSubmit]="draft().length <= folderMax" (submitted)="applyChoice()">
+  @if (draft().length > folderMax) {
+    <p class="rounded-medium bg-warning-soft px-3 py-2" role="alert">{{ 'library.form.tooManyFolders' | transloco: { max: folderMax } }}</p>
+  }
+  <vm-folder-choice [(chosen)]="draft" />
+</vm-form-dialog>
