@@ -23,29 +23,6 @@ export function sheetFileName({ number, title, voice }) {
   return `${[number, title, voice].filter((p) => p && p.trim()).map(sanitizeFileName).join(' – ')}.pdf`;
 }
 
-/** Wie apps/api/src/downloads/print-layout.ts `layoutDocuments` mit den Standard-Druckregeln (1 Seite simplex, sonst duplex). */
-export function layoutPrint(pageCounts) {
-  const modes = pageCounts.map((p) => (p >= 2 ? 'duplex' : 'simplex'));
-  const duplex = modes.includes('duplex');
-  const slots = [];
-  pageCounts.forEach((pages, i) => {
-    const last = i === pageCounts.length - 1;
-    const doc = [];
-    if (!duplex) for (let p = 0; p < pages; p++) doc.push({ page: p + 1 });
-    else if (modes[i] === 'duplex') {
-      for (let p = 0; p < pages; p++) doc.push({ page: p + 1 });
-      if (pages % 2 === 1 && !last) doc.push('blank');
-    } else {
-      for (let p = 0; p < pages; p++) {
-        doc.push({ page: p + 1 });
-        if (!(last && p === pages - 1)) doc.push('blank');
-      }
-    }
-    slots.push(...doc.map((s) => (s === 'blank' ? { blank: true } : { doc: i, page: s.page })));
-  });
-  return { duplex, slots, totalPages: slots.length };
-}
-
 /** CSV wie im Import (N-19): UTF-8 oder Windows-1252, Trennzeichen , oder ; automatisch. */
 export function readCsv(path) {
   const bytes = readFileSync(path);

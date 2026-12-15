@@ -117,32 +117,60 @@
   "printing": {
     "folderPrint": {
       "route": "print-service",
-      "totalPages": 24,
-      "pages": [
-        "Festliche Intrade · Trompete 1 in B · Seite 1/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 2/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 3/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 4/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 5/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 6/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 7/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 8/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 9/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 10/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 11/12",
-        "Festliche Intrade · Trompete 1 in B · Seite 12/12",
-        "Heimatgrüße · Trompete 1 in B · Seite 1/3",
-        "Heimatgrüße · Trompete 1 in B · Seite 2/3",
-        "Heimatgrüße · Trompete 1 in B · Seite 3/3",
-        null,
-        "Am Ufer der Adria · Trompete 1 in B · Seite 1/2",
-        "Am Ufer der Adria · Trompete 1 in B · Seite 2/2",
-        "Waldzauber · Trompete 1 in B · Seite 1/1",
-        null,
-        "Auf zum Start · Trompete 1 in B · Seite 1/4",
-        "Auf zum Start · Trompete 1 in B · Seite 2/4",
-        "Auf zum Start · Trompete 1 in B · Seite 3/4",
-        "Auf zum Start · Trompete 1 in B · Seite 4/4"
+      "totalPages": 22,
+      "pieces": [
+        {
+          "title": "Festliche Intrade",
+          "voice": "Trompete 1 in B",
+          "pages": [
+            "Festliche Intrade · Trompete 1 in B · Seite 1/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 2/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 3/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 4/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 5/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 6/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 7/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 8/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 9/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 10/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 11/12",
+            "Festliche Intrade · Trompete 1 in B · Seite 12/12"
+          ]
+        },
+        {
+          "title": "Heimatgrüße",
+          "voice": "Trompete 1 in B",
+          "pages": [
+            "Heimatgrüße · Trompete 1 in B · Seite 1/3",
+            "Heimatgrüße · Trompete 1 in B · Seite 2/3",
+            "Heimatgrüße · Trompete 1 in B · Seite 3/3"
+          ]
+        },
+        {
+          "title": "Am Ufer der Adria",
+          "voice": "Trompete 1 in B",
+          "pages": [
+            "Am Ufer der Adria · Trompete 1 in B · Seite 1/2",
+            "Am Ufer der Adria · Trompete 1 in B · Seite 2/2"
+          ]
+        },
+        {
+          "title": "Waldzauber",
+          "voice": "Trompete 1 in B",
+          "pages": [
+            "Waldzauber · Trompete 1 in B · Seite 1/1"
+          ]
+        },
+        {
+          "title": "Auf zum Start",
+          "voice": "Trompete 1 in B",
+          "pages": [
+            "Auf zum Start · Trompete 1 in B · Seite 1/4",
+            "Auf zum Start · Trompete 1 in B · Seite 2/4",
+            "Auf zum Start · Trompete 1 in B · Seite 3/4",
+            "Auf zum Start · Trompete 1 in B · Seite 4/4"
+          ]
+        }
       ]
     },
     "singlePrints": [

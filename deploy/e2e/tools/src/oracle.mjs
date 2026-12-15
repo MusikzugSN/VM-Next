@@ -216,7 +216,8 @@ const checks = {
     const printed = await printedFiles();
     const fp = expected.printing.folderPrint;
     // Druckverlauf und Status (D-5) prüft der Agent in der Oberfläche
-    check('E2E-3.7', printed.some((p) => sameLabels(p.labels, fp.pages)), 'Mappendruck in der CUPS-PDF-Ausgabe (Reihenfolge, Leerseiten)', `${fp.totalPages} Seiten`, printed.map((p) => `${basename(p.path)}: ${p.labels.length} Seiten`));
+    const missingPieces = fp.pieces.filter((piece) => !printed.some((p) => sameLabels(p.labels, piece.pages)));
+    check('E2E-3.7', missingPieces.length === 0, 'Mappendruck: jedes Stück als eigener Auftrag in der CUPS-PDF-Ausgabe', fp.pieces.map((piece) => `${piece.title}: ${piece.pages.length} Seiten`), missingPieces.length ? printed.map((p) => `${basename(p.path)}: ${p.labels.length} Seiten`) : fp.pieces.length);
   },
 
   async phase4() {
@@ -310,7 +311,7 @@ const checks = {
 
     // 7.3: jede Druckausgabe ist erklärt
     const printed = await printedFiles();
-    const known = [expected.printing.folderPrint.pages, ...expected.printing.singlePrints.map((p) => p.pages)];
+    const known = [...expected.printing.folderPrint.pieces.map((p) => p.pages), ...expected.printing.singlePrints.map((p) => p.pages)];
     const unexpected = printed.filter((p) => !known.some((k) => sameLabels(p.labels, k)));
     check('E2E-7.3', unexpected.length === 0, 'Keine unerwarteten Druckausgaben', 0, unexpected.map((p) => basename(p.path)));
 
