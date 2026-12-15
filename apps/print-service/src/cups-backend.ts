@@ -79,14 +79,13 @@ export class CupsBackend implements PrinterBackend {
       printerId,
       '-n',
       String(options.copies),
+      ...(options.copies > 1 ? ['-o', 'collate=true'] : []),
       '-t',
       options.title,
       '-o',
       `sides=${options.sides}`,
       '-o',
       `media=${options.media}`,
-      '-o',
-      'fit-to-page=false',
       file,
     ]);
     const backendId = parseRequestId(output);

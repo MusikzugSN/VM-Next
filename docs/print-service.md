@@ -49,6 +49,11 @@ VM-Web und Druckservice haben dieselbe Release-Version (Root-`package.json`, `.g
 ## Umsetzung
 
 - `apps/print-service`: Node ohne weitere Abhängigkeiten außer `zod` (HTTP mit `node:http`, Multipart und Downloads über die eingebaute Fetch-API, Druck über `child_process`).
-- Druckausgabe hinter `PrinterBackend`; MVP: `CupsBackend` mit `lpstat`, `lpoptions`, `lp` (`sides=…`, `media=…`, `fit-to-page=false`) und `cancel`. CUPS meldet keinen Seitenfortschritt, `printedPages` bleibt `null`. Windows kommt als zweite Umsetzung dazu (D-4).
+- Druckausgabe hinter `PrinterBackend`; MVP: `CupsBackend` mit `lpstat`, `lpoptions`, `lp` und `cancel`. Die `lp`-Optionen folgen der CUPS-Doku ([Command-Line Printing and Options](https://www.cups.org/doc/options.html), [lp(1)](https://www.cups.org/doc/man-lp.html)):
+  - `-o sides=one-sided | two-sided-long-edge | two-sided-short-edge`. Laut Doku passt `two-sided-long-edge` zu Hochformat und `two-sided-short-edge` zu Querformat; VM-Web wählt die Kante deshalb je Stück nach der Ausrichtung seiner Seiten (`VMWeb-Print-Sides`).
+  - `-o media=A4 | A3`. Groß- und Kleinschreibung zählt laut Doku nicht; welche Formate ein Drucker kennt, steht in seinem PPD (`lpoptions -p <drucker> -l`). A3 steht nicht in der Liste der Standardnamen der Doku, die meisten A3-fähigen Drucker führen es aber unter diesem Namen.
+  - Keine Skalierungsoption: Ohne `-o fit-to-page` druckt CUPS in der Größe, die im PDF steht – die Stücke sind schon auf das Papier eingepasst. Das früher gesetzte `fit-to-page=false` beschreibt die Doku nicht; es entfällt.
+  - `-n <kopien>` und bei mehr als einer Kopie `-o collate=true`, sonst kämen die Kopien laut Doku unsortiert (alle Seite 1, dann alle Seite 2 …).
+  - `lpstat -W not-completed | completed` steht vor `-o` und dem Druckernamen, wie die Doku es verlangt. CUPS meldet keinen Seitenfortschritt, `printedPages` bleibt `null`. Windows kommt als zweite Umsetzung dazu (D-4).
 - Konfiguration in `~/.config/vm-web-print/config.json` (`allowedOrigin`) oder `VMWEB_PRINT_ORIGIN`; Verlauf und PDFs in `~/.local/share/vm-web-print/`.
 - VM-Web fragt den Status beim Öffnen des Druckdialogs und im Druckverlauf ab (alle 2 s, solange die Seite sichtbar ist). Ist er nicht erreichbar (Timeout 1,5 s), zeigt VM-Web Warnung, Installationsanleitung und den Browser-Druck als Ausweg (D-3).

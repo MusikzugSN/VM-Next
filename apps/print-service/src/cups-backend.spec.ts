@@ -63,26 +63,19 @@ describe('CupsBackend', () => {
     ]);
   });
 
-  it('prints with the sides and paper of the piece on the default printer without scaling', async () => {
+  it('prints with the sides and paper of the piece on the default printer, collating copies', async () => {
     const { run, calls } = fake({ 'lpstat -d': 'system default destination: HP\n', 'lp ': 'request id is HP-7 (1 file(s))\n' });
     const result = await new CupsBackend(run).submit('/tmp/a.pdf', { printerId: null, sides: 'two-sided-short-edge', media: 'A4', copies: 2, title: 'Marschbuch' });
     expect(result).toEqual({ backendId: 'HP-7', printerId: 'HP' });
-    expect(calls.at(-1)).toEqual([
-      'lp',
-      '-d',
-      'HP',
-      '-n',
-      '2',
-      '-t',
-      'Marschbuch',
-      '-o',
-      'sides=two-sided-short-edge',
-      '-o',
-      'media=A4',
-      '-o',
-      'fit-to-page=false',
-      '/tmp/a.pdf',
-    ]);
+    expect(calls.at(-1)).toEqual(['lp', '-d', 'HP', '-n', '2', '-o', 'collate=true', '-t', 'Marschbuch', '-o', 'sides=two-sided-short-edge', '-o', 'media=A4', '/tmp/a.pdf']);
+  });
+
+  it('leaves scaling to the size in the PDF and collation off for one copy', async () => {
+    const { run, calls } = fake({ 'lp ': 'request id is HP-8 (1 file(s))\n' });
+    await new CupsBackend(run).submit('/tmp/b.pdf', { printerId: 'HP', sides: 'one-sided', media: 'A3', copies: 1, title: 'Marsch' });
+    const args = calls.at(-1) ?? [];
+    expect(args).toEqual(['lp', '-d', 'HP', '-n', '1', '-t', 'Marsch', '-o', 'sides=one-sided', '-o', 'media=A3', '/tmp/b.pdf']);
+    expect(args.join(' ')).not.toMatch(/fit-to-page|collate/);
   });
 
   it('maps lpstat to waiting, printing, done and failed', async () => {
