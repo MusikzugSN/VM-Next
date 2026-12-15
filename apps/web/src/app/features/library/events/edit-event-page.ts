@@ -148,11 +148,12 @@ export class EditEventPage {
     this.announcement.set(this.transloco.translate('library.event.removedAnnounce', { title: item.title }));
   }
 
-  protected add(picked: PickedScore): void {
-    if (this.items().some((i) => i.scoreId === picked.score.id) || this.items().length >= MAX_SETLIST) return;
+  protected readonly add = (picked: PickedScore): boolean => {
+    if (this.items().some((i) => i.scoreId === picked.score.id) || this.items().length >= MAX_SETLIST) return false;
     this.items.update((list) => [...list, { scoreId: picked.score.id, title: picked.score.title, composer: picked.score.composer }]);
     this.announcement.set(this.transloco.translate('library.event.addedAnnounce', { title: picked.score.title, position: this.items().length }));
-  }
+    return true;
+  };
 
   protected resetSetlist(): void {
     void this.loadSetlist(this.eventId());

@@ -64,7 +64,7 @@
   </section>
 
   <vm-form-dialog [(open)]="adding" titleKey="library.common.addScore" descriptionKey="library.picker.dialogHint" [submitKey]="null" width="40rem">
-    <vm-score-picker [fetch]="candidates()" [numbered]="true" (picked)="add($event)" />
+    <vm-score-picker [fetch]="candidates()" [numbered]="true" [add]="add" />
   </vm-form-dialog>
 
   <section aria-labelledby="h-scores" class="flex flex-col gap-4">

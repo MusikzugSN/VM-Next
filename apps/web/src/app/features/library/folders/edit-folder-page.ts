@@ -154,17 +154,17 @@ export class EditFolderPage {
     }
   }
 
-  protected async add(picked: PickedScore): Promise<void> {
+  protected readonly add = async (picked: PickedScore): Promise<boolean> => {
     const done = await this.actions.runOnce(
       () =>
         this.api.postVoid(apiUrl('folders', 'addScore', { folderId: this.folderId() }), { scoreId: picked.score.id, number: picked.number }),
       { success: { key: 'library.folder.added', params: { title: picked.score.title, number: picked.number } } },
     );
-    if (done) {
-      this.list.reload();
-      this.details.reload();
-    }
-  }
+    if (!done) return false;
+    this.list.reload();
+    this.details.reload();
+    return true;
+  };
 
   protected async remove(entry: FolderEntry): Promise<void> {
     const done = await this.actions.runOnce(
