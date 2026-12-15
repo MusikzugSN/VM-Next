@@ -26,7 +26,7 @@
               vm-button
               variant="outlined"
               type="button"
-              [zDisabled]="numbered() && !number().trim()"
+              [zDisabled]="busy() || (numbered() && !number().trim())"
               (click)="pick(score)"
               [attr.aria-label]="'library.picker.addLabel' | transloco: { title: score.title }"
             >
