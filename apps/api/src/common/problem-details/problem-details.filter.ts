@@ -28,6 +28,7 @@ const TITLES: Record<ProblemCode, string> = {
   'unsupported-media-type': 'Unsupported media type',
   'payload-too-large': 'Payload too large',
   'print-too-large': 'Print job too large',
+  'print-busy': 'Print service busy',
   'login-failed': 'Login failed',
   'version-not-planned': 'Version is no longer planned',
   'version-date-taken': 'A version with this date exists',

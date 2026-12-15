@@ -53,6 +53,7 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 | 📄 **Binär** | Antwort ist ein Stream (`application/pdf`, `application/zip`, `text/csv`, Bild) mit `Content-Disposition` |
 | 📤 **Multipart** | Request ist `multipart/form-data` |
 | 🌐 **Öffentlich** | ohne Sitzung erreichbar |
+| 🎫 **Druck-Token** | ohne Sitzung, das Token eines Druckauftrags im Pfad berechtigt (`@RequirePrintToken()`) |
 
 ### Datentypen
 
@@ -1343,7 +1344,7 @@ Modul `TagsModule`, Schemas `libs/shared/src/lib/tags/`. Rechte `tag.*` · Ensem
 
 ## 13. print – Drucken
 
-Modul `PrintModule`, Schemas `libs/shared/src/lib/print/`. **Recht: Mitglied, kein eigenes Recht** (D-7). Druckbar ist alles aus Mein Bereich (R-2) und zusätzlich jedes Stück mit `score.view`, jede Mappe mit `folder.view` und jedes Event mit `event.view` in dessen Ensemble, auch wenn es nicht für Mein Bereich freigegeben ist (F-9). Der lokale Druckservice ist nicht Teil der API (D-4): Der Browser holt das PDF und druckt es selbst (D-2) oder schickt es an `localhost` (D-3).
+Modul `PrintModule`, Schemas `libs/shared/src/lib/print/`. **Recht: Mitglied, kein eigenes Recht** (D-7). Druckbar ist alles aus Mein Bereich (R-2) und zusätzlich jedes Stück mit `score.view`, jede Mappe mit `folder.view` und jedes Event mit `event.view` in dessen Ensemble, auch wenn es nicht für Mein Bereich freigegeben ist (F-9). Der lokale Druckservice ist nicht Teil der API (D-4). Jeder Druck beginnt mit einem Druckauftrag (`POST print/print-job`); dessen Stücke holt der Browser einzeln und druckt sie selbst (D-2), oder er gibt das Token an den Druckservice auf `localhost`, der die Stücke selbst lädt (D-3).
 
 Gemeinsame Query (`printQuerySchema`):
 
@@ -1359,7 +1360,7 @@ Gemeinsame Query (`printQuerySchema`):
 
 Inhalt des Druckdialogs: Seitenzahl, Weg (Browser oder Druckservice), angewandte Druckregeln, Dokumente, Fehlendes. · D-1, D-2, D-3, D-6, M-7
 
-Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckregeln des Ensembles der Mappe bzw. des Events, sonst die des Hauptensembles (siehe [Druckregeln](#druckregeln-s-2-d-6)). Sobald ein Stück beidseitig gedruckt wird, ist der ganze Auftrag `duplex`; einseitige Stücke bekommen dann eine leere Rückseite, beidseitige mit ungerader Seitenzahl eine Leerseite am Ende, damit jedes Stück auf einem neuen Blatt beginnt.
+Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckregeln des Ensembles der Mappe bzw. des Events, sonst die des Hauptensembles (siehe [Druckregeln](#druckregeln-s-2-d-6)). Jedes Stück wird als eigenes PDF und eigener Druckauftrag gedruckt und beginnt so von selbst auf einem neuen Blatt; Leerseiten fügt VM-Web nicht mehr ein. `sheets` ist bei `duplex` die halbe Seitenzahl (aufgerundet), sonst die Seitenzahl; `totalPages` ist die Summe der Seiten.
 
 - **Recht:** Mitglied
 - **Query:** siehe oben
@@ -1370,10 +1371,9 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
   "totalPages": 62,
   "pageLimit": 10,
   "route": "print-service",
-  "duplex": true,
   "rules": { "source": { "id": "ens-1", "name": "Hauptorchester" }, "items": [{ "fromPages": 1, "mode": "simplex" }, { "fromPages": 2, "mode": "duplex" }] },
   "documents": [
-    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "sheets": 1, "blankPagesAfter": 1 }
+    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "sheets": 1 }
   ],
   "missing": [{ "scoreId": "score-12", "number": "12", "title": "Florentiner Marsch", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" } }]
 }
@@ -1383,14 +1383,41 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
 
 - **Fehler:** `404 not-found` (Mappe/Event/Stück unsichtbar)
 
-### `GET /internal/v1/print/document` 📄
+### `POST /internal/v1/print/print-job`
 
-Druckfertiges PDF: A4 hoch, Seiten in die Ränder eingepasst, Reihenfolge wie im Plan, Leerseiten für Duplex. · D-1, D-2, D-3
+Legt einen Druckauftrag an und gibt ein Token für das Laden der Stücke zurück. · D-1, D-2, D-3, D-6
 
-- **Recht:** Mitglied
-- **Query:** siehe oben (identisch zum Plan, damit Plan und PDF übereinstimmen)
-- **Response 200:** `application/pdf`, `Content-Disposition: inline; filename="Druck – Marschbuch – Trompete 1 in B.pdf"`
-- **Fehler:** `404 not-found`
+- **Recht:** Mitglied (Sichtbarkeit wie beim Plan) · **Body:** `printJobBodySchema`, gleiche Felder wie die Query oben
+- **Response 200:**
+
+```json
+{
+  "token": "q3V…43 Zeichen base64url",
+  "expiresAt": "2026-12-15T10:30:00.000Z",
+  "documents": [
+    { "index": 0, "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "pages": 1, "mode": "simplex", "paper": "a4", "copies": 1 }
+  ]
+}
+```
+
+- Das Token sind 32 Zufallsbytes. Die API speichert nur seinen SHA-256-Hash im Cache (`print-job:<hash>`) zusammen mit Person, Dateien und Druckart je Stück. Es gilt 30 Minuten und verlängert sich mit jedem geladenen Stück.
+- **Fehler:** `404 not-found` (nichts zu drucken oder unsichtbar), `413 print-too-large` (mehr als `PRINT_MAX_PAGES` = 500 Seiten)
+
+### `GET /internal/v1/print/print-job/{token}/documents/{index}` 📄 🎫
+
+Ein Stück des Druckauftrags als druckfertiges PDF: A4, jede Seite in die 5-mm-Ränder eingepasst, Querformat auf A4 quer, ohne Leerseiten. · D-1, D-3
+
+- **Recht:** `@RequirePrintToken()` – keine Sitzung, das Token im Pfad ist die Berechtigung. Der Druckservice ruft den Endpunkt ohne Cookie auf.
+- **Response 200:** `application/pdf`, `Content-Disposition: inline; filename="1 – Alte Kameraden – Trompete 1 in B.pdf"`, `Cache-Control: no-store`, `VMWeb-Print-Sides: one-sided | two-sided-long-edge | two-sided-short-edge` (kurze Kante, wenn die Mehrzahl der Seiten quer ist), `VMWeb-Print-Media: A4`
+- Höchstens zwei Stücke werden gleichzeitig aufbereitet; ein drittes bekommt `503 print-busy`, der Druckservice versucht es dann erneut.
+- **Fehler:** `400 validation-failed` (Token-Format), `404 not-found` (Token unbekannt oder abgelaufen, Index außerhalb), `413 print-too-large` (Datei über 200 MB), `503 print-busy`
+
+### `POST /internal/v1/print/print-job/{token}/close`
+
+Beendet einen Druckauftrag vorzeitig, wenn der Browser alle Stücke geladen hat. · D-2
+
+- **Recht:** Mitglied; nur die Person, die den Auftrag angelegt hat (sonst `404`). Ein unbekanntes oder abgelaufenes Token ist kein Fehler.
+- **Response:** `204` · **Fehler:** `404 not-found`
 
 ---
 
@@ -2632,7 +2659,7 @@ Abdeckung der Muss-Anforderungen: R-1 bis R-7, A-1 bis A-6, M-1 bis M-9, N-1 bis
 | F-4 | Geltung von `sheet.approve` | Ensemble (mind. eines). |
 | F-5 | Basis der Vollständigkeit | Wählbares Ensemble, Ersatz zählt separat. |
 | F-7 | Ersatz bei ZIP/Druck | `substitutes`, Standard `fallback`. |
-| F-8 | Druck-PDF-Format | A4 hoch, 5 mm Rand, einpassen, Duplex-Leerseiten per `duplex`. |
+| F-8 | Druck-PDF-Format | A4, 5 mm Rand, einpassen, ein PDF je Stück, keine Leerseiten; Druckseiten per `VMWeb-Print-Sides`. |
 | H-1 | Mein Bereich und Hierarchie | Mitglieder sehen freigegebene Mappen/Events ihrer Ensembles **und aller Unter-Ensembles**. |
 | H-2 | Erste Person | Rolle `admin` im Wurzel-Ensemble **und** Admin-Kennzeichen. |
 | H-3 | Standardwerte für neue Konten | Ab Werk Wurzel-Ensemble + Rolle `admin`; in der Konfiguration änderbar. |

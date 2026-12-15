@@ -1,10 +1,12 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import {
+  apiUrl,
   PRINT_JOB_FILE_FIELD,
   PRINT_JOB_META_FIELD,
-  PRINT_SERVICE_CONTRACT,
-  printJobMetaSchema,
+  PRINT_SERVICE_CONTRACTS_SUPPORTED,
+  printJobMetaV1Schema,
+  printJobRequestV2Schema,
   printServiceUpdateRequestSchema,
   type PrintServiceError,
   type PrintServiceStatus,
@@ -22,7 +24,6 @@ export interface ServerDeps {
   jobs: JobService;
   version: string;
   updater: Updater;
-  /** Ends the process after a successful update, so systemd starts the new binary. */
   restart: () => void;
 }
 
@@ -38,10 +39,6 @@ class HttpError extends Error {
 
 const JOB_ACTION = /^\/v1\/jobs\/([^/]+)\/(cancel|retry)$/;
 
-/**
- * HTTP interface of the print service (docs/print-service.md): only the configured VM-Web origin
- * is accepted (D-4); CORS and Chrome's Private Network Access preflight are answered for it.
- */
 export function createPrintServer(deps: ServerDeps): Server {
   return createServer((req, res) => {
     void handle(deps, req, res).catch((error: unknown) => {
@@ -70,7 +67,7 @@ async function handle(deps: ServerDeps, req: IncomingMessage, res: ServerRespons
 
   const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
   if (req.method === 'GET' && path === '/v1/status') {
-    const status: PrintServiceStatus = { version: deps.version, contracts: [PRINT_SERVICE_CONTRACT], printers: await deps.backend.listPrinters() };
+    const status: PrintServiceStatus = { version: deps.version, contracts: [...PRINT_SERVICE_CONTRACTS_SUPPORTED], printers: await deps.backend.listPrinters() };
     return send(res, 200, status);
   }
   if (req.method === 'GET' && path === '/v1/jobs') return send(res, 200, { items: await deps.jobs.list() });
@@ -86,9 +83,9 @@ async function handle(deps: ServerDeps, req: IncomingMessage, res: ServerRespons
 
 async function submit(deps: ServerDeps, req: IncomingMessage) {
   const type = req.headers['content-type'] ?? '';
-  if (!type.startsWith('multipart/form-data')) throw new HttpError(400, 'invalid-job', 'Erwartet multipart/form-data.');
+  if (type.startsWith('application/json')) return submitDocuments(deps, req);
+  if (!type.startsWith('multipart/form-data')) throw new HttpError(400, 'invalid-job', 'Erwartet JSON oder multipart/form-data.');
   const body = await readBody(req, deps.config.maxPdfBytes + 64 * 1024);
-  // The built-in Fetch API parses multipart, no extra dependency needed.
   const form = await new Request('http://127.0.0.1/', { method: 'POST', headers: { 'content-type': type }, body: new Uint8Array(body) }).formData();
   const file = form.get(PRINT_JOB_FILE_FIELD);
   const metaText = form.get(PRINT_JOB_META_FIELD);
@@ -100,10 +97,10 @@ async function submit(deps: ServerDeps, req: IncomingMessage) {
   } catch {
     throw new HttpError(400, 'invalid-job', 'Angaben sind kein JSON.');
   }
-  if ((metaJson as { contract?: unknown } | null)?.contract !== PRINT_SERVICE_CONTRACT) {
-    throw new HttpError(400, 'contract-unsupported', `Vertrag ${PRINT_SERVICE_CONTRACT} erwartet.`);
+  if ((metaJson as { contract?: unknown } | null)?.contract !== 1) {
+    throw new HttpError(400, 'contract-unsupported', 'Vertrag 1 erwartet.');
   }
-  const meta = printJobMetaSchema.safeParse(metaJson);
+  const meta = printJobMetaV1Schema.safeParse(metaJson);
   if (!meta.success) throw new HttpError(400, 'invalid-job', 'Angaben zum Auftrag sind ungültig.');
 
   const pdf = new Uint8Array(await file.arrayBuffer());
@@ -112,7 +109,20 @@ async function submit(deps: ServerDeps, req: IncomingMessage) {
   return deps.jobs.submit(pdf, meta.data);
 }
 
-/** Replaces the binary, answers, and only then restarts (docs/print-service.md › Update). */
+async function submitDocuments(deps: ServerDeps, req: IncomingMessage) {
+  let json: unknown;
+  try {
+    json = JSON.parse((await readBody(req, 256 * 1024)).toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'invalid-job', 'Angaben sind kein JSON.');
+  }
+  if ((json as { contract?: unknown } | null)?.contract !== 2) throw new HttpError(400, 'contract-unsupported', 'Vertrag 2 erwartet.');
+  const request = printJobRequestV2Schema.safeParse(json);
+  if (!request.success) throw new HttpError(400, 'invalid-job', 'Angaben zum Auftrag sind ungültig.');
+  const { token } = request.data;
+  return deps.jobs.submitDocuments(request.data, (index) => deps.config.allowedOrigin + apiUrl('print', 'printJobDocument', { token, index: String(index) }));
+}
+
 async function update(deps: ServerDeps, req: IncomingMessage, res: ServerResponse): Promise<void> {
   let json: unknown;
   try {
@@ -128,7 +138,6 @@ async function update(deps: ServerDeps, req: IncomingMessage, res: ServerRespons
   send(res, 200, result);
 }
 
-/** `%PDF-` at the start. */
 export function isPdf(bytes: Uint8Array): boolean {
   return bytes.length > 4 && String.fromCharCode(...bytes.subarray(0, 5)) === '%PDF-';
 }

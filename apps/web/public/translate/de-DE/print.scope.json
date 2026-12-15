@@ -29,7 +29,8 @@
       "selection": "Auswahl"
     },
     "keepHint": "Der Verlauf liegt nur auf diesem Computer und zeigt die Aufträge der letzten 30 Tage.",
-    "changed": "„{{ title }}“: {{ status }}"
+    "changed": "„{{ title }}“: {{ status }}",
+    "parts": "{{ done }} von {{ total }} Stücken fertig"
   },
   "jobStatus": {
     "waiting": "Wartend",

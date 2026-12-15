@@ -1,13 +1,14 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Server } from 'node:http';
 
-import { PRINT_SERVICE_CONTRACT, printJobListSchema, printJobSchema, type Printer } from '@vm-web/shared';
+import { printJobListSchema, printJobSchema, type Printer } from '@vm-web/shared';
 
 import { loadConfig, normalizeOrigin } from './config';
-import { JobService } from './jobs';
+import { DownloadError } from './downloader';
+import { aggregateStatus, JobService, type Download } from './jobs';
 import type { BackendJobState, BackendPrintOptions, PrinterBackend } from './printer-backend';
 import { createPrintServer, isPdf } from './server';
 import { UpdateError, type Updater } from './updater';
@@ -15,7 +16,6 @@ import { UpdateError, type Updater } from './updater';
 const ORIGIN = 'https://noten.example.org';
 const PDF = new TextEncoder().encode('%PDF-1.7\n%test\n');
 
-/** Printer that records jobs; their state is set by the test. */
 class FakeBackend implements PrinterBackend {
   readonly printers: Printer[] = [
     { id: 'hp', name: 'HP LaserJet', isDefault: true },
@@ -50,6 +50,9 @@ describe('print service HTTP interface', () => {
   let updates: string[];
   let restarts: number;
   let updateError: UpdateError | null;
+  let jobs: JobService;
+  let downloads: string[];
+  let failIndex: number | null;
 
   beforeEach(async () => {
     updates = [];
@@ -63,7 +66,16 @@ describe('print service HTTP interface', () => {
     };
     dir = await mkdtemp(join(tmpdir(), 'vmweb-print-'));
     backend = new FakeBackend();
-    const jobs = new JobService(backend, dir, 30);
+    downloads = [];
+    failIndex = null;
+    const download: Download = async (url, target) => {
+      downloads.push(url);
+      if (failIndex !== null && url.endsWith(`/${failIndex}`)) throw new DownloadError('download-failed', 'VM-Web antwortet mit 404.');
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, PDF);
+      return { sides: url.endsWith('/1') ? 'two-sided-short-edge' : 'one-sided', media: 'A4', bytes: PDF.byteLength };
+    };
+    jobs = new JobService(backend, dir, 30, { download });
     server = createPrintServer({
       config: { allowedOrigin: ORIGIN, maxPdfBytes: 1024 },
       backend,
@@ -90,7 +102,7 @@ describe('print service HTTP interface', () => {
     form.append(
       'meta',
       JSON.stringify({
-        contract: PRINT_SERVICE_CONTRACT,
+        contract: 1,
         source: { kind: 'folder', title: 'Marschbuch', voices: ['Trompete 1 in B'] },
         printerId: null,
         pages: 34,
@@ -108,7 +120,7 @@ describe('print service HTTP interface', () => {
     const ok = await call('/status');
     expect(ok.status).toBe(200);
     expect(ok.headers.get('access-control-allow-origin')).toBe(ORIGIN);
-    expect(await ok.json()).toEqual({ version: '1.0.0', contracts: [1], printers: backend.printers });
+    expect(await ok.json()).toEqual({ version: '1.0.0', contracts: [1, 2], printers: backend.printers });
   });
 
   it('answers the CORS and Private Network Access preflight', async () => {
@@ -124,7 +136,7 @@ describe('print service HTTP interface', () => {
   it('prints a job and reports its states in the history (D-5)', async () => {
     const created = printJobSchema.parse(await (await job()).json());
     expect(created).toMatchObject({ status: 'waiting', pages: 34, printer: { id: 'hp', name: 'HP LaserJet' } });
-    expect(backend.submitted[0]).toEqual({ printerId: null, duplex: true, copies: 1, title: 'Marschbuch' });
+    expect(backend.submitted[0]).toEqual({ printerId: null, sides: 'two-sided-long-edge', media: 'A4', copies: 1, title: 'Marschbuch' });
 
     backend.states.set('job-1', { status: 'printing', printedPages: null, error: null });
     let list = printJobListSchema.parse(await (await call('/jobs')).json());
@@ -134,7 +146,6 @@ describe('print service HTTP interface', () => {
     list = printJobListSchema.parse(await (await call('/jobs')).json());
     expect(list.items[0].status).toBe('done');
 
-    // „Erneut senden“ prints the stored PDF as a new job.
     const again = await call(`/jobs/${created.id}/retry`, { method: 'POST' });
     expect(again.status).toBe(201);
     expect((await (await call('/jobs')).json()).items).toHaveLength(2);
@@ -172,12 +183,77 @@ describe('print service HTTP interface', () => {
         return this.printers;
       }
     })();
-    const jobs = new JobService(slow, dir, 30);
-    const meta = { contract: PRINT_SERVICE_CONTRACT, source: { kind: 'folder' as const, title: 'Marschbuch', voices: [] }, printerId: null, pages: 2, duplex: true, copies: 1 };
-    await Promise.all([jobs.submit(PDF, meta), jobs.list(), jobs.submit(PDF, meta), jobs.list(), jobs.submit(PDF, meta)]);
+    const slowJobs = new JobService(slow, dir, 30);
+    const meta = { contract: 1 as const, source: { kind: 'folder' as const, title: 'Marschbuch', voices: [] }, printerId: null, pages: 2, duplex: true, copies: 1 };
+    await Promise.all([slowJobs.submit(PDF, meta), slowJobs.list(), slowJobs.submit(PDF, meta), slowJobs.list(), slowJobs.submit(PDF, meta)]);
     expect(order).toEqual(['enter', 'leave', 'enter', 'leave', 'enter', 'leave']);
     const reopened = new JobService(backend, dir, 30);
     expect(await reopened.list()).toHaveLength(3);
+  });
+
+  const TOKEN = 'A'.repeat(43);
+  const documentsJob = (body: Record<string, unknown> = {}) =>
+    call('/jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contract: 2,
+        token: TOKEN,
+        source: { kind: 'folder', title: 'Marschbuch', voices: ['Trompete 1 in B'] },
+        printerId: null,
+        documents: [
+          { index: 0, title: 'Alte Kameraden', pages: 1, copies: 1 },
+          { index: 1, title: 'Böhmischer Traum', pages: 2, copies: 1 },
+        ],
+        ...body,
+      }),
+    });
+
+  it('loads every piece from VM-Web and prints it as its own job (D-3, contract 2)', async () => {
+    const res = await documentsJob();
+    expect(res.status).toBe(201);
+    expect(printJobSchema.parse(await res.json())).toMatchObject({ status: 'waiting', pages: 3, parts: { total: 2, done: 0, failed: 0 } });
+    await jobs.idle();
+    expect(downloads).toEqual([0, 1].map((i) => `${ORIGIN}/internal/v1/print/print-job/${TOKEN}/documents/${i}`));
+    expect(backend.submitted).toEqual([
+      { printerId: null, sides: 'one-sided', media: 'A4', copies: 1, title: 'Marschbuch – Alte Kameraden' },
+      { printerId: 'hp', sides: 'two-sided-short-edge', media: 'A4', copies: 1, title: 'Marschbuch – Böhmischer Traum' },
+    ]);
+
+    backend.states.set('job-1', { status: 'done', printedPages: null, error: null });
+    let [listed] = printJobListSchema.parse(await (await call('/jobs')).json()).items;
+    expect(listed).toMatchObject({ status: 'printing', parts: { total: 2, done: 1, failed: 0 } });
+
+    backend.states.set('job-2', { status: 'done', printedPages: null, error: null });
+    [listed] = printJobListSchema.parse(await (await call('/jobs')).json()).items;
+    expect(listed).toMatchObject({ status: 'done', parts: { total: 2, done: 2, failed: 0 } });
+
+    expect((await call(`/jobs/${listed.id}/retry`, { method: 'POST' })).status).toBe(201);
+    expect(backend.submitted).toHaveLength(4);
+  });
+
+  it('marks a piece failed when its download fails and prints the others', async () => {
+    failIndex = 0;
+    await documentsJob();
+    await jobs.idle();
+    expect(backend.submitted.map((s) => s.title)).toEqual(['Marschbuch – Böhmischer Traum']);
+    const [listed] = printJobListSchema.parse(await (await call('/jobs')).json()).items;
+    expect(listed).toMatchObject({ status: 'printing', error: 'VM-Web antwortet mit 404.', parts: { total: 2, failed: 1 } });
+  });
+
+  it('cancels every piece of a job', async () => {
+    const created = printJobSchema.parse(await (await documentsJob()).json());
+    await jobs.idle();
+    const cancelled = printJobSchema.parse(await (await call(`/jobs/${created.id}/cancel`, { method: 'POST' })).json());
+    expect(cancelled.status).toBe('cancelled');
+    expect(backend.cancelled).toEqual(['job-1', 'job-2']);
+  });
+
+  it('refuses invalid contract 2 jobs', async () => {
+    expect((await (await documentsJob({ token: 'kurz' })).json()).code).toBe('invalid-job');
+    expect((await (await documentsJob({ contract: 3 })).json()).code).toBe('contract-unsupported');
+    expect((await (await documentsJob({ printerId: 'unknown' })).json()).code).toBe('printer-not-found');
+    expect(downloads).toEqual([]);
   });
 
   const update = (body: unknown) =>
@@ -207,6 +283,18 @@ describe('print service HTTP interface', () => {
     const response = await call('/update', { method: 'POST', body: JSON.stringify({ version: '1.2.0' }) }, 'https://evil.example');
     expect(response.status).toBe(403);
     expect(updates).toEqual([]);
+  });
+});
+
+describe('aggregateStatus', () => {
+  const of = (...statuses: ('waiting' | 'printing' | 'done' | 'failed' | 'cancelled')[]) => aggregateStatus(statuses.map((status) => ({ status })));
+  it('sums up the pieces of a job', () => {
+    expect(of('waiting', 'waiting')).toBe('waiting');
+    expect(of('done', 'waiting')).toBe('printing');
+    expect(of('printing', 'failed')).toBe('printing');
+    expect(of('done', 'failed')).toBe('failed');
+    expect(of('done', 'cancelled')).toBe('cancelled');
+    expect(of('done', 'done')).toBe('done');
   });
 });
 

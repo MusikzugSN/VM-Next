@@ -23,6 +23,7 @@ export const problemCodeSchema = z.enum([
   'unsupported-media-type',
   'payload-too-large',
   'print-too-large',
+  'print-busy',
   'login-failed',
   'version-not-planned',
   'version-date-taken',

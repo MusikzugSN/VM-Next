@@ -1,7 +1,7 @@
 import { RequestMethod } from '@nestjs/common';
 import { HTTP_CODE_METADATA, METHOD_METADATA, MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { API_PREFIX, API_ROUTES } from '@vm-web/shared';
-import { ADMIN_KEY, MEMBER_KEY, PERMISSION_KEY, PUBLIC_KEY } from '../access/decorators';
+import { ADMIN_KEY, MEMBER_KEY, PERMISSION_KEY, PRINT_TOKEN_KEY, PUBLIC_KEY } from '../access/decorators';
 import { RESPONSE_SCHEMA } from '../common/validation/zod-response.interceptor';
 import { HealthController } from '../health/health.controller';
 
@@ -25,6 +25,7 @@ interface RouteDef {
   multipart?: true;
   redirect?: true;
   public?: true;
+  printToken?: true;
 }
 
 const OUTSIDE_PREFIX: readonly unknown[] = [HealthController];
@@ -112,11 +113,18 @@ describe('API contract', () => {
     expect(unchecked).toEqual([]);
   });
 
-  it('marks every route public, permission-guarded or member-only', () => {
-    const guards = [PUBLIC_KEY, PERMISSION_KEY, ADMIN_KEY, MEMBER_KEY];
+  it('marks every route public, permission-guarded, member-only or print-token', () => {
+    const guards = [PUBLIC_KEY, PERMISSION_KEY, ADMIN_KEY, MEMBER_KEY, PRINT_TOKEN_KEY];
     const unguarded = handlers
       .filter((handler) => !guards.some((guard) => hasOwnOrClass(handler, guard)))
       .map((handler) => `${handler.method}: ${handler.route}`);
     expect(unguarded).toEqual([]);
+  });
+
+  it('opens exactly the routes marked printToken to a print token instead of a session', () => {
+    const tokenRoutes = handlers.filter((handler) => hasOwnOrClass(handler, PRINT_TOKEN_KEY)).map((handler) => handler.route);
+    const declaredTokenRoutes = declared.filter((entry) => entry.def.printToken).map((entry) => entry.route);
+    expect(tokenRoutes).toEqual(declaredTokenRoutes);
+    expect(tokenRoutes.length).toBeGreaterThan(0);
   });
 });

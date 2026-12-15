@@ -224,9 +224,11 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
   - Auswahl von Umfang und Stimmen. Aus Mein Bereich sind die aktiven Stimmen vorgewählt, aus der Notenverwaltung keine (`preselect: 'none'`).
   - Druckregeln des Ensembles werden nur angezeigt.
   - Vorab steht fest, welcher Weg genommen wird: Browser oder Druckservice (Seitengrenze aus der Konfiguration, D-2).
-- Browser-Weg: Das druckfertige PDF von der API kommt als Blob in ein verstecktes `iframe`, danach folgt `print()`.
-- Druckservice-Weg: ein `PrintServiceClient` hinter einer Schnittstelle, der `http://127.0.0.1:<port>` anspricht. Ist der Druckservice nicht erreichbar, erscheinen eine Warnung mit Installationsanleitung und ein Fallback auf den Browser-Druck (D-3).
-- `/print`: Verlauf vom lokalen Druckservice mit den Zuständen Wartend, Druckt, Fertig und Fehler sowie „Erneut senden“. Statuswechsel werden als Toast angekündigt.
+- Jeder Weg beginnt mit `POST print/print-job`; die API liefert ein Token und die Stücke.
+- Browser-Weg: Jedes Stück kommt als Blob in ein verstecktes `iframe`, danach folgt `print()`. Bei mehreren Stücken zeigt der Dialog die Liste und druckt mit „Stück k von n drucken“ eines nach dem anderen.
+- Geräte-Weg (Smartphone, Tablet): ein Stück öffnet sich sofort; mehrere stehen als Liste mit „Öffnen“ je Stück und „Alle teilen“ da. Beim Schließen meldet der Dialog den Auftrag mit `print-job/{token}/close` ab.
+- Druckservice-Weg: ein `PrintServiceClient` hinter einer Schnittstelle, der `http://127.0.0.1:<port>` anspricht und mit Vertrag 2 nur Token und Stückliste schickt; der Druckservice lädt die Stücke selbst. Meldet er Vertrag 2 nicht, erscheint der Update-Dialog. Ist der Druckservice nicht erreichbar, erscheinen eine Warnung mit Installationsanleitung und ein Fallback auf den Browser-Druck (D-3).
+- `/print`: Verlauf vom lokalen Druckservice mit den Zuständen Wartend, Druckt, Fertig und Fehler, bei mehreren Stücken „x von n Stücken fertig“, sowie „Erneut senden“. Statuswechsel werden als Toast angekündigt.
 
 **Abhängigkeit:**
 

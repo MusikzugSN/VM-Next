@@ -13,7 +13,6 @@ import { PRINT_SERVICE, PrintServiceFailure, type PrintServiceState } from '../.
 import { canRetry, isRunning, statusChanges } from './print-model';
 import { PrintServiceGuide } from './print-service-guide';
 
-/** Poll interval while the page is visible (docs/print-service.md). */
 export const HISTORY_POLL_MS = 2000;
 
 const STATUS_CLASSES: Record<PrintJobStatus, string> = {
@@ -24,10 +23,6 @@ const STATUS_CLASSES: Record<PrintJobStatus, string> = {
   cancelled: 'bg-muted text-muted-foreground',
 };
 
-/**
- * Druckverlauf (D-3, D-5): jobs of the local print service with their state, cancel and send again.
- * Without a running service it shows how to set it up. State changes are announced as toasts.
- */
 @Component({
   selector: 'vm-print-history-page',
   imports: [VmTable, VmCard, DatePipe, NgTemplateOutlet, NgIcon, TranslocoPipe, PluralPipe, VmButton, PrintServiceGuide],
@@ -41,7 +36,6 @@ export class PrintHistoryPage {
   private readonly transloco = inject(TranslocoService);
   protected readonly viewport = inject(ViewportService);
 
-  /** `null` while the first check runs. */
   protected readonly state = signal<PrintServiceState | null>(null);
   protected readonly jobs = signal<readonly PrintJob[]>([]);
   protected readonly loaded = signal(false);
@@ -76,7 +70,6 @@ export class PrintHistoryPage {
     });
   }
 
-  /** Checks the service, loads the jobs and schedules the next poll while the page is visible. */
   protected async refresh(): Promise<void> {
     clearTimeout(this.timer);
     const state = await this.service.state();
@@ -119,7 +112,6 @@ export class PrintHistoryPage {
     await this.refresh();
   }
 
-  /** Toast per state change (D-5); also read by screen readers through the toast region. */
   private announce(before: readonly PrintJob[], after: readonly PrintJob[]): void {
     for (const { job, status } of statusChanges(before, after)) {
       const text = this.transloco.translate('print.history.changed', {

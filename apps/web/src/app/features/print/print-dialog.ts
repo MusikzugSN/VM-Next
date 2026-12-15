@@ -3,7 +3,17 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucidePrinter, lucideShare2, lucideX } from '@ng-icons/lucide';
-import { MAX_PRINT_VOICES, PRINT_SERVICE_CONTRACT, apiUrl, printPlanResponseSchema, type PrintMode, type VoiceRef } from '@vm-web/shared';
+import {
+  MAX_PRINT_VOICES,
+  PRINT_SERVICE_CONTRACT,
+  apiUrl,
+  printJobResponseSchema,
+  printPlanResponseSchema,
+  type PrintJobDocument,
+  type PrintJobResponse,
+  type PrintMode,
+  type VoiceRef,
+} from '@vm-web/shared';
 import { firstValueFrom, from } from 'rxjs';
 
 import { VmBadge, VmButton, VmCheckbox, VmChip, VmDialogImports, VmField, VmFieldLabel, VmSelect, VmToastService } from '@vm-web/ui';
@@ -13,12 +23,12 @@ import { ApiClient } from '../../core/api/api-client';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { isApiProblem } from '../../core/api/api-problem';
 import { ViewportService } from '../../core/layout/viewport';
-import { openPdfTab, printFileName, printPdf, sharePdf } from '../../core/print/browser-print';
+import { openPdfTab, pieceFileName, printPdf, sharePdfs } from '../../core/print/browser-print';
 import { PRINT_SERVICE, PrintServiceFailure, type PrintServiceIssue } from '../../core/print/print-service-client';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ToggleField } from '../../shared/ui/toggle-field';
 import { VoiceChipPicker } from '../../shared/ui/voice-chip-picker';
-import { planScores, printQuery, sheetsLabel, type PrintOptions } from './print-model';
+import { pieceTitle, planScores, printQuery, sheetsLabel, type PrintOptions, type PrintQueue } from './print-model';
 import { toggleSetItem } from '../../core/util/sets';
 import { valueOr } from '../../core/util/resource-value';
 import { PrintServiceGuide } from './print-service-guide';
@@ -54,6 +64,16 @@ export class PrintDialog {
   protected readonly withSubstitutes = signal(true);
   protected readonly printerId = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly queue = signal<PrintQueue | null>(null);
+  protected readonly nextPiece = computed(() => {
+    const queue = this.queue();
+    return queue?.job.documents.find((d) => !queue.done.has(d.index)) ?? null;
+  });
+  protected readonly nextPosition = computed(() => {
+    const queue = this.queue();
+    const next = this.nextPiece();
+    return queue && next ? { current: queue.job.documents.indexOf(next) + 1, total: queue.job.documents.length } : null;
+  });
 
   protected readonly options = computed<PrintOptions>(() => ({
     mode: this.mode(),
@@ -112,7 +132,15 @@ export class PrintDialog {
       });
     });
     effect(() => {
-      if (!this.open()) untracked(() => this.launcher.close());
+      if (this.open()) return;
+      untracked(() => {
+        this.launcher.close();
+        const queue = this.queue();
+        if (queue) {
+          this.closeJob(queue.job.token);
+          this.queue.set(null);
+        }
+      });
     });
     effect(() => {
       const printers = this.printers();
@@ -140,6 +168,7 @@ export class PrintDialog {
     this.voiceIds.set(preselected);
     this.withSubstitutes.set(true);
     this.voicePickerOpen.set(false);
+    this.queue.set(null);
     this.open.set(true);
   }
 
@@ -172,47 +201,90 @@ export class PrintDialog {
     return this.printInBrowser();
   }
 
-  protected async printInBrowser(): Promise<void> {
-    const pdf = await this.loadPdf();
-    if (!pdf) return;
+  private async printInBrowser(): Promise<void> {
+    const job = await this.createJob();
+    if (!job) return;
+    if (job.documents.length > 1) {
+      this.queue.set({ kind: 'browser', job, done: new Set(), files: new Map() });
+      return;
+    }
+    if (await this.printPiece(job, job.documents[0])) this.finish(job);
+  }
+
+  protected async printNext(): Promise<void> {
+    const queue = this.queue();
+    const piece = this.nextPiece();
+    if (!queue || !piece || this.busy()) return;
+    if (!(await this.printPiece(queue.job, piece))) return;
+    this.markDone(piece.index);
+    if (!this.nextPiece()) this.finish(queue.job);
+  }
+
+  private async printPiece(job: PrintJobResponse, piece: PrintJobDocument): Promise<boolean> {
+    const pdf = await this.loadPiece(job, piece);
+    if (!pdf) return false;
     try {
       await printPdf(pdf);
-      this.open.set(false);
+      return true;
     } catch {
       this.toastError('print.browserFailed');
+      return false;
     }
   }
 
-  protected async openOnDevice(): Promise<void> {
+  private async openOnDevice(): Promise<void> {
     const tab = openPdfTab();
-    const pdf = await this.loadPdf();
+    const job = await this.createJob();
+    if (!job) return tab.close();
+    if (job.documents.length > 1) {
+      tab.close();
+      this.queue.set({ kind: 'device', job, done: new Set(), files: new Map() });
+      void this.preload(job);
+      return;
+    }
+    const pdf = await this.loadPiece(job, job.documents[0]);
     if (!pdf) return tab.close();
     tab.load(pdf);
-    this.open.set(false);
+    this.finish(job);
+  }
+
+  protected async openPiece(piece: PrintJobDocument): Promise<void> {
+    const queue = this.queue();
+    if (!queue) return;
+    const tab = openPdfTab();
+    const pdf = await this.loadPiece(queue.job, piece);
+    if (!pdf) return tab.close();
+    tab.load(pdf);
+    this.markDone(piece.index);
   }
 
   protected async share(): Promise<void> {
-    const pdf = await this.loadPdf();
-    if (!pdf) return;
-    if (await sharePdf(pdf, this.fileName())) this.open.set(false);
+    const queue = this.queue();
+    const job = queue?.job ?? (await this.createJob());
+    if (!job) return;
+    const files: { pdf: Blob; fileName: string }[] = [];
+    for (const piece of job.documents) {
+      const pdf = await this.loadPiece(job, piece);
+      if (!pdf) return;
+      files.push({ pdf, fileName: pieceFileName(piece) });
+    }
+    if (await sharePdfs(files, this.request()?.title ?? '')) this.finish(job);
     else this.toastError('print.shareUnsupported');
   }
 
   private async sendToService(): Promise<void> {
     const request = this.request();
-    const plan = this.current();
-    if (!request || !plan) return;
-    const pdf = await this.loadPdf();
-    if (!pdf) return;
+    if (!request) return;
+    const job = await this.createJob();
+    if (!job) return;
     this.busy.set(true);
     try {
-      await this.service.submit(pdf, {
+      await this.service.submitJob({
         contract: PRINT_SERVICE_CONTRACT,
+        token: job.token,
         source: { kind: this.mode() === 'selection' && request.scope !== 'score' ? 'selection' : request.scope, title: request.title || '–', voices: this.voiceNames() },
         printerId: this.printerId(),
-        pages: plan.totalPages,
-        duplex: plan.duplex,
-        copies: 1,
+        documents: job.documents.map((d) => ({ index: d.index, title: pieceTitle(d), pages: d.pages, copies: d.copies })),
       });
       this.sonner.success(this.transloco.translate('print.sent'), { description: this.transloco.translate('print.sentHint') });
       this.open.set(false);
@@ -224,12 +296,12 @@ export class PrintDialog {
     }
   }
 
-  private async loadPdf(): Promise<Blob | null> {
+  private async createJob(): Promise<PrintJobResponse | null> {
     const request = this.request();
     if (!request) return null;
     this.busy.set(true);
     try {
-      return await firstValueFrom(this.api.getBlob(apiUrl('print', 'printDocument'), printQuery(request, this.options())));
+      return await firstValueFrom(this.api.post(apiUrl('print', 'printJob'), printQuery(request, this.options()), printJobResponseSchema));
     } catch (error) {
       this.toastError(this.errorKey(error));
       return null;
@@ -238,15 +310,47 @@ export class PrintDialog {
     }
   }
 
+  private async loadPiece(job: PrintJobResponse, piece: PrintJobDocument): Promise<Blob | null> {
+    const cached = this.queue()?.files.get(piece.index);
+    if (cached) return cached;
+    this.busy.set(true);
+    try {
+      const pdf = await firstValueFrom(this.api.getBlob(apiUrl('print', 'printJobDocument', { token: job.token, index: String(piece.index) })));
+      this.queue.update((q) => (q && q.job.token === job.token ? { ...q, files: new Map(q.files).set(piece.index, pdf) } : q));
+      return pdf;
+    } catch (error) {
+      this.toastError(this.errorKey(error));
+      return null;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async preload(job: PrintJobResponse): Promise<void> {
+    for (const piece of job.documents) {
+      if (this.queue()?.job.token !== job.token) return;
+      if (!(await this.loadPiece(job, piece))) return;
+    }
+  }
+
+  private markDone(index: number): void {
+    this.queue.update((q) => (q ? { ...q, done: new Set(q.done).add(index) } : q));
+  }
+
+  private finish(job: PrintJobResponse): void {
+    this.closeJob(job.token);
+    this.open.set(false);
+  }
+
+  private closeJob(token: string): void {
+    this.api.postVoid(apiUrl('print', 'closePrintJob', { token })).subscribe({ error: () => undefined });
+  }
+
   private voiceNames(): string[] {
     const ids = new Set(this.voiceIds());
     return this.voiceChoices()
       .filter((v) => ids.has(v.id))
       .map((v) => v.name);
-  }
-
-  private fileName(): string {
-    return printFileName(this.request()?.title ?? '', this.voiceNames());
   }
 
   private voiceRef(id: string): VoiceRef {

@@ -145,6 +145,7 @@
     "unsupported-media-type": "Dieses Dateiformat wird nicht unterstützt.",
     "payload-too-large": "Die Datei ist zu groß.",
     "print-too-large": "Der Druckauftrag ist zu groß. Drucke die Mappe in mehreren Teilen.",
+    "print-busy": "Gerade werden viele Noten für den Druck aufbereitet. Versuche es gleich noch einmal.",
     "login-failed": "Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.",
     "version-not-planned": "Diese Fassung gilt schon und lässt sich nicht mehr ändern.",
     "version-date-taken": "Für dieses Datum gibt es schon eine Fassung.",
@@ -432,7 +433,7 @@
     "serviceMissing": "Druckservice nicht erreichbar.",
     "serviceMissingText": "Aufträge über {{ limit }} Seiten druckt der Druckservice auf diesem Computer. Du kannst die {{ pages }} trotzdem über den Browser drucken.",
     "deviceTitle": "Auf dem Smartphone oder Tablet druckst du über dein Gerät.",
-    "deviceText": "Das PDF ist schon fertig aufbereitet.",
+    "deviceText": "Jedes Stück kommt als eigenes, fertig aufbereitetes PDF.",
     "share": "Teilen",
     "actions": {
       "browser": "Drucken",
@@ -451,6 +452,8 @@
       "invalid-job": "Der Druckservice hat den Auftrag abgelehnt.",
       "printer-not-found": "Der gewählte Drucker ist nicht mehr vorhanden.",
       "job-not-found": "Diesen Auftrag gibt es im Druckservice nicht mehr.",
+      "download-failed": "Der Druckservice konnte die Noten nicht von VM-Web laden. Versuche es erneut.",
+      "download-too-large": "Ein Stück ist zu groß für den Druckservice. Drucke es über den Browser.",
       "internal-error": "Der Druckservice meldet einen Fehler."
     },
     "rulesOf": "Gedruckt nach den Druckregeln von {{ name }}.",
@@ -502,6 +505,17 @@
         "release": "Release {{ app }}",
         "install": "Entpacken und im entpackten Ordner ausführen:"
       }
+    },
+    "queue": {
+      "list": "Stücke des Druckauftrags",
+      "browserIntro": "Der Auftrag hat {{ count }} Stücke. Du druckst sie nacheinander, jedes über den Druckdialog des Browsers.",
+      "deviceIntro": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln oder teile alle auf einmal.",
+      "deviceIntroOpen": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln.",
+      "printNext": "Stück {{ current }} von {{ total }} drucken",
+      "printed": "Gedruckt",
+      "opened": "Geöffnet",
+      "open": "Öffnen",
+      "shareAll": "Alle teilen"
     }
   },
   "legal": {

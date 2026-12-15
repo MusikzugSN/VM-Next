@@ -63,11 +63,26 @@ describe('CupsBackend', () => {
     ]);
   });
 
-  it('prints duplex on the default printer without scaling', async () => {
+  it('prints with the sides and paper of the piece on the default printer without scaling', async () => {
     const { run, calls } = fake({ 'lpstat -d': 'system default destination: HP\n', 'lp ': 'request id is HP-7 (1 file(s))\n' });
-    const result = await new CupsBackend(run).submit('/tmp/a.pdf', { printerId: null, duplex: true, copies: 2, title: 'Marschbuch' });
+    const result = await new CupsBackend(run).submit('/tmp/a.pdf', { printerId: null, sides: 'two-sided-short-edge', media: 'A4', copies: 2, title: 'Marschbuch' });
     expect(result).toEqual({ backendId: 'HP-7', printerId: 'HP' });
-    expect(calls.at(-1)).toEqual(['lp', '-d', 'HP', '-n', '2', '-t', 'Marschbuch', '-o', 'sides=two-sided-long-edge', '-o', 'fit-to-page=false', '/tmp/a.pdf']);
+    expect(calls.at(-1)).toEqual([
+      'lp',
+      '-d',
+      'HP',
+      '-n',
+      '2',
+      '-t',
+      'Marschbuch',
+      '-o',
+      'sides=two-sided-short-edge',
+      '-o',
+      'media=A4',
+      '-o',
+      'fit-to-page=false',
+      '/tmp/a.pdf',
+    ]);
   });
 
   it('maps lpstat to waiting, printing, done and failed', async () => {

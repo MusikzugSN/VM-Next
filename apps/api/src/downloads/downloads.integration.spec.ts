@@ -16,12 +16,14 @@ import { addDays, LibraryBuilder } from '../testing/library-builder';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { todayIn } from '../common/time/today';
-import { DownloadsController, PrintController } from './downloads.controller';
+import { DownloadsController } from './downloads.controller';
 import { DownloadsRepository } from './downloads.repository';
 import { DownloadsService } from './downloads.service';
 import { OutputService } from './output.service';
+import { PrintJobController } from './print-job.controller';
+import { PrintController } from './print.controller';
+import { PrintService } from './print.service';
 
-/** Minimal reader for stored (uncompressed) ZIP files: entry names and contents. */
 function readZip(zip: Buffer): { name: string; data: Buffer }[] {
   const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   const count = zip.readUInt16LE(eocd + 10);
@@ -35,7 +37,7 @@ function readZip(zip: Buffer): { name: string; data: Buffer }[] {
     const commentLength = zip.readUInt16LE(p + 32);
     const local = zip.readUInt32LE(p + 42);
     const name = zip.subarray(p + 46, p + 46 + nameLength).toString('utf8');
-    expect(method).toBe(0); // stored
+    expect(method).toBe(0);
     const dataStart = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     entries.push({ name, data: zip.subarray(dataStart, dataStart + size) });
     p += 46 + nameLength + extraLength + commentLength;
@@ -123,7 +125,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
     await b.setlist(ids.concert, [ids.polka, ids.march]);
 
     t = await createTestApp(
-      { controllers: [DownloadsController, PrintController], providers: [DownloadsRepository, DownloadsService, OutputService, MeRepository, MeService, ClubSettingsRepository, PrintRulesService, PrintRulesRepository] },
+      {
+        controllers: [DownloadsController, PrintController, PrintJobController],
+        providers: [DownloadsRepository, DownloadsService, PrintService, OutputService, MeRepository, MeService, ClubSettingsRepository, PrintRulesService, PrintRulesRepository],
+      },
       { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: storage }], config: { APP_TIMEZONE: 'Europe/Berlin' } },
     );
   });
@@ -157,7 +162,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect(plain.headers.get('content-type')).toBe('application/pdf');
       expect(plain.headers.get('content-disposition')).toMatch(/^attachment;/);
       expect(fileName(plain.headers)).toBe('Alte Kameraden – Trompete 1 in B.pdf');
-      // the stored file is delivered unchanged
       expect((await PDFDocument.load(plain.bytes)).getTitle()).toBe('marchTp1');
 
       const numbered = await fetchAs('anna', `me/sheets/${ids.marchTp1}/pdf?folderId=${ids.marschbuch}&disposition=inline`);
@@ -170,7 +174,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect((await fetchAs('anna', `me/sheets/${ids.secretTp1}/pdf`)).status).toBe(404);
       expect((await fetchAs('ben', `me/sheets/${ids.marchTp1}/pdf`)).status).toBe(404);
       expect((await fetchAs('anna', `me/sheets/${ids.marchTp1}/pdf?folderId=${ids.hidden}`)).status).toBe(404);
-      // print rights do not open downloads (F-9 only covers printing)
       expect((await fetchAs('pia', `me/sheets/${ids.marchTp1}/pdf`)).status).toBe(404);
       expect((await fetchAs(null, `me/sheets/${ids.marchTp1}/pdf`)).status).toBe(401);
     });
@@ -244,22 +247,24 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
   });
 
   describe('print (D-1, D-2, D-3, D-6, F-9)', () => {
-    it('plans by the default rules with blank pages, page limit and missing scores', async () => {
+    const printJob = async (who: Who | null, body: Record<string, unknown>, opts: { csrf?: boolean } = {}) => fetchAs(who, 'print/print-job', body, opts);
+    const document = (token: string, index: number) => fetchAs(null, `print/print-job/${token}/documents/${index}`);
+
+    it('plans by the default rules, sheets per piece, page limit and missing scores', async () => {
       const plan = json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.marschbuch}`));
       expect(plan).toEqual({
-        totalPages: 4, // 1 + blank back page (single-sided) + 2
+        totalPages: 3,
         pageLimit: 3,
-        route: 'print-service',
-        duplex: true,
+        route: 'browser',
         rules: { source: null, items: [{ fromPages: 1, mode: 'simplex' }, { fromPages: 2, mode: 'duplex' }] },
         documents: [
-          expect.objectContaining({ number: '2', title: 'Alte Kameraden', kind: 'own', pages: 1, mode: 'simplex', sheets: 1, blankPagesAfter: 1 }),
-          expect.objectContaining({ number: '10', title: 'Böhmischer Traum', kind: 'substitute', pages: 2, mode: 'duplex', sheets: 1, blankPagesAfter: 0 }),
+          expect.objectContaining({ number: '2', title: 'Alte Kameraden', kind: 'own', pages: 1, mode: 'simplex', sheets: 1 }),
+          expect.objectContaining({ number: '10', title: 'Böhmischer Traum', kind: 'substitute', pages: 2, mode: 'duplex', sheets: 1 }),
         ],
         missing: [expect.objectContaining({ scoreId: ids.hymn, title: 'Highland Cathedral', voice: expect.objectContaining({ id: ids.tp1 }) })],
       });
-      const single = json(await fetchAs('anna', `print/print-plan?scope=score&scoreId=${ids.march}`));
-      expect(single).toMatchObject({ totalPages: 1, route: 'browser', duplex: false });
+      const all = json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.marschbuch}&substitutes=all`));
+      expect(all).toMatchObject({ totalPages: 5, route: 'print-service' });
     });
 
     it('names a missing voice although another chosen voice is printed', async () => {
@@ -268,31 +273,60 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect(plan.missing).toEqual([expect.objectContaining({ scoreId: ids.polka, voice: expect.objectContaining({ id: ids.tp1 }) })]);
     });
 
+    it('creates a print job with one document per piece and serves each by token without a session', async () => {
+      const res = await printJob('anna', { scope: 'folder', folderId: ids.marschbuch });
+      expect(res.status).toBe(200);
+      const job = json(res);
+      expect(job.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(job.documents).toEqual([
+        expect.objectContaining({ index: 0, number: '2', title: 'Alte Kameraden', pages: 1, mode: 'simplex', paper: 'a4', copies: 1 }),
+        expect.objectContaining({ index: 1, number: '10', title: 'Böhmischer Traum', pages: 2, mode: 'duplex', paper: 'a4', copies: 1 }),
+      ]);
+
+      const first = await document(job.token, 0);
+      expect(first.status).toBe(200);
+      expect(first.headers.get('content-type')).toBe('application/pdf');
+      expect(first.headers.get('vmweb-print-sides')).toBe('one-sided');
+      expect(first.headers.get('vmweb-print-media')).toBe('A4');
+      expect(fileName(first.headers)).toBe('2 – Alte Kameraden – Trompete 1 in B.pdf');
+      expect((await PDFDocument.load(first.bytes)).getPageCount()).toBe(1);
+
+      const second = await document(job.token, 1);
+      expect(second.headers.get('vmweb-print-sides')).toBe('two-sided-long-edge');
+      const doc = await PDFDocument.load(second.bytes);
+      expect(doc.getPageCount()).toBe(2);
+      expect(doc.getPages().every((p) => Math.round(p.getWidth()) === 595 && Math.round(p.getHeight()) === 842)).toBe(true);
+
+      expect((await document(job.token, 2)).status).toBe(404);
+      expect((await document('A'.repeat(43), 0)).status).toBe(404);
+      expect((await document('kurz', 0)).status).toBe(400);
+    });
+
+    it('closes a print job only for its owner', async () => {
+      const job = json(await printJob('anna', { scope: 'score', scoreId: ids.march }));
+      expect((await fetchAs('ben', `print/print-job/${job.token}/close`, {})).status).toBe(404);
+      expect((await fetchAs('anna', `print/print-job/${job.token}/close`, {}, { csrf: false })).status).toBe(403);
+      expect((await fetchAs('anna', `print/print-job/${job.token}/close`, {})).status).toBe(204);
+      expect((await document(job.token, 0)).status).toBe(404);
+      expect((await fetchAs('anna', `print/print-job/${job.token}/close`, {})).status).toBe(204);
+    });
+
     it('applies the print rules of the folder ensemble, inherited by sub-ensembles (D-6, F-3)', async () => {
       await testDb.db.insert(ensemblePrintRules).values([{ ensembleId: ids.root, fromPages: 1, mode: 'simplex' }]);
       const plan = json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.marschbuch}`));
-      expect(plan).toMatchObject({ totalPages: 3, duplex: false, rules: { source: { id: ids.root, name: 'Verein' } } });
-      expect((await PDFDocument.load((await fetchAs('anna', `print/document?scope=folder&folderId=${ids.marschbuch}`)).bytes)).getPageCount()).toBe(3);
+      expect(plan).toMatchObject({ totalPages: 3, rules: { source: { id: ids.root, name: 'Verein' } } });
+      const job = json(await printJob('anna', { scope: 'folder', folderId: ids.marschbuch }));
+      expect(job.documents.map((d: { mode: string }) => d.mode)).toEqual(['simplex', 'simplex']);
+      expect((await document(job.token, 1)).headers.get('vmweb-print-sides')).toBe('one-sided');
       await testDb.db.delete(ensemblePrintRules);
     });
 
-    it('builds the print-ready PDF matching the plan', async () => {
-      const res = await fetchAs('anna', `print/document?scope=folder&folderId=${ids.marschbuch}`);
-      expect(res.headers.get('content-type')).toBe('application/pdf');
-      expect(fileName(res.headers)).toBe('Druck – Marschbuch – Trompete 1 in B.pdf');
-      const doc = await PDFDocument.load(res.bytes);
-      expect(doc.getPageCount()).toBe(4);
-      expect(doc.getPages().every((p) => Math.round(p.getWidth()) === 595 && Math.round(p.getHeight()) === 842)).toBe(true);
-    });
-
     it('lets view permissions print beyond Mein Bereich (F-9)', async () => {
-      // pia has score.view (any score) and folder.view only in the youth orchestra
       expect((await fetchAs('pia', `print/print-plan?scope=score&scoreId=${ids.secret}&voiceId=${ids.tp1}`)).status).toBe(200);
-      const secret = await fetchAs('pia', `print/document?scope=score&scoreId=${ids.secret}&voiceId=${ids.tp1}`);
-      expect(fileName(secret.headers)).toBe('Druck – Geheim_Stück – Trompete 1 in B.pdf');
+      const secret = json(await printJob('pia', { scope: 'score', scoreId: ids.secret, voiceId: [ids.tp1] }));
+      expect(fileName((await document(secret.token, 0)).headers)).toBe('Geheim_Stück – Trompete 1 in B.pdf');
       expect((await fetchAs('pia', `print/print-plan?scope=folder&folderId=${ids.youthHidden}&voiceId=${ids.flh1}`)).status).toBe(200);
       expect((await fetchAs('pia', `print/print-plan?scope=folder&folderId=${ids.hidden}`)).status).toBe(404);
-      // a plain member prints only Mein Bereich
       expect((await fetchAs('ben', `print/print-plan?scope=score&scoreId=${ids.march}`)).status).toBe(404);
       expect((await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.hidden}`)).status).toBe(404);
     });
@@ -300,28 +334,30 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
     it('prints events and selections only within the caller’s access (F-9)', async () => {
       const event = json(await fetchAs('anna', `print/print-plan?scope=event&eventId=${ids.concert}`));
       expect(event.documents.map((d: { number: string; title: string }) => `${d.number} ${d.title}`)).toEqual(['01 Böhmischer Traum', '02 Alte Kameraden']);
-      expect((await fetchAs('anna', `print/document?scope=event&eventId=${ids.concert}`)).status).toBe(200);
+      expect((await printJob('anna', { scope: 'event', eventId: ids.concert })).status).toBe(200);
       expect((await fetchAs('pia', `print/print-plan?scope=event&eventId=${ids.concert}`)).status).toBe(404);
-      expect((await fetchAs('ben', `print/document?scope=event&eventId=${ids.concert}`)).status).toBe(404);
+      expect((await printJob('ben', { scope: 'event', eventId: ids.concert })).status).toBe(404);
 
       expect((await fetchAs('pia', `print/print-plan?scope=selection&scoreIds=${ids.secret}&voiceId=${ids.tp1}`)).status).toBe(200);
       expect((await fetchAs('anna', `print/print-plan?scope=selection&scoreIds=${ids.secret}`)).status).toBe(404);
-      expect((await fetchAs('anna', `print/document?scope=selection&scoreIds=${ids.secret}`)).status).toBe(404);
+      expect((await printJob('anna', { scope: 'selection', scoreIds: [ids.secret] })).status).toBe(404);
 
       expect((await fetchAs(null, `print/print-plan?scope=folder&folderId=${ids.marschbuch}`)).status).toBe(401);
-      expect((await fetchAs(null, `print/document?scope=folder&folderId=${ids.marschbuch}`)).status).toBe(401);
+      expect((await printJob(null, { scope: 'folder', folderId: ids.marschbuch })).status).toBe(401);
+      expect((await printJob('anna', { scope: 'folder', folderId: ids.marschbuch }, { csrf: false })).status).toBe(403);
     });
 
     it('refuses a print job above the page limit instead of loading every sheet', async () => {
-      const res = await fetchAs('anna', `print/document?scope=folder&folderId=${ids.hugeFolder}`);
+      const res = await printJob('anna', { scope: 'folder', folderId: ids.hugeFolder });
       expect(res.status).toBe(413);
       expect(json(res).code).toBe('print-too-large');
       expect((await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.hugeFolder}`)).status).toBe(200);
     });
 
-    it('validates the scope and refuses empty print documents', async () => {
+    it('validates the scope and refuses empty print jobs', async () => {
       expect(json(await fetchAs('anna', 'print/print-plan?scope=folder')).errors).toEqual([{ path: '/query/folderId', code: 'custom' }]);
-      expect((await fetchAs('anna', `print/document?scope=score&scoreId=${ids.hymn}`)).status).toBe(404);
+      expect(json(await printJob('anna', { scope: 'folder' })).errors).toEqual([{ path: '/body/folderId', code: 'custom' }]);
+      expect((await printJob('anna', { scope: 'score', scoreId: ids.hymn })).status).toBe(404);
     });
   });
 });

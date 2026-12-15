@@ -7,7 +7,7 @@ import { ProblemException } from '../common/problem-details/problem.exception';
 import { AccessContext } from './access-context';
 import { AccessRepository } from './access.repository';
 import { clearSessionCookies, readCookie } from './cookies';
-import { PUBLIC_KEY, type AuthenticatedRequest, type PublicOptions } from './decorators';
+import { PRINT_TOKEN_KEY, PUBLIC_KEY, type AuthenticatedRequest, type PublicOptions } from './decorators';
 import { SessionStore } from './session.store';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -19,11 +19,6 @@ export function tokensMatch(expected: string, actual: string | undefined): boole
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/**
- * First global guard: resolves the session cookie, rejects blocked accounts (A-5),
- * requires a session on non-public routes and checks the CSRF token on state-changing requests.
- * Sets `req.vmweb` with session, user and `AccessContext`.
- */
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(
@@ -36,10 +31,9 @@ export class SessionGuard implements CanActivate {
     if (context.getType() !== 'http') return true;
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const res = context.switchToHttp().getResponse<Response>();
-    const publicOptions = this.reflector.getAllAndOverride<PublicOptions | undefined>(PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean | undefined>(PRINT_TOKEN_KEY, targets)) return true;
+    const publicOptions = this.reflector.getAllAndOverride<PublicOptions | undefined>(PUBLIC_KEY, targets);
 
     const sessionId = readCookie(req, SESSION_COOKIE);
     if (sessionId) {

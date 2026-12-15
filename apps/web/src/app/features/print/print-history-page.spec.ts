@@ -31,7 +31,7 @@ function fakeService(state: PrintServiceState, jobs: PrintJob[] = []): PrintServ
     cancelled,
     state: async () => state,
     jobs: async () => jobs,
-    submit: async () => jobs[0],
+    submitJob: async () => jobs[0],
     cancel: async (id) => {
       cancelled.push(id);
       return jobs[0];

@@ -1,10 +1,5 @@
 import { downloadFileName } from '@vm-web/shared';
 
-/**
- * Browser printing (D-2): the print-ready PDF goes into a hidden iframe, then its print dialog
- * opens. The iframe and the object URL are removed after printing (or after a minute at the latest,
- * because not every browser reports the end of printing).
- */
 export function printPdf(pdf: Blob, doc: Document = document): Promise<void> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(pdf);
@@ -42,11 +37,6 @@ export function printPdf(pdf: Blob, doc: Document = document): Promise<void> {
   });
 }
 
-/**
- * Opens the PDF in a new tab – on phones and tablets the way to print („über dein Gerät drucken“),
- * because embedded PDFs cannot be printed there. The tab is opened before the download finishes,
- * so pop-up blockers accept it; `load` fills it afterwards.
- */
 export function openPdfTab(): { load(pdf: Blob): void; close(): void } {
   const tab = window.open('', '_blank');
   return {
@@ -62,22 +52,17 @@ export function openPdfTab(): { load(pdf: Blob): void; close(): void } {
   };
 }
 
-/** Shares the PDF via the system share sheet (phones); `false` if the browser cannot share files. */
-export async function sharePdf(pdf: Blob, fileName: string): Promise<boolean> {
-  const file = new File([pdf], fileName, { type: 'application/pdf' });
-  if (!navigator.canShare?.({ files: [file] })) return false;
+export async function sharePdfs(pdfs: readonly { pdf: Blob; fileName: string }[], title: string): Promise<boolean> {
+  const files = pdfs.map(({ pdf, fileName }) => new File([pdf], fileName, { type: 'application/pdf' }));
+  if (!navigator.canShare?.({ files })) return false;
   try {
-    await navigator.share({ files: [file], title: fileName });
+    await navigator.share({ files, title });
     return true;
   } catch {
-    // Cancelled by the person: nothing to report.
     return true;
   }
 }
 
-/** File name like the API's: „Druck – <Titel> – <Stimme>.pdf“ (characters not allowed in files removed). */
-export function printFileName(title: string, voices: readonly string[]): string {
-  const voice = voices.length === 1 ? voices[0] : voices.length > 1 ? `${voices.length} Stimmen` : '';
-  const name = ['Druck', title, voice].filter(Boolean).join(' – ');
-  return downloadFileName(name, 'pdf');
+export function pieceFileName(piece: { number: string | null; title: string; voice: { name: string } }): string {
+  return downloadFileName([piece.number, piece.title, piece.voice.name].filter(Boolean).join(' – '), 'pdf');
 }

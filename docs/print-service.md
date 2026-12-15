@@ -1,8 +1,8 @@
-# Druckservice – Schnittstelle (Vertrag 1)
+# Druckservice – Schnittstelle (Vertrag 2, Vertrag 1 bleibt)
 
-Der Druckservice (`apps/print-service`) läuft auf dem Rechner der Person und druckt große Aufträge direkt auf einen lokalen Drucker (D-3, D-4). VM-Web im Browser spricht ihn über `http://127.0.0.1:17631/v1` an. Die API von VM-Web ist nicht beteiligt: Der Browser holt das druckfertige PDF von `GET print/document` und schickt es an den Druckservice.
+Der Druckservice (`apps/print-service`) läuft auf dem Rechner der Person und druckt große Aufträge direkt auf einen lokalen Drucker (D-3, D-4). VM-Web im Browser spricht ihn über `http://127.0.0.1:17631/v1` an. Der Browser legt mit `POST print/print-job` einen Druckauftrag in der API an und schickt dem Druckservice nur dessen Token und die Liste der Stücke. Der Druckservice lädt jedes Stück einzeln von `GET <allowedOrigin>/internal/v1/print/print-job/<token>/documents/<index>` und gibt es als eigenen CUPS-Auftrag an den Drucker. Große Mappen laufen so nie als ein riesiges PDF durch Browser und API.
 
-Die Schemas liegen in `libs/shared/src/lib/print-service/print-service.schema.ts` (`PRINT_SERVICE_*`, `printJobMetaSchema`, `printJobSchema` …). Dieses Dokument beschreibt das Verhalten, das der Druckservice dazu einhalten muss. Umgesetzt in `apps/print-service` (Einrichtung: `apps/print-service/README.md`).
+Die Schemas liegen in `libs/shared/src/lib/print-service/print-service.schema.ts` (`PRINT_SERVICE_*`, `printJobRequestV2Schema`, `printJobMetaV1Schema`, `printJobSchema` …). Dieses Dokument beschreibt das Verhalten, das der Druckservice dazu einhalten muss. Umgesetzt in `apps/print-service` (Einrichtung: `apps/print-service/README.md`).
 
 ## Netzwerk und Sicherheit
 
@@ -11,7 +11,8 @@ Die Schemas liegen in `libs/shared/src/lib/print-service/print-service.schema.ts
 - **CORS:** Für die erlaubte Origin `Access-Control-Allow-Origin: <origin>`, `Vary: Origin`, `Access-Control-Allow-Methods: GET, POST`, `Access-Control-Allow-Headers: Content-Type`. Preflight (`OPTIONS`) beantwortet er mit `204`.
 - **Private Network Access (Chrome):** Auf Preflights mit `Access-Control-Request-Private-Network: true` antwortet er zusätzlich mit `Access-Control-Allow-Private-Network: true`.
 - Keine Cookies, keine Anmeldung: Wer die erlaubte VM-Web-Seite offen hat, darf drucken (D-7).
-- Größe eines PDFs höchstens 200 MB, sonst `413`.
+- Größe eines PDFs höchstens 200 MB, sonst `413` (Vertrag 1) bzw. `download-too-large` am Stück (Vertrag 2).
+- **Download (Vertrag 2):** nur von der eingetragenen VM-Web-Adresse (`allowedOrigin` + Pfad aus `API_ROUTES`), ohne Weiterleitungen (`redirect: 'error'`), höchstens 200 MB je Stück, die Datei muss mit `%PDF-` beginnen. Aus der Antwort übernimmt er nur `VMWeb-Print-Sides` (`one-sided`, `two-sided-long-edge`, `two-sided-short-edge`) und `VMWeb-Print-Media` (`A4`, `A3`); andere Werte ersetzt er durch `one-sided` und `A4`. Antwortet VM-Web mit `503 print-busy`, versucht er es bis zu fünfmal mit wachsender Pause (1 s, 2 s, 4 s …).
 
 ## Endpunkte
 
@@ -21,18 +22,19 @@ Alle Antworten sind JSON. Fehler haben den Body `printServiceErrorSchema` (`code
 | --- | --- | --- |
 | `GET /v1/status` | Erreichbarkeit, Version, Drucker | `200 printServiceStatusSchema` |
 | `GET /v1/jobs` | Verlauf der letzten 30 Tage, neueste zuerst (D-5) | `200 printJobListSchema` |
-| `POST /v1/jobs` | Neuer Auftrag, `multipart/form-data` mit `file` (PDF) und `meta` (JSON, `printJobMetaSchema`) | `201 printJobSchema` |
-| `POST /v1/jobs/{id}/cancel` | Wartenden oder druckenden Auftrag abbrechen | `200 printJobSchema` |
-| `POST /v1/jobs/{id}/retry` | Fertigen oder fehlgeschlagenen Auftrag erneut drucken (gleiches PDF) | `201 printJobSchema` (neuer Auftrag) |
+| `POST /v1/jobs` | Neuer Auftrag. Vertrag 2: JSON `printJobRequestV2Schema` (`token`, `documents[index, title, pages, copies]`, `printerId`, `source`). Vertrag 1: `multipart/form-data` mit `file` (PDF) und `meta` (JSON, `printJobMetaV1Schema`) | `201 printJobSchema` |
+| `POST /v1/jobs/{id}/cancel` | Wartenden oder druckenden Auftrag abbrechen, mit allen offenen Stücken | `200 printJobSchema` |
+| `POST /v1/jobs/{id}/retry` | Fertigen oder fehlgeschlagenen Auftrag erneut drucken (gleiche, lokal gespeicherte PDFs aller geladenen Stücke) | `201 printJobSchema` (neuer Auftrag) |
 | `POST /v1/update` | Sich selbst auf ein neueres Release aktualisieren, JSON `printServiceUpdateRequestSchema` (`{ "version": "1.2.3" }`) | `200 printServiceUpdateResultSchema`, danach Neustart |
 
-- `contracts` in `/status` listet die verstandenen Vertragsversionen. VM-Web schickt `meta.contract = 1`; kennt der Dienst sie nicht → `400 contract-unsupported`.
-- `meta.printerId = null` druckt auf den Standarddrucker; ein unbekannter Drucker → `400 printer-not-found`.
-- Das PDF enthält bereits Ränder, Reihenfolge und Leerseiten (D-1). `duplex` setzt nur die Druckeroption (CUPS `sides=two-sided-long-edge`).
+- `contracts` in `/status` listet die verstandenen Vertragsversionen, heute `[1, 2]`. VM-Web schickt Vertrag 2 (JSON) und setzt ihn voraus; meldet der Dienst ihn nicht, zeigt VM-Web den Update-Dialog. Vertrag 1 (Multipart mit fertigem PDF) bleibt dauerhaft erhalten, damit ältere VM-Web-Versionen weiter drucken können. Ein unbekannter Vertrag → `400 contract-unsupported`.
+- `printerId = null` druckt auf den Standarddrucker; ein unbekannter Drucker → `400 printer-not-found`.
+- Vertrag 2 antwortet sofort mit `201` und dem Auftrag im Zustand `waiting`; die Stücke lädt und druckt der Dienst danach der Reihe nach. Jedes Stück ist ein eigener CUPS-Auftrag mit `sides` und `media` aus den Antwortköpfen, so beginnt jedes Stück auf einem neuen Blatt, ohne dass VM-Web Leerseiten einfügt (D-1, D-6).
+- `printJobSchema.parts` (`total`, `done`, `failed`) zählt bei Vertrag-2-Aufträgen die Stücke. Der Zustand des Auftrags fasst die Stücke zusammen: `printing`, solange eines druckt oder noch wartet, während andere schon fertig sind; `failed`, sobald eines scheiterte und keines mehr läuft; sonst `cancelled` oder `done`. `error` ist der Fehler des ersten gescheiterten Stücks.
 
 ## Zustände (D-5)
 
-`waiting` → `printing` → `done`, bei Problemen `failed` mit `error` als Klartext für die Anzeige. `cancelled` nach `cancel`. Während `printing` meldet `printedPages` den Fortschritt, wenn CUPS ihn liefert, sonst `null`. Der Verlauf und die PDFs bleiben 30 Tage lokal gespeichert, damit „Erneut senden“ ohne VM-Web funktioniert.
+`waiting` → `printing` → `done`, bei Problemen `failed` mit `error` als Klartext für die Anzeige. `cancelled` nach `cancel`. Während `printing` meldet `printedPages` den Fortschritt, wenn CUPS ihn liefert, sonst `null`. Der Verlauf und die PDFs (Vertrag 2 unter `pdf/<auftrag>/<index>.pdf`) bleiben 30 Tage lokal gespeichert, damit „Erneut senden“ ohne VM-Web funktioniert. Aufgeräumt wird beim Start und danach einmal täglich. Ältere `jobs.json` ohne Stücke liest der Dienst als Auftrag mit einem Stück.
 
 ## Update
 
@@ -46,7 +48,7 @@ VM-Web und Druckservice haben dieselbe Release-Version (Root-`package.json`, `.g
 
 ## Umsetzung
 
-- `apps/print-service`: Node ohne weitere Abhängigkeiten außer `zod` (HTTP mit `node:http`, Multipart über die eingebaute Fetch-API, Druck über `child_process`).
-- Druckausgabe hinter `PrinterBackend`; MVP: `CupsBackend` mit `lpstat`, `lpoptions`, `lp` (`sides=…`, `fit-to-page=false`) und `cancel`. CUPS meldet keinen Seitenfortschritt, `printedPages` bleibt `null`. Windows kommt als zweite Umsetzung dazu (D-4).
+- `apps/print-service`: Node ohne weitere Abhängigkeiten außer `zod` (HTTP mit `node:http`, Multipart und Downloads über die eingebaute Fetch-API, Druck über `child_process`).
+- Druckausgabe hinter `PrinterBackend`; MVP: `CupsBackend` mit `lpstat`, `lpoptions`, `lp` (`sides=…`, `media=…`, `fit-to-page=false`) und `cancel`. CUPS meldet keinen Seitenfortschritt, `printedPages` bleibt `null`. Windows kommt als zweite Umsetzung dazu (D-4).
 - Konfiguration in `~/.config/vm-web-print/config.json` (`allowedOrigin`) oder `VMWEB_PRINT_ORIGIN`; Verlauf und PDFs in `~/.local/share/vm-web-print/`.
 - VM-Web fragt den Status beim Öffnen des Druckdialogs und im Druckverlauf ab (alle 2 s, solange die Seite sichtbar ist). Ist er nicht erreichbar (Timeout 1,5 s), zeigt VM-Web Warnung, Installationsanleitung und den Browser-Druck als Ausweg (D-3).

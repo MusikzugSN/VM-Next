@@ -30,7 +30,6 @@ export const printPlanResponseSchema = z.object({
   totalPages: z.number().int(),
   pageLimit: z.number().int(),
   route: z.enum(['browser', 'print-service']),
-  duplex: z.boolean(),
   rules: z.object({ source: refSchema.nullable(), items: printRulesSchema }),
   documents: z.array(
     z.object({
@@ -42,7 +41,6 @@ export const printPlanResponseSchema = z.object({
       pages: z.number().int(),
       mode: printModeSchema,
       sheets: z.number().int(),
-      blankPagesAfter: z.number().int(),
     }),
   ),
   missing: z.array(z.object({ scoreId: idSchema, number: z.string().nullable(), title: z.string(), voice: voiceRefSchema })),

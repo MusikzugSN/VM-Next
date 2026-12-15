@@ -48,6 +48,10 @@ export const MEMBER_KEY = 'vmweb:member-only';
 
 export const RequireMember = () => SetMetadata(MEMBER_KEY, true);
 
+export const PRINT_TOKEN_KEY = 'vmweb:print-token';
+
+export const RequirePrintToken = () => SetMetadata(PRINT_TOKEN_KEY, true);
+
 export interface RequestAuth {
   sessionId: string;
   session: SessionData;

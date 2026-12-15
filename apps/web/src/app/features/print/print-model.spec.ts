@@ -57,13 +57,11 @@ describe('planScores', () => {
       pages: 1,
       mode: 'simplex' as const,
       sheets: 1,
-      blankPagesAfter: 0,
     });
     const plan: PrintPlanResponse = {
       totalPages: 3,
       pageLimit: 10,
       route: 'browser',
-      duplex: false,
       rules: { source: null, items: [{ fromPages: 1, mode: 'simplex' }] },
       documents: [doc('a', 'v1'), doc('a', 'v2'), doc('b', 'v1')],
       missing: [],

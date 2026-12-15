@@ -143,12 +143,12 @@ VM-Web erzeugt immer ein druckfertiges PDF; kleine Aufträge gehen an den Druckd
 
 [eingebetteter Inhalt]
 
-1. **D-1 (Muss)** Jeder Druck basiert auf einem PDF, das VM-Web passend aufbereitet: Papierformat, Ränder, Seitenreihenfolge und Leerseiten für beidseitigen Druck.
-2. **D-2 (Muss)** Aufträge unter einer konfigurierbaren Seitengrenze (Standard: bis 10 Seiten) öffnen den Druckdialog des Browsers.
+1. **D-1 (Muss)** Jeder Druck basiert auf PDFs, die VM-Web passend aufbereitet: je Stück ein PDF mit Papierformat und Rändern; jedes Stück wird als eigener Auftrag gedruckt und beginnt dadurch auf einem neuen Blatt.
+2. **D-2 (Muss)** Aufträge unter einer konfigurierbaren Seitengrenze (Standard: bis 10 Seiten) öffnen den Druckdialog des Browsers, bei mehreren Stücken nacheinander je Stück („Stück 2 von 5 drucken“).
 3. **D-3 (Muss)** Größere Aufträge (Mappen, Events, mehrere Stimmen) schickt der Browser direkt an den lokalen Druckservice. Läuft keiner, zeigt VM-Web eine Warnung mit Installationsanleitung und bietet den Druckdialog des Browsers an.
 4. **D-4 (Muss)** Der Druckservice ist eine eigene, neu zu bauende Komponente in TypeScript/Node, die auf dem Rechner der Person läuft und nur auf localhost lauscht. Er nimmt nur Aufträge von der eingetragenen VM-Web-Adresse an (Origin-Prüfung) und druckt auf einen lokal gewählten Drucker. Im MVP nur Linux über CUPS; die Druckausgabe liegt hinter einer Schnittstelle, damit Windows später als zweite Umsetzung dazukommt.
 5. **D-5 (Muss)** Der Druckdialog zeigt den Status jedes Auftrags: wartend, druckt, fertig, Fehler. Der Druckservice führt einen lokalen Verlauf, den die Seite „Druckverlauf“ anzeigt.
-6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig, Leerseite bei ungerader Zahl“). VM-Web bereitet das PDF danach auf; der Druckdialog zeigt die Regeln nur an und fragt nichts mehr ab.
+6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig“). Der Druckservice setzt die Druckart je Stück als Druckeroption; der Druckdialog zeigt die Regeln nur an und fragt nichts mehr ab.
 7. **D-7 (Muss)** Alle Mitglieder dürfen den Druckservice nutzen; ein eigenes Recht dafür gibt es nicht.
 
 ## Systemverwaltung & Konfiguration
