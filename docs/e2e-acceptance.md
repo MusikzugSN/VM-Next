@@ -87,7 +87,7 @@ Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit üb
 
 **E2E-3.6 Vollständigkeit** (N-4) · *Then* das Stück ohne Klarinette 1 in B zeigt diese als fehlend; die Zahl vorhandener/benötigter Stimmen entspricht `expected.json`.
 
-**E2E-3.7 Mappendruck** (D-1, D-3, D-5, D-6) · *When* die Konzertmappe für Trompete 1 in B gedruckt wird · *Then* der Auftrag geht an den Druckservice (über der Seitengrenze), der Druckdialog zeigt wartend → druckt → fertig, der Druckverlauf listet ihn; in der CUPS-PDF-Ausgabe liegt ein PDF mit den Stücken in Mappen-Reihenfolge und Leerseiten nach den Standard-Druckregeln · *Orakel* Seitentexte und Seitenzahl gegen `expected.json`.
+**E2E-3.7 Mappendruck** (D-1, D-3, D-5, D-6) · *When* die Konzertmappe für Trompete 1 in B gedruckt wird · *Then* der Auftrag geht an den Druckservice (über der Seitengrenze), der Druckdialog zeigt wartend → druckt → fertig, der Druckverlauf listet ihn; in der CUPS-PDF-Ausgabe liegt je Stück der Mappe ein eigenes PDF ohne Leerseiten · *Orakel* Seitentexte und Seitenzahl je Stück gegen `expected.json`.
 
 ## Phase 4 – Musiker:innen (parallel, je ein Browser-Kontext)
 

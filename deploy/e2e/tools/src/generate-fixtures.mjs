@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
-import { layoutPrint, matchKey, pageLabel, readCsv, readJson, sheetFileName } from './lib.mjs';
+import { matchKey, pageLabel, readCsv, readJson, sheetFileName } from './lib.mjs';
 
 const dir = resolve(process.argv[2] ?? '/e2e/fixtures');
 const spec = readJson(join(dir, 'spec.json'));
@@ -122,18 +122,20 @@ const eventZip = spec.event.setlist
   .filter((e) => e.s)
   .map(({ s, position }) => ({ name: sheetFileName({ number: position, title: s.title, voice: s.voice }), title: s.title, voice: s.voice, pages: s.pages }));
 
+const printedPages = (title, voice, pages) => Array.from({ length: pages }, (_, i) => pageLabel(title, voice, i + 1, pages));
+const routeFor = (totalPages) => (totalPages > spec.printing.pageLimit ? 'print-service' : 'browser');
+
 const folderPrintDocs = folderOrder(sheetsOf(spec.printing.folderPrint.voice));
-const folderLayout = layoutPrint(folderPrintDocs.map((s) => s.pages));
+const folderTotal = folderPrintDocs.reduce((sum, s) => sum + s.pages, 0);
 const folderPrint = {
-  route: folderLayout.totalPages > spec.printing.pageLimit ? 'print-service' : 'browser',
-  totalPages: folderLayout.totalPages,
-  pages: folderLayout.slots.map((slot) => (slot.blank ? null : pageLabel(folderPrintDocs[slot.doc].title, folderPrintDocs[slot.doc].voice, slot.page, folderPrintDocs[slot.doc].pages))),
+  route: routeFor(folderTotal),
+  totalPages: folderTotal,
+  pieces: folderPrintDocs.map((s) => ({ title: s.title, voice: s.voice, pages: printedPages(s.title, s.voice, s.pages) })),
 };
 const pagesOf = (title, voice) => spec.uploads.sheets.find((s) => s.title === title && s.voice === voice)?.pages ?? spec.musicianUploads.good.pages;
 const singlePrints = spec.printing.singlePrints.map((p) => {
   const pages = pagesOf(p.title, p.voice);
-  const layout = layoutPrint([pages]);
-  return { ...p, route: layout.totalPages > spec.printing.pageLimit ? 'print-service' : 'browser', totalPages: layout.totalPages, pages: layout.slots.map((s) => (s.blank ? null : pageLabel(p.title, p.voice, s.page, pages))) };
+  return { ...p, route: routeFor(pages), totalPages: pages, pages: printedPages(p.title, p.voice, pages) };
 });
 for (const p of singlePrints) if (p.route !== 'browser') warnings.push(`Einzeldruck ${p.title} läge über der Seitengrenze`);
 if (folderPrint.route !== 'print-service') warnings.push('Mappendruck läge unter der Seitengrenze – Druckservice würde nicht getestet');

@@ -57,6 +57,7 @@ export interface JobServiceDeps {
 
 const DAY_MS = 86_400_000;
 const OPEN: readonly PrintJobStatus[] = ['waiting', 'printing'];
+const INTERRUPTED = 'Der Druckservice wurde neu gestartet, bevor das Stück gedruckt war.';
 
 export function aggregateStatus(parts: readonly Pick<StoredPart, 'status'>[]): PrintJobStatus {
   const statuses = parts.map((p) => p.status);
@@ -306,7 +307,21 @@ export class JobService {
       this.jobs = [];
     }
     this.loaded = true;
+    if (this.failInterrupted()) await this.save();
     await this.purge();
+  }
+
+  private failInterrupted(): boolean {
+    let changed = false;
+    for (const job of this.jobs) {
+      for (const part of job.parts) {
+        if (!OPEN.includes(part.status) || part.backendId) continue;
+        Object.assign(part, { status: 'failed', error: INTERRUPTED });
+        this.touch(job);
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   private async purge(): Promise<void> {

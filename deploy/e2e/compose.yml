@@ -195,9 +195,11 @@ services:
       browser:
         condition: service_started
     environment:
+      <<: *node-ca
       VMWEB_PRINT_ORIGIN: https://vm.test
       CUPS_SERVER: 127.0.0.1
     volumes:
+      - certs:/certs:ro
       - print-service-data:/home/node/.local/share/vm-web-print
 
   # --- Werkzeuge: Fixtures erzeugen und Orakel (nur über `run.sh`, Profil tools) ----------------------

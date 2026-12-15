@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -283,6 +283,75 @@ describe('print service HTTP interface', () => {
     const response = await call('/update', { method: 'POST', body: JSON.stringify({ version: '1.2.0' }) }, 'https://evil.example');
     expect(response.status).toBe(403);
     expect(updates).toEqual([]);
+  });
+});
+
+describe('restart during a contract 2 job', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'vmweb-print-'));
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const part = (index: number, fields: { status: string; pdfFile: string | null; backendId: string | null }) => ({
+    index,
+    title: `Stück ${index}`,
+    pages: 1,
+    copies: 1,
+    sides: 'one-sided',
+    media: 'A4',
+    error: null,
+    ...fields,
+  });
+
+  const stored = (contract: 1 | 2, parts: ReturnType<typeof part>[]) => ({
+    id: 'job-before-restart',
+    contract,
+    source: { kind: 'folder', title: 'Marschbuch', voices: [] },
+    printer: { id: 'hp', name: 'HP LaserJet' },
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    parts,
+  });
+
+  const reopen = async (job: ReturnType<typeof stored>, backend = new FakeBackend()) => {
+    await writeFile(join(dir, 'jobs.json'), JSON.stringify([job]));
+    const service = new JobService(backend, dir, 30);
+    const [listed] = await service.list();
+    const [persisted] = JSON.parse(await readFile(join(dir, 'jobs.json'), 'utf8'));
+    return { listed, persisted };
+  };
+
+  it.each([
+    { case: 'not downloaded yet', pdfFile: null, backendId: null },
+    { case: 'downloaded, not sent to the printer', pdfFile: '/tmp/0.pdf', backendId: null },
+  ])('marks a waiting piece that was $case as failed', async ({ pdfFile, backendId }) => {
+    const { listed, persisted } = await reopen(stored(2, [part(0, { status: 'waiting', pdfFile, backendId })]));
+    expect(listed).toMatchObject({ status: 'failed', error: 'Der Druckservice wurde neu gestartet, bevor das Stück gedruckt war.', parts: { total: 1, done: 0, failed: 1 } });
+    expect(persisted.parts[0].status).toBe('failed');
+  });
+
+  it('marks a printing piece without a printer job as failed', async () => {
+    const { listed } = await reopen(stored(2, [part(0, { status: 'printing', pdfFile: '/tmp/0.pdf', backendId: null })]));
+    expect(listed).toMatchObject({ status: 'failed', parts: { failed: 1 } });
+  });
+
+  it('keeps pieces that already reached the printer and finished pieces', async () => {
+    const backend = new FakeBackend();
+    backend.states.set('job-7', { status: 'printing', printedPages: null, error: null });
+    const { listed } = await reopen(
+      stored(2, [
+        part(0, { status: 'done', pdfFile: '/tmp/0.pdf', backendId: 'job-6' }),
+        part(1, { status: 'waiting', pdfFile: '/tmp/1.pdf', backendId: 'job-7' }),
+        part(2, { status: 'cancelled', pdfFile: null, backendId: null }),
+      ]),
+      backend,
+    );
+    expect(listed).toMatchObject({ status: 'printing', error: null, parts: { total: 3, done: 1, failed: 0 } });
   });
 });
 
