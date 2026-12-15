@@ -13,6 +13,12 @@ export interface ScoreQueryState {
 }
 
 
+export function selectionInListOrder(items: readonly { id: string; title: string }[], selected: ReadonlyMap<string, string>): { id: string; title: string }[] {
+  const inList = items.filter((row) => selected.has(row.id)).map((row) => ({ id: row.id, title: row.title }));
+  const listed = new Set(inList.map((s) => s.id));
+  return [...inList, ...[...selected].filter(([id]) => !listed.has(id)).map(([id, title]) => ({ id, title }))];
+}
+
 export const DEFAULT_HIDDEN_COLUMNS: readonly string[] = ['composer', 'durationSeconds', 'publisher', 'publisherNumber'];
 
 export function readHiddenColumns(raw: string | null): Set<string> {

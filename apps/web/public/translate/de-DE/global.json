@@ -189,6 +189,8 @@
     "after_entry_date": "Das Geburtsdatum liegt nach dem Eintritt. Bitte prüfe beide Angaben.",
     "after_exit_date": "Die Kündigung muss vor dem Austritt eingegangen sein. Bitte prüfe beide Angaben.",
     "name_taken": "Dieser Name ist schon vergeben. Bitte wähle einen anderen.",
+    "taken": "Diese Nummer ist schon vergeben. Bitte wähle eine andere.",
+    "duplicate": "Doppelt ausgewählt. Bitte nur einmal angeben.",
     "invalid_type": "Ungültiger Wert",
     "invalid_format": "Ungültiges Format",
     "invalid_value": "Ungültiger Wert",

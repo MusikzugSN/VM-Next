@@ -7,7 +7,11 @@ import {
   folderDetailsResponseSchema,
   folderEntriesQuerySchema,
   folderEntriesResponseSchema,
+  folderAddScoresBodySchema,
+  folderAddScoresResponseSchema,
   folderListQuerySchema,
+  folderNumberingQuerySchema,
+  folderNumberingResponseSchema,
   folderListResponseSchema,
   folderParamsSchema,
   folderRemoveScoreBodySchema,
@@ -18,7 +22,9 @@ import {
   setVisibilityBodySchema,
   type CreateFolderBody,
   type FolderEntriesQuery,
+  type FolderAddScoresBody,
   type FolderListQuery,
+  type FolderNumberingQuery,
   type FolderRemoveScoreBody,
   type FolderScoreNumberBody,
   type RenameBody,
@@ -31,16 +37,13 @@ import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pi
 import { FoldersService } from './folders.service';
 
 const R = API_ROUTES.folders;
-/** Ensemble of the folder in the path. */
 const OF_FOLDER: EnsembleSource = { resolver: 'folder', from: 'param:folderId' };
 type FolderParams = { folderId: string };
 
-/** Folders belong to an ensemble → `folder.*` in that ensemble or a parent (R-4, F-3). */
 @Controller(R.base)
 export class FoldersController {
   constructor(@Inject(FoldersService) private readonly folders: FoldersService) {}
 
-  /** Requires `folder.create` in at least one ensemble (checked in the service). */
   @RequireMember()
   @Get(R.ensembleOptions.path)
   @ResponseSchema(ensembleOptionsResponseSchema)
@@ -48,7 +51,6 @@ export class FoldersController {
     return this.folders.ensembleOptions(access);
   }
 
-  /** Filtered to ensembles with `folder.view`. */
   @RequireMember()
   @Get(R.folderList.path)
   @ResponseSchema(folderListResponseSchema)
@@ -103,6 +105,21 @@ export class FoldersController {
   @HttpCode(204)
   async addScore(@Param(new Zod(folderParamsSchema)) p: FolderParams, @Body(new Zod(folderScoreNumberBodySchema)) body: FolderScoreNumberBody) {
     await this.folders.addScore(p.folderId, body.scoreId, body.number, body.numberSuffix);
+  }
+
+  @RequirePermission('folder.edit', { ensembleFrom: OF_FOLDER })
+  @Get(R.numbering.path)
+  @ResponseSchema(folderNumberingResponseSchema)
+  numbering(@Param(new Zod(folderParamsSchema)) p: FolderParams, @Query(new Zod(folderNumberingQuerySchema)) q: FolderNumberingQuery) {
+    return this.folders.numbering(p.folderId, q.scoreId ?? []);
+  }
+
+  @RequirePermission('folder.edit', { ensembleFrom: OF_FOLDER })
+  @Post(R.addScores.path)
+  @HttpCode(200)
+  @ResponseSchema(folderAddScoresResponseSchema)
+  addScores(@Param(new Zod(folderParamsSchema)) p: FolderParams, @Body(new Zod(folderAddScoresBodySchema)) body: FolderAddScoresBody) {
+    return this.folders.addScores(p.folderId, body);
   }
 
   @RequirePermission('folder.edit', { ensembleFrom: OF_FOLDER })

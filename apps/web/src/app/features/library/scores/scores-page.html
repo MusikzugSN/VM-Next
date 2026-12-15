@@ -99,7 +99,7 @@
           <input vm-checkbox
             type="checkbox"
             [checked]="selected().has(row.id)"
-            (change)="toggle(row.id)"
+            (change)="toggle(row)"
             [attr.aria-label]="'common.selection.selectRow' | transloco: { title: row.title }"
           />
         </label>
@@ -163,7 +163,7 @@
               <input vm-checkbox
               type="checkbox"
               [checked]="selected().has(row.id)"
-              (change)="toggle(row.id)"
+              (change)="toggle(row)"
               [attr.aria-label]="'common.selection.selectRow' | transloco: { title: row.title }"
             />
             </td>
@@ -253,5 +253,11 @@
   <button vm-button type="button" (click)="printSelection()">
     <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.selection.print' | transloco }}
   </button>
+  @if (canAssign()) {
+    <button vm-button variant="tonal" type="button" (click)="assignOpen.set(true)">
+      <ng-icon name="lucideFolderPlus" aria-hidden="true" />{{ 'library.assignFolders.action' | transloco }}
+    </button>
+  }
 </vm-selection-bar>
+<vm-assign-folders-dialog [(open)]="assignOpen" [scores]="selectedScores()" (assigned)="assigned()" />
 <vm-score-filter-dialog [(open)]="filterOpen" [state]="state()" (applied)="applyFilter($event)" />

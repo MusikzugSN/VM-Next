@@ -13,6 +13,7 @@ import {
   lucideEllipsis,
   lucideFileSpreadsheet,
   lucideFolderOpen,
+  lucideFolderPlus,
   lucidePlus,
   lucidePrinter,
   lucideSlidersHorizontal,
@@ -53,6 +54,7 @@ import {
   formatDuration,
   parseScoreQuery,
   readHiddenColumns,
+  selectionInListOrder,
   scoreQueryParams,
   scoreTableQuery,
   type ScoreQueryState,
@@ -60,8 +62,8 @@ import {
 import { onUploadCompleted } from '../../../core/actions/on-upload';
 import { PrintLauncher, UploadLauncher } from '../../../core/actions/pending-features';
 import { SelectionBar } from '../../../shared/ui/selection-bar';
+import { AssignFoldersDialog } from '../ui/assign-folders-dialog';
 import { ignoreStorageErrors } from '../../../core/util/stored';
-import { toggleSetItem } from '../../../core/util/sets';
 
 const HIDDEN_COLUMNS_KEY = 'vmweb.scoreTable.hiddenColumns.v2';
 
@@ -94,13 +96,15 @@ interface Column {
     FieldValue,
     ScoreFilterDialog,
     SelectionBar,
+    AssignFoldersDialog,
   ],
   viewProviders: [
     provideIcons({
       lucidePlus,
       lucideDownload,
       lucideFileSpreadsheet,
-  lucideFolderOpen,
+      lucideFolderOpen,
+      lucideFolderPlus,
       lucideSlidersHorizontal,
       lucideColumns3,
       lucideX,
@@ -198,26 +202,36 @@ export class ScoresPage {
   private readonly printer = inject(PrintLauncher);
   private readonly uploads = inject(UploadLauncher);
 
-  protected readonly selected = signal<ReadonlySet<string>>(new Set());
-  protected readonly emptySelection: ReadonlySet<string> = new Set();
+  protected readonly selected = signal<ReadonlyMap<string, string>>(new Map());
+  protected readonly emptySelection: ReadonlyMap<string, string> = new Map();
+  protected readonly assignOpen = signal(false);
+  protected readonly canAssign = computed(() => this.session.can('folder.edit'));
+  protected readonly selectedScores = computed(() => selectionInListOrder(this.list.items(), this.selected()));
   protected readonly allSelected = computed(() => {
     const items = this.list.items();
     return items.length > 0 && items.every((row) => this.selected().has(row.id));
   });
 
-  protected toggle(id: string): void {
-    this.selected.update((current) => toggleSetItem(current, id));
+  protected toggle(row: ScoreTableRow): void {
+    this.selected.update((current) => {
+      const next = new Map(current);
+      if (next.has(row.id)) next.delete(row.id);
+      else next.set(row.id, row.title);
+      return next;
+    });
   }
 
   protected toggleAll(): void {
-    this.selected.set(this.allSelected() ? new Set() : new Set(this.list.items().map((row) => row.id)));
+    this.selected.set(this.allSelected() ? new Map() : new Map(this.list.items().map((row) => [row.id, row.title])));
+  }
+
+  protected assigned(): void {
+    this.selected.set(this.emptySelection);
+    this.list.reload();
   }
 
   protected printSelection(): void {
-    const order = this.list.items().map((row) => row.id);
-    const chosen = this.selected();
-    const known = order.filter((id) => chosen.has(id));
-    const scoreIds = [...known, ...[...chosen].filter((id) => !known.includes(id))];
+    const scoreIds = this.selectedScores().map((s) => s.id);
     this.printer.open({ preselect: 'none', scope: 'selection', id: '', title: this.transloco.translate('common.selection.title'), scoreIds });
   }
 
