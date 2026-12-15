@@ -129,7 +129,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ['bob', 'roles/create', { name: 'x' }, 403],
       ['sara', 'config', undefined, 200],
       ['bob', 'config', undefined, 403],
-      ['mia', 'config/update-print', { browserPrintPageLimit: 5, publicBaseUrl: null }, 403],
       ['sara', `users/${ids.bob}/details`, undefined, 200],
       ['mia', `users/${ids.bob}/details`, undefined, 403],
       ['mia', `users/${ids.bob}/set-membership`, { ensembleId: ids.youth, roleId: ids.role_musician }, 403],
@@ -450,7 +449,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect((await api('sara', `ensembles/${ids.orchestra}/archive`, {})).body.code).toBe('in-use');
     });
 
-    it('stores club data and print settings', async () => {
+    it('stores club data', async () => {
       expect(
         (
           await api('sara', 'config/update-club', {
@@ -460,11 +459,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
           })
         ).status,
       ).toBe(204);
-      expect((await api('sara', 'config/update-print', { browserPrintPageLimit: 12, publicBaseUrl: 'https://noten.example.org' })).status).toBe(204);
       expect((await api('sara', 'config/update-club', { clubName: '', loginBanner: null, loginAutoRedirect: false })).status).toBe(400);
       const config = (await api('sara', 'config')).body;
       expect(config.club).toMatchObject({ clubName: 'Musikzug Beispielstadt', loginBanner: 'Willkommen!', loginAutoRedirect: true });
-      expect(config.print).toEqual({ browserPrintPageLimit: 12, publicBaseUrl: 'https://noten.example.org/' });
+      expect(config).not.toHaveProperty('print');
     });
 
     it('uploads, replaces and removes the logo; only square images, max. 2 MB', async () => {

@@ -304,6 +304,9 @@
             <ng-icon name="lucideShare2" aria-hidden="true" />{{ 'print.share' | transloco }}
           </button>
         }
+        @if (action() === 'service') {
+          <button vm-button variant="outlined" type="button" [zDisabled]="busy()" (click)="printInBrowserInstead()">{{ 'print.actions.fallback' | transloco }}</button>
+        }
         <button vm-button type="button" [zLoading]="busy()" [zDisabled]="busy() || !action()" (click)="run()">
           <ng-icon [name]="action() === 'device' ? 'lucideExternalLink' : 'lucidePrinter'" aria-hidden="true" />
           {{ (action() ? 'print.actions.' + action() : 'common.print') | transloco }}

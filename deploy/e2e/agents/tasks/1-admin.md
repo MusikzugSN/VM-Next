@@ -32,7 +32,6 @@ Melde dich danach aus der Keycloak-Admin-Oberfläche ab.
 **E2E-1.4 Standardwerte.** In der Konfiguration:
 - Standard-Ensemble für neue Konten: „Hauptorchester“
 - Standardrolle für neue Konten: „Musiker:in“
-- VM-Web-Adresse für den Druckservice: `https://vm.test`
 
 Das ist wichtig: Ab Werk würde jede neue Anmeldung Administrator:in. Prüfe nach dem Speichern, dass die Werte wirklich übernommen sind (Seite neu laden).
 

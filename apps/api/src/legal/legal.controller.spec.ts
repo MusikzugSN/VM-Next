@@ -5,7 +5,6 @@ import {
   type PublicLegalDocumentResponse,
   type UpdateLegalSettingsBody,
 } from '@vm-web/shared';
-import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import type { PersonKey } from '../testing/access-fixtures';
 import { FULL_IMPRINT, FULL_PRIVACY, TestLegalTemplateSource } from '../testing/legal-fixtures';
 import { createTestApp, type TestApp } from '../testing/test-app';
@@ -28,19 +27,16 @@ describe('Legal endpoints (S-7)', () => {
   let t: TestApp;
   let store: InMemoryLegalStore;
   let templates: TestLegalTemplateSource;
-  const club = { publicBaseUrl: null as string | null };
 
   beforeEach(async () => {
     store = new InMemoryLegalStore();
     templates = new TestLegalTemplateSource();
-    club.publicBaseUrl = null;
     t = await createTestApp(
       { controllers: [PublicLegalController, SystemLegalController], providers: [LegalService] },
       {
         providers: [
           { provide: LEGAL_STORE, useValue: store },
           { provide: LEGAL_TEMPLATES, useValue: templates },
-          { provide: ClubSettingsRepository, useValue: { get: async () => club } },
         ],
         config: { APP_TIMEZONE: 'Europe/Berlin' },
       },
@@ -88,7 +84,6 @@ describe('Legal endpoints (S-7)', () => {
     it('do not publish an incomplete generated document', async () => {
       await save(fullBody({ imprintData: { ...FULL_IMPRINT, phone: null, representatives: [FULL_IMPRINT.representatives[1]] } }));
       expect(await publicJson('imprint')).toEqual({ mode: 'unavailable' });
-      // the privacy policy takes the controller from the imprint data
       expect(await publicJson('privacy')).toEqual({ mode: 'unavailable' });
     });
 
@@ -103,20 +98,14 @@ describe('Legal endpoints (S-7)', () => {
       const first = await publicGet('imprint');
       const etag = first.headers.get('etag');
       expect(etag).toBeTruthy();
-      // fetch() adds `cache-control: no-cache` to conditional requests unless one is given; browsers revalidate with max-age=0
       const second = await publicGet('imprint', { 'if-none-match': etag as string, 'cache-control': 'max-age=0' });
       expect(second.status).toBe(304);
     });
 
-    it('show the print service section only when it is configured', async () => {
+    it('always show the print service section, every member may use it (D-3, D-7)', async () => {
       await save(fullBody());
-      const html = async () => {
-        const r = await publicJson('privacy');
-        return r.mode === 'generated' ? r.html : '';
-      };
-      expect(await html()).not.toContain('Druckservice');
-      club.publicBaseUrl = 'https://noten.mv.example';
-      expect(await html()).toContain('Lokaler Druckservice');
+      const r = await publicJson('privacy');
+      expect(r.mode === 'generated' ? r.html : '').toContain('Lokaler Druckservice');
     });
   });
 
@@ -144,7 +133,7 @@ describe('Legal endpoints (S-7)', () => {
       expect(s.imprint.template).toEqual({ acceptedVersion: null, acceptedAt: null, availableVersion: 1, availableDate: '2026-11-24', updateAvailable: false });
       expect(s.imprintData).toEqual(EMPTY_IMPRINT_DATA);
       expect(s.privacyData).toEqual(EMPTY_PRIVACY_DATA);
-      expect(s.activeModules).toEqual(['base', 'library']);
+      expect(s.activeModules).toEqual(['base', 'library', 'print-service']);
       expect(s.warnings).toEqual([]);
       expect(await (await call('adminFlag', 'GET', 'status')).json()).toEqual({ imprint: 'not-configured', privacy: 'not-configured', templateUpdateAvailable: false });
     });
@@ -157,7 +146,6 @@ describe('Legal endpoints (S-7)', () => {
       expect(s.imprint.missingFields).not.toContain('imprint.legalName');
       expect(s.privacy.missingFields).toContain('privacy.state');
       expect(s.imprintData.legalName).toBe('MV e.V.');
-      // first switch to generated accepts the shipped template
       expect(s.imprint.template.acceptedVersion).toBe(1);
     });
 
@@ -186,7 +174,6 @@ describe('Legal endpoints (S-7)', () => {
       expect(preview.missingFields).toEqual(['imprint.registerNumber']);
       expect(preview.html).toContain('[fehlt: imprint.registerNumber]');
       expect(preview.templateVersion).toBe(1);
-      // nothing was saved
       expect((await settings()).imprintData).toEqual(EMPTY_IMPRINT_DATA);
     });
   });
@@ -202,12 +189,10 @@ describe('Legal endpoints (S-7)', () => {
       expect(s.imprint.template).toMatchObject({ acceptedVersion: 1, availableVersion: 2, updateAvailable: true });
       expect((await (await call('adminFlag', 'GET', 'status')).json()).templateUpdateAvailable).toBe(true);
 
-      // saving data again keeps the accepted version
       await save(fullBody({ imprintData: { ...FULL_IMPRINT, phone: '+49 7133 999999' } }));
       const afterSave = await publicJson('imprint');
       expect(afterSave.mode === 'generated' && afterSave.html).not.toContain('NEUER ABSATZ');
 
-      // the preview of the available version shows the new text
       const preview = await (await call('adminFlag', 'POST', 'preview', { document: 'imprint', templateVersion: 'available', imprintData: FULL_IMPRINT, privacyData: FULL_PRIVACY })).json();
       expect(preview).toMatchObject({ templateVersion: 2, templateDate: '2027-03-01' });
       expect(preview.html).toContain('NEUER ABSATZ');

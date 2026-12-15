@@ -141,6 +141,13 @@
       "when": 1797322566629,
       "tag": "0019_print_paper_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1797349052337,
+      "tag": "0020_drop_print_settings",
+      "breakpoints": true
     }
   ]
 }

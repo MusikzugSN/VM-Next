@@ -1,10 +1,10 @@
-import { CSRF_HEADER, PRINT_MAX_PAGES } from '@vm-web/shared';
+import { BROWSER_PRINT_PAGE_LIMIT, CSRF_HEADER, PRINT_MAX_PAGES } from '@vm-web/shared';
 import { eq } from 'drizzle-orm';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
-import { clubSettings, ensemblePrintRules, sheets } from '../db/schema';
+import { ensemblePrintRules, sheets } from '../db/schema';
 import { PrintRulesService } from '../print-rules/print-rules.service';
 import { PrintRulesRepository } from '../print-rules/print-rules.repository';
 import { MeRepository } from '../me/me.repository';
@@ -71,7 +71,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
     ids.orchestra = await b.ensemble('Hauptorchester', ids.root);
     ids.youth = await b.ensemble('Jugendorchester', ids.root);
     await b.settings(ids.orchestra);
-    await testDb.db.update(clubSettings).set({ browserPrintPageLimit: 3 });
 
     const musician = await b.role('Musiker:in', ['sheet.upload']);
     const printer = await b.role('Druckwart:in', ['score.view', 'folder.view', 'event.view', 'ensemble.print-setup']);
@@ -254,7 +253,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       const plan = json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.marschbuch}`));
       expect(plan).toEqual({
         totalPages: 3,
-        pageLimit: 3,
+        pageLimit: BROWSER_PRINT_PAGE_LIMIT,
         route: 'browser',
         layout: 'standard',
         march: null,
@@ -274,7 +273,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
         missing: [expect.objectContaining({ scoreId: ids.hymn, title: 'Highland Cathedral', voice: expect.objectContaining({ id: ids.tp1 }) })],
       });
       const all = json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.marschbuch}&substitutes=all`));
-      expect(all).toMatchObject({ totalPages: 5, route: 'print-service' });
+      expect(all).toMatchObject({ totalPages: 5, route: 'browser' });
+      expect(json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.hugeFolder}`))).toMatchObject({ pageLimit: 5, route: 'print-service' });
     });
 
     it('names a missing voice although another chosen voice is printed', async () => {

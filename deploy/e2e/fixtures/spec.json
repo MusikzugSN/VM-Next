@@ -86,7 +86,7 @@
   },
   "personalTag": { "user": "musiker-b", "name": "Lieblingsstück", "title": "Heimatgrüße" },
   "printing": {
-    "pageLimit": 10,
+    "pageLimit": 5,
     "folderPrint": { "user": "notenwart", "voice": "Trompete 1 in B" },
     "singlePrints": [
       { "user": "musiker-a", "title": "Heimatgrüße", "voice": "Trompete 1 in B" },

@@ -144,9 +144,9 @@ VM-Web erzeugt immer ein druckfertiges PDF; kleine Aufträge gehen an den Druckd
 [eingebetteter Inhalt]
 
 1. **D-1 (Muss)** Jeder Druck basiert auf PDFs, die VM-Web passend aufbereitet: je Stück ein PDF mit Papierformat und Rändern; jedes Stück wird als eigener Auftrag gedruckt und beginnt dadurch auf einem neuen Blatt.
-2. **D-2 (Muss)** Aufträge unter einer konfigurierbaren Seitengrenze (Standard: bis 10 Seiten) öffnen den Druckdialog des Browsers, bei mehreren Stücken nacheinander je Stück („Stück 2 von 5 drucken“).
-3. **D-3 (Muss)** Größere Aufträge (Mappen, Events, mehrere Stimmen) schickt der Browser direkt an den lokalen Druckservice. Läuft keiner, zeigt VM-Web eine Warnung mit Installationsanleitung und bietet den Druckdialog des Browsers an.
-4. **D-4 (Muss)** Der Druckservice ist eine eigene, neu zu bauende Komponente in TypeScript/Node, die auf dem Rechner der Person läuft und nur auf localhost lauscht. Er nimmt nur Aufträge von der eingetragenen VM-Web-Adresse an (Origin-Prüfung) und druckt auf einen lokal gewählten Drucker. Im MVP nur Linux über CUPS; die Druckausgabe liegt hinter einer Schnittstelle, damit Windows später als zweite Umsetzung dazukommt.
+2. **D-2 (Muss)** Aufträge bis zu einer festen Seitengrenze von 5 Seiten öffnen ohne laufenden Druckservice den Druckdialog des Browsers, bei mehreren Stücken nacheinander je Stück („Stück 2 von 5 drucken“).
+3. **D-3 (Muss)** Läuft auf dem Rechner ein Druckservice, schickt der Browser jeden Auftrag direkt an ihn, außer die Person wählt beim Drucken ausdrücklich „Im Browser drucken“. Läuft keiner und liegt der Auftrag über der Seitengrenze (Mappen, Events, mehrere Stimmen), zeigt VM-Web eine Warnung mit Installationsanleitung und bietet den Druckdialog des Browsers an.
+4. **D-4 (Muss)** Der Druckservice ist eine eigene, neu zu bauende Komponente in TypeScript/Node, die auf dem Rechner der Person läuft und nur auf localhost lauscht. Er nimmt nur Aufträge von der VM-Web-Adresse an, die in seiner eigenen Konfiguration bzw. in `VMWEB_PRINT_ORIGIN` steht (Origin-Prüfung) und druckt auf einen lokal gewählten Drucker. Im MVP nur Linux über CUPS; die Druckausgabe liegt hinter einer Schnittstelle, damit Windows später als zweite Umsetzung dazukommt.
 5. **D-5 (Muss)** Der Druckdialog zeigt den Status jedes Auftrags: wartend, druckt, fertig, Fehler. Der Druckservice führt einen lokalen Verlauf, den die Seite „Druckverlauf“ anzeigt.
 6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig“), je Regel mit Papier A4 oder A3. Die Wendekante wählt VM-Web selbst: Hochformat an der langen, Querformat an der kurzen Kante. Der Druckservice setzt Druckart und Papier je Stück als Druckeroption; der Druckdialog zeigt die Regeln nur an. Abfragen darf er nur, ob als Marschbuch gedruckt wird (D-8); dafür gelten die Regeln nicht. Pflegen dürfen die Regeln alle mit „Ensembles bearbeiten“ und Notenwart:innen mit dem Einzelrecht „Druck und Besetzung pflegen“ (`ensemble.print-setup`) in ihrem Ensemble, unter Noten › „Druck & Besetzung“; der Druckdialog verlinkt dorthin, wenn die Person das darf.
 7. **D-7 (Muss)** Alle Mitglieder dürfen den Druckservice nutzen; ein eigenes Recht dafür gibt es nicht.
@@ -159,7 +159,7 @@ Die Systemverwaltung schrumpft auf Benutzer, Ensembles, Rollen und eine Konfigur
 1. **S-1 (Muss)** Benutzer: Liste mit Name, E-Mail, Ensembles und Rollen, Stimmen, Status und letzter Anmeldung. Aktionen: Rolle je Ensemble zuweisen, Stimmen vorbelegen, sperren.
 2. **S-2 (Muss)** Ensembles: anlegen, umbenennen, archivieren; je Ensemble eine Besetzung (Stimmenliste) für die Vollständigkeit (N-4) und Druckregeln nach Seitenzahl mit Papierformat (D-6).
 3. **S-3 (Muss)** Rollen: Rechte-Matrix (R-7), Standardrollen aus R-5 mit „Auf Standard zurücksetzen“.
-4. **S-4 (Muss)** Konfiguration: Vereinsname, Logo, Anmelde-Banner, Impressum und Datenschutzerklärung (je als Link oder aus Vereinsdaten erzeugt, siehe S-7), Standard-Ensemble und Standardrolle für neue Konten, Seitengrenze für den Browser-Druck (Standard 10 Seiten), VM-Web-Adresse für die Origin-Prüfung des Druckservice. OIDC-Zugangsdaten kommen aus Umgebungsvariablen.
+4. **S-4 (Muss)** Konfiguration: Vereinsname, Logo, Anmelde-Banner, Impressum und Datenschutzerklärung (je als Link oder aus Vereinsdaten erzeugt, siehe S-7), Standard-Ensemble und Standardrolle für neue Konten. Seitengrenze und Druckweg sind fest (D-2, D-3), die Origin-Prüfung konfiguriert der Druckservice selbst (D-4). OIDC-Zugangsdaten kommen aus Umgebungsvariablen.
 5. **S-5 (Muss)** Kein Setup-Assistent und kein Pseudo-Benutzer „Install“: Beim ersten Start werden Standardrollen und Besetzungs-Vorlage automatisch importiert, die erste angemeldete Person wird Admin und pflegt die Vereinsdaten danach in der Konfiguration.
 6. **S-6 (Soll)** Änderungsprotokoll für Rechte, Freigaben und Löschungen (wer, was, wann).
 7. **S-7 (Muss)** Impressum und Datenschutzerklärung aus Vereinsdaten erzeugen.
@@ -238,7 +238,7 @@ Detailseiten (›) öffnen sich aus ihrer Liste; der Druckdialog ist keine eigen
 | Ensemble | Stammdaten, Besetzung (Stimmenliste), Mitglieder, Druck (Regeln nach Seitenzahl) | `/system/ensembles/:id` | Ensembles: Bearbeiten; Mitglieder auch mit „Mitglieder sehen“ im Ensemble | S-2, N-4, N-8 |
 | Rollen | Liste mit Standardrollen | `/system/rollen` | Rollen: Sehen | S-3, R-5 |
 | Rolle | Rechte-Matrix, Einzelrechte, „Auf Standard zurücksetzen“ | `/system/rollen/:id` | Rollen: Bearbeiten | R-3, R-4, R-7, S-3 |
-| Konfiguration | Tabs: Verein & Anmeldung (Name, Logo, Banner) · Rechtliches (Impressum und Datenschutz: Modus, Link oder Vereinsdaten, Live-Vorschau, fehlende Pflichtfelder, neue Vorlagenversion übernehmen) · Standardwerte (Ensemble, Rolle) · Drucken (Seitengrenze, VM-Web-Adresse für den Druckservice) · Eigene Felder (Name, Typ, Pflicht, Reihenfolge) | `/system/konfiguration` | Konfiguration; Tab Eigene Felder auch für Notenwart:innen | S-4, S-7, D-2, D-4, N-2 |
+| Konfiguration | Tabs: Verein & Anmeldung (Name, Logo, Banner) · Rechtliches (Impressum und Datenschutz: Modus, Link oder Vereinsdaten, Live-Vorschau, fehlende Pflichtfelder, neue Vorlagenversion übernehmen) · Standardwerte (Ensemble, Rolle) · Eigene Felder (Name, Typ, Pflicht, Reihenfolge) | `/system/konfiguration` | Konfiguration; Tab Eigene Felder auch für Notenwart:innen | S-4, S-7, N-2 |
 | Änderungsprotokoll | Rechte, Freigaben, Löschungen: wer, was, wann | `/system/protokoll` | Admin | S-6 (Soll) |
 
 Die Routen sind ein Vorschlag für das Angular-Routing; Seiten ohne Recht werden in der Navigation ausgeblendet. „Hochladen“ ist ein Dialog (N-11) ohne eigenen Pfad.
@@ -283,7 +283,7 @@ Alle offenen Punkte sind entschieden; offen bleibt nur die Feinabstimmung der St
 | Backend-Stack | TypeScript-Backend mit gemeinsamem Paket für Request-/Response-Modelle und URL-Konstanten, MySQL | Nicht-funktionale Anforderungen |
 | Identity-Server | Beispielkonfigurationen für Keycloak, Authentik und Pocket ID | Anmeldung |
 | Druckservice | Lokal bei jeder Person, nur Linux (CUPS), TypeScript/Node; Windows über eine zweite Umsetzung der Druckschnittstelle vorbereitet; keine entfernten Druckaufträge | D-3, D-4, D-5 |
-| Seitengrenze | Standard 10 Seiten | D-2, S-4 |
+| Seitengrenze | Fest 5 Seiten (`BROWSER_PRINT_PAGE_LIMIT`), nicht konfigurierbar | D-2 |
 | Ersatzstimmen | Immer zusätzlich, nachrangig markiert | M-3 |
 | Fremde Stimme | Frei umschaltbar in der Kopfzeile | M-2 |
 | Vorstand | Bleibt, pro Ensemble: Mitglieder sehen, Events verwalten | R-3, R-4, Standardrollen |
@@ -293,7 +293,7 @@ Alle offenen Punkte sind entschieden; offen bleibt nur die Feinabstimmung der St
 | Hoster ohne AV-Vertrag | Warnung in der Konfiguration, Veröffentlichung bleibt möglich | S-7 |
 | Verbraucherstreitbeilegung (§ 36 VSBG) | Kein Hinweis im Impressum; Vereine fallen in der Regel nicht darunter, die EU-OS-Plattform ist eingestellt | S-7 |
 | Speicherdauer Original-Uploads | Erst mit dem Wartungsjob in die Vorlage (Version 2) | S-7 |
-| Impressum/Datenschutz-Seiten | Deutsche Pfade `/impressum`, `/datenschutz`; `Cache-Control: no-cache` mit ETag; Druckservice-Abschnitt, sobald die VM-Web-Adresse gesetzt ist | S-7 |
+| Impressum/Datenschutz-Seiten | Deutsche Pfade `/impressum`, `/datenschutz`; `Cache-Control: no-cache` mit ETag; Druckservice-Abschnitt immer | S-7 |
 
 Zusätzlich geklärt: Alle Mitglieder dürfen den Druckservice nutzen (D-7), die Rechte-Matrix gehört ins MVP (R-7), Hochladen ist ein Dialog, Elemente ohne Ensemble gelten für alle mit dem Recht in mindestens einem Ensemble (R-4), und der Druckverlauf ersetzt die Druckwarteschlange.
 

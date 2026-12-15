@@ -82,8 +82,6 @@ classDiagram
     text login_banner null
     varchar(36) default_ensemble_id FK null
     varchar(36) default_role_id FK null
-    int browser_print_page_limit
-    text public_base_url null
     timestamp updated_at
   }
 
