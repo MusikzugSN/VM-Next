@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { idSchema } from '../common/ids.schema';
 import { voiceRefSchema } from '../common/voice.schema';
+import { printLayoutSchema } from './march.schema';
 import { printQuerySchema } from './print-plan.schema';
 import { paperFormatSchema, printModeSchema } from './print-rules.schema';
 
@@ -20,21 +21,40 @@ export type PrintJobBody = z.infer<typeof printJobBodySchema>;
 
 export const printTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
-export const printJobDocumentSchema = z.object({
+const printJobDocumentBase = {
   index: z.number().int().min(0),
-  scoreId: idSchema,
-  number: z.string().nullable(),
-  title: z.string(),
-  voice: voiceRefSchema,
   pages: z.number().int().min(1),
   mode: printModeSchema,
   paper: paperFormatSchema,
   copies: z.number().int().min(1),
+};
+
+export const printJobPieceSchema = z.object({
+  ...printJobDocumentBase,
+  kind: z.literal('piece'),
+  scoreId: idSchema,
+  number: z.string().nullable(),
+  title: z.string(),
+  voice: voiceRefSchema,
 });
+export type PrintJobPiece = z.infer<typeof printJobPieceSchema>;
+
+export const printJobMarchBlockSchema = z.object({
+  ...printJobDocumentBase,
+  kind: z.literal('march-block'),
+  block: z.number().int().min(1),
+  firstSheet: z.number().int().min(1),
+  lastSheet: z.number().int().min(1),
+  cards: z.number().int().min(1),
+});
+export type PrintJobMarchBlock = z.infer<typeof printJobMarchBlockSchema>;
+
+export const printJobDocumentSchema = z.discriminatedUnion('kind', [printJobPieceSchema, printJobMarchBlockSchema]);
 export type PrintJobDocument = z.infer<typeof printJobDocumentSchema>;
 
 export const printJobResponseSchema = z.object({
   token: printTokenSchema,
+  layout: printLayoutSchema,
   expiresAt: z.iso.datetime({ offset: true }),
   documents: z.array(printJobDocumentSchema).min(1),
 });

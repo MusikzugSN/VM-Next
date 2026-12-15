@@ -35,27 +35,43 @@ export interface Placement {
   rotate: number;
 }
 
-export function placePage(box: { width: number; height: number }, rotation: number, paper: PaperFormat = 'a4'): Placement {
-  const sheet = PAPER[paper];
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function shownSize(box: { width: number; height: number }, rotation: number): { width: number; height: number } {
   const r = ((rotation % 360) + 360) % 360;
-  const sideways = r === 90 || r === 270;
-  const shown = sideways ? { width: box.height, height: box.width } : { width: box.width, height: box.height };
-  const page = shown.width > shown.height ? { width: sheet.height, height: sheet.width } : { width: sheet.width, height: sheet.height };
-  const scale = Math.min((page.width - 2 * MARGIN) / shown.width, (page.height - 2 * MARGIN) / shown.height);
-  const X = (page.width - shown.width * scale) / 2;
-  const Y = (page.height - shown.height * scale) / 2;
+  return r === 90 || r === 270 ? { width: box.height, height: box.width } : { width: box.width, height: box.height };
+}
+
+export function placeInBox(box: { width: number; height: number }, rotation: number, target: Box): Omit<Placement, 'page'> {
+  const r = ((rotation % 360) + 360) % 360;
+  const shown = shownSize(box, rotation);
+  const scale = Math.min(target.width / shown.width, target.height / shown.height);
+  const X = target.x + (target.width - shown.width * scale) / 2;
+  const Y = target.y + (target.height - shown.height * scale) / 2;
   const w = box.width * scale;
   const h = box.height * scale;
   switch (r) {
     case 90:
-      return { page, x: X, y: Y + w, scale, rotate: -90 };
+      return { x: X, y: Y + w, scale, rotate: -90 };
     case 180:
-      return { page, x: X + w, y: Y + h, scale, rotate: -180 };
+      return { x: X + w, y: Y + h, scale, rotate: -180 };
     case 270:
-      return { page, x: X + h, y: Y, scale, rotate: -270 };
+      return { x: X + h, y: Y, scale, rotate: -270 };
     default:
-      return { page, x: X, y: Y, scale, rotate: 0 };
+      return { x: X, y: Y, scale, rotate: 0 };
   }
+}
+
+export function placePage(box: { width: number; height: number }, rotation: number, paper: PaperFormat = 'a4'): Placement {
+  const sheet = PAPER[paper];
+  const shown = shownSize(box, rotation);
+  const page = shown.width > shown.height ? { width: sheet.height, height: sheet.width } : { width: sheet.width, height: sheet.height };
+  return { page, ...placeInBox(box, rotation, { x: MARGIN, y: MARGIN, width: page.width - 2 * MARGIN, height: page.height - 2 * MARGIN }) };
 }
 
 export async function buildSingleDocumentPdf(source: Uint8Array, paper: PaperFormat = 'a4'): Promise<{ bytes: Uint8Array; pageCount: number; orientation: Orientation }> {

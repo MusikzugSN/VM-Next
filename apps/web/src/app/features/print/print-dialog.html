@@ -19,12 +19,17 @@
         <ul class="flex flex-col rounded-small border text-body-medium" [attr.aria-label]="'print.queue.list' | transloco">
           @for (piece of q.job.documents; track piece.index; let first = $first) {
             <li class="flex items-center gap-3 px-4 py-2.5" [class.border-t]="!first">
-              @if (piece.number) {
+              @if (piece.kind === 'piece' && piece.number) {
                 <span class="w-8 shrink-0 text-muted-foreground tabular-nums">{{ piece.number }}</span>
               }
               <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span class="font-medium">{{ piece.title }}</span>
-                <span class="text-muted-foreground">{{ piece.voice.name }} · {{ 'print.pages' | tPlural: piece.pages }}</span>
+                @if (piece.kind === 'piece') {
+                  <span class="font-medium">{{ piece.title }}</span>
+                  <span class="text-muted-foreground">{{ piece.voice.name }} · {{ 'print.pages' | tPlural: piece.pages }}</span>
+                } @else {
+                  <span class="font-medium">{{ documentTitle(piece) }}</span>
+                  <span class="text-muted-foreground">{{ 'print.march.cards' | tPlural: piece.cards }} · {{ 'print.pages' | tPlural: piece.pages }}</span>
+                }
                 @if (q.done.has(piece.index)) {
                   <span vm-badge tone="success" class="mt-1 self-start">
                     <ng-icon name="lucideCheck" size="var(--mat-sys-icon-size-xs)" aria-hidden="true" />{{ (q.kind === 'browser' ? 'print.queue.printed' : 'print.queue.opened') | transloco }}
@@ -144,6 +149,12 @@
             [checked]="withSubstitutes()"
             (toggled)="withSubstitutes.set($event)"
           />
+          <vm-toggle-field
+            [label]="'print.march.toggle' | transloco"
+            [hint]="'print.march.toggleHint' | transloco"
+            [checked]="march()"
+            (toggled)="march.set($event)"
+          />
         </div>
 
         <section aria-labelledby="print-how" class="flex flex-col gap-2">
@@ -182,7 +193,11 @@
                     </span>
                     <span class="shrink-0 md:text-end">
                       <span class="text-muted-foreground tabular-nums">{{ 'print.pages' | tPlural: doc.pages }}</span>
-                      → {{ s.key | transloco: s.params }}, {{ 'print.paper.' + doc.paper | transloco }}
+                      @if (p.march) {
+                        → {{ 'print.march.cards' | tPlural: doc.cards }}
+                      } @else {
+                        → {{ s.key | transloco: s.params }}, {{ 'print.paper.' + doc.paper | transloco }}
+                      }
                     </span>
                   </div>
                 </li>
@@ -204,6 +219,19 @@
                 </li>
               }
             </ul>
+            @if (p.march; as m) {
+              <div role="note" class="flex flex-col gap-1 rounded-small bg-muted p-4 text-body-medium">
+                <p class="font-medium">
+                  {{ 'print.march.summary' | transloco: { cards: 'print.march.cards' | tPlural: m.cards, sheets: 'print.march.sheets' | tPlural: m.sheets } }}
+                </p>
+                <p class="text-muted-foreground">
+                  {{ 'print.march.cut' | transloco: { width: m.card.widthMm / 10 | number: '1.0-1', height: m.card.heightMm / 10 | number: '1.0-1' } }}
+                  @if (m.blocks > 1) {
+                    {{ 'print.march.stacks' | transloco: { count: m.blocks } }}
+                  }
+                </p>
+              </div>
+            }
           } @else if (plan.isLoading()) {
             <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
           }
@@ -214,7 +242,12 @@
             @case ('browser') {
               <p role="note" class="flex items-start gap-2 rounded-small bg-primary-soft p-4 text-primary">
                 <ng-icon name="lucidePrinter" class="mt-0.5 shrink-0" aria-hidden="true" />
-                {{ 'print.routeBrowser' | transloco: { pages: 'print.pages' | tPlural: p.totalPages, limit: p.pageLimit } }}
+                <span class="flex flex-col gap-1">
+                  <span>{{ 'print.routeBrowser' | transloco: { pages: 'print.pages' | tPlural: p.totalPages, limit: p.pageLimit } }}</span>
+                  @if (p.march) {
+                    <span class="font-medium">{{ (p.march.duplex ? 'print.march.browserDuplex' : 'print.march.browserSimplex') | transloco }}</span>
+                  }
+                </span>
               </p>
             }
             @case ('service') {
@@ -252,7 +285,12 @@
             @case ('device') {
               <p role="note" class="flex items-start gap-2 rounded-small bg-primary-soft p-4 text-primary">
                 <ng-icon name="lucidePrinter" class="mt-0.5 shrink-0" aria-hidden="true" />
-                <span><strong class="font-semibold">{{ 'print.deviceTitle' | transloco }}</strong> {{ 'print.deviceText' | transloco }}</span>
+                <span class="flex flex-col gap-1">
+                  <span><strong class="font-semibold">{{ 'print.deviceTitle' | transloco }}</strong> {{ 'print.deviceText' | transloco }}</span>
+                  @if (p.march) {
+                    <span class="font-medium">{{ (p.march.duplex ? 'print.march.browserDuplex' : 'print.march.browserSimplex') | transloco }}</span>
+                  }
+                </span>
               </p>
             }
           }

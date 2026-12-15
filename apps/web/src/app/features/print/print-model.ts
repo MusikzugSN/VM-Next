@@ -1,4 +1,4 @@
-import type { PrintJob, PrintJobDocument, PrintJobResponse, PrintJobStatus, PrintMode, PrintPlanResponse, SubstituteMode } from '@vm-web/shared';
+import type { PrintJob, PrintJobPiece, PrintJobResponse, PrintLayout, PrintJobStatus, PrintMode, PrintPlanResponse, SubstituteMode } from '@vm-web/shared';
 
 import type { ApiQuery } from '../../core/api/api-client';
 import type { PrintRequest } from '../../core/actions/pending-features';
@@ -8,6 +8,7 @@ export interface PrintOptions {
   scoreIds: readonly string[];
   voiceIds: readonly string[];
   substitutes: SubstituteMode;
+  layout: PrintLayout;
 }
 
 export interface PrintQueue {
@@ -17,7 +18,7 @@ export interface PrintQueue {
   files: ReadonlyMap<number, Blob>;
 }
 
-export function pieceTitle(piece: Pick<PrintJobDocument, 'number' | 'title' | 'voice'>): string {
+export function pieceTitle(piece: Pick<PrintJobPiece, 'number' | 'title' | 'voice'>): string {
   return [piece.number, piece.title, piece.voice.name].filter(Boolean).join(' – ');
 }
 
@@ -25,6 +26,7 @@ export function printQuery(request: PrintRequest, options: PrintOptions): ApiQue
   const base: ApiQuery = {
     voiceId: [...options.voiceIds],
     substitutes: options.substitutes,
+    layout: options.layout,
   };
   if (request.scope === 'selection') {
     return { ...base, scope: 'selection', scoreIds: [...(request.scoreIds ?? [])], folderId: request.folderId, eventId: request.eventId };
