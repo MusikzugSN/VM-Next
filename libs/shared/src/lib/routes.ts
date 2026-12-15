@@ -131,6 +131,8 @@ export const API_ROUTES = {
     renameFolder: post('folders/:folderId/rename'),
     setVisibility: post('folders/:folderId/set-visibility'),
     addScore: post('folders/:folderId/add-score'),
+    numbering: get('folders/:folderId/numbering'),
+    addScores: post('folders/:folderId/add-scores'),
     setScoreNumber: post('folders/:folderId/set-score-number'),
     removeScore: post('folders/:folderId/remove-score'),
     deleteFolder: post('folders/:folderId/delete'),

@@ -1,0 +1,17 @@
+<vm-search-field [(value)]="search" labelKey="library.assignFolders.search" [hideLabel]="false" />
+@if (list.items().length) {
+<ul class="flex max-h-56 flex-col overflow-y-auto rounded-medium border">
+  @for (folder of list.items(); track folder.id) {
+    <li class="border-b last:border-b-0">
+      <label class="flex min-h-target cursor-pointer items-center gap-3 px-3 py-2 hover:bg-accent xl:min-h-target-compact">
+        <input vm-checkbox type="checkbox" [checked]="isChosen(folder)" (change)="toggle(folder, $any($event.target).checked)" />
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="font-medium">{{ folder.name }}</span>
+          <span class="text-body-small text-muted-foreground">{{ folder.ensemble.name }}</span>
+        </span>
+      </label>
+    </li>
+  }
+</ul>
+}
+<vm-list-state [list]="list" emptyKey="library.assignFolders.none" />

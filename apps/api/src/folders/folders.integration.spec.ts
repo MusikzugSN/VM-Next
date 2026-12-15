@@ -1,7 +1,9 @@
+import { folderEntries } from '../db/schema';
 import { expandPermissions } from '../seed/default-roles';
 import { LibraryBuilder } from '../testing/library-builder';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
+import { folderNumberSortKey } from './folder-number';
 import { FoldersController } from './folders.controller';
 import { FoldersRepository } from './folders.repository';
 import { FoldersService } from './folders.service';
@@ -224,6 +226,90 @@ describe.skipIf(!TEST_DATABASE_URL)('Mappen (TEST_DATABASE_URL)', () => {
       expect((await api('lib', `folders/${ids.marchBook}/details`)).status).toBe(404);
       expect((await api('lib', `folders/${ids.marchBook}/entries`)).status).toBe(404);
       expect((await api('admin', `folders/${ids.marchBook}/details`)).status).toBe(404);
+    });
+  });
+
+  describe('Mehrere Stücke zuordnen (N-5, N-15)', () => {
+    const scoreIds: string[] = [];
+
+    beforeAll(async () => {
+      const b = new LibraryBuilder(testDb.db);
+      ids.bulkFolder = await b.folder(ids.orchestra, 'Konzertmappe');
+      for (const title of ['A', 'B', 'C', 'D', 'E', 'F']) scoreIds.push(await b.score(`Stück ${title}`));
+      await b.inFolder(ids.bulkFolder, [[scoreIds[0], '2'], [scoreIds[1], '4']]);
+      await testDb.db.insert(folderEntries).values({ folderId: ids.bulkFolder, scoreId: ids.hymn, number: '3', numberSuffix: 'a', numberSortKey: folderNumberSortKey('3', 'a') });
+    });
+
+    const f = () => `folders/${ids.bulkFolder}`;
+    const numbers = async () =>
+      Object.fromEntries(
+        (await api('viewer', `${f()}/entries?limit=100`)).body.items.map((e: { scoreId: string; number: string; numberSuffix: string | null }) => [e.scoreId, e.number + (e.numberSuffix ?? '')]),
+      );
+
+    it('verlangt folder.edit, fremde Mappen und Stücke sind 404', async () => {
+      const body = { entries: [{ scoreId: scoreIds[2] }] };
+      await check([
+        ['viewer', `${f()}/numbering`, undefined, 403],
+        ['viewer', `${f()}/add-scores`, body, 403],
+        ['youthLib', `${f()}/numbering`, undefined, 404],
+        ['youthLib', `${f()}/add-scores`, body, 404],
+        ['none', `${f()}/add-scores`, body, 404],
+        ['lib', `folders/${ids.youthFolder}/add-scores`, body, 404],
+        ['admin', `folders/${unknownId}/add-scores`, body, 404],
+        ['editor', `${f()}/add-scores`, { entries: [{ scoreId: unknownId }] }, 404],
+      ]);
+      expect(await numbers()).toEqual({ [scoreIds[0]]: '2', [scoreIds[1]]: '4', [ids.hymn]: '3a' });
+    });
+
+    it('zeigt Startnummer, belegte Nummern und enthaltene Stücke', async () => {
+      const res = (await api('editor', `${f()}/numbering?scoreId=${scoreIds[0]}&scoreId=${scoreIds[2]}`)).body;
+      expect(res.startNumber).toBe('5');
+      expect([...res.takenNumbers].sort()).toEqual(['2', '4']);
+      expect(res.containedScoreIds).toEqual([scoreIds[0]]);
+    });
+
+    it('lehnt eine belegte oder doppelte Nummer am Feld ab und schreibt nichts', async () => {
+      const taken = await api('editor', `${f()}/add-scores`, { entries: [{ scoreId: scoreIds[2] }, { scoreId: scoreIds[3], number: '3', numberSuffix: 'A' }] });
+      expect(taken.status).toBe(400);
+      expect(taken.body.errors).toEqual([{ path: '/body/entries/1/number', code: 'taken' }]);
+      const twice = await api('editor', `${f()}/add-scores`, { entries: [{ scoreId: scoreIds[2], number: '9' }, { scoreId: scoreIds[3], number: '9' }] });
+      expect(twice.body.errors).toEqual([{ path: '/body/entries/1/number', code: 'taken' }]);
+      expect((await api('editor', `${f()}/add-scores`, { entries: [{ scoreId: scoreIds[2] }, { scoreId: scoreIds[2] }] })).body.errors).toEqual([
+        { path: '/body/entries/1/scoreId', code: 'duplicate' },
+      ]);
+      expect(Object.keys(await numbers())).toHaveLength(3);
+    });
+
+    it('vergibt fortlaufend in Eingabereihenfolge ab Startnummer, an belegten und eingegebenen Nummern vorbei', async () => {
+      const res = await api('editor', `${f()}/add-scores`, {
+        startNumber: '1',
+        entries: [{ scoreId: scoreIds[3] }, { scoreId: scoreIds[0] }, { scoreId: scoreIds[2], number: '3' }, { scoreId: scoreIds[4] }, { scoreId: scoreIds[5], number: '7', numberSuffix: 'b' }],
+      });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        added: [
+          { scoreId: scoreIds[3], number: '1' },
+          { scoreId: scoreIds[2], number: '3' },
+          { scoreId: scoreIds[4], number: '5' },
+          { scoreId: scoreIds[5], number: '7b' },
+        ],
+        skipped: [scoreIds[0]],
+      });
+      expect((await api('editor', `${f()}/numbering`)).body.startNumber).toBe('8');
+    });
+
+    it('beginnt ohne Startnummer hinter der höchsten Nummer', async () => {
+      const b = new LibraryBuilder(testDb.db);
+      const extra = [await b.score('Stück G'), await b.score('Stück H')];
+      const res = await api('lib', `${f()}/add-scores`, { entries: extra.map((scoreId) => ({ scoreId })) });
+      expect(res.body.added.map((a: { number: string }) => a.number)).toEqual(['8', '9']);
+    });
+
+    it('bietet mit editable nur Mappen mit folder.edit an', async () => {
+      const names = async (who: Who) => (await api(who, 'folder-list?editable=true')).body.items.map((x: { name: string }) => x.name);
+      expect(await names('viewer')).toEqual([]);
+      expect(await names('editor')).toEqual(expect.arrayContaining(['Konzertmappe', 'Übungsheft']));
+      expect(await names('editor')).not.toContain('Jugendmappe');
     });
   });
 });
