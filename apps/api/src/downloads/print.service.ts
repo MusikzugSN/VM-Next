@@ -2,8 +2,11 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   PRINT_DOCUMENT_MAX_BYTES,
   PRINT_JOB_TTL_SECONDS,
+  MARCH_CARD_MM,
   PRINT_MAX_PAGES,
   printRuleFor,
+  type PrintJobDocument,
+  type PrintLayout,
   type PaperFormat,
   type PrintJobResponse,
   type PrintMedia,
@@ -25,13 +28,32 @@ import { readOrNotFound } from '../storage/read-or-not-found';
 import { streamToBuffer } from '../storage/stream-utils';
 import { DownloadsRepository } from './downloads.repository';
 import { OutputService, type OutputScope } from './output.service';
+import { buildMarchBlockPdf, cutAndStack, marchCards, type MarchBlock } from './march-layout';
 import { buildSingleDocumentPdf, mediaFor, printRoute, sheetsFor, sidesFor } from './print-layout';
 
 const MAX_PARALLEL_DOCUMENTS = 2;
 
 interface StoredPrintJob {
   userId: string;
+  layout?: PrintLayout;
   documents: { fileKey: string; sizeBytes: number; mode: PrintMode; paper: PaperFormat; fileName: string }[];
+  march?: { blocks: MarchBlock[] };
+}
+
+interface MarchLayout {
+  cards: number;
+  sheets: number;
+  blocks: MarchBlock[];
+}
+
+function marchLayout(documents: readonly { pages: number }[]): MarchLayout {
+  const cards = marchCards(documents);
+  const blocks = cutAndStack(cards);
+  return { cards: cards.length, sheets: blocks.reduce((sum, b) => sum + b.sheets.length, 0), blocks };
+}
+
+function outputPages(layout: MarchLayout): number {
+  return layout.sheets;
 }
 
 export interface PrintDocumentFile {
@@ -60,8 +82,11 @@ export class PrintService {
     const context = await this.contextEnsemble(query);
     const effective = await this.printRules.effective(context);
     const setupEnsembleId = context ?? (await this.repo.rootEnsembleId());
+    const march = query.layout === 'march';
     const documents = plan.documents.map((d) => {
-      const { mode, paper } = printRuleFor(d.sheet.pageCount, effective.rules);
+      const rule = printRuleFor(d.sheet.pageCount, effective.rules);
+      const mode = march ? 'simplex' : rule.mode;
+      const paper = march ? 'a4' : rule.paper;
       return {
         scoreId: d.scoreId,
         number: d.number,
@@ -72,14 +97,23 @@ export class PrintService {
         mode,
         paper,
         sheets: sheetsFor(d.sheet.pageCount, mode),
+        cards: d.sheet.pageCount,
       };
     });
-    const totalPages = documents.reduce((sum, d) => sum + d.pages, 0);
+    const layout = march ? marchLayout(documents) : null;
+    const totalPages = layout ? outputPages(layout) : documents.reduce((sum, d) => sum + d.pages, 0);
     const { browserPrintPageLimit } = await this.settings.get();
     return {
       totalPages,
       pageLimit: browserPrintPageLimit,
       route: printRoute(totalPages, browserPrintPageLimit),
+      layout: query.layout,
+      march: layout && {
+        cards: layout.cards,
+        sheets: layout.sheets,
+        blocks: layout.blocks.length,
+        card: { widthMm: MARCH_CARD_MM.width, heightMm: MARCH_CARD_MM.height },
+      },
       rules: { source: effective.source, items: effective.rules },
       canEditSetup: !!setupEnsembleId && canEditSetup(access, setupEnsembleId),
       setupEnsembleId,
@@ -91,15 +125,21 @@ export class PrintService {
   async createJob(access: AccessContext, query: PrintQuery): Promise<PrintJobResponse> {
     const plan = await this.output.plan(access, 'print', scopeOf(query), query.voiceId, query.substitutes);
     if (!plan.documents.length) throw ProblemException.notFound('Nothing to print');
-    const totalPages = plan.documents.reduce((sum, d) => sum + d.sheet.pageCount, 0);
+    const { rules } = await this.printRules.effective(await this.contextEnsemble(query));
+    const march = query.layout === 'march';
+    const applied = plan.documents.map((d) => {
+      const rule = printRuleFor(d.sheet.pageCount, rules);
+      return { mode: march ? ('simplex' as const) : rule.mode, paper: march ? ('a4' as const) : rule.paper, pages: d.sheet.pageCount };
+    });
+    const layout = march ? marchLayout(applied) : null;
+    const totalPages = layout ? outputPages(layout) : applied.reduce((sum, d) => sum + d.pages, 0);
     if (totalPages > PRINT_MAX_PAGES) {
       throw new ProblemException(413, 'print-too-large', `Print job of ${totalPages} pages exceeds the limit of ${PRINT_MAX_PAGES}`);
     }
-    const { rules } = await this.printRules.effective(await this.contextEnsemble(query));
-    const applied = plan.documents.map((d) => printRuleFor(d.sheet.pageCount, rules));
     const token = randomBytes(32).toString('base64url');
     const stored: StoredPrintJob = {
       userId: access.userId,
+      layout: query.layout,
       documents: plan.documents.map((d, i) => ({
         fileKey: d.fileKey,
         sizeBytes: d.sizeBytes,
@@ -107,43 +147,90 @@ export class PrintService {
         paper: applied[i].paper,
         fileName: sheetFileName({ number: d.number, title: d.title, voice: d.sheet.voice.name }),
       })),
+      march: layout ? { blocks: layout.blocks } : undefined,
     };
     await this.cache.set(jobKey(token), stored, PRINT_JOB_TTL_SECONDS);
+    const documents: PrintJobDocument[] = layout
+      ? layout.blocks.map((block, index) => ({
+          kind: 'march-block',
+          index,
+          block: index + 1,
+          firstSheet: block.firstSheet,
+          lastSheet: block.firstSheet + block.sheets.length - 1,
+          cards: block.sheets.reduce((sum, s) => sum + (s.top ? 1 : 0) + (s.bottom ? 1 : 0), 0),
+          pages: block.sheets.length,
+          mode: 'simplex',
+          paper: 'a4',
+          copies: 1,
+        }))
+      : plan.documents.map((d, index) => ({
+          kind: 'piece',
+          index,
+          scoreId: d.scoreId,
+          number: d.number,
+          title: d.title,
+          voice: d.sheet.voice,
+          pages: d.sheet.pageCount,
+          mode: applied[index].mode,
+          paper: applied[index].paper,
+          copies: 1,
+        }));
     return {
       token,
+      layout: query.layout,
       expiresAt: new Date(Date.now() + PRINT_JOB_TTL_SECONDS * 1000).toISOString(),
-      documents: plan.documents.map((d, index) => ({
-        index,
-        scoreId: d.scoreId,
-        number: d.number,
-        title: d.title,
-        voice: d.sheet.voice,
-        pages: d.sheet.pageCount,
-        mode: applied[index].mode,
-        paper: applied[index].paper,
-        copies: 1,
-      })),
+      documents,
     };
   }
 
   async document(token: string, index: number): Promise<PrintDocumentFile> {
     const job = await this.cache.get<StoredPrintJob>(jobKey(token));
-    const doc = job?.documents[index];
-    if (!job || !doc) throw ProblemException.notFound();
-    if (doc.sizeBytes > PRINT_DOCUMENT_MAX_BYTES) {
-      throw new ProblemException(413, 'print-too-large', `Document of ${doc.sizeBytes} bytes exceeds the limit of ${PRINT_DOCUMENT_MAX_BYTES}`);
-    }
-    if (this.running >= MAX_PARALLEL_DOCUMENTS) throw new ProblemException(503, 'print-busy', 'Too many print documents are being prepared');
-    this.running++;
-    try {
-      const source = await streamToBuffer(await readOrNotFound(this.storage, doc.fileKey, this.logger, `File ${doc.fileKey} missing in storage`));
+    if (!job) throw ProblemException.notFound();
+    if (job.march) return this.marchBlock(token, job, job.march, index);
+    const doc = job.documents[index];
+    if (!doc) throw ProblemException.notFound();
+    assertSize(doc.sizeBytes);
+    return this.limited(async () => {
+      const source = await this.read(doc.fileKey);
       const paper = doc.paper ?? 'a4';
       const built = await buildSingleDocumentPdf(source, paper);
       await this.cache.set(jobKey(token), job, PRINT_JOB_TTL_SECONDS);
       return { bytes: built.bytes, fileName: doc.fileName, sides: sidesFor(doc.mode, built.orientation), media: mediaFor(paper) };
+    });
+  }
+
+  private async marchBlock(token: string, job: StoredPrintJob, march: { blocks: MarchBlock[] }, index: number): Promise<PrintDocumentFile> {
+    const block = march.blocks[index];
+    if (!block) throw ProblemException.notFound();
+    const used = [...new Set(block.sheets.flatMap((s) => [s.top, s.bottom]).flatMap((c) => (c ? [c.document] : [])))];
+    assertSize(used.reduce((sum, i) => sum + job.documents[i].sizeBytes, 0));
+    return this.limited(async () => {
+      const sources = new Map<number, Uint8Array>();
+      for (const i of used) sources.set(i, await this.read(job.documents[i].fileKey));
+      const built = await buildMarchBlockPdf(block, sources);
+      await this.cache.set(jobKey(token), job, PRINT_JOB_TTL_SECONDS);
+      const lastSheet = block.firstSheet + block.sheets.length - 1;
+      return {
+        bytes: built.bytes,
+        fileName: `marschbuch-${block.firstSheet}-${lastSheet}.pdf`,
+        sides: 'one-sided',
+        media: 'A4',
+      };
+    });
+  }
+
+  private async limited<T>(work: () => Promise<T>): Promise<T> {
+    if (this.running >= MAX_PARALLEL_DOCUMENTS) throw new ProblemException(503, 'print-busy', 'Too many print documents are being prepared');
+    this.running++;
+    try {
+      return await work();
     } finally {
       this.running--;
     }
+  }
+
+  private async read(fileKey: string): Promise<Uint8Array> {
+    return streamToBuffer(await readOrNotFound(this.storage, fileKey, this.logger, `File ${fileKey} missing in storage`));
   }
 
   async closeJob(access: AccessContext, token: string): Promise<void> {
@@ -162,6 +249,12 @@ export class PrintService {
     if (query.folderId) return (await this.repo.folder(query.folderId))?.ensembleId ?? null;
     if (query.eventId) return (await this.repo.event(query.eventId))?.ensembleId ?? null;
     return null;
+  }
+}
+
+function assertSize(sizeBytes: number): void {
+  if (sizeBytes > PRINT_DOCUMENT_MAX_BYTES) {
+    throw new ProblemException(413, 'print-too-large', `Document of ${sizeBytes} bytes exceeds the limit of ${PRINT_DOCUMENT_MAX_BYTES}`);
   }
 }
 

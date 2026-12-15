@@ -148,8 +148,9 @@ VM-Web erzeugt immer ein druckfertiges PDF; kleine Aufträge gehen an den Druckd
 3. **D-3 (Muss)** Größere Aufträge (Mappen, Events, mehrere Stimmen) schickt der Browser direkt an den lokalen Druckservice. Läuft keiner, zeigt VM-Web eine Warnung mit Installationsanleitung und bietet den Druckdialog des Browsers an.
 4. **D-4 (Muss)** Der Druckservice ist eine eigene, neu zu bauende Komponente in TypeScript/Node, die auf dem Rechner der Person läuft und nur auf localhost lauscht. Er nimmt nur Aufträge von der eingetragenen VM-Web-Adresse an (Origin-Prüfung) und druckt auf einen lokal gewählten Drucker. Im MVP nur Linux über CUPS; die Druckausgabe liegt hinter einer Schnittstelle, damit Windows später als zweite Umsetzung dazukommt.
 5. **D-5 (Muss)** Der Druckdialog zeigt den Status jedes Auftrags: wartend, druckt, fertig, Fehler. Der Druckservice führt einen lokalen Verlauf, den die Seite „Druckverlauf“ anzeigt.
-6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig“), je Regel mit Papier A4 oder A3. Die Wendekante wählt VM-Web selbst: Hochformat an der langen, Querformat an der kurzen Kante. Der Druckservice setzt Druckart und Papier je Stück als Druckeroption; der Druckdialog zeigt die Regeln nur an und fragt nichts mehr ab. Pflegen dürfen die Regeln alle mit „Ensembles bearbeiten“ und Notenwart:innen mit dem Einzelrecht „Druck und Besetzung pflegen“ (`ensemble.print-setup`) in ihrem Ensemble, unter Noten › „Druck & Besetzung“; der Druckdialog verlinkt dorthin, wenn die Person das darf.
+6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig“), je Regel mit Papier A4 oder A3. Die Wendekante wählt VM-Web selbst: Hochformat an der langen, Querformat an der kurzen Kante. Der Druckservice setzt Druckart und Papier je Stück als Druckeroption; der Druckdialog zeigt die Regeln nur an. Abfragen darf er nur, ob als Marschbuch gedruckt wird (D-8); dafür gelten die Regeln nicht. Pflegen dürfen die Regeln alle mit „Ensembles bearbeiten“ und Notenwart:innen mit dem Einzelrecht „Druck und Besetzung pflegen“ (`ensemble.print-setup`) in ihrem Ensemble, unter Noten › „Druck & Besetzung“; der Druckdialog verlinkt dorthin, wenn die Person das darf.
 7. **D-7 (Muss)** Alle Mitglieder dürfen den Druckservice nutzen; ein eigenes Recht dafür gibt es nicht.
+8. **D-8 (Soll)** Im Druckdialog lässt sich „Als Marschbuch drucken“ wählen: Jede Notenseite wird ganz auf eine eigene Karte im Marschbuchformat (175 × 125 mm, quer) eingepasst, zwei Karten liegen übereinander auf einem A4-Blatt (hoch) mit Schnittmarken. Das Marschbuch wird immer nur einseitig gedruckt, unabhängig von den Druckregeln (D-6): In welcher Reihenfolge die Karten im Marschbuch stecken, legt jede Person selbst fest, eine Rückseite würde zwei Seiten fest aneinanderbinden. Die Karten werden nach „Cut & Stack“ verteilt: Blatt k trägt oben Karte k und unten Karte N+k, sodass nach einem Schnitt der untere Stapel unter den oberen gelegt wird und die Reihenfolge der Mappe stimmt. Ein Auftrag wird dafür in Stapel zu höchstens 10 Blättern geteilt; jeder Stapel ist ein eigenes PDF und ein eigener CUPS-Auftrag. Die Seitengrenze für den Browser-Druck (D-2) zählt die Ausgabeseiten.
 
 ## Systemverwaltung & Konfiguration
 
@@ -224,7 +225,7 @@ Detailseiten (›) öffnen sich aus ihrer Liste; der Druckdialog ist keine eigen
 
 | Seite | Unterseiten & Ansichten | Route (Vorschlag) | Zugang | Anforderungen |
 | --- | --- | --- | --- | --- |
-| Druckdialog | Dialog aus jeder Liste: Umfang, Stimmen, Druckregeln des Ensembles (nur Anzeige); zeigt vorab Browser-Druck oder Druckservice | kein eigener Pfad (Dialog) | Mitglied | D-1, D-2, D-3, D-6, D-7, M-7 |
+| Druckdialog | Dialog aus jeder Liste: Umfang, Stimmen, Druckregeln des Ensembles (nur Anzeige), „Als Marschbuch drucken“; zeigt vorab Browser-Druck oder Druckservice | kein eigener Pfad (Dialog) | Mitglied | D-1, D-2, D-3, D-6, D-7, D-8, M-7 |
 | Druckverlauf | Lokaler Verlauf des Druckservice auf diesem Rechner: Wartend, Druckt, Fertig, Fehler; erneut senden; Installationsanleitung, wenn kein Druckservice läuft | `/druck` | Mitglied | D-3, D-5 |
 
 ### Systemverwaltung
@@ -266,7 +267,7 @@ Die erste Version enthält Mein Bereich, Notenverwaltung mit Prüfung und den Dr
 | --- | --- | --- |
 | Mein Bereich | M-1 bis M-9 | Benachrichtigungen, Offline-Nutzung (M-10) |
 | Notenverwaltung & Prüfung | N-1 bis N-19 | E-Mail bei Ablehnung (N-14) |
-| Drucken | D-1 bis D-5, D-7, Druckservice für Linux | D-6, Druckservice für Windows |
+| Drucken | D-1 bis D-5, D-7, Druckservice für Linux | D-6, D-8, Druckservice für Windows |
 | Anmeldung | A-1 bis A-6 | Rollen aus dem Identity-Server (A-7) |
 | Rechte | R-1 bis R-7 | – |
 | Systemverwaltung | S-1 bis S-5, S-7 | Änderungsprotokoll (S-6); Rechtstexte für Mitgliederverwaltung und E-Mail-Benachrichtigungen (Module vorbereitet) |

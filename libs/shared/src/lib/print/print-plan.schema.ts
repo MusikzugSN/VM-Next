@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { idSchema, queryArray, refSchema } from '../common/ids.schema';
 import { voiceRefSchema } from '../common/voice.schema';
 import { substituteModeSchema } from '../me/downloads.schema';
+import { marchSummarySchema, printLayoutSchema } from './march.schema';
 import { paperFormatSchema, printModeSchema, printRulesSchema } from './print-rules.schema';
 
 export const MAX_PRINT_VOICES = 20;
@@ -15,6 +16,7 @@ export const printQuerySchema = z
     scoreIds: queryArray(idSchema, 200),
     voiceId: queryArray(idSchema, MAX_PRINT_VOICES),
     substitutes: substituteModeSchema.default('fallback'),
+    layout: printLayoutSchema.default('standard'),
   })
   .superRefine((q, ctx) => {
     const required = { score: 'scoreId', folder: 'folderId', event: 'eventId', selection: 'scoreIds' } as const;
@@ -30,6 +32,8 @@ export const printPlanResponseSchema = z.object({
   totalPages: z.number().int(),
   pageLimit: z.number().int(),
   route: z.enum(['browser', 'print-service']),
+  layout: printLayoutSchema,
+  march: marchSummarySchema.nullable(),
   rules: z.object({ source: refSchema.nullable(), items: printRulesSchema }),
   canEditSetup: z.boolean(),
   setupEnsembleId: idSchema.nullable(),
@@ -44,6 +48,7 @@ export const printPlanResponseSchema = z.object({
       mode: printModeSchema,
       paper: paperFormatSchema,
       sheets: z.number().int(),
+      cards: z.number().int(),
     }),
   ),
   missing: z.array(z.object({ scoreId: idSchema, number: z.string().nullable(), title: z.string(), voice: voiceRefSchema })),

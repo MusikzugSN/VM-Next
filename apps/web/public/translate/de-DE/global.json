@@ -522,7 +522,25 @@
       "a4": "A4",
       "a3": "A3"
     },
-    "editSetup": "Druck & Besetzung bearbeiten"
+    "editSetup": "Druck & Besetzung bearbeiten",
+    "march": {
+      "toggle": "Als Marschbuch drucken",
+      "toggleHint": "Zwei Karten im Marschbuchformat je A4-Blatt, nur einseitig, mit Schnittmarken zum Ausschneiden. Jede Notenseite wird eine eigene Karte.",
+      "cards": {
+        "one": "1 Karte",
+        "other": "{{ count }} Karten"
+      },
+      "sheets": {
+        "one": "1 Blatt",
+        "other": "{{ count }} Blätter"
+      },
+      "summary": "Marschbuch: {{ cards }} auf {{ sheets }}",
+      "cut": "Schneide an den Marken auf {{ width }} × {{ height }} cm und lege die untere Hälfte des Stapels unter die obere – dann stimmt die Reihenfolge.",
+      "stacks": "Der Druck kommt in {{ count }} Stapeln zu höchstens 10 Blättern; schneide jeden Stapel für sich.",
+      "browser": "Drucke einseitig in Originalgröße (100 %) – sonst stimmt das Kartenmaß nicht.",
+      "block": "Marschbuch, Blätter {{ first }}–{{ last }}",
+      "blockOne": "Marschbuch, Blatt {{ first }}"
+    }
   },
   "legal": {
     "imprint": "Impressum",

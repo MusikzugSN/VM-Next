@@ -2,7 +2,7 @@ import type { PrintJob, PrintPlanResponse } from '@vm-web/shared';
 
 import { planScores, printQuery, sheetsLabel, statusChanges } from './print-model';
 
-const options = { mode: 'all' as const, scoreIds: [], voiceIds: ['v1'], substitutes: 'fallback' as const };
+const options = { mode: 'all' as const, scoreIds: [], voiceIds: ['v1'], substitutes: 'fallback' as const, layout: 'standard' as const };
 
 describe('printQuery', () => {
   it('prints a whole folder', () => {
@@ -11,6 +11,7 @@ describe('printQuery', () => {
       folderId: 'f1',
       voiceId: ['v1'],
       substitutes: 'fallback',
+      layout: 'standard',
     });
   });
 
@@ -58,11 +59,14 @@ describe('planScores', () => {
       mode: 'simplex' as const,
       paper: 'a4' as const,
       sheets: 1,
+      cards: 1,
     });
     const plan: PrintPlanResponse = {
       totalPages: 3,
       pageLimit: 10,
       route: 'browser',
+      layout: 'standard',
+      march: null,
       rules: { source: null, items: [{ fromPages: 1, mode: 'simplex', paper: 'a4' }] },
       canEditSetup: false,
       setupEnsembleId: null,

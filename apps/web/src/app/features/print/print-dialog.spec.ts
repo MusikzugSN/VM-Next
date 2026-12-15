@@ -1,4 +1,6 @@
-import { signal } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeDe from '@angular/common/locales/de';
+import { LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -11,6 +13,8 @@ import { ApiClient } from '../../core/api/api-client';
 import { PRINT_SERVICE, type PrintServiceClient } from '../../core/print/print-service-client';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { PrintDialog } from './print-dialog';
+
+registerLocaleData(localeDe);
 
 const trumpet = { id: '0190a000-0000-7000-8000-000000000001', name: 'Trompete 1 in B', instrumentId: 'i' };
 const horn = { id: '0190a000-0000-7000-8000-000000000002', name: 'Flügelhorn 1 in B', instrumentId: 'i' };
@@ -103,18 +107,34 @@ describe('PrintDialog preselection (M-2, M-7, D-1)', () => {
 
 describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
   const voice = trumpet;
-  const piece = (index: number, title: string) => ({ index, scoreId: `0190a000-0000-7000-8000-00000000010${index}`, number: String(index + 1), title, voice, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, copies: 1 });
-  const job = { token: 'T'.repeat(43), expiresAt: '2026-12-15T10:00:00.000Z', documents: [piece(0, 'Alte Kameraden'), piece(1, 'Böhmischer Traum')] };
+  const piece = (index: number, title: string) => ({ kind: 'piece' as const, index, scoreId: `0190a000-0000-7000-8000-00000000010${index}`, number: String(index + 1), title, voice, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, copies: 1 });
+  const job = { token: 'T'.repeat(43), layout: 'standard' as const, expiresAt: '2026-12-15T10:00:00.000Z', documents: [piece(0, 'Alte Kameraden'), piece(1, 'Böhmischer Traum')] };
   const plan = (route: 'browser' | 'print-service', canEditSetup = false) => ({
     totalPages: 4,
     pageLimit: 3,
     route,
+    layout: 'standard' as const,
+    march: null,
     rules: { source: null, items: [{ fromPages: 1, mode: 'duplex' as const, paper: 'a4' as const }] },
     canEditSetup,
     setupEnsembleId: canEditSetup ? '0190a000-0000-7000-8000-000000000e01' : null,
-    documents: job.documents.map((d) => ({ scoreId: d.scoreId, number: d.number, title: d.title, voice, kind: 'own' as const, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, sheets: 1 })),
+    documents: job.documents.map((d) => ({ scoreId: d.scoreId, number: d.number, title: d.title, voice, kind: 'own' as const, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, sheets: 1, cards: 1 })),
     missing: [],
   });
+
+  const marchPlan = (route: 'browser' | 'print-service') => ({
+    ...plan(route),
+    documents: plan(route).documents.map((d) => ({ ...d, mode: 'simplex' as const, cards: 2 })),
+    totalPages: 2,
+    layout: 'march' as const,
+    march: { cards: 4, sheets: 2, blocks: 1, card: { widthMm: 175, heightMm: 125 } },
+  });
+  const marchJob = {
+    token: 'M'.repeat(43),
+    layout: 'march' as const,
+    expiresAt: '2026-12-15T10:00:00.000Z',
+    documents: [{ kind: 'march-block' as const, index: 0, block: 1, firstSheet: 1, lastSheet: 2, cards: 4, pages: 2, mode: 'simplex' as const, paper: 'a4' as const, copies: 1 }],
+  };
 
   let posts: string[];
   let submitted: unknown[];
@@ -133,8 +153,8 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     URL.createObjectURL = () => 'blob:piece';
     URL.revokeObjectURL = () => undefined;
     const api = {
-      get: () => of(plan(route, canEditSetup)),
-      post: (url: string) => (posts.push(url), of(job)),
+      get: (_url: string, _schema: unknown, query?: { layout?: string }) => of(query?.layout === 'march' ? marchPlan(route) : plan(route, canEditSetup)),
+      post: (url: string, body?: { layout?: string }) => (posts.push(url), of(body?.layout === 'march' ? marchJob : job)),
       postVoid: (url: string) => (posts.push(url), of(undefined)),
       getBlob: () => of(new Blob(['%PDF-'], { type: 'application/pdf' })),
     };
@@ -150,6 +170,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
       ],
       providers: [
         provideRouter([]),
+        { provide: LOCALE_ID, useValue: 'de-DE' },
         { provide: ApiClient, useValue: api },
         { provide: PRINT_SERVICE, useValue: ready },
         { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet]), options: signal(options) } },
@@ -228,6 +249,22 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
           { index: 1, title: '2 – Böhmischer Traum – Trompete 1 in B', pages: 2, copies: 1 },
         ],
       },
+    ]);
+  });
+
+  it('prints a march book in cut-and-stack blocks when chosen in the dialog (D-8)', async () => {
+    const fixture = await openWith('print-service', 1280);
+    const toggle = [...document.body.querySelectorAll('label')].find((l) => l.textContent?.includes('Als Marschbuch drucken'));
+    (toggle?.querySelector('[role=switch]') as HTMLElement).click();
+    await settle(fixture);
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Marschbuch: 4 Karten auf 2 Blätter');
+    expect(text).toContain('17,5 × 12,5 cm');
+    expect(text).toContain('2 Seiten → 2 Karten');
+    button('An Druckservice senden')?.click();
+    await settle(fixture);
+    expect(submitted).toEqual([
+      expect.objectContaining({ token: marchJob.token, documents: [{ index: 0, title: 'Marschbuch, Blätter 1–2', pages: 2, copies: 1 }] }),
     ]);
   });
 });

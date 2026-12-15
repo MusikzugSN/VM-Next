@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -10,6 +11,7 @@ import {
   PRINT_SERVICE_CONTRACT,
   apiUrl,
   appPath,
+  downloadFileName,
   printJobResponseSchema,
   printPlanResponseSchema,
   type PrintJobDocument,
@@ -38,7 +40,7 @@ import { PrintServiceGuide } from './print-service-guide';
 
 @Component({
   selector: 'vm-print-dialog',
-  imports: [RouterLink, VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
+  imports: [DecimalPipe, RouterLink, VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
   viewProviders: [provideIcons({ lucidePrinter, lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucideShare2, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
@@ -65,6 +67,7 @@ export class PrintDialog {
   protected readonly selectedVoiceSet = computed<ReadonlySet<string>>(() => new Set(this.voiceIds()));
   protected readonly voicesFull = computed(() => this.voiceIds().length >= MAX_PRINT_VOICES);
   protected readonly withSubstitutes = signal(true);
+  protected readonly march = signal(false);
   protected readonly printerId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly queue = signal<PrintQueue | null>(null);
@@ -83,13 +86,14 @@ export class PrintDialog {
     scoreIds: [...this.selectedScores()],
     voiceIds: this.voiceIds(),
     substitutes: this.withSubstitutes() ? 'fallback' : 'none',
+    layout: this.march() ? 'march' : 'standard',
   }));
   protected readonly ready = computed(() => this.voiceIds().length > 0 && (this.mode() === 'all' || this.selectedScores().size > 0));
 
   private readonly fullPlan = rxResource({
     params: () => {
       const request = this.request();
-      return request && (request.scope === 'folder' || request.scope === 'event') && this.open() && this.voiceIds().length ? { request, options: { ...this.options(), mode: 'all' as const } } : undefined;
+      return request && (request.scope === 'folder' || request.scope === 'event') && this.open() && this.voiceIds().length ? { request, options: { ...this.options(), mode: 'all' as const, layout: 'standard' as const } } : undefined;
     },
     stream: ({ params }) => this.api.get(apiUrl('print', 'printPlan'), printPlanResponseSchema, printQuery(params.request, params.options)),
   });
@@ -170,6 +174,7 @@ export class PrintDialog {
     this.voiceChoices.set([...known.values()]);
     this.voiceIds.set(preselected);
     this.withSubstitutes.set(true);
+    this.march.set(false);
     this.voicePickerOpen.set(false);
     this.queue.set(null);
     this.open.set(true);
@@ -186,6 +191,16 @@ export class PrintDialog {
 
   protected toggleScore(id: string): void {
     this.selectedScores.update((current) => toggleSetItem(current, id));
+  }
+
+  protected documentTitle(doc: PrintJobDocument): string {
+    if (doc.kind === 'piece') return pieceTitle(doc);
+    const key = doc.firstSheet === doc.lastSheet ? 'print.march.blockOne' : 'print.march.block';
+    return this.transloco.translate(key, { first: doc.firstSheet, last: doc.lastSheet });
+  }
+
+  private documentFileName(doc: PrintJobDocument): string {
+    return doc.kind === 'piece' ? pieceFileName(doc) : downloadFileName(this.documentTitle(doc), 'pdf');
   }
 
   protected setupPath(ensembleId: string): string {
@@ -273,7 +288,7 @@ export class PrintDialog {
     for (const piece of job.documents) {
       const pdf = await this.loadPiece(job, piece);
       if (!pdf) return;
-      files.push({ pdf, fileName: pieceFileName(piece) });
+      files.push({ pdf, fileName: this.documentFileName(piece) });
     }
     if (await sharePdfs(files, this.request()?.title ?? '')) this.finish(job);
     else this.toastError('print.shareUnsupported');
@@ -291,7 +306,7 @@ export class PrintDialog {
         token: job.token,
         source: { kind: this.mode() === 'selection' && request.scope !== 'score' ? 'selection' : request.scope, title: request.title || '–', voices: this.voiceNames() },
         printerId: this.printerId(),
-        documents: job.documents.map((d) => ({ index: d.index, title: pieceTitle(d), pages: d.pages, copies: d.copies })),
+        documents: job.documents.map((d) => ({ index: d.index, title: this.documentTitle(d), pages: d.pages, copies: d.copies })),
       });
       this.sonner.success(this.transloco.translate('print.sent'), { description: this.transloco.translate('print.sentHint') });
       this.open.set(false);

@@ -256,6 +256,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
         totalPages: 3,
         pageLimit: 3,
         route: 'browser',
+        layout: 'standard',
+        march: null,
         rules: {
           source: null,
           items: [
@@ -286,6 +288,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect(res.status).toBe(200);
       const job = json(res);
       expect(job.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(job.layout).toBe('standard');
       expect(job.documents).toEqual([
         expect.objectContaining({ index: 0, number: '2', title: 'Alte Kameraden', pages: 1, mode: 'simplex', paper: 'a4', copies: 1 }),
         expect.objectContaining({ index: 1, number: '10', title: 'Böhmischer Traum', pages: 2, mode: 'duplex', paper: 'a4', copies: 1 }),
@@ -327,6 +330,39 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect(youth).toMatchObject({ canEditSetup: true, setupEnsembleId: ids.youth });
       const single = json(await fetchAs('pia', `print/print-plan?scope=score&scoreId=${ids.secret}&voiceId=${ids.tp1}`));
       expect(single).toMatchObject({ canEditSetup: false, setupEnsembleId: ids.root });
+    });
+
+    it('plans a march book as one card per page on A4 sheets, counting output pages (D-2, D-8)', async () => {
+      const plan = json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.marschbuch}&layout=march`));
+      expect(plan).toMatchObject({
+        layout: 'march',
+        totalPages: 2,
+        route: 'browser',
+        march: { cards: 3, sheets: 2, blocks: 1, card: { widthMm: 175, heightMm: 125 } },
+      });
+      expect(plan.documents.map((d: { cards: number; mode: string }) => [d.cards, d.mode])).toEqual([
+        [1, 'simplex'],
+        [2, 'simplex'],
+      ]);
+    });
+
+    it('prints a march book single-sided in cut-and-stack blocks on A4 portrait, also when the rules say double-sided (D-8)', async () => {
+      await testDb.db.insert(ensemblePrintRules).values([{ ensembleId: ids.orchestra, fromPages: 1, mode: 'duplex', paper: 'a3' }]);
+      const job = json(await printJob('anna', { scope: 'folder', folderId: ids.marschbuch, layout: 'march' }));
+      expect(job.layout).toBe('march');
+      expect(job.documents).toEqual([{ kind: 'march-block', index: 0, block: 1, firstSheet: 1, lastSheet: 2, cards: 3, pages: 2, mode: 'simplex', paper: 'a4', copies: 1 }]);
+      const block = await document(job.token, 0);
+      expect(block.status).toBe(200);
+      expect(block.headers.get('vmweb-print-sides')).toBe('one-sided');
+      expect(block.headers.get('vmweb-print-media')).toBe('A4');
+      expect(fileName(block.headers)).toBe('marschbuch-1-2.pdf');
+      const pdf = await PDFDocument.load(block.bytes);
+      expect(pdf.getPages().map((p) => [Math.round(p.getWidth()), Math.round(p.getHeight())])).toEqual([
+        [595, 842],
+        [595, 842],
+      ]);
+      expect((await document(job.token, 1)).status).toBe(404);
+      await testDb.db.delete(ensemblePrintRules);
     });
 
     it('prints a piece on A3 when its rule says so (D-1, D-6)', async () => {

@@ -1356,6 +1356,7 @@ Gemeinsame Query (`printQuerySchema`):
 | `scoreIds` | wiederholbar, Pflicht bei `selection` (max. 200) |
 | `voiceId` | wiederholbar, Stimmen-Kontext (M-2) |
 | `substitutes` | `fallback` (Standard) \| `all` \| `none` (M-3) |
+| `layout` | `standard` (Standard) \| `march` – Marschbuch: zwei Karten je A4-Blatt (D-8) |
 
 ### `GET /internal/v1/print/print-plan`
 
@@ -1372,17 +1373,21 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
   "totalPages": 62,
   "pageLimit": 10,
   "route": "print-service",
+  "layout": "standard",
+  "march": null,
   "rules": { "source": { "id": "ens-1", "name": "Hauptorchester" }, "items": [{ "fromPages": 1, "mode": "simplex", "paper": "a4" }, { "fromPages": 2, "mode": "duplex", "paper": "a4" }] },
   "canEditSetup": true,
   "setupEnsembleId": "ens-1",
   "documents": [
-    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "paper": "a4", "sheets": 1 }
+    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "paper": "a4", "sheets": 1, "cards": 1 }
   ],
   "missing": [{ "scoreId": "score-12", "number": "12", "title": "Florentiner Marsch", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" } }]
 }
 ```
 
 `missing` nennt jede gewählte Stimme, für die zu einem Stück weder ein eigenes Blatt noch eine Ersatzstimme gedruckt wird (je Stück und Stimme, M-3).
+
+Bei `layout=march` (D-8) ist `march` gesetzt: `{ "cards": 31, "sheets": 16, "blocks": 2, "card": { "widthMm": 175, "heightMm": 125 } }`. Jede Notenseite ist eine eigene Karte (`cards` je Dokument = Seitenzahl), gedruckt wird immer einseitig (`mode: simplex`) auf A4; die Druckregeln gelten dafür nicht. `totalPages` zählt dann die Ausgabeseiten (= Blätter); daran hängt der Weg (D-2).
 
 `setupEnsembleId` ist das Ensemble, dessen Regeln der Druckdialog zum Bearbeiten verlinkt (Ensemble der Mappe bzw. des Events, sonst das Hauptensemble). `canEditSetup` ist `true`, wenn die Person dort `ensemble.edit` oder `ensemble.print-setup` hat.
 
@@ -1398,13 +1403,15 @@ Legt einen Druckauftrag an und gibt ein Token für das Laden der Stücke zurück
 ```json
 {
   "token": "q3V…43 Zeichen base64url",
+  "layout": "standard",
   "expiresAt": "2026-12-15T10:30:00.000Z",
   "documents": [
-    { "index": 0, "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "pages": 1, "mode": "simplex", "paper": "a4", "copies": 1 }
+    { "kind": "piece", "index": 0, "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "pages": 1, "mode": "simplex", "paper": "a4", "copies": 1 }
   ]
 }
 ```
 
+- Bei `layout=march` ist jedes Dokument ein Schneidestapel (D-8): `{ "kind": "march-block", "index": 0, "block": 1, "firstSheet": 1, "lastSheet": 10, "cards": 20, "pages": 10, "mode": "simplex", "paper": "a4", "copies": 1 }`. Die Karten laufen fortlaufend über alle Stücke, eine Karte je Notenseite; je Stapel (höchstens `MARCH_BLOCK_SHEETS` = 10 Blätter) gilt Cut & Stack.
 - Das Token sind 32 Zufallsbytes. Die API speichert nur seinen SHA-256-Hash im Cache (`print-job:<hash>`) zusammen mit Person, Dateien und Druckart je Stück. Es gilt 30 Minuten und verlängert sich mit jedem geladenen Stück.
 - **Fehler:** `404 not-found` (nichts zu drucken oder unsichtbar), `413 print-too-large` (mehr als `PRINT_MAX_PAGES` = 500 Seiten)
 
@@ -1413,6 +1420,7 @@ Legt einen Druckauftrag an und gibt ein Token für das Laden der Stücke zurück
 Ein Stück des Druckauftrags als druckfertiges PDF auf dem Papier seiner Druckregel (A4 oder A3), jede Seite in die 5-mm-Ränder eingepasst, Querformat quer, ohne Leerseiten. · D-1, D-3, D-6
 
 - **Recht:** `@RequirePrintToken()` – keine Sitzung, das Token im Pfad ist die Berechtigung. Der Druckservice ruft den Endpunkt ohne Cookie auf.
+- **Marschbuch (D-8):** Ein Stapel als A4-Hochformat-PDF, eine Seite je Blatt, je Blatt zwei Zellen im Kartenmaß (175 × 125 mm), als Block zentriert, in der Mitte aneinanderstoßend. Jede Notenseite wird ganz in die Zelle minus 3 mm Innenrand eingepasst (`placeInBox`). Schnittmarken: 5 mm, 0,3 pt, 2 mm Abstand vom Block. Immer einseitig: `VMWeb-Print-Sides: one-sided`, `VMWeb-Print-Media: A4`, Dateiname `marschbuch-<erstes>-<letztes Blatt>.pdf`; die 200-MB-Grenze gilt für die Summe der Quelldateien des Stapels.
 - **Response 200:** `application/pdf`, `Content-Disposition: inline; filename="1 – Alte Kameraden – Trompete 1 in B.pdf"`, `Cache-Control: no-store`, `VMWeb-Print-Sides: one-sided | two-sided-long-edge | two-sided-short-edge` (kurze Kante, wenn die Mehrzahl der Seiten quer ist), `VMWeb-Print-Media: A4 | A3`
 - Höchstens zwei Stücke werden gleichzeitig aufbereitet; ein drittes bekommt `503 print-busy`, der Druckservice versucht es dann erneut.
 - **Fehler:** `400 validation-failed` (Token-Format), `404 not-found` (Token unbekannt oder abgelaufen, Index außerhalb), `413 print-too-large` (Datei über 200 MB), `503 print-busy`
@@ -2671,7 +2679,7 @@ Abdeckung der Muss-Anforderungen: R-1 bis R-7, A-1 bis A-6, M-1 bis M-9, N-1 bis
 | F-4 | Geltung von `sheet.approve` | Ensemble (mind. eines). |
 | F-5 | Basis der Vollständigkeit | Wählbares Ensemble, Ersatz zählt separat. |
 | F-7 | Ersatz bei ZIP/Druck | `substitutes`, Standard `fallback`. |
-| F-8 | Druck-PDF-Format | A4 oder A3 nach Druckregel, 5 mm Rand, einpassen, ein PDF je Stück, keine Leerseiten; Druckseiten per `VMWeb-Print-Sides`. |
+| F-8 | Druck-PDF-Format | Marschbuch: zwei Karten 175 × 125 mm je A4-Blatt, nur einseitig, Cut & Stack in Stapeln zu 10 Blättern (D-8). Sonst A4 oder A3 nach Druckregel, 5 mm Rand, einpassen, ein PDF je Stück, keine Leerseiten; Druckseiten per `VMWeb-Print-Sides`. |
 | H-1 | Mein Bereich und Hierarchie | Mitglieder sehen freigegebene Mappen/Events ihrer Ensembles **und aller Unter-Ensembles**. |
 | H-2 | Erste Person | Rolle `admin` im Wurzel-Ensemble **und** Admin-Kennzeichen. |
 | H-3 | Standardwerte für neue Konten | Ab Werk Wurzel-Ensemble + Rolle `admin`; in der Konfiguration änderbar. |
