@@ -628,6 +628,18 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
       expect((await api('oskar', `${m.orchestra}/header`)).status).toBe(200);
     });
 
+    it('shows the current status of every member in the list (V-1, V-5)', async () => {
+      const created = await api('oskar', 'create', { ...person('Paula', 'Passiv'), ensembleIds: [ens.orchestra], statusKey: 'passive', guardians: [] });
+      expect(created.status).toBe(201);
+      const statusOf = async (query: string) =>
+        Object.fromEntries(((await api('oskar', `list${query}`)).body.items as Array<{ name: string; status: { key: string } | null }>).map((r) => [r.name, r.status?.key ?? null]));
+      expect(await statusOf('')).toMatchObject({ 'Paula Passiv': 'passive', 'Beide Test': 'active' });
+      const passive = await statusOf('?status=passive');
+      expect(passive).toMatchObject({ 'Paula Passiv': 'passive' });
+      expect(new Set(Object.values(passive))).toEqual(new Set(['passive']));
+      expect(await statusOf('?status=exited')).toEqual({ 'Orchester Test': 'exited' });
+    });
+
     it('does not lock the last administrator', async () => {
       await testDb.db.update(users).set({ status: 'blocked' }).where(eq(users.id, ids.ada));
       const member = await insertMember('Admin', [ens.orchestra], {
