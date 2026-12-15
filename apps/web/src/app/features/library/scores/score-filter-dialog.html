@@ -15,6 +15,18 @@
       </select>
     </label>
 
+    @if (options.folders().length) {
+      <label vm-field>
+        <span vm-field-label>{{ 'library.filter.folder' | transloco }}</span>
+        <select vm-select [value]="folderId()" (change)="folderId.set($any($event.target).value)">
+          <option value="">{{ 'library.filter.allFolders' | transloco }}</option>
+          @for (folder of options.folders(); track folder.id) {
+            <option [value]="folder.id" [selected]="folder.id === folderId()">{{ folder.name }} · {{ folder.ensemble.name }}</option>
+          }
+        </select>
+      </label>
+    }
+
     @if (options.ensembles().length > 1) {
       <label vm-field>
         <span vm-field-label>{{ 'library.filter.ensemble' | transloco }}</span>

@@ -20,19 +20,15 @@ import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 
 export interface ScoreFilterResult {
   tagId: string | null;
+  folderId: string | null;
   ensembleId: string | null;
   filters: ScoreQueryState['filters'];
 }
 
-/**
- * Filter of the score table (N-3, Design Guideline Suchen & Filtern): dialog with 480 px,
- * groups with labels, „Zurücksetzen“ and „Anzeigen“. Works on a draft; applies on „Anzeigen“.
- */
 @Component({
   selector: 'vm-score-filter-dialog',
   imports: [VmCheckbox, VmField, VmFieldLabel, TreeLabelPipe, NgTemplateOutlet, TranslocoPipe, VmButton, VmDialogImports, VmInput, VmSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The dialog renders in an overlay; its host must not take up space (or a gap) in the page.
   host: { style: 'display: contents' },
   templateUrl: './score-filter-dialog.html',
 })
@@ -45,16 +41,17 @@ export class ScoreFilterDialog {
   readonly applied = output<ScoreFilterResult>();
 
   protected readonly tagId = signal<string>('');
+  protected readonly folderId = signal<string>('');
   protected readonly ensembleId = signal<string>('');
   protected readonly draft = signal<FilterDraft>({});
 
   constructor() {
-    // Each time the dialog opens it starts from the active filters.
     effect(() => {
       if (!this.open()) return;
       untracked(() => {
         const state = this.state();
         this.tagId.set(state.tagId ?? '');
+        this.folderId.set(state.folderId ?? '');
         this.ensembleId.set(state.ensembleId ?? '');
         this.draft.set(draftFromFilters(state.filters, this.options.fields()));
       });
@@ -96,6 +93,7 @@ export class ScoreFilterDialog {
 
   protected reset(): void {
     this.tagId.set('');
+    this.folderId.set('');
     const draft: FilterDraft = {};
     for (const key of Object.keys(this.draft())) {
       const field = this.options.fields().find((f) => fieldColumn(f) === key);
@@ -107,6 +105,7 @@ export class ScoreFilterDialog {
   protected apply(): void {
     this.applied.emit({
       tagId: this.tagId() || null,
+      folderId: this.folderId() || null,
       ensembleId: this.ensembleId() || null,
       filters: filtersFromDraft(this.draft(), this.options.fields()),
     });

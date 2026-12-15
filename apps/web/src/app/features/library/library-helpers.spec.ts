@@ -49,11 +49,12 @@ describe('score table query (N-3)', () => {
       sort: 'field:0190a1b2-0000-7000-8000-000000000001',
       dir: 'desc',
       tagId: 't1',
+      folderId: null,
       ensembleId: null,
       filters: [{ column: 'composer', op: 'contains', value: 'Gälle' }],
     });
     expect(parseScoreQuery(scoreQueryParams(state))).toEqual(state);
-    expect(scoreQueryParams(parseScoreQuery({}))).toEqual({ q: null, sort: null, dir: null, tagId: null, ensembleId: null, filter: null });
+    expect(scoreQueryParams(parseScoreQuery({}))).toEqual({ q: null, sort: null, dir: null, tagId: null, folderId: null, ensembleId: null, filter: null });
     expect(activeFilterCount(state)).toBe(2);
   });
 

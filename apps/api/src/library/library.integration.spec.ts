@@ -2,7 +2,10 @@ import { CSRF_HEADER } from '@vm-web/shared';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inArray } from 'drizzle-orm';
 import { todayIn } from '../common/time/today';
+import { folderEntries } from '../db/schema';
+import { folderNumberSortKey } from '../folders/folder-number';
 import { EventsController } from '../events/events.controller';
 import { EventsRepository } from '../events/events.repository';
 import { EventsService } from '../events/events.service';
@@ -63,6 +66,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       board: await b.role('Vorstand', expandPermissions(['member.view', 'event.*'])),
       config: await b.role('Konfiguration', ['config.view', 'config.edit']),
       viewer: await b.role('Lesend', ['folder.view', 'score.view']),
+      scoresOnly: await b.role('Nur Stücke', ['score.view']),
     };
     for (const [name, ensemble, role] of [
       ['lib', ids.orchestra, roles.librarian],
@@ -70,6 +74,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       ['board', ids.youth, roles.board],
       ['cfg', ids.youth, roles.config],
       ['viewer', ids.orchestra, roles.viewer],
+      ['scoresOnly', ids.orchestra, roles.scoresOnly],
     ] as const) {
       ids[name] = await b.user(name);
       await b.member(ids[name], ensemble, role);
@@ -103,7 +108,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
     if (storageDir) await rm(storageDir, { recursive: true, force: true });
   });
 
-  type Who = 'lib' | 'mus' | 'board' | 'cfg' | 'viewer' | 'admin';
+  type Who = 'lib' | 'mus' | 'board' | 'cfg' | 'viewer' | 'scoresOnly' | 'admin';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const api = async (who: Who, path: string, body?: unknown): Promise<{ status: number; body: any; headers: Headers; text: string }> => {
     const headers: Record<string, string> = await t.loginAs({ userId: ids[who] });
@@ -321,8 +326,44 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       // UTF-8 BOM for Excel (fetch's text() would silently strip it)
       expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
       const lines = bytes.subarray(3).toString('utf8').split('\r\n');
-      expect(lines[0]).toBe('title;composer;arranger;publisher;publisherNumber;durationSeconds;Schwierigkeit;Archivnummer;tags;completeness');
-      expect(lines[1]).toBe("Alte Kameraden;Carl Teike;;;;210;leicht;'=A-17;Marsch;1/3");
+      expect(lines[0]).toBe('title;composer;arranger;publisher;publisherNumber;durationSeconds;Schwierigkeit;Archivnummer;tags;folders;completeness');
+      expect(lines[1]).toBe("Alte Kameraden;Carl Teike;;;;210;leicht;'=A-17;Marsch;;1/3");
+    });
+
+    it('shows folders per score only in ensembles with folder.view and filters by folder (N-5, R-4)', async () => {
+      await testDb.db.insert(folderEntries).values([
+        { folderId: ids.orchestraFolder, scoreId: ids.polka, number: '7', numberSuffix: 'a', numberSortKey: folderNumberSortKey('7', 'a') },
+        { folderId: ids.youthFolder, scoreId: ids.polka, number: '3', numberSortKey: folderNumberSortKey('3', null) },
+      ]);
+      const foldersOf = async (who: Who, query = '') => {
+        const items = (await api(who, `scores/score-table?sort=title${query}`)).body.items as { title: string; folders: unknown[] }[];
+        return Object.fromEntries(items.map((r) => [r.title, r.folders]));
+      };
+      expect(await foldersOf('lib')).toEqual({
+        'Alte Kameraden': [],
+        'Böhmischer Traum': [{ folder: { id: ids.orchestraFolder, name: 'Marschbuch' }, number: '7a' }],
+        'Highland Cathedral': [],
+      });
+      expect((await foldersOf('admin'))['Böhmischer Traum']).toEqual([
+        { folder: { id: ids.youthFolder, name: 'Jugendmappe' }, number: '3' },
+        { folder: { id: ids.orchestraFolder, name: 'Marschbuch' }, number: '7a' },
+      ]);
+      expect((await foldersOf('scoresOnly'))['Böhmischer Traum']).toEqual([]);
+
+      const filtered = (await api('lib', `scores/score-table?folderId=${ids.orchestraFolder}`)).body;
+      expect(filtered.items.map((r: { title: string }) => r.title)).toEqual(['Böhmischer Traum']);
+      expect(filtered.totalCount).toBe(1);
+      expect((await api('lib', `scores/score-table?folderId=${ids.youthFolder}`)).status).toBe(404);
+      expect((await api('scoresOnly', `scores/score-table?folderId=${ids.orchestraFolder}`)).status).toBe(404);
+      expect((await api('lib', 'scores/score-table?folderId=00000000-0000-7000-8000-000000000000')).status).toBe(404);
+      expect((await api('admin', `scores/score-table?folderId=${ids.youthFolder}`)).body.totalCount).toBe(1);
+
+      const csv = (await api('lib', `scores/score-table/export?folderId=${ids.orchestraFolder}`)).text.replace(/^\uFEFF/, '').split('\r\n');
+      expect(csv[0]).toContain(';tags;folders;completeness');
+      expect(csv[1]).toMatch(/^Böhmischer Traum;.*;Marschbuch 7a;0\/3$/);
+      expect((await api('lib', `scores/score-table/export?folderId=${ids.youthFolder}`)).status).toBe(404);
+
+      await testDb.db.delete(folderEntries).where(inArray(folderEntries.folderId, [ids.orchestraFolder, ids.youthFolder]));
     });
 
     it('lists and streams sheets, then deletes a sheet with its file', async () => {

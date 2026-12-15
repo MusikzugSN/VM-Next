@@ -2,16 +2,28 @@ import type { Params } from '@angular/router';
 import { scoreColumnSchema, scoreFilterSchema, type FieldDefinition, type ScoreColumn, type ScoreFilter } from '@vm-web/shared';
 import * as z from 'zod';
 
-/** State of the score table, kept in the URL query (search, sort, filters survive reload and back button). */
 export interface ScoreQueryState {
   q: string;
   sort: ScoreColumn;
   dir: 'asc' | 'desc';
   tagId: string | null;
+  folderId: string | null;
   ensembleId: string | null;
   filters: ScoreFilter[];
 }
 
+
+export const DEFAULT_HIDDEN_COLUMNS: readonly string[] = ['composer', 'durationSeconds', 'publisher', 'publisherNumber'];
+
+export function readHiddenColumns(raw: string | null): Set<string> {
+  if (raw === null) return new Set(DEFAULT_HIDDEN_COLUMNS);
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []);
+  } catch {
+    return new Set(DEFAULT_HIDDEN_COLUMNS);
+  }
+}
 
 const filtersSchema = z.array(scoreFilterSchema).max(20);
 
@@ -31,44 +43,41 @@ export function parseScoreQuery(params: Params): ScoreQueryState {
     sort: sort.success ? sort.data : 'title',
     dir: params['dir'] === 'desc' ? 'desc' : 'asc',
     tagId: typeof params['tagId'] === 'string' ? params['tagId'] : null,
+    folderId: typeof params['folderId'] === 'string' ? params['folderId'] : null,
     ensembleId: typeof params['ensembleId'] === 'string' ? params['ensembleId'] : null,
     filters,
   };
 }
 
-/** Query params for the router; defaults are left out so URLs stay short. */
 export function scoreQueryParams(state: ScoreQueryState): Params {
   return {
     q: state.q || null,
     sort: state.sort === 'title' ? null : state.sort,
     dir: state.dir === 'asc' ? null : state.dir,
     tagId: state.tagId,
+    folderId: state.folderId,
     ensembleId: state.ensembleId,
     filter: state.filters.length ? JSON.stringify(state.filters) : null,
   };
 }
 
-/** Query of `GET scores/score-table` (and the CSV export). */
 export function scoreTableQuery(state: ScoreQueryState) {
   return {
     q: state.q.trim() || undefined,
     sort: state.sort,
     dir: state.dir,
     tagId: state.tagId ?? undefined,
+    folderId: state.folderId ?? undefined,
     ensembleId: state.ensembleId ?? undefined,
     filter: state.filters.length ? JSON.stringify(state.filters) : undefined,
   };
 }
 
-/** Number of active conditions (badge at the filter button). */
 export function activeFilterCount(state: ScoreQueryState): number {
-  return state.filters.length + (state.tagId ? 1 : 0);
+  return state.filters.length + (state.tagId ? 1 : 0) + (state.folderId ? 1 : 0);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Filter dialog: one input per column, converted to and from API conditions.
 
-/** Input of one column in the filter dialog. */
 export type FilterInput =
   | { kind: 'text'; contains: string }
   | { kind: 'range'; from: string; to: string }
@@ -77,7 +86,6 @@ export type FilterInput =
 
 export type FilterDraft = Record<string, FilterInput>;
 
-/** Open bounds of a range; the API only knows closed `between`. */
 const RANGE_MIN: Record<'number' | 'date', number | string> = { number: -1_000_000_000, date: '0001-01-01' };
 const RANGE_MAX: Record<'number' | 'date', number | string> = { number: 1_000_000_000, date: '9999-12-31' };
 
@@ -85,7 +93,6 @@ export function fieldColumn(field: FieldDefinition): ScoreColumn {
   return `field:${field.id}`;
 }
 
-/** Filterable columns: composer and publisher (text) plus every custom field. */
 export function filterColumns(fields: readonly FieldDefinition[]): { column: ScoreColumn; type: FieldDefinition['type'] }[] {
   return [
     { column: 'composer', type: 'text' },
@@ -109,7 +116,6 @@ export function emptyInput(type: FieldDefinition['type']): FilterInput {
   }
 }
 
-/** Dialog inputs from the active conditions. */
 export function draftFromFilters(filters: readonly ScoreFilter[], fields: readonly FieldDefinition[]): FilterDraft {
   const draft: FilterDraft = {};
   for (const { column, type } of filterColumns(fields)) {
@@ -131,7 +137,6 @@ export function draftFromFilters(filters: readonly ScoreFilter[], fields: readon
   return draft;
 }
 
-/** API conditions from the dialog inputs; empty inputs are left out. */
 export function filtersFromDraft(draft: FilterDraft, fields: readonly FieldDefinition[]): ScoreFilter[] {
   const result: ScoreFilter[] = [];
   for (const { column, type } of filterColumns(fields)) {
@@ -152,7 +157,6 @@ export function filtersFromDraft(draft: FilterDraft, fields: readonly FieldDefin
   return result;
 }
 
-/** Short text of a condition for the chip below the search, e.g. „Schwierigkeitsgrad 2–5“. */
 export function describeFilter(filter: ScoreFilter, fields: readonly FieldDefinition[], labels: { composer: string; publisher: string; yes: string; no: string }): string {
   const field = fields.find((f) => fieldColumn(f) === filter.column);
   const name = field?.name ?? (filter.column === 'composer' ? labels.composer : filter.column === 'publisher' ? labels.publisher : filter.column);
@@ -173,9 +177,7 @@ export function describeFilter(filter: ScoreFilter, fields: readonly FieldDefini
   return name;
 }
 
-// ---------------------------------------------------------------------------------------------
 
-/** Duration in seconds as „m:ss“ (Dauer). */
 export function formatDuration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return '';
   const m = Math.floor(seconds / 60);
@@ -183,7 +185,6 @@ export function formatDuration(seconds: number | null | undefined): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** „3:40“, „3“ (minutes) or „220s“ → seconds; empty → null; invalid → NaN. */
 export function parseDuration(text: string): number | null {
   const value = text.trim();
   if (!value) return null;
