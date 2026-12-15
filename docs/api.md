@@ -939,9 +939,9 @@ Blatt-Vorschau in der Notenverwaltung. · N-4, N-12
 
 ### `POST /internal/v1/scores/scores/create`
 
-Stück anlegen mit festen und eigenen Feldern und Vereins-Tags. · N-1, N-2
+Stück anlegen mit festen und eigenen Feldern, Vereins-Tags und optional direkt in Mappen. · N-1, N-2, N-5
 
-- **Recht:** `score.create` · Ensemble (mind. eines)
+- **Recht:** `score.create` · Ensemble (mind. eines); mit `folders` zusätzlich `folder.edit` im Ensemble jeder Mappe (ohne `folder.view` oder unbekannte Mappe → `404`, sonst `403`)
 - **Body:**
 
 ```json
@@ -949,19 +949,22 @@ Stück anlegen mit festen und eigenen Feldern und Vereins-Tags. · N-1, N-2
   "title": "Böhmischer Traum", "composer": "Norbert Gälle", "arranger": null,
   "publisher": "Rundel", "publisherNumber": "R-1234", "durationSeconds": 210,
   "customFields": { "f-diff": "o-2", "f-archive": "A-117" },
-  "tagIds": ["tag-2"]
+  "tagIds": ["tag-2"],
+  "folders": [{ "folderId": "fld-1" }, { "folderId": "fld-2", "number": "12", "numberSuffix": "a" }]
 }
 ```
 
+- `folders` (optional, höchstens 20, jede Mappe einmal): ohne `number` bekommt das Stück die nächste freie Nummer der Mappe (höchste numerische Nummer + 1, wie `folders/…/add-scores`).
+- **Alles oder nichts:** Stück, Feldwerte, Tags und Mappeneinträge werden in einer Transaktion geschrieben. Scheitert ein Mappeneintrag, gibt es auch das Stück nicht.
 - **Response 201:** `{ "id": "score-7" }`
-- **Fehler:** `400 validation-failed` (Pflichtfeld fehlt → `/body/customFields/f-archive` `required`; Wert passt nicht zum Typ → `invalid_type`), `404 not-found` (Tag)
+- **Fehler:** `400 validation-failed` (Pflichtfeld fehlt → `/body/customFields/f-archive` `required`; Wert passt nicht zum Typ → `invalid_type`; Nummer belegt → `/body/folders/<i>/number` `taken`; Mappe doppelt → `/body/folders/<i>/folderId` `duplicate`), `403 forbidden` (ohne `folder.edit`), `404 not-found` (Tag, Mappe), `409 name-taken` (Rückfall bei paralleler Vergabe derselben Nummer)
 
 ### `POST /internal/v1/scores/scores/{scoreId}/update-details`
 
 Stammdaten, eigene Felder und Vereins-Tags ersetzen. · N-1, N-2, N-17
 
 - **Recht:** `score.edit` · Ensemble (mind. eines)
-- **Path:** `scoreId` · **Body:** wie `create`, alle Felder Pflicht
+- **Path:** `scoreId` · **Body:** wie `create` ohne `folders`, alle Felder Pflicht
 - **Response:** `204` · **Fehler:** wie `create`, zusätzlich `404 not-found`
 
 ### `POST /internal/v1/scores/scores/import`

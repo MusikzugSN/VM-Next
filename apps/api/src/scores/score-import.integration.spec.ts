@@ -10,6 +10,7 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { FieldsService } from './fields.service';
 import { ScoreImportService } from './score-import.service';
 import { ScoresController } from './scores.controller';
+import { FoldersRepository } from '../folders/folders.repository';
 import { ScoresRepository } from './scores.repository';
 import { ScoresService } from './scores.service';
 
@@ -48,7 +49,7 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     t = await createTestApp(
       {
         controllers: [ScoresController],
-        providers: [ScoresRepository, ScoresService, FieldsService, ScoreImportService, MeRepository, ClubSettingsRepository],
+        providers: [ScoresRepository, FoldersRepository, ScoresService, FieldsService, ScoreImportService, MeRepository, ClubSettingsRepository],
       },
       { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: {} }] },
     );

@@ -134,8 +134,8 @@ export class ScoresController {
   @RequirePermission('score.create')
   @Post(R.createScore.path)
   @ResponseSchema(createdResponseSchema)
-  create(@Body(new Zod(createScoreBodySchema)) body: CreateScoreBody) {
-    return this.scores.create(body);
+  create(@Body(new Zod(createScoreBodySchema)) body: CreateScoreBody, @CurrentAccess() access: AccessContext) {
+    return this.scores.create(body, access);
   }
 
   @RequirePermission('score.create')

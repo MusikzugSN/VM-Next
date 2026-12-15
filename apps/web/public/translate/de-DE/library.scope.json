@@ -67,7 +67,15 @@
     "fieldCreated": "Feld „{{ name }}“ angelegt.",
     "saveScore": "Stück speichern",
     "created": "„{{ title }}“ angelegt.",
-    "saved": "Änderungen gespeichert."
+    "saved": "Änderungen gespeichert.",
+    "folders": "Mappen",
+    "foldersHint": "Das Stück kommt beim Speichern direkt in diese Mappen. Nummer leer lassen = nächste freie Nummer.",
+    "addFolder": "Mappe hinzufügen",
+    "chooseFolders": "Mappen wählen",
+    "applyFolders": "Übernehmen",
+    "folderNumber": "Nummer in {{ name }}",
+    "removeFolder": "{{ name }} entfernen",
+    "tooManyFolders": "Du kannst höchstens {{ max }} Mappen auf einmal wählen. Entferne bitte einige."
   },
   "scores": {
     "count": {

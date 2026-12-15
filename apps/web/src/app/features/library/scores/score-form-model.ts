@@ -50,7 +50,7 @@ function existingOptions(raw: string | string[] | boolean | undefined, field: Fi
 
 const text = (value: string): string | null => value.trim() || null;
 
-export function buildScoreBody(input: ScoreFormInput, fields: readonly FieldDefinition[]): { body?: CreateScoreBody; errors: ScoreFormErrors } {
+export function buildScoreBody(input: ScoreFormInput, fields: readonly FieldDefinition[]): { body?: Omit<CreateScoreBody, 'folders'>; errors: ScoreFormErrors } {
   const errors: ScoreFormErrors = {};
   if (!input.title.trim()) errors['title'] = 'required';
   const duration = parseDuration(input.duration);
