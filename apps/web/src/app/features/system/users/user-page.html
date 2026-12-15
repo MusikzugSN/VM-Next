@@ -115,19 +115,7 @@
           <span [id]="'uv-' + group.instrument.id" class="text-label-medium text-muted-foreground">{{ group.instrument.name }}</span>
           <div class="flex flex-wrap gap-2">
             @for (voice of group.voices; track voice.id) {
-              <button
-                type="button"
-                [disabled]="!canEdit()"
-                [attr.aria-pressed]="selectedVoices().has(voice.id)"
-                (click)="toggleVoice(voice.id)"
-                class="inline-flex h-control items-center gap-1.5 rounded-full border px-3 font-medium xl:h-control-compact"
-                [class]="selectedVoices().has(voice.id) ? 'border-primary bg-primary-soft text-primary' : 'border-input bg-background'"
-              >
-                @if (selectedVoices().has(voice.id)) {
-                  <ng-icon name="lucideCheck" aria-hidden="true" />
-                }
-                {{ voice.name }}
-              </button>
+              <button vm-chip [disabled]="!canEdit()" [selected]="selectedVoices().has(voice.id)" (click)="toggleVoice(voice.id)">{{ voice.name }}</button>
             }
           </div>
         </div>

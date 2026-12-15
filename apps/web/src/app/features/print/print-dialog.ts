@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideCircleAlert, lucideExternalLink, lucidePrinter, lucideShare2, lucideX } from '@ng-icons/lucide';
-import { PRINT_SERVICE_CONTRACT, apiUrl, printPlanResponseSchema, type PrintMode, type VoiceRef } from '@vm-web/shared';
+import { lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucidePrinter, lucideShare2, lucideX } from '@ng-icons/lucide';
+import { MAX_PRINT_VOICES, PRINT_SERVICE_CONTRACT, apiUrl, printPlanResponseSchema, type PrintMode, type VoiceRef } from '@vm-web/shared';
 import { firstValueFrom, from } from 'rxjs';
 
-import { VmBadge, VmButton, VmCheckbox, VmDialogImports, VmField, VmFieldLabel, VmSelect, VmToastService } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCheckbox, VmChip, VmDialogImports, VmField, VmFieldLabel, VmSelect, VmToastService } from '@vm-web/ui';
 
 import { PrintLauncher, type PrintRequest } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
@@ -17,7 +17,7 @@ import { openPdfTab, printFileName, printPdf, sharePdf } from '../../core/print/
 import { PRINT_SERVICE, PrintServiceFailure, type PrintServiceIssue } from '../../core/print/print-service-client';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ToggleField } from '../../shared/ui/toggle-field';
-import { VoiceSelect } from '../../shared/ui/voice-select';
+import { VoiceChipPicker } from '../../shared/ui/voice-chip-picker';
 import { planScores, printQuery, sheetsLabel, type PrintOptions } from './print-model';
 import { toggleSetItem } from '../../core/util/sets';
 import { valueOr } from '../../core/util/resource-value';
@@ -25,8 +25,8 @@ import { PrintServiceGuide } from './print-service-guide';
 
 @Component({
   selector: 'vm-print-dialog',
-  imports: [VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VoiceSelect, PrintServiceGuide],
-  viewProviders: [provideIcons({ lucidePrinter, lucideCheck, lucideCircleAlert, lucideExternalLink, lucideShare2, lucideX })],
+  imports: [VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
+  viewProviders: [provideIcons({ lucidePrinter, lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucideShare2, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './print-dialog.html',
@@ -47,6 +47,10 @@ export class PrintDialog {
   protected readonly selectedScores = signal<ReadonlySet<string>>(new Set());
   protected readonly voiceIds = signal<readonly string[]>([]);
   protected readonly voiceChoices = signal<readonly VoiceRef[]>([]);
+  protected readonly maxVoices = MAX_PRINT_VOICES;
+  protected readonly voicePickerOpen = signal(false);
+  protected readonly selectedVoiceSet = computed<ReadonlySet<string>>(() => new Set(this.voiceIds()));
+  protected readonly voicesFull = computed(() => this.voiceIds().length >= MAX_PRINT_VOICES);
   protected readonly withSubstitutes = signal(true);
   protected readonly printerId = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -135,17 +139,17 @@ export class PrintDialog {
     this.voiceChoices.set([...known.values()]);
     this.voiceIds.set(preselected);
     this.withSubstitutes.set(true);
+    this.voicePickerOpen.set(false);
     this.open.set(true);
   }
 
   protected toggleVoice(id: string): void {
-    this.voiceIds.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(0, 20)));
+    this.voiceIds.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_PRINT_VOICES ? [...ids, id] : ids));
   }
 
-  protected addVoice(id: string | null): void {
-    if (!id) return;
+  protected pickVoice(id: string): void {
     if (!this.voiceChoices().some((v) => v.id === id)) this.voiceChoices.update((list) => [...list, this.voiceRef(id)]);
-    if (!this.voiceIds().includes(id)) this.toggleVoice(id);
+    this.toggleVoice(id);
   }
 
   protected toggleScore(id: string): void {

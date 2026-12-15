@@ -1,0 +1,30 @@
+<label vm-field>
+  <span vm-field-label>{{ 'common.voiceSearch.label' | transloco }}</span>
+  <span class="relative">
+    <ng-icon name="lucideSearch" class="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+    <input
+      #searchInput
+      vm-input
+      type="search"
+      class="ps-9"
+      [placeholder]="'common.voiceSearch.placeholder' | transloco"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+  </span>
+</label>
+
+@for (group of groups(); track group.instrument.id) {
+  <div role="group" [attr.aria-labelledby]="idPrefix() + '-' + group.instrument.id" class="flex flex-col gap-2">
+    <span [id]="idPrefix() + '-' + group.instrument.id" class="text-label-medium text-muted-foreground">{{ group.instrument.name }}</span>
+    <div class="flex flex-wrap gap-2">
+      @for (voice of group.voices; track voice.id) {
+        <button vm-chip [selected]="selected().has(voice.id)" [disabled]="full() && !selected().has(voice.id)" (click)="toggled.emit(voice.id)">
+          {{ voice.name }}
+        </button>
+      }
+    </div>
+  </div>
+} @empty {
+  <p class="text-muted-foreground">{{ 'common.voiceSearch.noMatch' | transloco }}</p>
+}

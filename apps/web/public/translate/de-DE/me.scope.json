@@ -42,9 +42,6 @@
   "voices": {
     "title": "Welche Stimmen spielst du?",
     "text": "Mappen und Events zeigen dir danach direkt deine Noten. Du kannst deine Auswahl jederzeit im Profil ändern.",
-    "search": "Stimme suchen",
-    "searchPlaceholder": "z. B. Klarinette oder Horn",
-    "noMatch": "Keine Stimme gefunden.",
     "count": {
       "one": "1 Stimme ausgewählt",
       "other": "{{ count }} Stimmen ausgewählt"

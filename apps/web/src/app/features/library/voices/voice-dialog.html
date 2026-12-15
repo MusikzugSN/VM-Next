@@ -54,19 +54,7 @@
         <div id="voice-instrument-choice" class="flex flex-col gap-3 rounded-small border p-4">
           <div role="radiogroup" [attr.aria-label]="'library.voices.instrument' | transloco" class="flex flex-wrap gap-2">
             @for (option of instrumentNames(); track option) {
-              <button
-                type="button"
-                role="radio"
-                [attr.aria-checked]="instrument() === option"
-                (click)="chooseInstrument(option)"
-                class="inline-flex h-control items-center gap-1.5 rounded-full border px-3 font-medium xl:h-control-compact"
-                [class]="instrument() === option ? 'border-primary bg-primary-soft text-primary' : 'border-input bg-background'"
-              >
-                @if (instrument() === option) {
-                  <ng-icon name="lucideCheck" aria-hidden="true" />
-                }
-                {{ option }}
-              </button>
+              <button vm-chip role="radio" [attr.aria-checked]="instrument() === option" [selected]="instrument() === option" (click)="chooseInstrument(option)">{{ option }}</button>
             }
           </div>
           <label vm-field>
