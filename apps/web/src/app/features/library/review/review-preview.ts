@@ -19,10 +19,6 @@ import { observeWidth } from '../../../shared/ui/observe-width';
 import { loadPdfJs, PDFJS_ASSETS } from '../../../shared/ui/pdf-viewer';
 import type { CropMargins, Rotation } from './review-model';
 
-/**
- * Page of an upload as it will look after approval: rotated, zoomed, with the crop shown as
- * dimmed margins (N-12). Rotation and crop are only applied by the API on approval.
- */
 @Component({
   selector: 'vm-review-preview',
   imports: [TranslocoPipe],
@@ -31,14 +27,11 @@ import type { CropMargins, Rotation } from './review-model';
   templateUrl: './review-preview.html',
 })
 export class ReviewPreview {
-  readonly src = input.required<string>();
-  /** 1-based page. */
+  readonly src = input.required<string | Uint8Array>();
   readonly page = input(1);
   readonly rotation = input<Rotation>(0);
   readonly crop = input<CropMargins | null>(null);
-  /** 1 = fit to width. */
   readonly zoom = input(1);
-  /** Page left out of the sheet. */
   readonly dimmed = input(false);
   readonly pageCount = output<number>();
 
@@ -74,7 +67,7 @@ export class ReviewPreview {
     });
   }
 
-  private async load(src: string): Promise<void> {
+  private async load(src: string | Uint8Array): Promise<void> {
     const id = ++this.loadId;
     this.state.set('loading');
     this.renderTask?.cancel();
@@ -83,11 +76,7 @@ export class ReviewPreview {
     this.doc = undefined;
     try {
       const lib = await loadPdfJs();
-      const task = lib.getDocument({
-        url: src,
-        withCredentials: true,
-        ...PDFJS_ASSETS,
-      });
+      const task = lib.getDocument(typeof src === 'string' ? { url: src, withCredentials: true, ...PDFJS_ASSETS } : { data: src.slice(), ...PDFJS_ASSETS });
       this.task = task;
       const doc = await task.promise;
       if (id !== this.loadId) {
@@ -121,10 +110,6 @@ export class ReviewPreview {
     canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
     this.renderTask?.cancel();
     this.renderTask = page.render({ canvas, viewport });
-    try {
-      await this.renderTask.promise;
-    } catch {
-      // Cancelled by a newer render.
-    }
+    await this.renderTask.promise.catch(() => undefined);
   }
 }

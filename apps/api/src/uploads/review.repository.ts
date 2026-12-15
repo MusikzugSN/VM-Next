@@ -26,6 +26,8 @@ export type ApproveOutcome =
   | { kind: 'approved'; sheetId: string; replacedFileKey: string | null }
   | { kind: UploadState | 'sheet-exists' | 'replace-forbidden' };
 
+export type ReplaceFileOutcome = { kind: 'replaced'; oldFileKey: string | null } | { kind: UploadState | 'page-count-mismatch' };
+
 @Injectable()
 export class ReviewRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
@@ -121,6 +123,17 @@ export class ReviewRepository {
         .set({ status: 'approved', scoreId: input.scoreId, voiceId: input.voiceId, decidedBy: input.approvedBy, decidedAt: now, rejectionReason: null })
         .where(eq(uploads.id, input.uploadId));
       return { kind: 'approved', sheetId, replacedFileKey: existing ? existing.fileKey : null };
+    });
+  }
+
+  async replaceFile(uploadId: string, file: { fileKey: string; pageCount: number; sizeBytes: number }): Promise<ReplaceFileOutcome> {
+    return this.db.transaction(async (tx): Promise<ReplaceFileOutcome> => {
+      const state = await this.lockPending(tx, uploadId);
+      if (state) return { kind: state };
+      const [row] = await tx.select({ fileKey: uploads.fileKey, pageCount: uploads.pageCount }).from(uploads).where(eq(uploads.id, uploadId));
+      if (row.pageCount !== file.pageCount) return { kind: 'page-count-mismatch' };
+      await tx.update(uploads).set({ fileKey: file.fileKey, sizeBytes: file.sizeBytes }).where(eq(uploads.id, uploadId));
+      return { kind: 'replaced', oldFileKey: row.fileKey };
     });
   }
 

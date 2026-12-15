@@ -50,5 +50,8 @@
     @case ('print') {
       <vm-print-settings [config]="c" [readonly]="!canEdit()" (changed)="config.reload()" />
     }
+    @case ('uploads') {
+      <vm-upload-settings [config]="c" [readonly]="!canEdit()" (changed)="config.reload()" />
+    }
   }
 }

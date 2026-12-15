@@ -455,6 +455,18 @@
     "approve": "Annehmen & weiter",
     "approved": "„{{ name }}“ freigegeben.",
     "rejected": "„{{ name }}“ abgelehnt.",
-    "pages": "Seiten"
+    "pages": "Seiten",
+    "imageMode": {
+      "hint": "Nur eingescannte Seiten werden beim Annehmen mit 300 dpi neu gespeichert, Notensatz bleibt unverändert.",
+      "compare": "Vorschau vergleichen",
+      "before": "Vorher",
+      "after": "Nachher",
+      "previewing": "Vorschau wird umgewandelt …",
+      "previewFailed": "Die Vorschau ließ sich nicht umwandeln.",
+      "vectorPage": "Seite {{ page }} ist kein Scan und bleibt unverändert.",
+      "checking": "Seiten werden geprüft …",
+      "converting": "Seite {{ page }} von {{ total }} wird umgewandelt …",
+      "failed": "Die Datei ließ sich nicht umwandeln und wird im Original übernommen."
+    }
   }
 }

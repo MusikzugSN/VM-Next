@@ -118,6 +118,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Vereinseinstellungen (TEST_DATABASE_URL)', 
         ['vik', 'system/config/update-club', club, 403],
         ['mo', 'system/config/update-club', club, 403],
         ['vik', 'system/config/update-print', print, 403],
+        ['vik', 'system/config/update-uploads', { defaultImageMode: 'bw' }, 403],
+        ['eva', 'system/config/update-uploads', { defaultImageMode: 'sepia' }, 400],
         ['vik', 'system/config/remove-logo', {}, 403],
         [null, 'system/config/update-club', club, 401],
       ];
@@ -146,9 +148,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Vereinseinstellungen (TEST_DATABASE_URL)', 
     it('shows changes right after they are saved', async () => {
       expect((await api('eva', 'system/config/update-club', club)).status).toBe(204);
       expect((await api('eva', 'system/config/update-print', print)).status).toBe(204);
+      expect((await api('eva', 'system/config/update-uploads', { defaultImageMode: 'grayscale' })).status).toBe(204);
       expect((await api('vik', 'system/config')).body).toMatchObject({
         club: { clubName: club.clubName, loginBanner: club.loginBanner, loginAutoRedirect: true, logoUrl: null },
         print: { browserPrintPageLimit: 7, publicBaseUrl: 'https://noten.example.org/' },
+        uploads: { defaultImageMode: 'grayscale' },
       });
       expect((await api(null, 'auth/login-page')).body).toMatchObject({ clubName: club.clubName, loginBanner: club.loginBanner, autoRedirect: true });
     });

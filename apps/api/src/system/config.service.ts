@@ -10,6 +10,7 @@ import {
   type UpdateClubBody,
   type UpdateDefaultsBody,
   type UpdatePrintBody,
+  type UpdateUploadsBody,
 } from '@vm-web/shared';
 import { readFile, rm } from 'node:fs/promises';
 import { uploadTempPath } from '../common/files/upload-temp';
@@ -23,7 +24,6 @@ import { imageSize } from './image-size';
 
 const BOM = new RegExp('^' + String.fromCharCode(0xfeff));
 
-/** Supported logo formats, detected from the first bytes (S-4). */
 export function detectImage(bytes: Buffer): { mime: string; ext: string } | null {
   if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { mime: 'image/png', ext: 'png' };
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { mime: 'image/jpeg', ext: 'jpg' };
@@ -33,10 +33,6 @@ export function detectImage(bytes: Buffer): { mime: string; ext: string } | null
   return null;
 }
 
-/**
- * `<svg` after an optional XML declaration, comments and an SVG doctype.
- * Scanned step by step instead of one regex, so the time stays linear in the input (no ReDoS).
- */
 function isSvgHead(head: string): boolean {
   let rest = head;
   const xmlDecl = /^<\?xml[^>]*>/i.exec(rest);
@@ -51,7 +47,6 @@ function isSvgHead(head: string): boolean {
   return /^<svg[\s>]/i.test(rest);
 }
 
-/** Club configuration (S-4, A-2, A-3, D-2, D-4, B-1). OIDC settings stay in the environment. */
 @Injectable()
 export class ConfigService {
   private readonly logger = new Logger('Config');
@@ -77,6 +72,7 @@ export class ConfigService {
       },
       defaults: { defaultEnsemble: ensemble ?? null, defaultRole: role ?? null },
       print: { browserPrintPageLimit: s.browserPrintPageLimit, publicBaseUrl: httpUrlOrNull(s.publicBaseUrl) },
+      uploads: { defaultImageMode: s.uploadImageMode },
       warnings,
     };
   }
@@ -107,7 +103,10 @@ export class ConfigService {
     await this.update({ browserPrintPageLimit: body.browserPrintPageLimit, publicBaseUrl: body.publicBaseUrl });
   }
 
-  /** Replaces the logo; PNG, JPEG, WebP or SVG detected from the content, square (1:1) in any resolution, max. 2 MB (multer limit). */
+  async updateUploads(body: UpdateUploadsBody): Promise<void> {
+    await this.update({ uploadImageMode: body.defaultImageMode });
+  }
+
   async uploadLogo(file: { path: string } | undefined): Promise<void> {
     if (!file) throw ProblemException.validation([{ path: '/file', code: 'required' }]);
     const path = uploadTempPath(file.path);

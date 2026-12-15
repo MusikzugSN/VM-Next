@@ -134,10 +134,10 @@
         </fieldset>
       }
 
-      @if (pdfUrl(); as url) {
+      @if (previewSrc(); as src) {
         <vm-review-preview
-          [src]="url"
-          [page]="page()"
+          [src]="src"
+          [page]="previewPage()"
           [rotation]="current()?.rotation ?? 0"
           [crop]="current()?.crop ?? null"
           [zoom]="zoom()"
@@ -192,6 +192,40 @@
           </div>
         }
 
+        @if (canConvert) {
+          <div class="flex flex-col gap-2">
+            <label vm-field>
+              <span vm-field-label>{{ 'upload.imageMode.label' | transloco }}</span>
+              <select vm-select [disabled]="busy()" (change)="setImageMode($any($event.target).value)" aria-describedby="rv-image-mode-hint">
+                @for (mode of imageModes; track mode) {
+                  <option [value]="mode" [selected]="mode === imageMode()">{{ 'upload.imageMode.' + mode | transloco }}</option>
+                }
+              </select>
+              <span id="rv-image-mode-hint" class="text-body-small text-muted-foreground">{{ 'library.review.imageMode.hint' | transloco }}</span>
+            </label>
+            @if (imageMode() !== 'original') {
+              <div class="flex gap-1" role="group" [attr.aria-label]="'library.review.imageMode.compare' | transloco">
+                <button vm-button size="sm" type="button" [variant]="showConverted() ? 'outlined' : 'tonal'" [attr.aria-pressed]="!showConverted()" (click)="showConverted.set(false)">
+                  {{ 'library.review.imageMode.before' | transloco }}
+                </button>
+                <button vm-button size="sm" type="button" [variant]="showConverted() ? 'tonal' : 'outlined'" [attr.aria-pressed]="showConverted()" (click)="showConverted.set(true)">
+                  {{ 'library.review.imageMode.after' | transloco }}
+                </button>
+              </div>
+              @if (comparing() && (originalBytes.isLoading() || convertedPage.isLoading())) {
+                <p class="text-body-small text-muted-foreground" role="status">{{ 'library.review.imageMode.previewing' | transloco }}</p>
+              } @else if (vectorPage()) {
+                <p class="text-body-small text-muted-foreground" role="status">{{ 'library.review.imageMode.vectorPage' | transloco: { page: page() } }}</p>
+              } @else if (comparing() && (originalBytes.error() || convertedPage.error())) {
+                <p class="flex flex-wrap items-center gap-2 text-body-small text-destructive-ink" role="alert">
+                  {{ 'library.review.imageMode.previewFailed' | transloco }}
+                  <button vm-button variant="text" size="sm" type="button" (click)="originalBytes.reload(); convertedPage.reload()">{{ 'common.retry' | transloco }}</button>
+                </p>
+              }
+            }
+          </div>
+        }
+
         <label vm-field>
           <span vm-field-label>{{ 'library.review.reason' | transloco }}</span>
           <textarea
@@ -209,6 +243,13 @@
             <span vm-field-error id="rv-reason-err">{{ 'library.review.reasonRequired' | transloco }}</span>
           }
         </label>
+
+        @if (converting(); as c) {
+          <div class="flex flex-wrap items-center gap-2 text-body-medium" role="status">
+            <span class="min-w-0 flex-1">{{ (c.total ? 'library.review.imageMode.converting' : 'library.review.imageMode.checking') | transloco: c }}</span>
+            <button vm-button variant="text" type="button" (click)="cancelConversion()">{{ 'upload.imageMode.cancel' | transloco }}</button>
+          </div>
+        }
 
         <div class="mt-auto flex gap-2 md:flex-col-reverse" [class.sticky]="viewport.isMobile()" [class.bottom-16]="viewport.isMobile()">
           <button vm-button variant="outlined" type="button" class="flex-1 border-destructive text-destructive-ink md:flex-none" [zDisabled]="busy()" (click)="reject()">

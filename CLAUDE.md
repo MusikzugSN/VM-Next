@@ -83,7 +83,7 @@ Der Vertrag zwischen Frontend und API steht genau einmal, maschinenlesbar, in `l
 ### Datenbank und Migrationen
 
 - Schema in `apps/api/src/db/schema/*.ts`, Drizzle, MySQL. Ids sind UUIDv7 aus `uuidv7()` (`apps/api/src/common/ids/`), nie `AUTO_INCREMENT` und nie `randomUUID`.
-- Nach einer Schemaänderung `pnpm db:generate`. **Erzeugte SQL-Dateien unter `apps/api/src/db/migrations/` nicht von Hand ändern** und nie eine bereits veröffentlichte Migration umschreiben – `.github/scripts/check-migrations.mjs` vergleicht Release-Branches gegen `master`.
+- Nach einer Schemaänderung `pnpm db:generate`. **Erzeugte SQL-Dateien unter `apps/api/drizzle/` nicht von Hand ändern** und nie eine bereits veröffentlichte Migration umschreiben – `.github/scripts/check-migrations.mjs` vergleicht Release-Branches gegen `master`.
 - Mehrere Schreibvorgänge, die zusammengehören, laufen in einer Transaktion (`Tx`); Hilfen dafür: `replaceRows`, `nextPosition`, `assertPermutation`, `withNameTaken`, `isUniqueViolation` in `apps/api/src/db/`.
 - **Eine Transaktion gibt Atomarität, keine Isolation.** Unter `REPEATABLE READ` – dem Standard von InnoDB – liest ein `SELECT` aus einem Snapshot und sperrt nichts: zwischen Prüfung und Schreiben darf ein zweiter Request einfügen und committen. Wer sich auf das Gelesene verlässt, braucht `SELECT … FOR UPDATE` (Vorbild: `db/schema/seed-lock.ts`) oder einen Fremdschlüssel, der die Datenbank entscheiden lässt – `onDelete: 'restrict'` schützt, `'set null'` nicht.
 - Transaktionen enden an der Datenbank. Dateien, Mails und der Druckservice gehören nicht hinein: erst die Datei schreiben, dann die Transaktion, und im Fehlerfall die Datei wieder entfernen (Vorbild: `uploads/review.service.ts`).

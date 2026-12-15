@@ -363,6 +363,20 @@
         "other": "In {{ count }} Dateien aufteilen"
       },
       "failed": "Die PDF ließ sich nicht aufteilen."
+    },
+    "imageMode": {
+      "label": "Scans speichern als",
+      "original": "Original",
+      "grayscale": "Graustufen (kleiner)",
+      "bw": "Schwarzweiß (am kleinsten)",
+      "hint": "Gilt für Dateien mit Stück und Stimme, die du sofort freigibst. Nur eingescannte Seiten werden mit 300 dpi neu gespeichert, Notensatz bleibt unverändert. Ungeprüfte Uploads entscheidet die Prüfung.",
+      "checking": "{{ name }}: Seiten werden geprüft …",
+      "converting": "{{ name }}: Seite {{ page }} von {{ total }} wird umgewandelt …",
+      "cancel": "Umwandeln abbrechen",
+      "failed": {
+        "one": "1 Datei ließ sich nicht umwandeln und wird im Original hochgeladen.",
+        "other": "{{ count }} Dateien ließen sich nicht umwandeln und werden im Original hochgeladen."
+      }
     }
   },
   "fields": {

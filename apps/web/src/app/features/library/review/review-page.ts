@@ -21,13 +21,18 @@ import {
   appPath,
   approveUploadResponseSchema,
   rejectUploadResponseSchema,
+  replaceUploadFileResponseSchema,
   reviewQueueResponseSchema,
   uploadDetailsResponseSchema,
+  UPLOAD_FILE_FIELD,
+  UPLOAD_IMAGE_MODES,
+  uploadOptionsResponseSchema,
+  type UploadImageMode,
   type ReviewQueueItem,
 } from '@vm-web/shared';
-import { tap } from 'rxjs';
+import { firstValueFrom, from, map, switchMap, tap } from 'rxjs';
 
-import { VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmTextarea } from '@vm-web/ui';
+import { VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, VmTextarea, VmToastService } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { onUploadCompleted } from '../../../core/actions/on-upload';
@@ -46,13 +51,14 @@ import { StatusBadge } from '../../../shared/ui/status-badge';
 import { VoiceSelect } from '../../../shared/ui/voice-select';
 import { clampCrop, initialPages, isTypingTarget, NO_CROP, rotate, toTransforms, type CropMargins, type PageState } from './review-model';
 import { ReviewPreview } from './review-preview';
-import { valueOr } from '../../../core/util/resource-value';
+import { selectOr, valueOr } from '../../../core/util/resource-value';
+import { isAbort, ScanConverter } from '../../uploads/scan-convert/scan-converter';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 @Component({
   selector: 'vm-library-review-page',
-  imports: [VmCheckbox, VmField, VmFieldLabel, VmFieldError, 
+  imports: [VmCheckbox, VmField, VmFieldLabel, VmFieldError, VmSelect,
     DatePipe,
     RouterLink,
     NgIcon,
@@ -93,6 +99,8 @@ export class ReviewPage {
   private readonly reviewCount = inject(ReviewCountStore);
   private readonly transloco = inject(TranslocoService);
   protected readonly viewport = inject(ViewportService);
+  private readonly converter = inject(ScanConverter);
+  private readonly sonner = inject(VmToastService);
 
   readonly uploadId = input<string>();
 
@@ -130,6 +138,40 @@ export class ReviewPage {
   protected readonly reasonMissing = signal(false);
   protected readonly announcement = signal('');
 
+  protected readonly imageModes = UPLOAD_IMAGE_MODES;
+  protected readonly canConvert = this.converter.supported();
+  protected readonly imageMode = signal<UploadImageMode>('original');
+  protected readonly showConverted = signal(false);
+  protected readonly converting = signal<{ page: number; total: number } | null>(null);
+  private conversion: AbortController | null = null;
+  private readonly replaced = new Set<string>();
+  private readonly uploadOptions = rxResource({
+    params: () => (this.canConvert ? true : undefined),
+    stream: () => this.api.get(apiUrl('uploads', 'uploadOptions'), uploadOptionsResponseSchema),
+  });
+  protected readonly originalBytes = rxResource({
+    params: () => {
+      const url = this.pdfUrl();
+      return url && this.canConvert && this.imageMode() !== 'original' && this.showConverted() ? url : undefined;
+    },
+    stream: ({ params }) => this.api.getBlob(params).pipe(switchMap((blob) => from(blob.arrayBuffer())), map((buffer) => new Uint8Array(buffer))),
+  });
+  protected readonly convertedPage = rxResource({
+    params: () => {
+      const bytes = valueOr(this.originalBytes, null);
+      const mode = this.imageMode();
+      return bytes && mode !== 'original' && this.showConverted() ? { bytes, mode, page: this.page() } : undefined;
+    },
+    stream: ({ params }) => from(this.converter.previewPage(params.bytes, params.page, params.mode)),
+  });
+  protected readonly comparing = computed(() => this.canConvert && this.imageMode() !== 'original' && this.showConverted());
+  protected readonly previewSrc = computed<string | Uint8Array | null>(() => {
+    if (!this.comparing()) return this.pdfUrl();
+    return valueOr(this.convertedPage, null) ?? this.pdfUrl();
+  });
+  protected readonly previewPage = computed(() => (this.comparing() && valueOr(this.convertedPage, null) ? 1 : this.page()));
+  protected readonly vectorPage = computed(() => this.comparing() && this.convertedPage.hasValue() && this.convertedPage.value() === null);
+
   protected readonly current = computed<PageState | null>(() => this.pages()[this.page() - 1] ?? null);
   protected readonly zoom = computed(() => ZOOM_STEPS[this.zoomIndex()]);
   protected readonly keptPages = computed(() => this.pages().filter((p) => p.keep).length);
@@ -162,6 +204,10 @@ export class ReviewPage {
         this.cropping.set(false);
       });
     });
+    effect(() => {
+      const mode = selectOr(this.uploadOptions, (options) => options.defaultImageMode, null);
+      if (mode) untracked(() => this.imageMode.set(mode));
+    });
     onUploadCompleted(() => this.queue.reload());
   }
 
@@ -169,7 +215,18 @@ export class ReviewPage {
     return appPath(APP_ROUTES.library.reviewUpload, { uploadId: item.uploadId });
   }
 
+  protected setImageMode(value: string): void {
+    const mode = UPLOAD_IMAGE_MODES.find((m) => m === value);
+    if (mode) this.imageMode.set(mode);
+    if (mode === 'original') this.showConverted.set(false);
+  }
+
+  protected cancelConversion(): void {
+    this.conversion?.abort();
+  }
+
   protected onPageCount(count: number): void {
+    if (this.comparing()) return;
     if (count !== this.pages().length) this.pages.set(initialPages(count));
   }
 
@@ -212,6 +269,11 @@ export class ReviewPage {
     const voiceId = this.voiceId();
     if (!upload || !score || !voiceId || !this.canApprove()) return;
     this.busy.set(true);
+    const converted = await this.convertBeforeApproval(upload.uploadId);
+    if (!converted) {
+      this.busy.set(false);
+      return;
+    }
     const done = await this.actions.runOnce(
       () =>
         this.api.post(
@@ -280,6 +342,38 @@ export class ReviewPage {
         event.preventDefault();
         this.openUpload(upload.nextUploadId);
         break;
+    }
+  }
+
+  private async convertBeforeApproval(uploadId: string): Promise<boolean> {
+    const mode = this.imageMode();
+    const url = this.pdfUrl();
+    if (mode === 'original' || !this.canConvert || !url || this.replaced.has(uploadId)) return true;
+    const controller = new AbortController();
+    this.conversion = controller;
+    this.converting.set({ page: 0, total: 0 });
+    try {
+      const original = await firstValueFrom(this.api.getBlob(url));
+      const result = await this.converter.convert(original, mode, {
+        signal: controller.signal,
+        onProgress: (page, total) => this.converting.set({ page, total }),
+      });
+      if (result) {
+        const form = new FormData();
+        form.append(UPLOAD_FILE_FIELD, result.file, result.file.name);
+        await firstValueFrom(this.api.uploadWithProgress(apiUrl('review', 'replaceFile', { uploadId }), form, replaceUploadFileResponseSchema, () => undefined));
+      }
+      this.replaced.add(uploadId);
+      return true;
+    } catch (error) {
+      if (isAbort(error)) return false;
+      if (isApiProblem(error) && error.code === 'upload-not-pending') return true;
+      this.sonner.warning(this.transloco.translate('library.review.imageMode.failed'));
+      this.replaced.add(uploadId);
+      return true;
+    } finally {
+      this.converting.set(null);
+      this.conversion = null;
     }
   }
 

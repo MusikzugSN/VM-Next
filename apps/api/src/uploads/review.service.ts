@@ -4,20 +4,23 @@ import type {
   ApproveUploadResponse,
   CursorQuery,
   RejectUploadResponse,
+  ReplaceUploadFileResponse,
   ReviewQueueResponse,
   UploadDetailsResponse,
 } from '@vm-web/shared';
+import { readFile, rm } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
 import type { AccessContext } from '../access/access-context';
+import { uploadTempPath } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { decodeCursor, encodeCursor } from '../common/pagination/cursor';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { readOrNotFound } from '../storage/read-or-not-found';
 import { streamToBuffer } from '../storage/stream-utils';
-import { buildSheetPdf } from './pdf-tools';
-import { ReviewRepository, type ApproveOutcome, type UploadState } from './review.repository';
-import { sheetKey } from './uploads.service';
+import { buildSheetPdf, InvalidPdfError, inspectPdf } from './pdf-tools';
+import { ReviewRepository, type ApproveOutcome, type ReplaceFileOutcome, type UploadState } from './review.repository';
+import { sheetKey, uploadKey } from './uploads.service';
 
 @Injectable()
 export class ReviewService {
@@ -94,6 +97,33 @@ export class ReviewService {
     return { sheetId: outcome.sheetId, nextUploadId: await this.repo.neighbour(uploadId, 'next') };
   }
 
+  async replaceFile(uploadId: string, file: { path: string } | undefined): Promise<ReplaceUploadFileResponse> {
+    if (!file) throw ProblemException.validation([{ path: '/file', code: 'required' }]);
+    const tempPath = uploadTempPath(file.path);
+    try {
+      const bytes = await readFile(tempPath);
+      const pageCount = await readablePageCount(bytes);
+      const fileKey = uploadKey(uuidv7());
+      await this.storage.write(fileKey, bytes);
+      let outcome: ReplaceFileOutcome;
+      try {
+        outcome = await this.repo.replaceFile(uploadId, { fileKey, pageCount, sizeBytes: bytes.length });
+      } catch (error) {
+        await this.storage.delete(fileKey).catch(() => undefined);
+        throw error;
+      }
+      if (outcome.kind !== 'replaced') {
+        await this.storage.delete(fileKey).catch(() => undefined);
+        if (outcome.kind === 'page-count-mismatch') throw ProblemException.validation([{ path: '/file', code: 'page_count_mismatch' }]);
+        throw uploadStateProblem(outcome.kind);
+      }
+      if (outcome.oldFileKey) await this.storage.delete(outcome.oldFileKey).catch((e: unknown) => this.logger.warn(`Could not delete replaced upload file: ${String(e)}`));
+      return { pageCount, sizeBytes: bytes.length };
+    } finally {
+      await rm(tempPath, { force: true });
+    }
+  }
+
   async reject(userId: string, uploadId: string, reason: string): Promise<RejectUploadResponse> {
     const state = await this.repo.reject(uploadId, userId, reason);
     if (state) throw uploadStateProblem(state);
@@ -104,6 +134,15 @@ export class ReviewService {
     const exists = await this.repo.targetsExist(scoreId, voiceId);
     if (!exists.score) throw ProblemException.notFound('Unknown score');
     if (!exists.voice) throw ProblemException.notFound('Unknown voice');
+  }
+}
+
+async function readablePageCount(bytes: Buffer): Promise<number> {
+  try {
+    return (await inspectPdf(bytes)).pageCount;
+  } catch (error) {
+    if (!(error instanceof InvalidPdfError)) throw error;
+    throw new ProblemException(415, 'unsupported-media-type', 'Only readable, unencrypted PDFs', [{ path: '/file', code: error.problem }]);
   }
 }
 

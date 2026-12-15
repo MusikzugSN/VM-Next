@@ -1,0 +1,1 @@
+ALTER TABLE `club_settings` ADD `upload_image_mode` enum('original','grayscale','bw') DEFAULT 'original' NOT NULL;

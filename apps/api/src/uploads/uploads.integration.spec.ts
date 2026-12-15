@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { degrees, PDFDocument } from 'pdf-lib';
 import { ensureUploadTempDir } from '../common/files/upload-temp';
-import { sheets, uploads, voices } from '../db/schema';
+import { ClubSettingsRepository } from '../settings/club-settings.repository';
+import { clubSettings, sheets, uploads, voices } from '../db/schema';
 import { MeController } from '../me/me.controller';
 import { MeRepository } from '../me/me.repository';
 import { MeService } from '../me/me.service';
@@ -51,6 +52,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
     const b = new LibraryBuilder(testDb.db);
 
     ids.root = await b.ensemble('Verein', null);
+    await b.settings(null);
     ids.orchestra = await b.ensemble('Hauptorchester', ids.root);
     ids.youth = await b.ensemble('Jugendorchester', ids.root);
     const roles = {
@@ -82,7 +84,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
       {
         imports: [MulterModule.register({ dest: ensureUploadTempDir(), limits: { fileSize: MAX_FILE_BYTES, files: 50 } })],
         controllers: [UploadsController, ReviewController, MeController],
-        providers: [UploadsService, UploadsRepository, ReviewService, ReviewRepository, MeRepository, MeService, PersonalTagsService],
+        providers: [UploadsService, UploadsRepository, ReviewService, ReviewRepository, MeRepository, MeService, PersonalTagsService, ClubSettingsRepository],
       },
       { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: storage }], config: { APP_TIMEZONE: 'Europe/Berlin' } },
     );
@@ -117,6 +119,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
     if (meta !== undefined) form.append('meta', typeof meta === 'string' ? meta : JSON.stringify(meta));
     return json(await fetch(`${t.baseUrl}/uploads/sheets/upload`, { method: 'POST', headers: await t.loginAs({ userId: ids[who] }), body: form }));
   };
+  const replaceFile = async (who: Who, uploadId: string, bytes: Uint8Array | null) => {
+    const form = new FormData();
+    if (bytes) form.append('files', new Blob([Buffer.from(bytes)], { type: 'application/pdf' }), 'umgewandelt.pdf');
+    return json(await fetch(`${t.baseUrl}/review/uploads/${uploadId}/replace-file`, { method: 'POST', headers: await t.loginAs({ userId: ids[who] }), body: form }));
+  };
   const item = (fileName: string, scoreId: string | null = null, voiceId: string | null = null) => ({ fileName, scoreId, voiceId });
 
   describe('permissions (F-2, F-4)', () => {
@@ -136,16 +143,27 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
     it('guards every review endpoint with sheet.approve and answers 404 for unknown uploads', async () => {
       const unknown = uuidv7();
       const approveBody = { scoreId: ids.march, voiceId: ids.tp1, pages: [{ sourcePage: 1, rotation: 0, crop: null }] };
+      const single = await pdf(1);
       const call = (who: Who) =>
         Promise.all([
           get(who, `review/uploads/${unknown}/details`),
           get(who, `review/uploads/${unknown}/pdf`),
           post(who, `review/uploads/${unknown}/approve`, approveBody),
           post(who, `review/uploads/${unknown}/reject`, { reason: 'x' }),
+          replaceFile(who, unknown, single),
         ]);
-      expect((await call('mus')).map((r) => r.status)).toEqual([403, 403, 403, 403]);
-      expect((await call('plain')).map((r) => r.status)).toEqual([403, 403, 403, 403]);
-      expect((await call('lib')).map((r) => r.status)).toEqual([404, 404, 404, 404]);
+      expect((await call('mus')).map((r) => r.status)).toEqual([403, 403, 403, 403, 403]);
+      expect((await call('plain')).map((r) => r.status)).toEqual([403, 403, 403, 403, 403]);
+      expect((await call('lib')).map((r) => r.status)).toEqual([404, 404, 404, 404, 404]);
+    });
+
+    it('tells uploaders and approvers how scans are stored by default (N-10, S-4)', async () => {
+      const results = await Promise.all([get('mus', 'uploads/upload-options'), get('chief', 'uploads/upload-options'), get('plain', 'uploads/upload-options')]);
+      expect(results.map((r) => r.status)).toEqual([200, 200, 403]);
+      expect(results[0].body).toEqual({ defaultImageMode: 'original' });
+      await testDb.db.update(clubSettings).set({ uploadImageMode: 'bw' });
+      expect((await get('lib', 'uploads/upload-options')).body).toEqual({ defaultImageMode: 'bw' });
+      await testDb.db.update(clubSettings).set({ uploadImageMode: 'original' });
     });
 
     it('searches only visible scores without score.view (R-2)', async () => {
@@ -210,7 +228,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
       expect((await occupied('outsider', ids.march)).body).toEqual({ items: [] });
       expect((await occupied('plain', ids.march)).status).toBe(403);
 
-      // without score and voice even approvers go through the review
       const third = await upload('lib', [{ name: 'x.pdf', bytes: await pdf(1) }], { items: [item('x.pdf')] });
       expect(third.body.items[0].status).toBe('pending');
       ids.libLoose = third.body.items[0].uploadId;
@@ -280,6 +297,28 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
       expect((await PDFDocument.load(new Uint8Array(await res.arrayBuffer()))).getPageCount()).toBe(3);
     });
 
+    it('replaces the file of a pending upload with a converted one of the same length (N-12)', async () => {
+      const [before] = await testDb.db.select().from(uploads).where(eq(uploads.id, ids.musUpload2));
+      expect((await replaceFile('lib', ids.musUpload2, await pdf(2))).body.errors).toEqual([{ path: '/file', code: 'page_count_mismatch' }]);
+      const notPdf = await replaceFile('lib', ids.musUpload2, new TextEncoder().encode('kein PDF'));
+      expect([notPdf.status, notPdf.body.code]).toEqual([415, 'unsupported-media-type']);
+      expect((await replaceFile('lib', ids.musUpload2, null)).body.errors).toEqual([{ path: '/file', code: 'required' }]);
+
+      const original = await PDFDocument.load(await streamToBuffer(await storage.read(before.fileKey as string)));
+      original.setTitle('umgewandelt');
+      const converted = await original.save();
+      const res = await replaceFile('lib', ids.musUpload2, converted);
+      expect(res).toEqual({ status: 200, body: { pageCount: 3, sizeBytes: converted.length } });
+      const [after] = await testDb.db.select().from(uploads).where(eq(uploads.id, ids.musUpload2));
+      expect(after.sizeBytes).toBe(converted.length);
+      expect(after.fileKey).not.toBe(before.fileKey);
+      await expect(storage.read(before.fileKey as string)).rejects.toThrow();
+      expect(Buffer.compare(await streamToBuffer(await storage.read(after.fileKey as string)), Buffer.from(converted))).toBe(0);
+      const uploadFiles = (await readdir(join(storageDir, 'uploads'))).map((f) => `uploads/${f}`);
+      expect(uploadFiles).toContain(after.fileKey);
+      expect(uploadFiles).not.toContain(before.fileKey);
+    });
+
     it('approves with page selection, rotation and crop, then moves on (N-12)', async () => {
       const res = await post('lib', `review/uploads/${ids.musUpload2}/approve`, {
         scoreId: ids.march,
@@ -300,6 +339,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
       expect((await post('lib', `review/uploads/${ids.musUpload2}/approve`, { scoreId: ids.march, voiceId: ids.tp1, pages: [{ sourcePage: 1, rotation: 0, crop: null }] })).body.code).toBe(
         'upload-not-pending',
       );
+      expect((await replaceFile('lib', ids.musUpload2, await pdf(3))).body.code).toBe('upload-not-pending');
       expect((await get('mus', 'me/upload-summary')).body).toMatchObject({ pending: 1, recentlyApproved: 1 });
     });
 
@@ -307,7 +347,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Upload und Prüfung (TEST_DATABASE_URL)', (
       expect(
         (await post('lib', `review/uploads/${ids.musUpload1}/approve`, { scoreId: ids.march, voiceId: ids.tp1, pages: [{ sourcePage: 3, rotation: 0, crop: null }] })).body.errors,
       ).toEqual([{ path: '/body/pages/0/sourcePage', code: 'too_big' }]);
-      // tp1 got its sheet in the previous test
       expect(
         (await post('lib', `review/uploads/${ids.musUpload1}/approve`, { scoreId: ids.march, voiceId: ids.tp1, pages: [{ sourcePage: 1, rotation: 0, crop: null }] })).body.code,
       ).toBe('sheet-exists');

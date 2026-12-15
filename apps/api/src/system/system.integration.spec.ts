@@ -130,6 +130,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ['sara', 'config', undefined, 200],
       ['bob', 'config', undefined, 403],
       ['mia', 'config/update-print', { browserPrintPageLimit: 5, publicBaseUrl: null }, 403],
+      ['mia', 'config/update-uploads', { defaultImageMode: 'bw' }, 403],
       ['sara', `users/${ids.bob}/details`, undefined, 200],
       ['mia', `users/${ids.bob}/details`, undefined, 403],
       ['mia', `users/${ids.bob}/set-membership`, { ensembleId: ids.youth, roleId: ids.role_musician }, 403],
@@ -465,6 +466,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       const config = (await api('sara', 'config')).body;
       expect(config.club).toMatchObject({ clubName: 'Musikzug Beispielstadt', loginBanner: 'Willkommen!', loginAutoRedirect: true });
       expect(config.print).toEqual({ browserPrintPageLimit: 12, publicBaseUrl: 'https://noten.example.org/' });
+      expect(config.uploads).toEqual({ defaultImageMode: 'original' });
     });
 
     it('uploads, replaces and removes the logo; only square images, max. 2 MB', async () => {

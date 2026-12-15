@@ -11,12 +11,15 @@ import {
   UPLOAD_MAX_FILES,
   UPLOAD_META_FIELD,
   uploadSheetsResponseSchema,
+  type UploadImageMode,
   type UploadSheetsResponse,
+  uploadOptionsResponseSchema,
+  UPLOAD_IMAGE_MODES,
   voiceSuggestionsResponseSchema,
 } from '@vm-web/shared';
 import { firstValueFrom } from 'rxjs';
 
-import { VmButton, VmDialogImports, VmIconButton, VmToastService } from '@vm-web/ui';
+import { VmButton, VmDialogImports, VmField, VmFieldLabel, VmIconButton, VmSelect, VmToastService } from '@vm-web/ui';
 
 import { UploadLauncher } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
@@ -29,11 +32,13 @@ import { ViewportService } from '../../core/layout/viewport';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ScoreSearchSelect, type ChosenScore } from '../../shared/ui/score-search-select';
 import { VoiceSelect } from '../../shared/ui/voice-select';
+import { isAbort, ScanConverter } from './scan-convert/scan-converter';
 import { UploadSplit, type SplitPart } from './upload-split';
 import {
   addFiles,
   applyDefaults,
   batches,
+  convertsOnUpload,
   fileNamesWithout,
   formatSize,
   replacesSheet,
@@ -56,7 +61,7 @@ const chosenScore = ({ scoreId, scoreTitle }: Pick<UploadDefaults, 'scoreId' | '
 
 @Component({
   selector: 'vm-upload-dialog',
-  imports: [NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, VmDialogImports, ScoreSearchSelect, VoiceSelect, UploadSplit],
+  imports: [NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, VmDialogImports, VmField, VmFieldLabel, VmSelect, ScoreSearchSelect, VoiceSelect, UploadSplit],
   viewProviders: [provideIcons({ lucideUpload, lucideFileText, lucideX, lucideInfo, lucideCircleAlert, lucideScissors, lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
@@ -70,6 +75,7 @@ export class UploadDialog {
   private readonly voices = inject(VoiceContextStore);
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
+  private readonly converter = inject(ScanConverter);
 
   protected readonly maxFiles = UPLOAD_MAX_FILES;
   protected readonly open = signal(false);
@@ -78,6 +84,15 @@ export class UploadDialog {
   protected readonly sending = signal(false);
   protected readonly progress = signal(0);
   protected readonly canApprove = computed(() => this.session.can('sheet.approve'));
+  protected readonly imageModes = UPLOAD_IMAGE_MODES;
+  protected readonly canConvert = computed(() => this.canApprove() && this.converter.supported());
+  protected readonly imageMode = signal<UploadImageMode>('original');
+  protected readonly converting = signal<{ name: string; page: number; total: number } | null>(null);
+  private conversion: AbortController | null = null;
+  private readonly uploadOptions = rxResource({
+    params: () => (this.open() && this.canConvert() ? true : undefined),
+    stream: () => this.api.get(apiUrl('uploads', 'uploadOptions'), uploadOptionsResponseSchema),
+  });
   protected readonly splitKey = signal<string | null>(null);
   protected readonly splitItem = computed(() => this.items().find((item) => item.key === this.splitKey()) ?? null);
   protected readonly defaults = signal<UploadDefaults>(NO_DEFAULTS);
@@ -119,6 +134,10 @@ export class UploadDialog {
     });
     effect(() => {
       if (!this.open()) untracked(() => this.launcher.close());
+    });
+    effect(() => {
+      const mode = selectOr(this.uploadOptions, (options) => options.defaultImageMode, null);
+      if (mode) untracked(() => this.imageMode.set(mode));
     });
   }
 
@@ -171,13 +190,23 @@ export class UploadDialog {
 
   protected readonly chosenScore = chosenScore;
 
+  protected setImageMode(value: string): void {
+    const mode = UPLOAD_IMAGE_MODES.find((m) => m === value);
+    if (mode) this.imageMode.set(mode);
+  }
+
+  protected cancelConversion(): void {
+    this.conversion?.abort();
+  }
+
   protected async send(): Promise<void> {
-    const items = this.valid();
-    if (!items.length) return;
+    if (!this.valid().length) return;
     this.sending.set(true);
     this.progress.set(0);
     const sent = new Set<string>();
     try {
+      const items = await this.convertScans(this.valid());
+      if (!items) return;
       const total = items.reduce((sum, item) => sum + item.file.size, 0) || 1;
       let done = 0;
       const results: UploadSheetsResponse['items'] = [];
@@ -203,6 +232,44 @@ export class UploadDialog {
     } finally {
       this.sending.set(false);
     }
+  }
+
+  private async convertScans(items: readonly UploadItem[]): Promise<UploadItem[] | null> {
+    const mode = this.imageMode();
+    if (mode === 'original' || !this.canConvert()) return [...items];
+    const controller = new AbortController();
+    this.conversion = controller;
+    let failed = 0;
+    const result: UploadItem[] = [];
+    try {
+      for (const item of items) {
+        if (!convertsOnUpload(item, this.canApprove(), mode)) {
+          result.push(item);
+          continue;
+        }
+        const name = item.file.name;
+        this.converting.set({ name, page: 0, total: 0 });
+        try {
+          const converted = await this.converter.convert(item.file, mode, {
+            signal: controller.signal,
+            onProgress: (page, total) => this.converting.set({ name, page, total }),
+          });
+          result.push(converted ? { ...item, file: converted.file } : item);
+        } catch (error) {
+          if (isAbort(error)) throw error;
+          failed++;
+          result.push(item);
+        }
+      }
+    } catch (error) {
+      if (isAbort(error)) return null;
+      throw error;
+    } finally {
+      this.converting.set(null);
+      this.conversion = null;
+    }
+    if (failed) this.sonner.warning(this.transloco.translate(pluralKey('upload.imageMode.failed', failed), { count: failed }));
+    return result;
   }
 
   private sendBatch(items: readonly UploadItem[], progress: (loaded: number) => void): Promise<UploadSheetsResponse> {

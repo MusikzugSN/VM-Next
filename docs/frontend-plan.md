@@ -187,6 +187,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
   - „Annehmen & weiter“ und „Ablehnen mit Grund“; Ersetzen nur mit Löschrecht.
 - Tastenkürzel A / R / ← / → (N-13) über `previousUploadId`/`nextUploadId`. Die Kürzel sind nur aktiv, wenn der Fokus nicht in einem Eingabefeld liegt.
 - Sammel-PDF aufteilen (N-18): „Aufteilen …“ an jeder PDF im Upload-Dialog öffnet einen Viewer mit allen Seiten untereinander. An einer Seite setzt man „ab hier“ Stück und Stimme oder „überspringen“; die Werte gelten bis zur nächsten Markierung. Beim Übernehmen teilt `pdf-lib` die PDF im Browser, die Abschnitte ersetzen die Datei in der Upload-Liste. Neue Stücke werden über `scores/scores/create` angelegt (nur mit `score.create`).
+- Scans umwandeln (N-10, N-12, S-4): `features/uploads/scan-convert/`. `ScanConverter.convert` erkennt Scan-Seiten an einem Bild, das mindestens die Hälfte der Seite deckt (`scan-detect.ts`, Operatorliste von pdf.js mit mitgeführter CTM), rendert sie mit 300 dpi (höchstens 16,7 MP je Seite, Grenze von iOS Safari) und baut mit pdf-lib ein neues PDF: Schwarzweiß als 1-bit-Bild mit Otsu-Schwellwert und `CompressionStream('deflate')`, Graustufen als JPEG; Notensatz-Seiten werden kopiert. Es liegt immer nur eine Seite im Speicher. Die Pixelarbeit läuft im Hauptthread (pdf.js rendert in seinem eigenen Worker, das Umrechnen dauert je Seite nur Millisekunden), ein eigener Web Worker ist dafür nicht nötig. Ergebnis nur, wenn Seitenzahl gleich und Datei kleiner; Fehler → Original mit Hinweis, Abbrechen über `AbortSignal`. Upload-Dialog: Auswahl nur mit `sheet.approve`, gilt für Dateien mit Stück und Stimme. Prüfansicht: Auswahl, Vorher/Nachher der aktuellen Seite, beim Annehmen `review/uploads/:uploadId/replace-file` vor `approve`.
 - Auf dem Tablet lässt sich die Warteschlange einklappen.
 
 **Prüfung:**
@@ -209,7 +210,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
   - Rechte-Matrix, gruppiert nach Noten, Mitglieder und System; Kästchen nur, wo es das Recht gibt. Vorausgesetzte Rechte werden mit angehakt, Vereinsrechte tragen den Hinweis „Gilt im ganzen Verein“.
   - „Auf Standard zurücksetzen“.
   - Warnbanner bei Vereinsrechten (B-1).
-- `/system/settings` mit den Tabs Verein & Anmeldung (mit Logo-Upload), Standardwerte, Drucken und Eigene Felder.
+- `/system/settings` mit den Tabs Verein & Anmeldung (mit Logo-Upload), Standardwerte, Drucken, Uploads (Vorgabe für Scans) und Eigene Felder.
 - **Änderungsprotokoll (S-6) entfällt.** Es gibt dafür keinen API-Endpunkt (bewusst nicht im MVP), obwohl ein Mockup existiert. Die Route wird nicht angelegt.
 
 **Prüfung:**

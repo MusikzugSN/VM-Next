@@ -187,6 +187,7 @@
       "legal": "Rechtliches",
       "defaults": "Standardwerte",
       "print": "Drucken",
+      "uploads": "Uploads",
       "fields": "Eigene Felder"
     },
     "club": {
@@ -419,6 +420,11 @@
       "created": "Feld angelegt",
       "saved": "Feld gespeichert",
       "deleted": "Feld gelöscht"
+    },
+    "uploads": {
+      "title": "Uploads",
+      "defaultImageMode": "Scans speichern als (Vorgabe)",
+      "hint": "Vorgabe beim Hochladen und Prüfen; dort lässt sie sich je Vorgang ändern. Nur eingescannte Seiten werden mit 300 dpi in Graustufen oder Schwarzweiß neu gespeichert, Seiten aus Notensatzprogrammen bleiben unverändert. Bereits gespeicherte Noten werden nicht umgewandelt."
     }
   }
 }

@@ -14,12 +14,13 @@ import { DefaultsSettings } from './defaults-settings';
 import { LegalSettings } from './legal/legal-settings';
 import { MemberFieldsSettings } from './member-fields-settings';
 import { PrintSettings } from './print-settings';
+import { UploadSettings } from './upload-settings';
 
-type SettingsTab = 'club' | 'legal' | 'defaults' | 'print' | 'fields';
+type SettingsTab = 'club' | 'legal' | 'defaults' | 'print' | 'uploads' | 'fields';
 
 @Component({
   selector: 'vm-system-settings-page',
-  imports: [RouterLink, TranslocoPipe, PageProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, PrintSettings, ScoreFields, MemberFieldsSettings],
+  imports: [RouterLink, TranslocoPipe, PageProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, PrintSettings, UploadSettings, ScoreFields, MemberFieldsSettings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
 })
@@ -36,7 +37,7 @@ export class SettingsPage {
   protected readonly canMemberFields = computed(() => this.session.can('member.settings'));
   protected readonly tabs = computed<SettingsTab[]>(() => {
     const fields = this.canScoreFields() || this.canMemberFields();
-    return [...(this.canView() ? (['club', 'legal', 'defaults', 'print'] as const) : []), ...(fields ? (['fields'] as const) : [])];
+    return [...(this.canView() ? (['club', 'legal', 'defaults', 'print', 'uploads'] as const) : []), ...(fields ? (['fields'] as const) : [])];
   });
   protected readonly current = computed<SettingsTab>(() => {
     const wanted = this.tab() as SettingsTab;

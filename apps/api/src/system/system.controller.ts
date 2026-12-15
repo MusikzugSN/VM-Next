@@ -37,6 +37,7 @@ import {
   updateClubBodySchema,
   updateDefaultsBodySchema,
   updatePrintBodySchema,
+  updateUploadsBodySchema,
   userAssignmentOptionsResponseSchema,
   userDetailsResponseSchema,
   userParamsSchema,
@@ -57,6 +58,7 @@ import {
   type UpdateClubBody,
   type UpdateDefaultsBody,
   type UpdatePrintBody,
+  type UpdateUploadsBody,
   type UserTableQuery,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
@@ -369,6 +371,13 @@ export class SystemConfigController {
   @HttpCode(204)
   async updatePrint(@Body(new Zod(updatePrintBodySchema)) body: UpdatePrintBody) {
     await this.config.updatePrint(body);
+  }
+
+  @RequirePermission('config.edit')
+  @Post(R.updateUploads.path)
+  @HttpCode(204)
+  async updateUploads(@Body(new Zod(updateUploadsBodySchema)) body: UpdateUploadsBody) {
+    await this.config.updateUploads(body);
   }
 
   @RequirePermission('config.edit')
