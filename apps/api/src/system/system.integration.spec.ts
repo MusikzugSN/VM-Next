@@ -80,7 +80,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
     if (storageDir) await rm(storageDir, { recursive: true, force: true });
   });
 
-  type Who = 'adam' | 'sara' | 'bob' | 'mia';
+  type Who = 'adam' | 'sara' | 'bob' | 'mia' | 'lu';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const api = async (who: Who, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
     const headers: Record<string, string> = await t.loginAs({ userId: ids[who] });
@@ -143,7 +143,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       ['bob', `ensembles/${ids.windClass}/set-parent`, { parentId: ids.youth }, 403],
       ['bob', `ensembles/${ids.windClass}/archive`, {}, 403],
       ['bob', `ensembles/${ids.windClass}/unarchive`, {}, 403],
-      ['bob', `ensembles/${ids.orchestra}/set-lineup`, { voiceIds: [] }, 403],
+      ['bob', `ensembles/${ids.orchestra}/set-lineup`, { voices: [] }, 403],
       ['bob', `ensembles/${ids.orchestra}/apply-lineup-template`, {}, 403],
       ['sara', `ensembles/${ids.orchestra}/print-rules`, undefined, 200],
       ['bob', `ensembles/${ids.orchestra}/print-rules`, undefined, 403],
@@ -355,12 +355,40 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect(results.find((r) => r.status === 409)?.body.code).toBe('invalid-hierarchy');
     });
 
-    it('sets the lineup in order and re-applies the template (N-4, N-8)', async () => {
-      expect((await api('sara', `ensembles/${ids.orchestra}/set-lineup`, { voiceIds: [ids.tp2, ids.tp1] })).status).toBe(204);
-      expect((await api('sara', `ensembles/${ids.orchestra}/lineup`)).body.voices.map((v: { id: string }) => v.id)).toEqual([ids.tp2, ids.tp1]);
-      expect((await api('sara', `ensembles/${ids.orchestra}/set-lineup`, { voiceIds: [ids.tp1, ids.tp1] })).body.errors).toEqual([
-        { path: '/body/voiceIds/1', code: 'duplicate' },
+    it('sets the lineup in order with copies and re-applies the template (N-4, N-8, D-9)', async () => {
+      const setLineup = (who: Who, voices: unknown[]) => api(who, `ensembles/${ids.orchestra}/set-lineup`, { voices });
+      expect(
+        (
+          await setLineup('sara', [
+            { voiceId: ids.tp2, copies: 3 },
+            { voiceId: ids.tp1, copies: 1 },
+          ])
+        ).status,
+      ).toBe(204);
+      expect((await api('sara', `ensembles/${ids.orchestra}/lineup`)).body.voices).toEqual([
+        {
+          id: ids.tp2,
+          name: 'Trompete 2 in B',
+          instrumentId: expect.any(String),
+          copies: 3,
+        },
+        {
+          id: ids.tp1,
+          name: 'Trompete 1 in B',
+          instrumentId: expect.any(String),
+          copies: 1,
+        },
       ]);
+      expect(
+        (
+          await setLineup('sara', [
+            { voiceId: ids.tp1, copies: 1 },
+            { voiceId: ids.tp1, copies: 2 },
+          ])
+        ).body.errors,
+      ).toEqual([{ path: '/body/voices/1', code: 'duplicate' }]);
+      expect((await setLineup('sara', [{ voiceId: ids.tp1, copies: 0 }])).status).toBe(400);
+      expect((await setLineup('sara', [{ voiceId: ids.tp1, copies: 21 }])).status).toBe(400);
       const applied = await api('sara', `ensembles/${ids.orchestra}/apply-lineup-template`, {});
       expect(applied.status).toBe(200);
       expect(applied.body).toMatchObject({ createdInstruments: 0, createdVoices: 0 }); // template voices exist already (Big Band)
@@ -487,6 +515,26 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect((await api('sara', 'config/remove-logo', {})).status).toBe(204);
       expect((await api('sara', 'config')).body.club.logoUrl).toBeNull();
       expect(await storage.stat(second?.logoFileKey as string)).toBeNull();
+    });
+  });
+
+  describe('lineup with print setup', () => {
+    it('lets ensemble.print-setup keep the lineup of its own ensemble only (R-3, D-9)', async () => {
+      const b = new LibraryBuilder(testDb.db);
+      ids.lu = await b.user('Lu');
+      await b.member(ids.lu, ids.orchestra, await b.role('Druck & Besetzung', ['score.view', 'ensemble.print-setup']));
+      expect(
+        (
+          await api('lu', `ensembles/${ids.orchestra}/set-lineup`, {
+            voices: [{ voiceId: ids.tp1, copies: 2 }],
+          })
+        ).status,
+      ).toBe(204);
+      expect((await api('lu', `ensembles/${ids.orchestra}/lineup`)).body.voices).toMatchObject([{ id: ids.tp1, copies: 2 }]);
+      expect((await api('lu', `ensembles/${ids.windClass}/lineup`)).status).toBe(200);
+      expect((await api('lu', `ensembles/${ids.youth}/lineup`)).status).toBe(404);
+      expect((await api('lu', `ensembles/${ids.youth}/set-lineup`, { voices: [] })).status).toBe(404);
+      expect((await api('lu', `ensembles/${ids.orchestra}/rename`, { name: 'x' })).status).toBe(403);
     });
   });
 

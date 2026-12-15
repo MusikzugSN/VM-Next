@@ -10,6 +10,7 @@ import global from '../../../../public/translate/de-DE/global.json';
 import { setViewportWidth } from '../../../test-setup';
 import { PrintLauncher, type PrintRequest } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
+import { SessionStore } from '../../core/auth/session.store';
 import { PRINT_SERVICE, type PrintServiceClient } from '../../core/print/print-service-client';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { PrintDialog } from './print-dialog';
@@ -48,6 +49,7 @@ async function open(request: PrintRequest) {
       { provide: ApiClient, useValue: { get: () => NEVER, getBlob: () => NEVER } },
       { provide: PRINT_SERVICE, useValue: service },
       { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet, horn]), options: signal(options) } },
+      { provide: SessionStore, useValue: { can: () => false } },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PrintDialog);
@@ -118,7 +120,8 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     rules: { source: null, items: [{ fromPages: 1, mode: 'duplex' as const, paper: 'a4' as const }] },
     canEditSetup,
     setupEnsembleId: canEditSetup ? '0190a000-0000-7000-8000-000000000e01' : null,
-    documents: job.documents.map((d) => ({ scoreId: d.scoreId, number: d.number, title: d.title, voice, kind: 'own' as const, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, sheets: 1, cards: 1 })),
+    lineup: null as null | { ensemble: { id: string; name: string }; voices: { voice: typeof voice; copies: number }[] },
+    documents: job.documents.map((d) => ({ scoreId: d.scoreId, number: d.number, title: d.title, voice, kind: 'own' as const, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, sheets: 1, cards: 1, copies: 1 })),
     missing: [],
   });
 
@@ -136,13 +139,21 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     documents: [{ kind: 'march-block' as const, index: 0, block: 1, firstSheet: 1, lastSheet: 2, cards: 4, pages: 2, mode: 'simplex' as const, paper: 'a4' as const, copies: 1 }],
   };
 
+  const lineupPlan = (route: 'browser' | 'print-service', copies: number) => ({
+    ...plan(route),
+    lineup: { ensemble: { id: '0190a000-0000-7000-8000-000000000e01', name: 'Hauptorchester' }, voices: [{ voice, copies: 2 }] },
+    documents: plan(route).documents.map((d) => ({ ...d, copies })),
+  });
+
   let posts: string[];
+  let queries: Record<string, unknown>[];
   let submitted: unknown[];
   let tabs: { location: { href: string }; close: () => void }[];
 
   async function openWith(route: 'browser' | 'print-service', width: number, canEditSetup = false) {
     setViewportWidth(width);
     posts = [];
+    queries = [];
     submitted = [];
     tabs = [];
     vi.spyOn(window, 'open').mockImplementation(() => {
@@ -153,7 +164,11 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     URL.createObjectURL = () => 'blob:piece';
     URL.revokeObjectURL = () => undefined;
     const api = {
-      get: (_url: string, _schema: unknown, query?: { layout?: string }) => of(query?.layout === 'march' ? marchPlan(route) : plan(route, canEditSetup)),
+      get: (_url: string, _schema: unknown, query?: { layout?: string; voiceSet?: string; copies?: string[] }) => {
+        queries.push({ ...query });
+        if (query?.voiceSet === 'lineup') return of(lineupPlan(route, Number(query.copies?.[0]?.split(':')[1] ?? 2)));
+        return of(query?.layout === 'march' ? marchPlan(route) : plan(route, canEditSetup));
+      },
       post: (url: string, body?: { layout?: string }) => (posts.push(url), of(body?.layout === 'march' ? marchJob : job)),
       postVoid: (url: string) => (posts.push(url), of(undefined)),
       getBlob: () => of(new Blob(['%PDF-'], { type: 'application/pdf' })),
@@ -174,6 +189,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
         { provide: ApiClient, useValue: api },
         { provide: PRINT_SERVICE, useValue: ready },
         { provide: VoiceContextStore, useValue: { activeVoices: signal([trumpet]), profileVoices: signal([trumpet]), options: signal(options) } },
+        { provide: SessionStore, useValue: { can: () => true } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(PrintDialog);
@@ -250,6 +266,25 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
         ],
       },
     ]);
+  });
+
+  it('prints the complete set of the lineup with copies changed only for this print (D-9)', async () => {
+    const fixture = await openWith('print-service', 1280);
+    const radio = [...document.body.querySelectorAll('[role=radio]')].find((b) => b.textContent?.trim() === 'Kompletter Satz') as HTMLElement;
+    radio.click();
+    await settle(fixture);
+    expect(queries.at(-1)).toMatchObject({ voiceSet: 'lineup', copies: [] });
+    expect(queries.at(-1)).not.toHaveProperty('voiceId');
+    const input = document.body.querySelector('input[aria-label="Exemplare für Trompete 1 in B"]') as HTMLInputElement;
+    expect(input.value).toBe('2');
+    input.value = '3';
+    input.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(queries.at(-1)).toMatchObject({ voiceSet: 'lineup', copies: [`${voice.id}:3`] });
+    expect(text().replace(/\s+/g, ' ')).toContain('Trompete 1 in B · 3 Exemplare');
+    button('An Druckservice senden')?.click();
+    await settle(fixture);
+    expect(submitted).toEqual([expect.objectContaining({ source: { kind: 'folder', title: 'Marschmappe', voices: ['Kompletter Satz Hauptorchester'] } })]);
   });
 
   it('prints a march book in cut-and-stack blocks when chosen in the dialog (D-8)', async () => {

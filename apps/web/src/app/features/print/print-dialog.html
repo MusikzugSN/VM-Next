@@ -25,7 +25,12 @@
               <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                 @if (piece.kind === 'piece') {
                   <span class="font-medium">{{ piece.title }}</span>
-                  <span class="text-muted-foreground">{{ piece.voice.name }} · {{ 'print.pages' | tPlural: piece.pages }}</span>
+                  <span class="text-muted-foreground">
+                    {{ piece.voice.name }} · {{ 'print.pages' | tPlural: piece.pages }}
+                    @if (piece.copies > 1) {
+                      · {{ 'print.copies' | tPlural: piece.copies }}
+                    }
+                  </span>
                 } @else {
                   <span class="font-medium">{{ documentTitle(piece) }}</span>
                   <span class="text-muted-foreground">{{ 'print.march.cards' | tPlural: piece.cards }} · {{ 'print.pages' | tPlural: piece.pages }}</span>
@@ -96,7 +101,7 @@
                     </label>
                   </li>
                 } @empty {
-                  <li class="px-4 py-3 text-muted-foreground">{{ (voiceIds().length ? 'common.loading' : 'print.noVoice') | transloco }}</li>
+                  <li class="px-4 py-3 text-muted-foreground">{{ (hasVoices() ? 'common.loading' : 'print.noVoice') | transloco }}</li>
                 }
               </ul>
             }
@@ -105,40 +110,109 @@
 
         <fieldset class="flex flex-col gap-2">
           <legend class="mb-2 font-medium">{{ 'print.voices' | transloco }}</legend>
-          <div class="flex flex-wrap gap-2">
-            @for (voice of voiceChoices(); track voice.id) {
-              <button vm-chip [selected]="voiceIds().includes(voice.id)" [disabled]="voicesFull() && !voiceIds().includes(voice.id)" (click)="toggleVoice(voice.id)">
-                {{ voice.name }}
-              </button>
+          @if (canPrintLineup()) {
+            <div role="radiogroup" class="grid grid-cols-2 gap-2">
+              @for (set of ['chosen', 'lineup']; track set) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="voiceSet() === set"
+                  (click)="setVoiceSet($any(set))"
+                  class="flex min-h-target items-center gap-2 rounded-small border px-3 text-start font-medium"
+                  [class]="voiceSet() === set ? 'border-primary bg-primary-soft text-primary' : 'border-input bg-background'"
+                >
+                  <span class="flex size-4 shrink-0 items-center justify-center rounded-full border" [class.border-primary]="voiceSet() === set" aria-hidden="true">
+                    @if (voiceSet() === set) {
+                      <span class="size-2 rounded-full bg-primary"></span>
+                    }
+                  </span>
+                  {{ 'print.voiceSet.' + set | transloco }}
+                </button>
+              }
+            </div>
+          }
+          @if (lineupMode()) {
+            @if (choosesEnsemble() && ensembles().length) {
+              <label vm-field>
+                <span vm-field-label>{{ 'print.ensemble' | transloco }}</span>
+                <select vm-select [value]="ensembleId() ?? ''" (change)="chooseEnsemble($any($event.target).value)">
+                  @for (e of ensembles(); track e.id) {
+                    <option [value]="e.id" [selected]="e.id === ensembleId()">{{ e.name }}</option>
+                  }
+                </select>
+              </label>
             }
-          </div>
-          <button
-            vm-button
-            variant="text"
-            type="button"
-            class="self-start"
-            [attr.aria-expanded]="voicePickerOpen()"
-            aria-controls="print-voice-picker"
-            (click)="voicePickerOpen.set(!voicePickerOpen())"
-          >
-            <ng-icon [name]="voicePickerOpen() ? 'lucideChevronUp' : 'lucidePlus'" aria-hidden="true" />{{ 'print.addVoice' | transloco }}
-          </button>
-          @if (voicePickerOpen()) {
-            <vm-voice-chip-picker
-              id="print-voice-picker"
-              idPrefix="print-voice"
-              class="rounded-small border p-4"
-              [selected]="selectedVoiceSet()"
-              [max]="maxVoices"
-              [autofocus]="true"
-              (toggled)="pickVoice($event)"
-            />
-          }
-          @if (voicesFull()) {
-            <p class="text-body-medium text-muted-foreground">{{ 'print.voiceLimit' | transloco: { max: maxVoices } }}</p>
-          }
-          @if (!voiceIds().length) {
-            <p class="text-body-medium text-destructive-ink">{{ 'print.noVoice' | transloco }}</p>
+            @if (lineup(); as l) {
+              @if (l.voices.length) {
+                <p class="text-body-medium text-muted-foreground">{{ 'print.lineupHint' | transloco: { name: l.ensemble.name } }}</p>
+                <ul class="flex max-h-72 flex-col overflow-y-auto rounded-small border text-body-medium" [attr.aria-label]="'print.lineupVoices' | transloco">
+                  @for (v of l.voices; track v.voice.id; let first = $first) {
+                    <li class="flex items-center justify-between gap-3 px-4 py-1.5" [class.border-t]="!first">
+                      <span [class.text-muted-foreground]="copiesOf(v.voice.id, v.copies) === 0">{{ v.voice.name }}</span>
+                      <input
+                        vm-input
+                        type="number"
+                        min="0"
+                        [max]="maxCopies"
+                        inputmode="numeric"
+                        class="w-20"
+                        [value]="copiesOf(v.voice.id, v.copies)"
+                        (change)="setCopies(v.voice.id, $any($event.target).valueAsNumber)"
+                        [attr.aria-label]="'print.copiesFor' | transloco: { voice: v.voice.name }"
+                      />
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <div role="note" class="flex flex-col gap-2 rounded-small bg-muted p-4 text-body-medium">
+                  <p>{{ 'print.lineupEmpty' | transloco: { name: l.ensemble.name } }}</p>
+                  <div class="flex flex-wrap gap-2">
+                    @if (current()?.canEditSetup) {
+                      <a vm-button variant="outlined" [routerLink]="setupPath(l.ensemble.id)" (click)="open.set(false)">{{ 'print.lineupSetup' | transloco }}</a>
+                    }
+                    <button vm-button variant="text" type="button" (click)="setVoiceSet('chosen')">{{ 'print.voiceSet.useChosen' | transloco }}</button>
+                  </div>
+                </div>
+              }
+            } @else if (plan.isLoading()) {
+              <p class="text-body-medium text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+            }
+          } @else {
+            <div class="flex flex-wrap gap-2">
+              @for (voice of voiceChoices(); track voice.id) {
+                <button vm-chip [selected]="voiceIds().includes(voice.id)" [disabled]="voicesFull() && !voiceIds().includes(voice.id)" (click)="toggleVoice(voice.id)">
+                  {{ voice.name }}
+                </button>
+              }
+            </div>
+            <button
+              vm-button
+              variant="text"
+              type="button"
+              class="self-start"
+              [attr.aria-expanded]="voicePickerOpen()"
+              aria-controls="print-voice-picker"
+              (click)="voicePickerOpen.set(!voicePickerOpen())"
+            >
+              <ng-icon [name]="voicePickerOpen() ? 'lucideChevronUp' : 'lucidePlus'" aria-hidden="true" />{{ 'print.addVoice' | transloco }}
+            </button>
+            @if (voicePickerOpen()) {
+              <vm-voice-chip-picker
+                id="print-voice-picker"
+                idPrefix="print-voice"
+                class="rounded-small border p-4"
+                [selected]="selectedVoiceSet()"
+                [max]="maxVoices"
+                [autofocus]="true"
+                (toggled)="pickVoice($event)"
+              />
+            }
+            @if (voicesFull()) {
+              <p class="text-body-medium text-muted-foreground">{{ 'print.voiceLimit' | transloco: { max: maxVoices } }}</p>
+            }
+            @if (!voiceIds().length) {
+              <p class="text-body-medium text-destructive-ink">{{ 'print.noVoice' | transloco }}</p>
+            }
           }
         </fieldset>
 
@@ -186,6 +260,9 @@
                       <span class="font-medium">{{ doc.title }}</span>
                       <span class="text-muted-foreground">
                         {{ doc.voice.name }}
+                        @if (doc.copies > 1) {
+                          · {{ 'print.copies' | tPlural: doc.copies }}
+                        }
                         @if (doc.kind === 'substitute') {
                           <span vm-badge tone="tertiary" class="ms-1">{{ 'print.substitute' | transloco }}</span>
                         }
@@ -244,6 +321,9 @@
                 <ng-icon name="lucidePrinter" class="mt-0.5 shrink-0" aria-hidden="true" />
                 <span class="flex flex-col gap-1">
                   <span>{{ 'print.routeBrowser' | transloco: { pages: 'print.pages' | tPlural: p.totalPages, limit: p.pageLimit } }}</span>
+                  @if (withCopies()) {
+                    <span class="font-medium">{{ 'print.copiesBrowser' | transloco }}</span>
+                  }
                   @if (p.march) {
                     <span class="font-medium">{{ 'print.march.browser' | transloco }}</span>
                   }
@@ -287,6 +367,9 @@
                 <ng-icon name="lucidePrinter" class="mt-0.5 shrink-0" aria-hidden="true" />
                 <span class="flex flex-col gap-1">
                   <span><strong class="font-semibold">{{ 'print.deviceTitle' | transloco }}</strong> {{ 'print.deviceText' | transloco }}</span>
+                  @if (withCopies()) {
+                    <span class="font-medium">{{ 'print.copiesBrowser' | transloco }}</span>
+                  }
                   @if (p.march) {
                     <span class="font-medium">{{ 'print.march.browser' | transloco }}</span>
                   }

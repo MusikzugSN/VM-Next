@@ -1,0 +1,61 @@
+<section aria-labelledby="h-lineup" vm-card class="flex flex-col gap-4 p-4 md:p-6">
+  <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+    <div>
+      <h2 id="h-lineup" class="text-title-large">{{ 'print.setup.lineup.title' | transloco }}</h2>
+      <p class="text-muted-foreground">{{ 'print.setup.lineup.hint' | transloco }}</p>
+    </div>
+    @if (canEdit()) {
+      <div class="flex flex-col gap-2 md:flex-row">
+        <button vm-button variant="outlined" type="button" (click)="applyTemplate()">
+          <ng-icon name="lucideWandSparkles" aria-hidden="true" />{{ 'print.setup.lineup.template' | transloco }}
+        </button>
+        <button vm-button type="button" [zDisabled]="!dirty()" (click)="save()">{{ 'common.save' | transloco }}</button>
+      </div>
+    }
+  </div>
+  @if (lineup.error()) {
+    <vm-page-problem [error]="lineup.error()" notFoundKey="pages.notFound.titles.ensemble" />
+  } @else {
+    <p class="text-muted-foreground" aria-live="polite">
+      {{ 'print.setup.lineup.size' | tPlural: draft().size }} · {{ 'print.setup.lineup.copiesTotal' | tPlural: copiesTotal() }}
+    </p>
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (group of voices.options(); track group.instrument.id) {
+        <fieldset class="flex flex-col gap-1 rounded-small border p-4">
+          <legend class="px-1 font-semibold">{{ group.instrument.name }}</legend>
+          @if (canEdit() && group.voices.length > 1) {
+            <button type="button" class="self-start text-label-large text-primary" (click)="toggleInstrument(group.voices)">
+              {{ (allOn(group.voices) ? 'print.setup.lineup.selectNone' : 'print.setup.lineup.selectAll') | transloco }}
+            </button>
+          }
+          @for (voice of group.voices; track voice.id) {
+            @let copies = draft().get(voice.id);
+            <div class="flex min-h-target items-center justify-between gap-2 xl:min-h-target-compact">
+              <label class="flex items-center gap-2">
+                <input vm-checkbox type="checkbox" [disabled]="!canEdit()" [checked]="copies !== undefined" (change)="toggleVoice(voice.id)" />
+                {{ voice.name }}
+              </label>
+              @if (copies !== undefined) {
+                @if (canEdit()) {
+                  <input
+                    vm-input
+                    type="number"
+                    min="1"
+                    [max]="maxCopies"
+                    inputmode="numeric"
+                    class="w-20"
+                    [value]="copies"
+                    (change)="setCopies(voice.id, $any($event.target).valueAsNumber)"
+                    [attr.aria-label]="'print.setup.lineup.copiesFor' | transloco: { voice: voice.name }"
+                  />
+                } @else {
+                  <span class="text-muted-foreground">{{ 'print.setup.lineup.copies' | tPlural: copies }}</span>
+                }
+              }
+            </div>
+          }
+        </fieldset>
+      }
+    </div>
+  }
+</section>

@@ -177,7 +177,7 @@ export class SystemEnsemblesController {
     return this.ensembles.details(p.ensembleId);
   }
 
-  @RequirePermission('ensemble.view')
+  @RequirePermission(['ensemble.view', 'ensemble.print-setup'], { ensembleFrom: 'param:ensembleId' })
   @Get(R.ensembleLineup.path)
   @ResponseSchema(ensembleLineupResponseSchema)
   lineup(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
@@ -247,14 +247,18 @@ export class SystemEnsemblesController {
     await this.printRules.reset(p.ensembleId);
   }
 
-  @RequirePermission('ensemble.edit')
+  @RequirePermission(['ensemble.edit', 'ensemble.print-setup'], {
+    ensembleFrom: 'param:ensembleId',
+  })
   @Post(R.setLineup.path)
   @HttpCode(204)
   async setLineup(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams, @Body(new Zod(setLineupBodySchema)) body: SetLineupBody) {
-    await this.ensembles.setLineup(p.ensembleId, body.voiceIds);
+    await this.ensembles.setLineup(p.ensembleId, body.voices);
   }
 
-  @RequirePermission('ensemble.edit')
+  @RequirePermission(['ensemble.edit', 'ensemble.print-setup'], {
+    ensembleFrom: 'param:ensembleId',
+  })
   @Post(R.applyLineupTemplate.path)
   @HttpCode(200)
   @ResponseSchema(applyLineupTemplateResponseSchema)

@@ -40,12 +40,12 @@
     "cancelled": "Abgebrochen"
   },
   "setup": {
-    "intro": "Hier legst du fest, wie Stücke gedruckt werden: einseitig oder beidseitig und auf welchem Papier.",
+    "intro": "Hier legst du fest, wie Stücke gedruckt werden und welche Stimmen ein kompletter Satz enthält.",
     "choose": "Wähle ein Ensemble",
     "empty": "Du darfst für kein Ensemble Druckregeln pflegen.",
     "emptyHint": "Frag die Notenwartin oder den Notenwart, ob du das Recht „Druck und Besetzung pflegen“ bekommen kannst.",
     "loadError": "Die Ensembles konnten nicht geladen werden.",
-    "open": "Druckregeln von {{ name }} öffnen",
+    "open": "Druck und Besetzung von {{ name }} öffnen",
     "back": "Zur Übersicht",
     "rules": {
       "title": "So werden Stücke gedruckt",
@@ -84,6 +84,31 @@
       },
       "paper": "Papier",
       "paperLabel": "Papier für {{ range }}"
+    },
+    "lineup": {
+      "title": "Besetzung",
+      "hint": "Welche Stimmen spielt dieses Ensemble, und wie viele Exemplare braucht es je Stimme? Die Besetzung bestimmt die Vollständigkeit der Stücke und was „Kompletter Satz“ druckt.",
+      "size": {
+        "one": "{{ count }} Stimme",
+        "other": "{{ count }} Stimmen"
+      },
+      "copiesTotal": {
+        "one": "{{ count }} Exemplar je Stück",
+        "other": "{{ count }} Exemplare je Stück"
+      },
+      "copies": {
+        "one": "{{ count }} Exemplar",
+        "other": "{{ count }} Exemplare"
+      },
+      "copiesFor": "Exemplare für {{ voice }}",
+      "selectAll": "Alle auswählen",
+      "selectNone": "Alle abwählen",
+      "saved": "Besetzung gespeichert.",
+      "template": "Besetzungs-Vorlage übernehmen",
+      "templateTitle": "Besetzung von {{ name }} ersetzen?",
+      "templateText": "Die Besetzung wird durch die mitgelieferte Vorlage ersetzt. Fehlende Instrumente und Stimmen werden angelegt.",
+      "templateOk": "Vorlage übernehmen",
+      "templateDone": "Vorlage übernommen: {{ lineupSize }} Stimmen, {{ createdVoices }} neu angelegt."
     }
   }
 }

@@ -540,7 +540,24 @@
       "browser": "Drucke einseitig in Originalgröße (100 %) – sonst stimmt das Kartenmaß nicht.",
       "block": "Marschbuch, Blätter {{ first }}–{{ last }}",
       "blockOne": "Marschbuch, Blatt {{ first }}"
-    }
+    },
+    "voiceSet": {
+      "chosen": "Einzelne Stimmen",
+      "lineup": "Kompletter Satz",
+      "useChosen": "Einzelne Stimmen drucken"
+    },
+    "ensemble": "Ensemble",
+    "copies": {
+      "one": "{{ count }} Exemplar",
+      "other": "{{ count }} Exemplare"
+    },
+    "copiesFor": "Exemplare für {{ voice }}",
+    "lineupVoices": "Stimmen der Besetzung",
+    "lineupHint": "Alle Stimmen der Besetzung von {{ name }}. Ändere hier die Exemplare nur für diesen Druck; 0 lässt eine Stimme aus.",
+    "lineupEmpty": "Für {{ name }} ist noch keine Besetzung hinterlegt. Leg sie unter „Druck & Besetzung“ an oder drucke einzelne Stimmen.",
+    "lineupSetup": "Besetzung anlegen",
+    "lineupSource": "Kompletter Satz {{ name }}",
+    "copiesBrowser": "Stell die Anzahl der Exemplare je Stück im Druckdialog des Browsers ein."
   },
   "legal": {
     "imprint": "Impressum",

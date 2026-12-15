@@ -1,0 +1,2 @@
+ALTER TABLE `ensemble_lineup_voices` ADD `copies` int DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE `ensemble_lineup_voices` ADD CONSTRAINT `ensemble_lineup_copies_check` CHECK (`ensemble_lineup_voices`.`copies` between 1 and 20);

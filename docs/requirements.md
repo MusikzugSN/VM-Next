@@ -151,13 +151,14 @@ VM-Web erzeugt immer ein druckfertiges PDF; kleine Aufträge gehen an den Druckd
 6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig“), je Regel mit Papier A4 oder A3. Die Wendekante wählt VM-Web selbst: Hochformat an der langen, Querformat an der kurzen Kante. Der Druckservice setzt Druckart und Papier je Stück als Druckeroption; der Druckdialog zeigt die Regeln nur an. Abfragen darf er nur, ob als Marschbuch gedruckt wird (D-8); dafür gelten die Regeln nicht. Pflegen dürfen die Regeln alle mit „Ensembles bearbeiten“ und Notenwart:innen mit dem Einzelrecht „Druck und Besetzung pflegen“ (`ensemble.print-setup`) in ihrem Ensemble, unter Noten › „Druck & Besetzung“; der Druckdialog verlinkt dorthin, wenn die Person das darf.
 7. **D-7 (Muss)** Alle Mitglieder dürfen den Druckservice nutzen; ein eigenes Recht dafür gibt es nicht.
 8. **D-8 (Soll)** Im Druckdialog lässt sich „Als Marschbuch drucken“ wählen: Jede Notenseite wird ganz auf eine eigene Karte im Marschbuchformat (175 × 125 mm, quer) eingepasst, zwei Karten liegen übereinander auf einem A4-Blatt (hoch) mit Schnittmarken. Das Marschbuch wird immer nur einseitig gedruckt, unabhängig von den Druckregeln (D-6): In welcher Reihenfolge die Karten im Marschbuch stecken, legt jede Person selbst fest, eine Rückseite würde zwei Seiten fest aneinanderbinden. Die Karten werden nach „Cut & Stack“ verteilt: Blatt k trägt oben Karte k und unten Karte N+k, sodass nach einem Schnitt der untere Stapel unter den oberen gelegt wird und die Reihenfolge der Mappe stimmt. Ein Auftrag wird dafür in Stapel zu höchstens 10 Blättern geteilt; jeder Stapel ist ein eigenes PDF und ein eigener CUPS-Auftrag. Die Seitengrenze für den Browser-Druck (D-2) zählt die Ausgabeseiten.
+9. **D-9 (Soll)** Im Druckdialog lässt sich statt einzelner Stimmen „Kompletter Satz“ wählen – für Stück, Auswahl, Mappe und Event, sichtbar für alle mit „Stücke“, „Mappen“ oder „Events: Sehen“. Gedruckt werden alle Stimmen der Besetzung des Ensembles (S-2) in deren Reihenfolge, je Stimme so viele Exemplare wie in der Besetzung hinterlegt (1–20); fehlt ein Blatt, springt die Ersatzstimme ein (M-3). Bei Mappe und Event gilt deren Ensemble, beim Stück und bei einer Auswahl ist das Ensemble im Dialog wählbar, vorbelegt mit dem Standard-Ensemble. Die Exemplare lassen sich im Dialog nur für diesen Druck ändern (0 lässt eine Stimme aus). Der Druckservice druckt die Exemplare über die Druckeroption, im Browser stellt die Person sie im Druckdialog ein. Besetzung und Exemplare pflegen alle mit „Ensembles bearbeiten“ oder „Druck und Besetzung pflegen“ (D-6).
 
 ## Systemverwaltung & Konfiguration
 
 Die Systemverwaltung schrumpft auf Benutzer, Ensembles, Rollen und eine Konfigurationsseite, weil Passwörter und Anbieter-Verwaltung wegfallen.
 
 1. **S-1 (Muss)** Benutzer: Liste mit Name, E-Mail, Ensembles und Rollen, Stimmen, Status und letzter Anmeldung. Aktionen: Rolle je Ensemble zuweisen, Stimmen vorbelegen, sperren.
-2. **S-2 (Muss)** Ensembles: anlegen, umbenennen, archivieren; je Ensemble eine Besetzung (Stimmenliste) für die Vollständigkeit (N-4) und Druckregeln nach Seitenzahl mit Papierformat (D-6).
+2. **S-2 (Muss)** Ensembles: anlegen, umbenennen, archivieren; je Ensemble eine Besetzung (Stimmenliste mit Exemplaren je Stimme, D-9) für die Vollständigkeit (N-4) und Druckregeln nach Seitenzahl mit Papierformat (D-6).
 3. **S-3 (Muss)** Rollen: Rechte-Matrix (R-7), Standardrollen aus R-5 mit „Auf Standard zurücksetzen“.
 4. **S-4 (Muss)** Konfiguration: Vereinsname, Logo, Anmelde-Banner, Impressum und Datenschutzerklärung (je als Link oder aus Vereinsdaten erzeugt, siehe S-7), Standard-Ensemble und Standardrolle für neue Konten, Seitengrenze für den Browser-Druck (Standard 10 Seiten), VM-Web-Adresse für die Origin-Prüfung des Druckservice. OIDC-Zugangsdaten kommen aus Umgebungsvariablen.
 5. **S-5 (Muss)** Kein Setup-Assistent und kein Pseudo-Benutzer „Install“: Beim ersten Start werden Standardrollen und Besetzungs-Vorlage automatisch importiert, die erste angemeldete Person wird Admin und pflegt die Vereinsdaten danach in der Konfiguration.
@@ -219,13 +220,13 @@ Detailseiten (›) öffnen sich aus ihrer Liste; der Druckdialog ist keine eigen
 | Event bearbeiten | Datum, Setlist per Drag & Drop mit Tastatur-Alternative | `/noten/events/:id` | Events: Bearbeiten | N-15, N-16 |
 | Vereins-Tags | Tags anlegen, umbenennen, löschen | `/noten/tags` | Tags: Bearbeiten | N-17 |
 | Stimmen & Instrumente | Eine Liste gruppiert nach Instrument, Autovervollständigung, Ersatzstimmen je Stimme | `/noten/stimmen` | Stimmen: Bearbeiten | N-6, N-7, N-9 |
-| Druck & Besetzung | Ensembles, deren Druckregeln die Person pflegen darf; bei genau einem direkt dessen Regeln (Seitenzahl → Druckart und Papier) | `/library/print-setup`, `/library/print-setup/:ensembleId` | „Druck und Besetzung pflegen“ oder Ensembles: Bearbeiten | D-6, S-2, R-3, R-4 |
+| Druck & Besetzung | Ensembles, deren Druckregeln die Person pflegen darf; bei genau einem direkt dessen Regeln (Seitenzahl → Druckart und Papier) und Besetzung mit Exemplaren je Stimme | `/library/print-setup`, `/library/print-setup/:ensembleId` | „Druck und Besetzung pflegen“ oder Ensembles: Bearbeiten | D-6, D-9, S-2, R-3, R-4 |
 
 ### Drucken
 
 | Seite | Unterseiten & Ansichten | Route (Vorschlag) | Zugang | Anforderungen |
 | --- | --- | --- | --- | --- |
-| Druckdialog | Dialog aus jeder Liste: Umfang, Stimmen, Druckregeln des Ensembles (nur Anzeige), „Als Marschbuch drucken“; zeigt vorab Browser-Druck oder Druckservice | kein eigener Pfad (Dialog) | Mitglied | D-1, D-2, D-3, D-6, D-7, D-8, M-7 |
+| Druckdialog | Dialog aus jeder Liste: Umfang, Stimmen oder kompletter Satz mit Exemplaren, Druckregeln des Ensembles (nur Anzeige), „Als Marschbuch drucken“; zeigt vorab Browser-Druck oder Druckservice | kein eigener Pfad (Dialog) | Mitglied | D-1, D-2, D-3, D-6, D-7, D-8, D-9, M-7 |
 | Druckverlauf | Lokaler Verlauf des Druckservice auf diesem Rechner: Wartend, Druckt, Fertig, Fehler; erneut senden; Installationsanleitung, wenn kein Druckservice läuft | `/druck` | Mitglied | D-3, D-5 |
 
 ### Systemverwaltung
@@ -267,7 +268,7 @@ Die erste Version enthält Mein Bereich, Notenverwaltung mit Prüfung und den Dr
 | --- | --- | --- |
 | Mein Bereich | M-1 bis M-9 | Benachrichtigungen, Offline-Nutzung (M-10) |
 | Notenverwaltung & Prüfung | N-1 bis N-19 | E-Mail bei Ablehnung (N-14) |
-| Drucken | D-1 bis D-5, D-7, Druckservice für Linux | D-6, D-8, Druckservice für Windows |
+| Drucken | D-1 bis D-5, D-7, Druckservice für Linux | D-6, D-8, D-9, Druckservice für Windows |
 | Anmeldung | A-1 bis A-6 | Rollen aus dem Identity-Server (A-7) |
 | Rechte | R-1 bis R-7 | – |
 | Systemverwaltung | S-1 bis S-5, S-7 | Änderungsprotokoll (S-6); Rechtstexte für Mitgliederverwaltung und E-Mail-Benachrichtigungen (Module vorbereitet) |
