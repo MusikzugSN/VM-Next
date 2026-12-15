@@ -19,6 +19,7 @@ import type { ScoreFormErrors, ScoreFormInput } from './score-form-model';
   imports: [VmCheckbox, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmSelect, VmDialogImports, FieldDialog, ScoreFields],
   viewProviders: [provideIcons({ lucidePlus, lucideSettings2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-6' },
   templateUrl: './score-form.html',
 })
 export class ScoreForm {
