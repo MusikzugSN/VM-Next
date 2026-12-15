@@ -17,7 +17,6 @@ export const marchSummarySchema = z.object({
   cards: z.number().int().min(0),
   sheets: z.number().int().min(0),
   blocks: z.number().int().min(0),
-  duplex: z.boolean(),
   card: z.object({ widthMm: z.number(), heightMm: z.number() }),
 });
 export type MarchSummary = z.infer<typeof marchSummarySchema>;

@@ -245,7 +245,7 @@
                 <span class="flex flex-col gap-1">
                   <span>{{ 'print.routeBrowser' | transloco: { pages: 'print.pages' | tPlural: p.totalPages, limit: p.pageLimit } }}</span>
                   @if (p.march) {
-                    <span class="font-medium">{{ (p.march.duplex ? 'print.march.browserDuplex' : 'print.march.browserSimplex') | transloco }}</span>
+                    <span class="font-medium">{{ 'print.march.browser' | transloco }}</span>
                   }
                 </span>
               </p>
@@ -288,7 +288,7 @@
                 <span class="flex flex-col gap-1">
                   <span><strong class="font-semibold">{{ 'print.deviceTitle' | transloco }}</strong> {{ 'print.deviceText' | transloco }}</span>
                   @if (p.march) {
-                    <span class="font-medium">{{ (p.march.duplex ? 'print.march.browserDuplex' : 'print.march.browserSimplex') | transloco }}</span>
+                    <span class="font-medium">{{ 'print.march.browser' | transloco }}</span>
                   }
                 </span>
               </p>

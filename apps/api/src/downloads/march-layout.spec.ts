@@ -1,34 +1,14 @@
 import { MARCH_CARD_MM, MARCH_INSET_MM, mmToPt } from '@vm-web/shared';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
-import { buildMarchBlockPdf, contentBox, cropMarks, cutAndStack, MARCH_CELLS, marchCards, marchCardsFor, marchDuplex, type MarchCard } from './march-layout';
+import { buildMarchBlockPdf, contentBox, cropMarks, cutAndStack, MARCH_CELLS, marchCards, type MarchCard } from './march-layout';
 import { A4, placeInBox } from './print-layout';
 
-const card = (document: number, front = 0, back: number | null = null): MarchCard => ({ document, front, back });
+const card = (document: number, page = 0): MarchCard => ({ document, page });
 const ids = (sheet: { top: MarchCard | null; bottom: MarchCard | null }) => [sheet.top?.document ?? null, sheet.bottom?.document ?? null];
 
-describe('marchCards (D-6, D-8)', () => {
-  it('counts one card per page single-sided and one per two pages double-sided', () => {
-    expect([1, 2, 3, 4].map((p) => marchCardsFor(p, 'duplex'))).toEqual([1, 1, 2, 2]);
-    expect([1, 2, 3, 4].map((p) => marchCardsFor(p, 'simplex'))).toEqual([1, 2, 3, 4]);
-  });
-
-  it('puts the next page on the back and leaves the last back empty for an odd page count', () => {
-    expect(marchCards([{ pages: 3, mode: 'duplex' }])).toEqual([card(0, 0, 1), card(0, 2, null)]);
-    expect(marchCards([{ pages: 2, mode: 'simplex' }])).toEqual([card(0, 0), card(0, 1)]);
-  });
-
-  it('starts each piece on a new card, also after an odd page count', () => {
-    const cards = marchCards([
-      { pages: 1, mode: 'duplex' },
-      { pages: 2, mode: 'duplex' },
-      { pages: 1, mode: 'simplex' },
-    ]);
-    expect(cards).toEqual([card(0, 0, null), card(1, 0, 1), card(2, 0)]);
-  });
-
-  it('prints double-sided as soon as one piece is double-sided', () => {
-    expect(marchDuplex([{ mode: 'simplex' }, { mode: 'duplex' }])).toBe(true);
-    expect(marchDuplex([{ mode: 'simplex' }])).toBe(false);
+describe('marchCards (D-8)', () => {
+  it('makes every page its own card, single-sided, piece after piece', () => {
+    expect(marchCards([{ pages: 2 }, { pages: 1 }])).toEqual([card(0, 0), card(0, 1), card(1, 0)]);
   });
 });
 
@@ -84,7 +64,7 @@ describe('march geometry (D-8)', () => {
     expect(MARCH_CELLS.bottom.y + height).toBeCloseTo(A4.height / 2, 5);
   });
 
-  it('keeps cells centred horizontally, so backs flipped on the long edge lie behind their fronts', () => {
+  it('keeps the cells centred horizontally', () => {
     const { x, width: w } = MARCH_CELLS.top;
     expect(A4.width - (x + w)).toBeCloseTo(x, 5);
   });
@@ -133,10 +113,10 @@ describe('buildMarchBlockPdf (D-8)', () => {
     return doc.save();
   }
 
-  it('builds A4 portrait sheets with fronts and backs when double-sided', async () => {
-    const [block] = cutAndStack(marchCards([{ pages: 3, mode: 'duplex' }, { pages: 1, mode: 'duplex' }]));
-    const built = await buildMarchBlockPdf(block, new Map([[0, await source(3)], [1, await source(1)]]), true);
-    expect(built.pageCount).toBe(4);
+  it('builds one A4 portrait page per sheet, never a back side', async () => {
+    const [block] = cutAndStack(marchCards([{ pages: 3 }, { pages: 1 }]));
+    const built = await buildMarchBlockPdf(block, new Map([[0, await source(3)], [1, await source(1)]]));
+    expect(built.pageCount).toBe(2);
     const out = await PDFDocument.load(built.bytes);
     for (const page of out.getPages()) {
       expect(page.getWidth()).toBeCloseTo(A4.width, 1);
@@ -144,9 +124,4 @@ describe('buildMarchBlockPdf (D-8)', () => {
     }
   });
 
-  it('builds one page per sheet when single-sided', async () => {
-    const [block] = cutAndStack(marchCards([{ pages: 3, mode: 'simplex' }]));
-    const built = await buildMarchBlockPdf(block, new Map([[0, await source(3)]]), false);
-    expect(built.pageCount).toBe(2);
-  });
 });

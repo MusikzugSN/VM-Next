@@ -332,27 +332,30 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect(single).toMatchObject({ canEditSetup: false, setupEnsembleId: ids.root });
     });
 
-    it('plans a march book as cards on A4 sheets, counting output pages (D-2, D-8)', async () => {
+    it('plans a march book as one card per page on A4 sheets, counting output pages (D-2, D-8)', async () => {
       const plan = json(await fetchAs('anna', `print/print-plan?scope=folder&folderId=${ids.marschbuch}&layout=march`));
       expect(plan).toMatchObject({
         layout: 'march',
         totalPages: 2,
         route: 'browser',
-        march: { cards: 2, sheets: 1, blocks: 1, duplex: true, card: { widthMm: 175, heightMm: 125 } },
+        march: { cards: 3, sheets: 2, blocks: 1, card: { widthMm: 175, heightMm: 125 } },
       });
-      expect(plan.documents.map((d: { cards: number }) => d.cards)).toEqual([1, 1]);
+      expect(plan.documents.map((d: { cards: number; mode: string }) => [d.cards, d.mode])).toEqual([
+        [1, 'simplex'],
+        [2, 'simplex'],
+      ]);
     });
 
-    it('prints a march book as cut-and-stack blocks on A4 portrait, double-sided on the long edge (D-8)', async () => {
+    it('prints a march book single-sided in cut-and-stack blocks on A4 portrait, also when the rules say double-sided (D-8)', async () => {
       await testDb.db.insert(ensemblePrintRules).values([{ ensembleId: ids.orchestra, fromPages: 1, mode: 'duplex', paper: 'a3' }]);
       const job = json(await printJob('anna', { scope: 'folder', folderId: ids.marschbuch, layout: 'march' }));
       expect(job.layout).toBe('march');
-      expect(job.documents).toEqual([{ kind: 'march-block', index: 0, block: 1, firstSheet: 1, lastSheet: 1, cards: 2, pages: 2, mode: 'duplex', paper: 'a4', copies: 1 }]);
+      expect(job.documents).toEqual([{ kind: 'march-block', index: 0, block: 1, firstSheet: 1, lastSheet: 2, cards: 3, pages: 2, mode: 'simplex', paper: 'a4', copies: 1 }]);
       const block = await document(job.token, 0);
       expect(block.status).toBe(200);
-      expect(block.headers.get('vmweb-print-sides')).toBe('two-sided-long-edge');
+      expect(block.headers.get('vmweb-print-sides')).toBe('one-sided');
       expect(block.headers.get('vmweb-print-media')).toBe('A4');
-      expect(fileName(block.headers)).toBe('marschbuch-1-1.pdf');
+      expect(fileName(block.headers)).toBe('marschbuch-1-2.pdf');
       const pdf = await PDFDocument.load(block.bytes);
       expect(pdf.getPages().map((p) => [Math.round(p.getWidth()), Math.round(p.getHeight())])).toEqual([
         [595, 842],

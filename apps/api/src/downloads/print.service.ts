@@ -28,7 +28,7 @@ import { readOrNotFound } from '../storage/read-or-not-found';
 import { streamToBuffer } from '../storage/stream-utils';
 import { DownloadsRepository } from './downloads.repository';
 import { OutputService, type OutputScope } from './output.service';
-import { buildMarchBlockPdf, cutAndStack, marchCards, marchCardsFor, marchDuplex, type MarchBlock } from './march-layout';
+import { buildMarchBlockPdf, cutAndStack, marchCards, type MarchBlock } from './march-layout';
 import { buildSingleDocumentPdf, mediaFor, printRoute, sheetsFor, sidesFor } from './print-layout';
 
 const MAX_PARALLEL_DOCUMENTS = 2;
@@ -37,24 +37,23 @@ interface StoredPrintJob {
   userId: string;
   layout?: PrintLayout;
   documents: { fileKey: string; sizeBytes: number; mode: PrintMode; paper: PaperFormat; fileName: string }[];
-  march?: { duplex: boolean; blocks: MarchBlock[] };
+  march?: { blocks: MarchBlock[] };
 }
 
 interface MarchLayout {
   cards: number;
   sheets: number;
-  duplex: boolean;
   blocks: MarchBlock[];
 }
 
-function marchLayout(documents: readonly { pages: number; mode: PrintMode }[]): MarchLayout {
+function marchLayout(documents: readonly { pages: number }[]): MarchLayout {
   const cards = marchCards(documents);
   const blocks = cutAndStack(cards);
-  return { cards: cards.length, sheets: blocks.reduce((sum, b) => sum + b.sheets.length, 0), duplex: marchDuplex(documents), blocks };
+  return { cards: cards.length, sheets: blocks.reduce((sum, b) => sum + b.sheets.length, 0), blocks };
 }
 
 function outputPages(layout: MarchLayout): number {
-  return layout.sheets * (layout.duplex ? 2 : 1);
+  return layout.sheets;
 }
 
 export interface PrintDocumentFile {
@@ -86,7 +85,7 @@ export class PrintService {
     const march = query.layout === 'march';
     const documents = plan.documents.map((d) => {
       const rule = printRuleFor(d.sheet.pageCount, effective.rules);
-      const mode = rule.mode;
+      const mode = march ? 'simplex' : rule.mode;
       const paper = march ? 'a4' : rule.paper;
       return {
         scoreId: d.scoreId,
@@ -98,7 +97,7 @@ export class PrintService {
         mode,
         paper,
         sheets: sheetsFor(d.sheet.pageCount, mode),
-        cards: marchCardsFor(d.sheet.pageCount, mode),
+        cards: d.sheet.pageCount,
       };
     });
     const layout = march ? marchLayout(documents) : null;
@@ -113,7 +112,6 @@ export class PrintService {
         cards: layout.cards,
         sheets: layout.sheets,
         blocks: layout.blocks.length,
-        duplex: layout.duplex,
         card: { widthMm: MARCH_CARD_MM.width, heightMm: MARCH_CARD_MM.height },
       },
       rules: { source: effective.source, items: effective.rules },
@@ -131,7 +129,7 @@ export class PrintService {
     const march = query.layout === 'march';
     const applied = plan.documents.map((d) => {
       const rule = printRuleFor(d.sheet.pageCount, rules);
-      return { mode: rule.mode, paper: march ? ('a4' as const) : rule.paper, pages: d.sheet.pageCount };
+      return { mode: march ? ('simplex' as const) : rule.mode, paper: march ? ('a4' as const) : rule.paper, pages: d.sheet.pageCount };
     });
     const layout = march ? marchLayout(applied) : null;
     const totalPages = layout ? outputPages(layout) : applied.reduce((sum, d) => sum + d.pages, 0);
@@ -149,7 +147,7 @@ export class PrintService {
         paper: applied[i].paper,
         fileName: sheetFileName({ number: d.number, title: d.title, voice: d.sheet.voice.name }),
       })),
-      march: layout ? { duplex: layout.duplex, blocks: layout.blocks } : undefined,
+      march: layout ? { blocks: layout.blocks } : undefined,
     };
     await this.cache.set(jobKey(token), stored, PRINT_JOB_TTL_SECONDS);
     const documents: PrintJobDocument[] = layout
@@ -160,8 +158,8 @@ export class PrintService {
           firstSheet: block.firstSheet,
           lastSheet: block.firstSheet + block.sheets.length - 1,
           cards: block.sheets.reduce((sum, s) => sum + (s.top ? 1 : 0) + (s.bottom ? 1 : 0), 0),
-          pages: block.sheets.length * (layout.duplex ? 2 : 1),
-          mode: layout.duplex ? 'duplex' : 'simplex',
+          pages: block.sheets.length,
+          mode: 'simplex',
           paper: 'a4',
           copies: 1,
         }))
@@ -201,7 +199,7 @@ export class PrintService {
     });
   }
 
-  private async marchBlock(token: string, job: StoredPrintJob, march: { duplex: boolean; blocks: MarchBlock[] }, index: number): Promise<PrintDocumentFile> {
+  private async marchBlock(token: string, job: StoredPrintJob, march: { blocks: MarchBlock[] }, index: number): Promise<PrintDocumentFile> {
     const block = march.blocks[index];
     if (!block) throw ProblemException.notFound();
     const used = [...new Set(block.sheets.flatMap((s) => [s.top, s.bottom]).flatMap((c) => (c ? [c.document] : [])))];
@@ -209,13 +207,13 @@ export class PrintService {
     return this.limited(async () => {
       const sources = new Map<number, Uint8Array>();
       for (const i of used) sources.set(i, await this.read(job.documents[i].fileKey));
-      const built = await buildMarchBlockPdf(block, sources, march.duplex);
+      const built = await buildMarchBlockPdf(block, sources);
       await this.cache.set(jobKey(token), job, PRINT_JOB_TTL_SECONDS);
       const lastSheet = block.firstSheet + block.sheets.length - 1;
       return {
         bytes: built.bytes,
         fileName: `marschbuch-${block.firstSheet}-${lastSheet}.pdf`,
-        sides: march.duplex ? 'two-sided-long-edge' : 'one-sided',
+        sides: 'one-sided',
         media: 'A4',
       };
     });

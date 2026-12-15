@@ -124,15 +124,16 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
 
   const marchPlan = (route: 'browser' | 'print-service') => ({
     ...plan(route),
+    documents: plan(route).documents.map((d) => ({ ...d, mode: 'simplex' as const, cards: 2 })),
     totalPages: 2,
     layout: 'march' as const,
-    march: { cards: 2, sheets: 1, blocks: 1, duplex: true, card: { widthMm: 175, heightMm: 125 } },
+    march: { cards: 4, sheets: 2, blocks: 1, card: { widthMm: 175, heightMm: 125 } },
   });
   const marchJob = {
     token: 'M'.repeat(43),
     layout: 'march' as const,
     expiresAt: '2026-12-15T10:00:00.000Z',
-    documents: [{ kind: 'march-block' as const, index: 0, block: 1, firstSheet: 1, lastSheet: 1, cards: 2, pages: 2, mode: 'duplex' as const, paper: 'a4' as const, copies: 1 }],
+    documents: [{ kind: 'march-block' as const, index: 0, block: 1, firstSheet: 1, lastSheet: 2, cards: 4, pages: 2, mode: 'simplex' as const, paper: 'a4' as const, copies: 1 }],
   };
 
   let posts: string[];
@@ -257,13 +258,13 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     (toggle?.querySelector('[role=switch]') as HTMLElement).click();
     await settle(fixture);
     const text = document.body.textContent ?? '';
-    expect(text).toContain('Marschbuch: 2 Karten auf 1 Blatt');
+    expect(text).toContain('Marschbuch: 4 Karten auf 2 Blätter');
     expect(text).toContain('17,5 × 12,5 cm');
-    expect(text).toContain('2 Seiten → 1 Karte');
+    expect(text).toContain('2 Seiten → 2 Karten');
     button('An Druckservice senden')?.click();
     await settle(fixture);
     expect(submitted).toEqual([
-      expect.objectContaining({ token: marchJob.token, documents: [{ index: 0, title: 'Marschbuch, Blatt 1', pages: 2, copies: 1 }] }),
+      expect.objectContaining({ token: marchJob.token, documents: [{ index: 0, title: 'Marschbuch, Blätter 1–2', pages: 2, copies: 1 }] }),
     ]);
   });
 });
