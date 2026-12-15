@@ -3,10 +3,6 @@ import { check, int, mysqlTable, primaryKey, text, varchar } from 'drizzle-orm/m
 
 import { ensembles } from './ensembles';
 
-/**
- * Print rules of an ensemble (S-2, D-6): „ab `from_pages` Seiten → `mode`“. Ensembles without rows
- * inherit from their parent; without any, the shipped default applies (`DEFAULT_PRINT_RULES`).
- */
 export const ensemblePrintRules = mysqlTable(
   'ensemble_print_rules',
   {
@@ -15,10 +11,14 @@ export const ensemblePrintRules = mysqlTable(
       .references(() => ensembles.id, { onDelete: 'cascade' }),
     fromPages: int('from_pages').notNull(),
     mode: text('mode', { enum: ['simplex', 'duplex'] }).notNull(),
+    paper: varchar('paper', { length: 2, enum: ['a4', 'a3'] })
+      .notNull()
+      .default('a4'),
   },
   (t) => [
     primaryKey({ columns: [t.ensembleId, t.fromPages] }),
     check('ensemble_print_rules_from_check', sql`${t.fromPages} >= 1`),
     check('ensemble_print_rules_mode_check', sql`${t.mode} in ('simplex', 'duplex')`),
+    check('ensemble_print_rules_paper_check', sql`${t.paper} in ('a4', 'a3')`),
   ],
 );

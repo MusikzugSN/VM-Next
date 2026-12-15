@@ -58,6 +58,7 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Events / bearbeiten | `/library/events`, `/library/events/:eventId` | `event.view` |
 | Vereins-Tags | `/library/tags` | `tag.view` |
 | Stimmen & Instrumente | `/library/voices` | `voice.view` |
+| Druck & Besetzung | `/library/print-setup`, `/library/print-setup/:ensembleId` | `ensemble.print-setup` oder `ensemble.edit` |
 | Druckverlauf | `/print` | Mitglied |
 | Mitglieder | `/members` | `member.read` |
 | Mitglied anlegen | `/members/new` | `member.create` |

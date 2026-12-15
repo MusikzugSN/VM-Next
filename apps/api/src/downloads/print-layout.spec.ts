@@ -1,5 +1,5 @@
 import { degrees, PDFDocument } from 'pdf-lib';
-import { A4, buildSingleDocumentPdf, MARGIN, placePage, printRoute, sheetsFor, sidesFor } from './print-layout';
+import { A4, buildSingleDocumentPdf, MARGIN, mediaFor, PAPER, placePage, printRoute, sheetsFor, sidesFor } from './print-layout';
 
 describe('sheetsFor and sidesFor (D-6)', () => {
   it('counts sheets per piece by its print mode', () => {
@@ -41,6 +41,16 @@ describe('placePage (D-1)', () => {
     expect(box.bottom).toBeGreaterThanOrEqual(MARGIN - 0.01);
     expect(p.x).toBeCloseTo(box.left);
     expect(p.y).toBeCloseTo(box.bottom);
+  });
+
+  it('fits pages onto A3 portrait or landscape with the same margins (D-1, D-6)', () => {
+    const p = placePage(portrait, 0, 'a3');
+    expect(p.page).toEqual({ width: PAPER.a3.width, height: PAPER.a3.height });
+    expect(p.scale).toBeGreaterThan(placePage(portrait, 0, 'a4').scale);
+    const box = inside(p, portrait);
+    expect(Math.min(box.left, box.bottom)).toBeGreaterThanOrEqual(MARGIN - 0.01);
+    expect(placePage({ width: 842, height: 595 }, 0, 'a3').page).toEqual({ width: PAPER.a3.height, height: PAPER.a3.width });
+    expect([mediaFor('a4'), mediaFor('a3')]).toEqual(['A4', 'A3']);
   });
 
   it('puts landscape pages on A4 landscape', () => {
@@ -92,6 +102,12 @@ describe('buildSingleDocumentPdf (D-1)', () => {
     expect(orientation).toBe('portrait');
     const out = await PDFDocument.load(bytes);
     expect(out.getPages().every((p) => p.getSize().width === A4.width && p.getRotation().angle === 0)).toBe(true);
+  });
+
+  it('lays a piece out on A3 when its rule asks for it', async () => {
+    const { bytes } = await buildSingleDocumentPdf(await doc(1), 'a3');
+    const [page] = (await PDFDocument.load(bytes)).getPages();
+    expect(page.getSize()).toEqual({ width: PAPER.a3.width, height: PAPER.a3.height });
   });
 
   it('reports landscape for landscape and rotated pieces', async () => {

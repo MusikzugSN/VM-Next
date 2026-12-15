@@ -53,7 +53,7 @@ export class PrintRulesService {
   private async tree(): Promise<Tree> {
     const [nodes, rows] = await Promise.all([this.repo.ensembleNodes(), this.repo.allRules()]);
     const rules = new Map<string, PrintRule[]>();
-    for (const row of rows) appendTo(rules, row.ensembleId, { fromPages: row.fromPages, mode: row.mode });
+    for (const row of rows) appendTo(rules, row.ensembleId, { fromPages: row.fromPages, mode: row.mode, paper: row.paper });
     return { nodes: new Map(nodes.map((n) => [n.id, n])), rules, rootId: nodes.find((n) => n.isRoot)?.id ?? null };
   }
 }

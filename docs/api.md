@@ -150,6 +150,7 @@ Das Admin-Kennzeichen besteht jede Prüfung. Sichtbarkeit ohne Recht: Elemente, 
 | `sheet.upload` | „Noten hochladen“: Upload-Dialog, fehlende Stimme hochladen (F-2) | Ensemble (mind. eines) |
 | `sheet.approve` | „Noten freigeben“: Prüfung, eigene Uploads sofort sichtbar (N-10) | Ensemble (mind. eines) |
 | `member.view` | „Konten im Ensemble sehen“: Konten und Rollen eines Ensembles (nicht die Mitgliederverwaltung) | Ensemble |
+| `ensemble.print-setup` | „Druck und Besetzung pflegen“: Druckregeln des Ensembles sehen und ändern (D-6), ohne die übrigen Ensemble-Rechte | Ensemble |
 | `config.view`, `config.edit` | Konfiguration | Verein |
 | `member.read` | „Mitglieder lesen“: alle Daten der Mitglieder in diesen Ensembles (V-56) | Ensemble |
 | `member.create` | „Mitglieder anlegen“: Formular, Import neuer Mitglieder, Aufnahme eines Antrags in Ensembles; schließt `member.read` ein | Ensemble |
@@ -172,7 +173,7 @@ Standardrollen für `defaults/roles.default.json` (Feinabstimmung noch offen lau
 | --- | --- |
 | `admin` Administrator:in (beim ersten Start automatisch angelegt, F-3) | alle Rechte |
 | `musician` Musiker:in | `sheet.upload` |
-| `librarian` Notenwart:in | `score.*`, `voice.*`, `folder.*`, `event.*`, `tag.*`, `sheet.upload`, `sheet.approve`, `member.view` |
+| `librarian` Notenwart:in | `score.*`, `voice.*`, `folder.*`, `event.*`, `tag.*`, `sheet.upload`, `sheet.approve`, `member.view`, `ensemble.print-setup` |
 | `board` Vorstand | `member.view`, `event.*`, alle `member.*`-Rechte der Mitgliederverwaltung |
 
 ---
@@ -1371,15 +1372,19 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
   "totalPages": 62,
   "pageLimit": 10,
   "route": "print-service",
-  "rules": { "source": { "id": "ens-1", "name": "Hauptorchester" }, "items": [{ "fromPages": 1, "mode": "simplex" }, { "fromPages": 2, "mode": "duplex" }] },
+  "rules": { "source": { "id": "ens-1", "name": "Hauptorchester" }, "items": [{ "fromPages": 1, "mode": "simplex", "paper": "a4" }, { "fromPages": 2, "mode": "duplex", "paper": "a4" }] },
+  "canEditSetup": true,
+  "setupEnsembleId": "ens-1",
   "documents": [
-    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "sheets": 1 }
+    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "paper": "a4", "sheets": 1 }
   ],
   "missing": [{ "scoreId": "score-12", "number": "12", "title": "Florentiner Marsch", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" } }]
 }
 ```
 
 `missing` nennt jede gewählte Stimme, für die zu einem Stück weder ein eigenes Blatt noch eine Ersatzstimme gedruckt wird (je Stück und Stimme, M-3).
+
+`setupEnsembleId` ist das Ensemble, dessen Regeln der Druckdialog zum Bearbeiten verlinkt (Ensemble der Mappe bzw. des Events, sonst das Hauptensemble). `canEditSetup` ist `true`, wenn die Person dort `ensemble.edit` oder `ensemble.print-setup` hat.
 
 - **Fehler:** `404 not-found` (Mappe/Event/Stück unsichtbar)
 
@@ -1405,10 +1410,10 @@ Legt einen Druckauftrag an und gibt ein Token für das Laden der Stücke zurück
 
 ### `GET /internal/v1/print/print-job/{token}/documents/{index}` 📄 🎫
 
-Ein Stück des Druckauftrags als druckfertiges PDF: A4, jede Seite in die 5-mm-Ränder eingepasst, Querformat auf A4 quer, ohne Leerseiten. · D-1, D-3
+Ein Stück des Druckauftrags als druckfertiges PDF auf dem Papier seiner Druckregel (A4 oder A3), jede Seite in die 5-mm-Ränder eingepasst, Querformat quer, ohne Leerseiten. · D-1, D-3, D-6
 
 - **Recht:** `@RequirePrintToken()` – keine Sitzung, das Token im Pfad ist die Berechtigung. Der Druckservice ruft den Endpunkt ohne Cookie auf.
-- **Response 200:** `application/pdf`, `Content-Disposition: inline; filename="1 – Alte Kameraden – Trompete 1 in B.pdf"`, `Cache-Control: no-store`, `VMWeb-Print-Sides: one-sided | two-sided-long-edge | two-sided-short-edge` (kurze Kante, wenn die Mehrzahl der Seiten quer ist), `VMWeb-Print-Media: A4`
+- **Response 200:** `application/pdf`, `Content-Disposition: inline; filename="1 – Alte Kameraden – Trompete 1 in B.pdf"`, `Cache-Control: no-store`, `VMWeb-Print-Sides: one-sided | two-sided-long-edge | two-sided-short-edge` (kurze Kante, wenn die Mehrzahl der Seiten quer ist), `VMWeb-Print-Media: A4 | A3`
 - Höchstens zwei Stücke werden gleichzeitig aufbereitet; ein drittes bekommt `503 print-busy`, der Druckservice versucht es dann erneut.
 - **Fehler:** `400 validation-failed` (Token-Format), `404 not-found` (Token unbekannt oder abgelaufen, Index außerhalb), `413 print-too-large` (Datei über 200 MB), `503 print-busy`
 
@@ -1418,6 +1423,13 @@ Beendet einen Druckauftrag vorzeitig, wenn der Browser alle Stücke geladen hat.
 
 - **Recht:** Mitglied; nur die Person, die den Auftrag angelegt hat (sonst `404`). Ein unbekanntes oder abgelaufenes Token ist kein Fehler.
 - **Response:** `204` · **Fehler:** `404 not-found`
+
+### `GET /internal/v1/print/setup-ensembles`
+
+Ensembles, deren Druckregeln die Person pflegen darf, für die Seite „Druck & Besetzung“. · D-6, S-2
+
+- **Recht:** Mitglied; mit Admin-Kennzeichen oder `ensemble.edit` alle aktiven Ensembles, sonst die mit `ensemble.print-setup`
+- **Response 200:** `{ "items": [{ "id": "ens-1", "name": "Hauptorchester" }] }`, nach Name sortiert, ohne archivierte
 
 ---
 
@@ -1578,23 +1590,23 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 #### `POST /internal/v1/system/ensembles/{ensembleId}/apply-lineup-template`
 
 - **Zweck:** Besetzungs-Vorlage erneut übernehmen: fehlende Instrumente/Stimmen anlegen, Besetzung ersetzen. · N-8
-- **Recht:** `ensemble.edit` · Verein · **Body:** keiner
+- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble · **Body:** keiner
 - **Response 200:** `{ "createdInstruments": 0, "createdVoices": 2, "lineupSize": 24 }` · **Fehler:** `404 not-found`
 
 #### Druckregeln (S-2, D-6)
 
-Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseitig) | `duplex` (beidseitig, lange Kante)“; eine Regel gilt bis zur nächsten. Die erste Regel beginnt bei 1 Seite. Ensembles ohne eigene Regeln erben die des nächsten übergeordneten Ensembles mit Regeln (F-3), sonst gilt der mitgelieferte Standard `[{ "fromPages": 1, "mode": "simplex" }, { "fromPages": 2, "mode": "duplex" }]`. Papier ist immer A4 (D-1). Schemas: `printRulesSchema`, `DEFAULT_PRINT_RULES`.
+Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseitig) | `duplex` (beidseitig) auf `paper` `a4` | `a3`“; eine Regel gilt bis zur nächsten. Die erste Regel beginnt bei 1 Seite. Fehlt `paper`, gilt `a4`. Die Wendekante bei `duplex` wählt die API je Stück: lange Kante für Hochformat, kurze für Querformat. Ensembles ohne eigene Regeln erben die des nächsten übergeordneten Ensembles mit Regeln (F-3), sonst gilt der mitgelieferte Standard `[{ "fromPages": 1, "mode": "simplex", "paper": "a4" }, { "fromPages": 2, "mode": "duplex", "paper": "a4" }]`. Schemas: `printRulesSchema`, `DEFAULT_PRINT_RULES`.
 
 #### `GET /internal/v1/system/ensembles/{ensembleId}/print-rules`
 
 - **Zweck:** Geltende Regeln, eigene oder geerbte. · S-2, D-6
-- **Recht:** `ensemble.view` · Verein
-- **Response 200:** `{ "rules": [{ "fromPages": 1, "mode": "simplex" }, { "fromPages": 2, "mode": "duplex" }], "own": false, "inheritedFrom": { "id": "ens-root", "name": "Verein" } }` (`inheritedFrom: null` = Standard) · **Fehler:** `404 not-found`
+- **Recht:** `ensemble.view` (Verein) oder `ensemble.print-setup` im Ensemble
+- **Response 200:** `{ "rules": [{ "fromPages": 1, "mode": "simplex", "paper": "a4" }, { "fromPages": 2, "mode": "duplex", "paper": "a4" }], "own": false, "inheritedFrom": { "id": "ens-root", "name": "Verein" } }` (`inheritedFrom: null` = Standard) · **Fehler:** `404 not-found`
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/set-print-rules`
 
 - **Zweck:** Eigene Regeln setzen (ersetzt alle). · S-2, D-6
-- **Recht:** `ensemble.edit` · Verein · **Body:** `{ "rules": [{ "fromPages": 1, "mode": "simplex" }, { "fromPages": 4, "mode": "duplex" }] }` (1–20 Regeln, Beginn bei 1, aufsteigend)
+- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble · **Body:** `{ "rules": [{ "fromPages": 1, "mode": "simplex", "paper": "a4" }, { "fromPages": 4, "mode": "duplex", "paper": "a3" }] }` (1–20 Regeln, Beginn bei 1, aufsteigend)
 - **Response:** `204` · **Fehler:** `400 validation-failed`, `404 not-found`
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/reset-print-rules`
@@ -2659,7 +2671,7 @@ Abdeckung der Muss-Anforderungen: R-1 bis R-7, A-1 bis A-6, M-1 bis M-9, N-1 bis
 | F-4 | Geltung von `sheet.approve` | Ensemble (mind. eines). |
 | F-5 | Basis der Vollständigkeit | Wählbares Ensemble, Ersatz zählt separat. |
 | F-7 | Ersatz bei ZIP/Druck | `substitutes`, Standard `fallback`. |
-| F-8 | Druck-PDF-Format | A4, 5 mm Rand, einpassen, ein PDF je Stück, keine Leerseiten; Druckseiten per `VMWeb-Print-Sides`. |
+| F-8 | Druck-PDF-Format | A4 oder A3 nach Druckregel, 5 mm Rand, einpassen, ein PDF je Stück, keine Leerseiten; Druckseiten per `VMWeb-Print-Sides`. |
 | H-1 | Mein Bereich und Hierarchie | Mitglieder sehen freigegebene Mappen/Events ihrer Ensembles **und aller Unter-Ensembles**. |
 | H-2 | Erste Person | Rolle `admin` im Wurzel-Ensemble **und** Admin-Kennzeichen. |
 | H-3 | Standardwerte für neue Konten | Ab Werk Wurzel-Ensemble + Rolle `admin`; in der Konfiguration änderbar. |

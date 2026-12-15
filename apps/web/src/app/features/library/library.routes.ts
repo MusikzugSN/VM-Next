@@ -8,18 +8,18 @@ import { LibraryOptions } from './library-options';
 
 const r = APP_ROUTES.library;
 const section = { key: 'nav.library.section', path: r.scores };
-/** List page of each detail page, for the breadcrumbs. */
 const parents: Partial<Record<AppPath, Crumb>> = {
   [r.newScore]: { key: 'nav.library.scores', path: r.scores },
   [r.importScores]: { key: 'nav.library.scores', path: r.scores },
   [r.score]: { key: 'nav.library.scores', path: r.scores },
   [r.folder]: { key: 'nav.library.folders', path: r.folders },
   [r.event]: { key: 'nav.library.events', path: r.events },
+  [r.printSetupEnsemble]: { key: 'nav.library.printSetup', path: r.printSetup },
 };
+const printSetupGuard = requirePermission('ensemble.print-setup', 'ensemble.edit');
 
 const libraryPage = guardedPageFactory(r.root, section, parents);
 
-/** Notenverwaltung (Stufe 3) und Prüfung (Stufe 4); texts in the `library` scope. */
 export const LIBRARY_ROUTES: Routes = [
   {
     path: '',
@@ -62,6 +62,18 @@ export const LIBRARY_ROUTES: Routes = [
       libraryPage(r.event, 'pages.editEvent', requirePermission('event.view'), () =>
         import('./events/edit-event-page').then((m) => m.EditEventPage),
       ),
+      {
+        path: '',
+        providers: [provideTranslocoScope('print')],
+        children: [
+          libraryPage(r.printSetup, 'nav.library.printSetup', printSetupGuard, () =>
+            import('../print-setup/print-setup-page').then((m) => m.PrintSetupPage),
+          ),
+          libraryPage(r.printSetupEnsemble, 'terms.ensemble', printSetupGuard, () =>
+            import('../print-setup/print-setup-ensemble-page').then((m) => m.PrintSetupEnsemblePage),
+          ),
+        ],
+      },
     ],
   },
 ];

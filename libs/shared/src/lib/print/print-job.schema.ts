@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { idSchema } from '../common/ids.schema';
 import { voiceRefSchema } from '../common/voice.schema';
 import { printQuerySchema } from './print-plan.schema';
-import { printModeSchema } from './print-rules.schema';
+import { paperFormatSchema, printModeSchema } from './print-rules.schema';
 
 export const PRINT_MAX_PAGES = 500;
 export const PRINT_JOB_TTL_SECONDS = 30 * 60;
@@ -28,7 +28,7 @@ export const printJobDocumentSchema = z.object({
   voice: voiceRefSchema,
   pages: z.number().int().min(1),
   mode: printModeSchema,
-  paper: z.literal('a4'),
+  paper: paperFormatSchema,
   copies: z.number().int().min(1),
 });
 export type PrintJobDocument = z.infer<typeof printJobDocumentSchema>;

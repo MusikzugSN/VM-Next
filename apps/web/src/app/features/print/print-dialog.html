@@ -153,6 +153,11 @@
               <p class="text-body-medium text-muted-foreground">
                 {{ (p.rules.source ? 'print.rulesOf' : 'print.rulesDefault') | transloco: { name: p.rules.source?.name } }}
               </p>
+              @if (p.canEditSetup && p.setupEnsembleId; as ensembleId) {
+                <a [routerLink]="setupPath(ensembleId)" class="inline-flex min-h-target items-center self-start text-body-medium font-medium" (click)="open.set(false)">
+                  {{ 'print.editSetup' | transloco }}
+                </a>
+              }
             }
           </div>
           @if (plan.error(); as error) {
@@ -177,7 +182,7 @@
                     </span>
                     <span class="shrink-0 md:text-end">
                       <span class="text-muted-foreground tabular-nums">{{ 'print.pages' | tPlural: doc.pages }}</span>
-                      → {{ s.key | transloco: s.params }}
+                      → {{ s.key | transloco: s.params }}, {{ 'print.paper.' + doc.paper | transloco }}
                     </span>
                   </div>
                 </li>

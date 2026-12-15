@@ -51,7 +51,7 @@ Vorschlag für die Standardrollen:
 | Rolle | Gilt für | Darf |
 | --- | --- | --- |
 | Musiker:in | Ensemble | Mein Bereich (implizit), fehlende Stimmen hochladen (mit Prüfung), persönliche Tags |
-| Notenwart:in | Ensemble | Stücke, Stimmen, Mappen, Events, Vereins-Tags verwalten; Noten freigeben |
+| Notenwart:in | Ensemble | Stücke, Stimmen, Mappen, Events, Vereins-Tags verwalten; Noten freigeben; Druck & Besetzung pflegen |
 | Vorstand | Ensemble | Mitglieder des eigenen Ensembles sehen (keine vereinsweite Benutzerverwaltung), Events verwalten |
 | Administrator:in | Verein | Alles, inklusive Benutzer, Rollen, Ensembles und Konfiguration |
 
@@ -148,7 +148,7 @@ VM-Web erzeugt immer ein druckfertiges PDF; kleine Aufträge gehen an den Druckd
 3. **D-3 (Muss)** Größere Aufträge (Mappen, Events, mehrere Stimmen) schickt der Browser direkt an den lokalen Druckservice. Läuft keiner, zeigt VM-Web eine Warnung mit Installationsanleitung und bietet den Druckdialog des Browsers an.
 4. **D-4 (Muss)** Der Druckservice ist eine eigene, neu zu bauende Komponente in TypeScript/Node, die auf dem Rechner der Person läuft und nur auf localhost lauscht. Er nimmt nur Aufträge von der eingetragenen VM-Web-Adresse an (Origin-Prüfung) und druckt auf einen lokal gewählten Drucker. Im MVP nur Linux über CUPS; die Druckausgabe liegt hinter einer Schnittstelle, damit Windows später als zweite Umsetzung dazukommt.
 5. **D-5 (Muss)** Der Druckdialog zeigt den Status jedes Auftrags: wartend, druckt, fertig, Fehler. Der Druckservice führt einen lokalen Verlauf, den die Seite „Druckverlauf“ anzeigt.
-6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig“). Der Druckservice setzt die Druckart je Stück als Druckeroption; der Druckdialog zeigt die Regeln nur an und fragt nichts mehr ab.
+6. **D-6 (Soll)** Wie ein Stück aufs Blatt kommt, legt jedes Ensemble als Druckregeln nach Seitenzahl fest („1 Seite → einseitig“, „2 Seiten → ein Blatt beidseitig“, „ab 4 Seiten → beidseitig“), je Regel mit Papier A4 oder A3. Die Wendekante wählt VM-Web selbst: Hochformat an der langen, Querformat an der kurzen Kante. Der Druckservice setzt Druckart und Papier je Stück als Druckeroption; der Druckdialog zeigt die Regeln nur an und fragt nichts mehr ab. Pflegen dürfen die Regeln alle mit „Ensembles bearbeiten“ und Notenwart:innen mit dem Einzelrecht „Druck und Besetzung pflegen“ (`ensemble.print-setup`) in ihrem Ensemble, unter Noten › „Druck & Besetzung“; der Druckdialog verlinkt dorthin, wenn die Person das darf.
 7. **D-7 (Muss)** Alle Mitglieder dürfen den Druckservice nutzen; ein eigenes Recht dafür gibt es nicht.
 
 ## Systemverwaltung & Konfiguration
@@ -156,7 +156,7 @@ VM-Web erzeugt immer ein druckfertiges PDF; kleine Aufträge gehen an den Druckd
 Die Systemverwaltung schrumpft auf Benutzer, Ensembles, Rollen und eine Konfigurationsseite, weil Passwörter und Anbieter-Verwaltung wegfallen.
 
 1. **S-1 (Muss)** Benutzer: Liste mit Name, E-Mail, Ensembles und Rollen, Stimmen, Status und letzter Anmeldung. Aktionen: Rolle je Ensemble zuweisen, Stimmen vorbelegen, sperren.
-2. **S-2 (Muss)** Ensembles: anlegen, umbenennen, archivieren; je Ensemble eine Besetzung (Stimmenliste) für die Vollständigkeit (N-4) und Druckregeln nach Seitenzahl (D-6).
+2. **S-2 (Muss)** Ensembles: anlegen, umbenennen, archivieren; je Ensemble eine Besetzung (Stimmenliste) für die Vollständigkeit (N-4) und Druckregeln nach Seitenzahl mit Papierformat (D-6).
 3. **S-3 (Muss)** Rollen: Rechte-Matrix (R-7), Standardrollen aus R-5 mit „Auf Standard zurücksetzen“.
 4. **S-4 (Muss)** Konfiguration: Vereinsname, Logo, Anmelde-Banner, Impressum und Datenschutzerklärung (je als Link oder aus Vereinsdaten erzeugt, siehe S-7), Standard-Ensemble und Standardrolle für neue Konten, Seitengrenze für den Browser-Druck (Standard 10 Seiten), VM-Web-Adresse für die Origin-Prüfung des Druckservice. OIDC-Zugangsdaten kommen aus Umgebungsvariablen.
 5. **S-5 (Muss)** Kein Setup-Assistent und kein Pseudo-Benutzer „Install“: Beim ersten Start werden Standardrollen und Besetzungs-Vorlage automatisch importiert, die erste angemeldete Person wird Admin und pflegt die Vereinsdaten danach in der Konfiguration.
@@ -218,6 +218,7 @@ Detailseiten (›) öffnen sich aus ihrer Liste; der Druckdialog ist keine eigen
 | Event bearbeiten | Datum, Setlist per Drag & Drop mit Tastatur-Alternative | `/noten/events/:id` | Events: Bearbeiten | N-15, N-16 |
 | Vereins-Tags | Tags anlegen, umbenennen, löschen | `/noten/tags` | Tags: Bearbeiten | N-17 |
 | Stimmen & Instrumente | Eine Liste gruppiert nach Instrument, Autovervollständigung, Ersatzstimmen je Stimme | `/noten/stimmen` | Stimmen: Bearbeiten | N-6, N-7, N-9 |
+| Druck & Besetzung | Ensembles, deren Druckregeln die Person pflegen darf; bei genau einem direkt dessen Regeln (Seitenzahl → Druckart und Papier) | `/library/print-setup`, `/library/print-setup/:ensembleId` | „Druck und Besetzung pflegen“ oder Ensembles: Bearbeiten | D-6, S-2, R-3, R-4 |
 
 ### Drucken
 

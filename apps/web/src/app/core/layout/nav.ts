@@ -88,6 +88,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       libraryEvents,
       { labelKey: 'nav.library.tags', path: APP_ROUTES.library.tags, icon: 'lucideTags', access: anyOf('tag.view') },
       { labelKey: 'nav.library.voices', path: APP_ROUTES.library.voices, icon: 'lucideMusic2', access: anyOf('voice.view') },
+      { labelKey: 'nav.library.printSetup', path: APP_ROUTES.library.printSetup, icon: 'lucideFileCog', access: anyOf('ensemble.print-setup', 'ensemble.edit') },
     ],
   },
   {

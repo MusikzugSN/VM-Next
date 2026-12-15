@@ -5,6 +5,7 @@ import {
   printJobResponseSchema,
   printJobTokenParamsSchema,
   printPlanResponseSchema,
+  printSetupEnsemblesResponseSchema,
   printQuerySchema,
   type PrintJobBody,
   type PrintQuery,
@@ -26,6 +27,12 @@ export class PrintController {
   @ResponseSchema(printPlanResponseSchema)
   plan(@CurrentAccess() access: AccessContext, @Query(new Zod(printQuerySchema)) q: PrintQuery) {
     return this.print.plan(access, q);
+  }
+
+  @Get(PRINT.setupEnsembles.path)
+  @ResponseSchema(printSetupEnsemblesResponseSchema)
+  setupEnsembles(@CurrentAccess() access: AccessContext) {
+    return this.print.setupEnsembles(access);
   }
 
   @Post(PRINT.printJob.path)

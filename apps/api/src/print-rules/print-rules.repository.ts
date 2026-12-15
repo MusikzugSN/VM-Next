@@ -26,7 +26,7 @@ export class PrintRulesRepository {
 
   allRules(): Promise<PrintRuleRow[]> {
     return this.db
-      .select({ ensembleId: ensemblePrintRules.ensembleId, fromPages: ensemblePrintRules.fromPages, mode: ensemblePrintRules.mode })
+      .select({ ensembleId: ensemblePrintRules.ensembleId, fromPages: ensemblePrintRules.fromPages, mode: ensemblePrintRules.mode, paper: ensemblePrintRules.paper })
       .from(ensemblePrintRules)
       .orderBy(asc(ensemblePrintRules.ensembleId), asc(ensemblePrintRules.fromPages));
   }
@@ -35,7 +35,7 @@ export class PrintRulesRepository {
     return this.db.transaction(async (tx) => {
       if (!(await this.lockEnsemble(tx, ensembleId))) return false;
       await tx.delete(ensemblePrintRules).where(eq(ensemblePrintRules.ensembleId, ensembleId));
-      if (rules.length) await tx.insert(ensemblePrintRules).values(rules.map((r) => ({ ensembleId, fromPages: r.fromPages, mode: r.mode })));
+      if (rules.length) await tx.insert(ensemblePrintRules).values(rules.map((r) => ({ ensembleId, fromPages: r.fromPages, mode: r.mode, paper: r.paper })));
       return true;
     });
   }

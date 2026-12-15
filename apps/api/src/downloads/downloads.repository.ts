@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import type { Ref } from '@vm-web/shared';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
-import { events, folderEntries, folders, scores, setlistEntries, sheets, voices } from '../db/schema';
+import { ensembles, events, folderEntries, folders, scores, setlistEntries, sheets, voices } from '../db/schema';
 import { displayFolderNumber } from '../folders/folder-number';
 import { MeRepository } from '../me/me.repository';
 
@@ -79,5 +80,19 @@ export class DownloadsRepository {
       .from(sheets)
       .where(inArray(sheets.id, [...sheetIds]));
     return new Map(rows.map((r) => [r.id, { fileKey: r.fileKey, sizeBytes: r.sizeBytes }]));
+  }
+
+  async rootEnsembleId(): Promise<string | null> {
+    const [row] = await this.db.select({ id: ensembles.id }).from(ensembles).where(eq(ensembles.isRoot, true));
+    return row?.id ?? null;
+  }
+
+  async activeEnsembles(ids: readonly string[] | 'all'): Promise<Ref[]> {
+    if (ids !== 'all' && !ids.length) return [];
+    return this.db
+      .select({ id: ensembles.id, name: ensembles.name })
+      .from(ensembles)
+      .where(ids === 'all' ? isNull(ensembles.archivedAt) : and(isNull(ensembles.archivedAt), inArray(ensembles.id, [...ids])))
+      .orderBy(asc(ensembles.name));
   }
 }

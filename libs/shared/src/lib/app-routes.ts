@@ -39,6 +39,8 @@ export const APP_ROUTES = {
     event: '/library/events/:eventId',
     tags: '/library/tags',
     voices: '/library/voices',
+    printSetup: '/library/print-setup',
+    printSetupEnsemble: '/library/print-setup/:ensembleId',
   },
 
   print: {
