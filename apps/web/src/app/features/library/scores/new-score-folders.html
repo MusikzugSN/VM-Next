@@ -28,7 +28,7 @@
             <ng-icon name="lucideX" aria-hidden="true" />
           </button>
           @if (errorOf(i); as code) {
-            <span vm-field-error class="w-full" [id]="'new-score-folder-err-' + i" role="alert">{{ 'validation.' + code | transloco }}</span>
+            <span vm-field-error class="w-full" [id]="'new-score-folder-err-' + i" role="alert">{{ 'validation.' + code | transloco: { max: numberMax } }}</span>
           }
         </li>
       }

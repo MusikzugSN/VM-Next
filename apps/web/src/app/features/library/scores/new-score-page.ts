@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_QUERY, APP_ROUTES, apiUrl, appPath, createdResponseSchema } from '@vm-web/shared';
+import { APP_QUERY, APP_ROUTES, apiUrl, appPath, createdResponseSchema, splitFolderNumber } from '@vm-web/shared';
 
 import { VmButton } from '@vm-web/ui';
 
@@ -44,7 +44,7 @@ export class NewScorePage {
       this.focusInvalid();
       return;
     }
-    const folders = this.folders().map(({ folder, number }) => (number.trim() ? { folderId: folder.id, number: number.trim() } : { folderId: folder.id }));
+    const folders = this.folders().map(({ folder, number }) => (number.trim() ? { folderId: folder.id, ...splitFolderNumber(number) } : { folderId: folder.id }));
     const done = await this.actions.runOnce(() => this.api.post(apiUrl('scores', 'createScore'), { ...body, folders }, createdResponseSchema), {
       busy: this.saving,
       success: { key: 'library.form.created', params: { title: body.title } },

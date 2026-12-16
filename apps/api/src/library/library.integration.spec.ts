@@ -394,6 +394,11 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       expect((await api('lib', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: windBook }, { folderId: windBook }] })).body.errors).toEqual([
         { path: '/body/folders/1/folderId', code: 'duplicate' },
       ]);
+      const shownTaken = await api('lib', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: windBook, number: '7B' }] });
+      expect(shownTaken.body.errors).toEqual([{ path: '/body/folders/0/number', code: 'taken' }]);
+      await b.inFolder(windBook, [[ids.march, '9999999999']]);
+      const tooLong = await api('lib', 'scores/scores/create', { ...fixed, title: 'Abgelehnt', folders: [{ folderId: windBook }] });
+      expect(tooLong.body.errors).toEqual([{ path: '/body/folders/0/number', code: 'number_too_long' }]);
       expect(await count()).toBe(before + 1);
 
       expect((await api('lib', `scores/scores/${created.body.id}/delete`, {})).status).toBe(204);

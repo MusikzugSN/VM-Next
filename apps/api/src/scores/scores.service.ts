@@ -114,6 +114,7 @@ export class ScoresService {
     const result = await withNameTaken(() => this.repo.insertScore(id, fixedOf(body), customValues, tagIds, body.folders));
     if (result.kind === 'unknown-folder') throw ProblemException.notFound('Unknown folder');
     if (result.kind === 'number-taken') throw ProblemException.validation([{ path: `/body/folders/${result.index}/number`, code: 'taken' }]);
+    if (result.kind === 'number-too-long') throw ProblemException.validation([{ path: `/body/folders/${result.index}/number`, code: 'number_too_long' }]);
     return { id };
   }
 

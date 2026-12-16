@@ -52,11 +52,11 @@ describe('NewScorePage (N-1, N-5)', () => {
 
   it('creates the score and its folder entries in one request and opens the folders tab', async () => {
     const page = open();
-    page.folders.set([folder('marschbuch'), folder('konzertmappe', ' 12 ')]);
+    page.folders.set([folder('marschbuch'), folder('konzertmappe', ' 12 '), folder('notenheft', '3a')]);
     post.mockReturnValue(of({ id: 's1' }));
     await page.save();
     expect(post).toHaveBeenCalledOnce();
-    expect(post.mock.calls[0][1]).toMatchObject({ title: 'Florentiner Marsch', folders: [{ folderId: 'marschbuch' }, { folderId: 'konzertmappe', number: '12' }] });
+    expect(post.mock.calls[0][1]).toMatchObject({ title: 'Florentiner Marsch', folders: [{ folderId: 'marschbuch' }, { folderId: 'konzertmappe', number: '12' }, { folderId: 'notenheft', number: '3', numberSuffix: 'a' }] });
     expect(navigate).toHaveBeenCalledWith(['/library/scores/s1'], { queryParams: { tab: 'folders' } });
   });
 

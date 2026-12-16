@@ -28,7 +28,7 @@ import { appendTo } from '../common/collections';
 import { displayFolderNumber } from '../folders/folder-number';
 import { FoldersRepository } from '../folders/folders.repository';
 
-export type InsertScoreResult = { kind: 'created' } | { kind: 'unknown-folder' | 'number-taken'; index: number };
+export type InsertScoreResult = { kind: 'created' } | { kind: 'unknown-folder' | 'number-taken' | 'number-too-long'; index: number };
 
 class FolderEntryRejected extends Error {
   constructor(readonly result: Exclude<InsertScoreResult, { kind: 'created' }>) {
@@ -155,7 +155,7 @@ export class ScoresRepository {
         for (const [index, folder] of folderEntries.entries()) {
           const result = await this.folderEntriesRepo.insertNumberedEntries(tx, folder.folderId, [{ scoreId: id, number: folder.number, numberSuffix: folder.numberSuffix }]);
           if (result.kind === 'unknown-folder' || result.kind === 'unknown-score') throw new FolderEntryRejected({ kind: 'unknown-folder', index });
-          if (result.kind === 'number-taken') throw new FolderEntryRejected({ kind: 'number-taken', index });
+          if (result.kind === 'number-taken' || result.kind === 'number-too-long') throw new FolderEntryRejected({ kind: result.kind, index });
         }
       });
       return { kind: 'created' };
