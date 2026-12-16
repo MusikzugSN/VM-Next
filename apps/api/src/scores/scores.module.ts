@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FoldersModule } from '../folders/folders.module';
 import { MeModule } from '../me/me.module';
 import { FieldsService } from './fields.service';
 import { ScoreImportService } from './score-import.service';
@@ -7,7 +8,7 @@ import { ScoresRepository } from './scores.repository';
 import { ScoresService } from './scores.service';
 
 @Module({
-  imports: [MeModule],
+  imports: [MeModule, FoldersModule],
   controllers: [ScoresController],
   providers: [ScoresRepository, ScoresService, FieldsService, ScoreImportService],
   exports: [ScoresRepository],

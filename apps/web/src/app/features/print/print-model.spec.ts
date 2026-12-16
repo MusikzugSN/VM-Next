@@ -1,8 +1,8 @@
 import type { PrintJob, PrintPlanResponse } from '@vm-web/shared';
 
-import { planScores, printQuery, sheetsLabel, statusChanges } from './print-model';
+import { chooseRoute, planScores, printQuery, sheetsLabel, statusChanges } from './print-model';
 
-const options = { mode: 'all' as const, scoreIds: [], voiceIds: ['v1'], substitutes: 'fallback' as const, layout: 'standard' as const };
+const options = { mode: 'all' as const, scoreIds: [], voiceIds: ['v1'], substitutes: 'fallback' as const, layout: 'standard' as const, voiceSet: 'chosen' as const };
 
 describe('printQuery', () => {
   it('prints a whole folder', () => {
@@ -31,8 +31,48 @@ describe('printQuery', () => {
     });
   });
 
+  it('prints the complete set of the chosen ensemble with copies instead of voices (D-9)', () => {
+    const copies = new Map([
+      ['0193f2a4-5b6c-7d8e-9f01-23456789abc1', 0],
+      ['0193f2a4-5b6c-7d8e-9f01-23456789abc2', 3],
+    ]);
+    expect(printQuery({ scope: 'score', id: 's1', title: 'Marsch' }, { ...options, voiceSet: 'lineup', ensembleId: 'e1', copies })).toEqual({
+      scope: 'score',
+      scoreId: 's1',
+      voiceSet: 'lineup',
+      ensembleId: 'e1',
+      copies: ['0193f2a4-5b6c-7d8e-9f01-23456789abc1:0', '0193f2a4-5b6c-7d8e-9f01-23456789abc2:3'],
+      substitutes: 'fallback',
+      layout: 'standard',
+    });
+  });
+
   it('ignores the selection mode for a single score', () => {
     expect(printQuery({ scope: 'score', id: 's1', title: 'Marsch' }, { ...options, mode: 'selection' })).toMatchObject({ scope: 'score', scoreId: 's1' });
+  });
+});
+
+describe('chooseRoute (D-2, D-3)', () => {
+  const base = { route: 'browser' as const, desktop: true, service: 'unknown' as const, browserChosen: false };
+
+  it('always takes a running print service, also for small jobs', () => {
+    expect(chooseRoute({ ...base, service: 'ready' })).toBe('service');
+    expect(chooseRoute({ ...base, route: 'print-service', service: 'ready' })).toBe('service');
+  });
+
+  it('prints small jobs in the browser and warns for large ones without print service', () => {
+    expect(chooseRoute({ ...base, service: 'unavailable' })).toBe('browser');
+    expect(chooseRoute(base)).toBe('browser');
+    expect(chooseRoute({ ...base, route: 'print-service', service: 'unavailable' })).toBe('fallback');
+  });
+
+  it('waits while the print service is asked', () => {
+    expect(chooseRoute({ ...base, route: 'print-service', service: 'checking' })).toBeNull();
+  });
+
+  it('follows the explicit choice of the browser and opens PDFs on phones', () => {
+    expect(chooseRoute({ ...base, service: 'ready', browserChosen: true })).toBe('browser');
+    expect(chooseRoute({ ...base, desktop: false, service: 'ready' })).toBe('device');
   });
 });
 
@@ -60,6 +100,7 @@ describe('planScores', () => {
       paper: 'a4' as const,
       sheets: 1,
       cards: 1,
+      copies: 1,
     });
     const plan: PrintPlanResponse = {
       totalPages: 3,
@@ -68,6 +109,7 @@ describe('planScores', () => {
       layout: 'standard',
       march: null,
       rules: { source: null, items: [{ fromPages: 1, mode: 'simplex', paper: 'a4' }] },
+      lineup: null,
       canEditSetup: false,
       setupEnsembleId: null,
       documents: [doc('a', 'v1'), doc('a', 'v2'), doc('b', 'v1')],

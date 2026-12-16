@@ -30,7 +30,9 @@
       }
     </select>
   </label>
-  <vm-toggle-field [label]="'system.ensembles.applyTemplate' | transloco" [hint]="'system.ensembles.applyTemplateHint' | transloco" [checked]="applyTemplate()" (toggled)="applyTemplate.set($event)" />
+  @if (canApplyTemplate()) {
+    <vm-toggle-field [label]="'system.ensembles.applyTemplate' | transloco" [hint]="'system.ensembles.applyTemplateHint' | transloco" [checked]="applyTemplate()" (toggled)="applyTemplate.set($event)" />
+  }
 </vm-form-dialog>
 
 <div class="flex items-center gap-1">

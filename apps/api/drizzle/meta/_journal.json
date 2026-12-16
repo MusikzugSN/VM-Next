@@ -145,8 +145,22 @@
     {
       "idx": 20,
       "version": "5",
-      "when": 1797350034736,
-      "tag": "0020_upload_image_mode",
+      "when": 1797345557695,
+      "tag": "0020_lineup_copies",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "5",
+      "when": 1797439312607,
+      "tag": "0021_drop_print_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "5",
+      "when": 1797439829400,
+      "tag": "0022_upload_image_mode",
       "breakpoints": true
     }
   ]

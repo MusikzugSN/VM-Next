@@ -6,6 +6,7 @@ import { printQuerySchema } from './print-plan.schema';
 import { paperFormatSchema, printModeSchema } from './print-rules.schema';
 
 export const PRINT_MAX_PAGES = 500;
+export const BROWSER_PRINT_PAGE_LIMIT = 5;
 export const PRINT_JOB_TTL_SECONDS = 30 * 60;
 export const PRINT_DOCUMENT_MAX_BYTES = 200 * 1024 * 1024;
 

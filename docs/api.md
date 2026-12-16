@@ -961,9 +961,9 @@ Blatt-Vorschau in der Notenverwaltung. · N-4, N-12
 
 ### `POST /internal/v1/scores/scores/create`
 
-Stück anlegen mit festen und eigenen Feldern und Vereins-Tags. · N-1, N-2
+Stück anlegen mit festen und eigenen Feldern, Vereins-Tags und optional direkt in Mappen. · N-1, N-2, N-5
 
-- **Recht:** `score.create` · Ensemble (mind. eines)
+- **Recht:** `score.create` · Ensemble (mind. eines); mit `folders` zusätzlich `folder.edit` im Ensemble jeder Mappe (ohne `folder.view` oder unbekannte Mappe → `404`, sonst `403`)
 - **Body:**
 
 ```json
@@ -971,19 +971,22 @@ Stück anlegen mit festen und eigenen Feldern und Vereins-Tags. · N-1, N-2
   "title": "Böhmischer Traum", "composer": "Norbert Gälle", "arranger": null,
   "publisher": "Rundel", "publisherNumber": "R-1234", "durationSeconds": 210,
   "customFields": { "f-diff": "o-2", "f-archive": "A-117" },
-  "tagIds": ["tag-2"]
+  "tagIds": ["tag-2"],
+  "folders": [{ "folderId": "fld-1" }, { "folderId": "fld-2", "number": "12", "numberSuffix": "a" }]
 }
 ```
 
+- `folders` (optional, höchstens 20, jede Mappe einmal): ohne `number` bekommt das Stück die nächste freie Nummer der Mappe (höchste numerische Nummer + 1, wie `folders/…/add-scores`).
+- **Alles oder nichts:** Stück, Feldwerte, Tags und Mappeneinträge werden in einer Transaktion geschrieben. Scheitert ein Mappeneintrag, gibt es auch das Stück nicht.
 - **Response 201:** `{ "id": "score-7" }`
-- **Fehler:** `400 validation-failed` (Pflichtfeld fehlt → `/body/customFields/f-archive` `required`; Wert passt nicht zum Typ → `invalid_type`), `404 not-found` (Tag)
+- **Fehler:** `400 validation-failed` (Pflichtfeld fehlt → `/body/customFields/f-archive` `required`; Wert passt nicht zum Typ → `invalid_type`; Nummer belegt → `/body/folders/<i>/number` `taken`; Mappe doppelt → `/body/folders/<i>/folderId` `duplicate`), `403 forbidden` (ohne `folder.edit`), `404 not-found` (Tag, Mappe), `409 name-taken` (Rückfall bei paralleler Vergabe derselben Nummer)
 
 ### `POST /internal/v1/scores/scores/{scoreId}/update-details`
 
 Stammdaten, eigene Felder und Vereins-Tags ersetzen. · N-1, N-2, N-17
 
 - **Recht:** `score.edit` · Ensemble (mind. eines)
-- **Path:** `scoreId` · **Body:** wie `create`, alle Felder Pflicht
+- **Path:** `scoreId` · **Body:** wie `create` ohne `folders`, alle Felder Pflicht
 - **Response:** `204` · **Fehler:** wie `create`, zusätzlich `404 not-found`
 
 ### `POST /internal/v1/scores/scores/import`
@@ -1193,7 +1196,7 @@ Ensembles, in denen die Person Mappen anlegen darf (nicht paginiert). · N-15, R
 Mappen aller Ensembles mit `folder.view`, mit Schalter „in Mein Bereich anzeigen“. · N-15
 
 - **Recht:** `folder.view` · Ensemble (Liste gefiltert auf diese Ensembles)
-- **Query:** `cursor`, `limit`, `ensembleId`, `q`
+- **Query:** `cursor`, `limit`, `ensembleId`, `q`, `editable` (`true`: nur Mappen aus Ensembles mit `folder.edit`, für „Zu Mappe hinzufügen“)
 - **Response 200:** `{ "items": [{ "id": "fld-1", "name": "Marschbuch", "ensemble": { "id": "ens-1", "name": "Hauptorchester" }, "showInMyArea": true, "scoreCount": 48 }], "nextCursor": null }`
 
 ### `GET /internal/v1/folders/folders/{folderId}/details`
@@ -1242,6 +1245,27 @@ Stücksuche zum Hinzufügen, mit Vorschlag für die nächste Nummer. · N-5
 - **Zweck:** Stück mit Nummer in die Mappe aufnehmen. · N-5
 - **Recht:** `folder.edit` · Ensemble der Mappe · **Body:** `{ "scoreId": "score-9", "number": "49" }`
 - **Response:** `204` · **Fehler:** `404 not-found`, `409 conflict` (Stück schon enthalten), `409 name-taken` (Nummer vergeben)
+
+### `GET /internal/v1/folders/folders/{folderId}/numbering`
+
+- **Zweck:** Vorschau der Nummernvergabe für „Zu Mappe hinzufügen“. · N-5
+- **Recht:** `folder.edit` · Ensemble der Mappe · **Query:** `scoreId` (wiederholbar, höchstens 100)
+- **Response 200:** `{ "startNumber": "13", "takenNumbers": ["1", "2", "12"], "containedScoreIds": ["score-4"] }`
+  - `startNumber`: höchste rein numerische Nummer + 1 (ohne Einträge `1`).
+  - `takenNumbers`: Nummern ohne Zusatz; nur sie kollidieren mit automatisch vergebenen Nummern.
+  - `containedScoreIds`: welche der angefragten Stücke schon in der Mappe sind.
+- **Fehler:** `403 forbidden`, `404 not-found`
+
+### `POST /internal/v1/folders/folders/{folderId}/add-scores`
+
+- **Zweck:** Mehrere Stücke auf einmal in die Mappe aufnehmen, Nummern automatisch fortlaufend. · N-5, N-15
+- **Recht:** `folder.edit` · Ensemble der Mappe
+- **Body:** `{ "startNumber": "20", "entries": [{ "scoreId": "score-1" }, { "scoreId": "score-2", "number": "7", "numberSuffix": "a" }] }`
+  - `entries`: 1–100 Stücke in Vergabereihenfolge (die Sortierung der Stückliste). `number` nur für von Hand gesetzte Nummern; `numberSuffix` nur zusammen mit `number`.
+  - `startNumber` optional, nur Ziffern; sonst wie `numbering.startNumber`.
+- **Vergabe:** In einer Transaktion mit gesperrter Mappe (`FOR UPDATE`): enthaltene Stücke werden übersprungen, von Hand gesetzte Nummern übernommen, alle übrigen bekommen ab der Startnummer die nächsten freien Nummern (an belegten und von Hand gesetzten vorbei). Dieselbe Funktion (`nextFolderNumbers`) rechnet die Vorschau im Dialog; ohne parallele Änderung stimmt das Ergebnis mit ihr überein.
+- **Response 200:** `{ "added": [{ "scoreId": "score-1", "number": "20" }, { "scoreId": "score-2", "number": "7a" }], "skipped": ["score-4"] }`
+- **Fehler:** `400 validation-failed` (`/body/entries/<i>/number` `taken`: Nummer schon belegt oder doppelt; `/body/entries/<i>/scoreId` `duplicate`), `403 forbidden`, `404 not-found` (Mappe oder Stück), `409 name-taken` (Rückfall, wenn eine parallele Änderung dieselbe Nummer belegt hat). Bei einem Fehler wird nichts geschrieben.
 
 ### `POST /internal/v1/folders/folders/{folderId}/set-score-number`
 
@@ -1376,9 +1400,12 @@ Gemeinsame Query (`printQuerySchema`):
 | `scope` | `score` \| `folder` \| `event` \| `selection` (Pflicht) |
 | `scoreId` / `folderId` / `eventId` | Pflicht passend zu `scope`; bei `selection` optional als Kontext für Nummern/Reihenfolge |
 | `scoreIds` | wiederholbar, Pflicht bei `selection` (max. 200) |
-| `voiceId` | wiederholbar, Stimmen-Kontext (M-2) |
+| `voiceId` | wiederholbar, Stimmen-Kontext (M-2); bei `voiceSet=lineup` ignoriert |
 | `substitutes` | `fallback` (Standard) \| `all` \| `none` (M-3) |
 | `layout` | `standard` (Standard) \| `march` – Marschbuch: zwei Karten je A4-Blatt (D-8) |
+| `voiceSet` | `chosen` (Standard, gewählte Stimmen) \| `lineup` – kompletter Satz: alle Stimmen der Besetzung mit ihren Exemplaren (D-9) |
+| `ensembleId` | nur bei `voiceSet=lineup` ohne Mappe/Event: Ensemble, dessen Besetzung und Druckregeln gelten; ohne Angabe das Standard-Ensemble, sonst das Hauptensemble |
+| `copies` | wiederholbar, `<voiceId>:<n>` mit `n` 0…`MAX_PRINT_COPIES` (20): Exemplare je Stimme nur für diesen Druck, `0` lässt die Stimme aus (D-9) |
 
 ### `GET /internal/v1/print/print-plan`
 
@@ -1393,15 +1420,16 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
 ```json
 {
   "totalPages": 62,
-  "pageLimit": 10,
+  "pageLimit": 5,
   "route": "print-service",
   "layout": "standard",
   "march": null,
   "rules": { "source": { "id": "ens-1", "name": "Hauptorchester" }, "items": [{ "fromPages": 1, "mode": "simplex", "paper": "a4" }, { "fromPages": 2, "mode": "duplex", "paper": "a4" }] },
+  "lineup": null,
   "canEditSetup": true,
   "setupEnsembleId": "ens-1",
   "documents": [
-    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "paper": "a4", "sheets": 1, "cards": 1 }
+    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "paper": "a4", "sheets": 1, "cards": 1, "copies": 1 }
   ],
   "missing": [{ "scoreId": "score-12", "number": "12", "title": "Florentiner Marsch", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" } }]
 }
@@ -1410,6 +1438,8 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
 `missing` nennt jede gewählte Stimme, für die zu einem Stück weder ein eigenes Blatt noch eine Ersatzstimme gedruckt wird (je Stück und Stimme, M-3).
 
 Bei `layout=march` (D-8) ist `march` gesetzt: `{ "cards": 31, "sheets": 16, "blocks": 2, "card": { "widthMm": 175, "heightMm": 125 } }`. Jede Notenseite ist eine eigene Karte (`cards` je Dokument = Seitenzahl), gedruckt wird immer einseitig (`mode: simplex`) auf A4; die Druckregeln gelten dafür nicht. `totalPages` zählt dann die Ausgabeseiten (= Blätter); daran hängt der Weg (D-2).
+
+Bei `voiceSet=lineup` (D-9) gilt die Besetzung des Ensembles der Mappe bzw. des Events, sonst des Ensembles aus `ensembleId`, sonst des Standard-Ensembles (unbekannt oder archiviert: `404`). Dasselbe Ensemble bestimmt die Druckregeln. Je Stück kommt jede Besetzungsstimme mit mindestens einem Exemplar in Reihenfolge der Besetzung: das eigene Blatt, sonst (außer bei `substitutes=none`) die erste vorhandene Ersatzstimme – auch wenn diese mehrere Stimmen vertritt; ohne beides steht die Stimme in `missing`. `copies` je Dokument kommt aus der Besetzung, überschrieben durch die Query. `lineup` nennt das Ensemble und die gespeicherten Exemplare je Stimme: `{ "ensemble": { "id": "ens-1", "name": "Hauptorchester" }, "voices": [{ "voice": { … }, "copies": 2 }] }`; sonst `null`. `totalPages` zählt Seiten × Exemplare. Beim Marschbuch wird jedes Exemplar zu eigenen Karten.
 
 `setupEnsembleId` ist das Ensemble, dessen Regeln der Druckdialog zum Bearbeiten verlinkt (Ensemble der Mappe bzw. des Events, sonst das Hauptensemble). `canEditSetup` ist `true`, wenn die Person dort `ensemble.edit` oder `ensemble.print-setup` hat.
 
@@ -1435,7 +1465,8 @@ Legt einen Druckauftrag an und gibt ein Token für das Laden der Stücke zurück
 
 - Bei `layout=march` ist jedes Dokument ein Schneidestapel (D-8): `{ "kind": "march-block", "index": 0, "block": 1, "firstSheet": 1, "lastSheet": 10, "cards": 20, "pages": 10, "mode": "simplex", "paper": "a4", "copies": 1 }`. Die Karten laufen fortlaufend über alle Stücke, eine Karte je Notenseite; je Stapel (höchstens `MARCH_BLOCK_SHEETS` = 10 Blätter) gilt Cut & Stack.
 - Das Token sind 32 Zufallsbytes. Die API speichert nur seinen SHA-256-Hash im Cache (`print-job:<hash>`) zusammen mit Person, Dateien und Druckart je Stück. Es gilt 30 Minuten und verlängert sich mit jedem geladenen Stück.
-- **Fehler:** `404 not-found` (nichts zu drucken oder unsichtbar), `413 print-too-large` (mehr als `PRINT_MAX_PAGES` = 500 Seiten)
+- `copies` je Stück ist die Zahl der Exemplare (D-9). Der Druckservice gibt sie an CUPS weiter (`-n`); im Browser stellt die Person sie im Druckdialog ein, das PDF enthält jedes Stück nur einmal.
+- **Fehler:** `404 not-found` (nichts zu drucken oder unsichtbar), `413 print-too-large` (mehr als `PRINT_MAX_PAGES` = 500 Seiten, Seiten × Exemplare)
 
 ### `GET /internal/v1/print/print-job/{token}/documents/{index}` 📄 🎫
 
@@ -1569,9 +1600,9 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 #### `GET /internal/v1/system/ensembles/{ensembleId}/lineup`
 
-- **Zweck:** Besetzung (Stimmenliste) in Reihenfolge, nicht paginiert. · S-2, N-4
-- **Recht:** `ensemble.view` · Verein
-- **Response 200:** `{ "voices": [{ "id": "v-fl1", "name": "Flöte 1", "instrumentId": "i-fl" }] }`
+- **Zweck:** Besetzung (Stimmenliste) in Reihenfolge mit Exemplaren je Stimme, nicht paginiert. · S-2, N-4, D-9
+- **Recht:** `ensemble.view` (Verein) oder `ensemble.print-setup` im Ensemble
+- **Response 200:** `{ "voices": [{ "id": "v-fl1", "name": "Flöte 1", "instrumentId": "i-fl", "copies": 2 }] }`
 
 #### `GET /internal/v1/system/ensembles/{ensembleId}/members`
 
@@ -1583,8 +1614,8 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 #### `POST /internal/v1/system/ensembles/create`
 
 - **Zweck:** Unter-Ensemble anlegen, optional mit Besetzung aus der Vorlage. · S-2, N-8, F-3
-- **Recht:** `ensemble.create` · Verein · **Body:** `{ "name": "Jugendorchester", "parentId": "ens-root", "applyLineupTemplate": true }`
-- **Response 201:** `{ "id": "ens-2" }` · **Fehler:** `404 not-found` (Eltern), `409 name-taken` (gleicher Name unter demselben Eltern-Ensemble)
+- **Recht:** `ensemble.create` · Verein; mit `applyLineupTemplate: true` zusätzlich `voice.create`, weil die Vorlage Stimmen anlegt · **Body:** `{ "name": "Jugendorchester", "parentId": "ens-root", "applyLineupTemplate": true }`
+- **Response 201:** `{ "id": "ens-2" }` · **Fehler:** `403 forbidden` (Vorlage ohne `voice.create`), `404 not-found` (Eltern), `409 name-taken` (gleicher Name unter demselben Eltern-Ensemble)
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/rename`
 
@@ -1613,15 +1644,15 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/set-lineup`
 
-- **Zweck:** Besetzung setzen (geordnet). · S-2, N-4
-- **Recht:** `ensemble.edit` · Verein · **Body:** `{ "voiceIds": ["v-fl1", "v-fl2", "v-ob"] }`
+- **Zweck:** Besetzung setzen (geordnet), mit Exemplaren je Stimme (1…`MAX_LINEUP_COPIES` = 20). · S-2, N-4, D-9
+- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble · **Body:** `{ "voices": [{ "voiceId": "v-fl1", "copies": 2 }, { "voiceId": "v-ob", "copies": 1 }] }`
 - **Response:** `204` · **Fehler:** `404 not-found`, `400 validation-failed` (Doppelte)
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/apply-lineup-template`
 
 - **Zweck:** Besetzungs-Vorlage erneut übernehmen: fehlende Instrumente/Stimmen anlegen, Besetzung ersetzen. · N-8
-- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble · **Body:** keiner
-- **Response 200:** `{ "createdInstruments": 0, "createdVoices": 2, "lineupSize": 24 }` · **Fehler:** `404 not-found`
+- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble, zusätzlich immer `voice.create`, weil die Vorlage Instrumente und Stimmen vereinsweit anlegt. Ohne `voice.create` blendet das Frontend die Vorlage aus. · **Body:** keiner
+- **Response 200:** `{ "createdInstruments": 0, "createdVoices": 2, "lineupSize": 24 }` · **Fehler:** `403 forbidden` (ohne `voice.create`), `404 not-found`
 
 #### Druckregeln (S-2, D-6)
 
@@ -1724,7 +1755,6 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 {
   "club": { "clubName": "Musikzug Beispielstadt", "loginAutoRedirect": false, "logoUrl": "/internal/v1/auth/branding/logo", "loginBanner": null },
   "defaults": { "defaultEnsemble": { "id": "ens-1", "name": "Hauptorchester" }, "defaultRole": { "id": "role-mus", "name": "Musiker:in" } },
-  "print": { "browserPrintPageLimit": 10, "publicBaseUrl": "https://noten.musikzug.example.org" },
   "uploads": { "defaultImageMode": "original" },
   "warnings": ["default-role-has-club-permissions"]
 }
@@ -1756,12 +1786,6 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 - **Zweck:** Tab „Uploads“: Vorgabe, wie Scans beim Hochladen und Prüfen gespeichert werden (`original`, `grayscale`, `bw`). Gilt nur für neue Uploads; vorhandene Noten werden nicht umgewandelt. · S-4, N-10, N-12
 - **Recht:** `config.edit` · Verein · **Body:** `{ "defaultImageMode": "bw" }`
 - **Response:** `204` · **Fehler:** `400 validation-failed`
-
-#### `POST /internal/v1/system/config/update-print`
-
-- **Zweck:** Tab „Drucken“: Seitengrenze und VM-Web-Adresse für die Origin-Prüfung des Druckservice. · S-4, D-2, D-4
-- **Recht:** `config.edit` · Verein · **Body:** `{ "browserPrintPageLimit": 10, "publicBaseUrl": "https://noten.musikzug.example.org" }`
-- **Response:** `204`
 
 #### `POST /internal/v1/system/config/upload-logo` 📤
 
@@ -1796,7 +1820,7 @@ Schemas `libs/shared/src/lib/legal/`, Routen `API_ROUTES.system.legal*` und `API
 
 **Aktive Module** (`LegalModule`-Registry, Reihenfolge = Reihenfolge in der Erklärung):
 - `base` und `library` (Kern von VM-Web) sind immer aktiv.
-- `print-service` ist aktiv, sobald in der Konfiguration eine VM-Web-Adresse für den Druckservice gesetzt ist. Ohne sie nimmt der Druckservice keine Aufträge an (D-4).
+- `print-service` ist immer aktiv: Ob jemand den Druckservice nutzt, entscheidet sich auf dem eigenen Rechner (D-4).
 - `members` ist aktiv, sobald es mindestens ein Mitglied gibt; der Abschnitt „Mitgliederverwaltung“ beschreibt Daten, Rechtsgrundlagen, Einwilligungen, Protokoll, Auskunft und Aufbewahrung (V-26). Vorlage Version 2.
 - `notifications` ist registriert, aber leer und nie aktiv.
 

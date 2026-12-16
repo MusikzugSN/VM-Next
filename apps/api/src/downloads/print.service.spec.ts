@@ -25,7 +25,7 @@ describe('PrintService.document (D-3)', () => {
     const pdf = await onePage();
     const gate = new Promise<void>((resolve) => (release = resolve));
     storage = { read: async () => (await gate, Readable.from([pdf])) } as unknown as IFileStorage;
-    service = new PrintService(null as never, null as never, null as never, null as never, storage, cache);
+    service = new PrintService(null as never, null as never, null as never, storage, cache);
     const documents = [0, 1, 2].map((i) => ({ fileKey: `f${i}`, sizeBytes: 100, mode: 'duplex', fileName: `${i}.pdf` }));
     documents.push({ fileKey: 'big', sizeBytes: PRINT_DOCUMENT_MAX_BYTES + 1, mode: 'duplex', fileName: 'big.pdf' });
     await cache.set(`print-job:${createHash('sha256').update(token).digest('hex')}`, { userId: 'u', documents }, 60);

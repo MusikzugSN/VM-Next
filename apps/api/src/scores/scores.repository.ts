@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CustomFieldType, EnsembleOption, ScoreFixedFields, ScoreTableFolder, VoiceRef } from '@vm-web/shared';
+import type { CreateScoreFolder, CustomFieldType, EnsembleOption, ScoreFixedFields, ScoreTableFolder, VoiceRef } from '@vm-web/shared';
 import { and, asc, count, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { DATABASE, type Database, type Tx } from '../db/database';
@@ -26,12 +26,24 @@ import type { SortPlan } from './score-query';
 import { replaceRows } from '../db/table-helpers';
 import { appendTo } from '../common/collections';
 import { displayFolderNumber } from '../folders/folder-number';
+import { FoldersRepository } from '../folders/folders.repository';
+
+export type InsertScoreResult = { kind: 'created' } | { kind: 'unknown-folder' | 'number-taken' | 'number-too-long'; index: number };
+
+class FolderEntryRejected extends Error {
+  constructor(readonly result: Exclude<InsertScoreResult, { kind: 'created' }>) {
+    super(result.kind);
+  }
+}
 
 export type ScoreRow = typeof scores.$inferSelect & { customValues: Record<string, unknown> };
 
 @Injectable()
 export class ScoresRepository {
-  constructor(@Inject(DATABASE) readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) readonly db: Database,
+    @Inject(FoldersRepository) private readonly folderEntriesRepo: FoldersRepository,
+  ) {}
 
   async fields(): Promise<FieldDef[]> {
     const [defs, options] = await Promise.all([
@@ -128,12 +140,29 @@ export class ScoresRepository {
     return new Set(rows.map((r) => r.id));
   }
 
-  async insertScore(id: string, fixed: ScoreFixedFields, customValues: Record<string, unknown>, tagIds: readonly string[]): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await tx.insert(scores).values({ id, ...fixed });
-      await this.writeCustomValues(tx, id, customValues);
-      if (tagIds.length) await tx.insert(scoreClubTags).values(tagIds.map((tagId) => ({ scoreId: id, tagId })));
-    });
+  async insertScore(
+    id: string,
+    fixed: ScoreFixedFields,
+    customValues: Record<string, unknown>,
+    tagIds: readonly string[],
+    folderEntries: readonly CreateScoreFolder[] = [],
+  ): Promise<InsertScoreResult> {
+    try {
+      await this.db.transaction(async (tx) => {
+        await tx.insert(scores).values({ id, ...fixed });
+        await this.writeCustomValues(tx, id, customValues);
+        if (tagIds.length) await tx.insert(scoreClubTags).values(tagIds.map((tagId) => ({ scoreId: id, tagId })));
+        for (const [index, folder] of folderEntries.entries()) {
+          const result = await this.folderEntriesRepo.insertNumberedEntries(tx, folder.folderId, [{ scoreId: id, number: folder.number, numberSuffix: folder.numberSuffix }]);
+          if (result.kind === 'unknown-folder' || result.kind === 'unknown-score') throw new FolderEntryRejected({ kind: 'unknown-folder', index });
+          if (result.kind === 'number-taken' || result.kind === 'number-too-long') throw new FolderEntryRejected({ kind: result.kind, index });
+        }
+      });
+      return { kind: 'created' };
+    } catch (error) {
+      if (error instanceof FolderEntryRejected) return error.result;
+      throw error;
+    }
   }
 
   async updateScore(id: string, fixed: ScoreFixedFields, customValues: Record<string, unknown>, tagIds: readonly string[]): Promise<void> {

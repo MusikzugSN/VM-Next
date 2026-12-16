@@ -10,10 +10,6 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import type { Database } from './database';
 import * as schema from './schema';
 
-/**
- * Runs against a real MySQL when TEST_DATABASE_URL is set (see apps/api/README.md).
- * Uses its own freshly created database `<name>_auth`.
- */
 const ROLES_FILE = join(__dirname, '../../defaults/roles.default.json');
 
 const claims = (sub: string, extra: Partial<IdentityClaims> = {}): IdentityClaims => ({
@@ -58,7 +54,7 @@ describe.skipIf(!TEST_DATABASE_URL)('database integration: auth and seed (TEST_D
     expect(root).toMatchObject({ name: 'Verein', isRoot: true, parentId: null });
 
     const [settings] = await db.select().from(schema.clubSettings);
-    expect(settings).toMatchObject({ clubName: 'Verein', defaultEnsembleId: root.id, defaultRoleId: admin.id, browserPrintPageLimit: 10 });
+    expect(settings).toMatchObject({ clubName: 'Verein', defaultEnsembleId: root.id, defaultRoleId: admin.id });
   });
 
   it('rejects a second root and unknown permission codes at database level', async () => {
@@ -89,7 +85,6 @@ describe.skipIf(!TEST_DATABASE_URL)('database integration: auth and seed (TEST_D
     const user = await accessRepo.loadUser(created.id);
     if (!user) throw new Error('missing');
     const access = new AccessContext(await accessRepo.loadAccessInput(user));
-    // ab Werk: root + admin → full rights via the role, but no admin flag (B-1 warns about this)
     expect(access.isAdmin).toBe(false);
     expect(access.has('user.edit')).toBe(true);
   });

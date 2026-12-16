@@ -71,45 +71,7 @@
       </section>
     }
     @case ('lineup') {
-      <section aria-labelledby="h-lineup" vm-card class="flex flex-col gap-4 p-4 md:p-6">
-        <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-          <div>
-            <h2 id="h-lineup" class="text-title-large">{{ 'system.ensemble.tabLineup' | transloco }}</h2>
-            <p class="text-muted-foreground">{{ 'system.ensemble.lineupHint' | transloco }}</p>
-          </div>
-          @if (canEdit()) {
-            <div class="flex flex-col gap-2 md:flex-row">
-              <button vm-button variant="outlined" type="button" (click)="applyTemplate()">
-                <ng-icon name="lucideWandSparkles" aria-hidden="true" />{{ 'system.ensemble.template' | transloco }}
-              </button>
-              <button vm-button type="button" [zDisabled]="!lineupDirty()" (click)="saveLineup()">{{ 'common.save' | transloco }}</button>
-            </div>
-          }
-        </div>
-        @if (lineup.error()) {
-          <vm-page-problem [error]="lineup.error()" />
-        } @else {
-          <p class="text-muted-foreground" aria-live="polite">{{ 'system.ensembles.lineupSize' | tPlural: selected().size }}</p>
-          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            @for (group of voices.options(); track group.instrument.id) {
-              <fieldset class="flex flex-col gap-1 rounded-small border p-4">
-                <legend class="px-1 font-semibold">{{ group.instrument.name }}</legend>
-                @if (canEdit() && group.voices.length > 1) {
-                  <button type="button" class="self-start text-label-large text-primary" (click)="toggleInstrument(group.voices)">
-                    {{ (allOn(group.voices) ? 'system.ensemble.selectNone' : 'system.ensemble.selectAll') | transloco }}
-                  </button>
-                }
-                @for (voice of group.voices; track voice.id) {
-                  <label class="flex min-h-target items-center gap-2 xl:min-h-target-compact">
-                    <input vm-checkbox type="checkbox" [disabled]="!canEdit()" [checked]="selected().has(voice.id)" (change)="toggleVoice(voice.id)" />
-                    {{ voice.name }}
-                  </label>
-                }
-              </fieldset>
-            }
-          </div>
-        }
-      </section>
+      <vm-lineup-editor [ensembleId]="e.id" [ensembleName]="e.name" [canEdit]="canEditPrint()" (changed)="details.reload()" />
     }
     @case ('print') {
       <vm-print-rules-editor [ensembleId]="e.id" [ensembleName]="e.name" [canEdit]="canEditPrint()" />

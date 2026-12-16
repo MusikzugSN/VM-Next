@@ -1,4 +1,15 @@
-import type { PrintJob, PrintJobPiece, PrintJobResponse, PrintLayout, PrintJobStatus, PrintMode, PrintPlanResponse, SubstituteMode } from '@vm-web/shared';
+import {
+  copiesParam,
+  type PrintJob,
+  type PrintJobPiece,
+  type PrintJobResponse,
+  type PrintLayout,
+  type PrintJobStatus,
+  type PrintMode,
+  type PrintPlanResponse,
+  type PrintVoiceSet,
+  type SubstituteMode,
+} from '@vm-web/shared';
 
 import type { ApiQuery } from '../../core/api/api-client';
 import type { PrintRequest } from '../../core/actions/pending-features';
@@ -9,6 +20,9 @@ export interface PrintOptions {
   voiceIds: readonly string[];
   substitutes: SubstituteMode;
   layout: PrintLayout;
+  voiceSet: PrintVoiceSet;
+  ensembleId?: string | null;
+  copies?: ReadonlyMap<string, number>;
 }
 
 export interface PrintQueue {
@@ -23,11 +37,15 @@ export function pieceTitle(piece: Pick<PrintJobPiece, 'number' | 'title' | 'voic
 }
 
 export function printQuery(request: PrintRequest, options: PrintOptions): ApiQuery {
-  const base: ApiQuery = {
-    voiceId: [...options.voiceIds],
-    substitutes: options.substitutes,
-    layout: options.layout,
-  };
+  const voices: ApiQuery =
+    options.voiceSet === 'lineup'
+      ? {
+          voiceSet: 'lineup',
+          ensembleId: options.ensembleId ?? undefined,
+          copies: [...(options.copies ?? new Map<string, number>())].map(([voiceId, copies]) => copiesParam(voiceId, copies)),
+        }
+      : { voiceId: [...options.voiceIds] };
+  const base: ApiQuery = { ...voices, substitutes: options.substitutes, layout: options.layout };
   if (request.scope === 'selection') {
     return { ...base, scope: 'selection', scoreIds: [...(request.scoreIds ?? [])], folderId: request.folderId, eventId: request.eventId };
   }
@@ -57,6 +75,17 @@ export function sheetsLabel(sheets: number, mode: PrintMode): { key: string; par
 export function statusChanges(before: readonly PrintJob[], after: readonly PrintJob[]): { job: PrintJob; status: PrintJobStatus }[] {
   const previous = new Map(before.map((job) => [job.id, job.status]));
   return after.filter((job) => previous.has(job.id) && previous.get(job.id) !== job.status).map((job) => ({ job, status: job.status }));
+}
+
+export type PrintAction = 'browser' | 'service' | 'fallback' | 'device';
+export type ServiceAvailability = 'ready' | 'unavailable' | 'checking' | 'unknown';
+
+export function chooseRoute(input: { route: PrintPlanResponse['route']; desktop: boolean; service: ServiceAvailability; browserChosen: boolean }): PrintAction | null {
+  if (!input.desktop) return 'device';
+  if (input.browserChosen) return 'browser';
+  if (input.service === 'ready') return 'service';
+  if (input.service === 'checking') return null;
+  return input.route === 'browser' ? 'browser' : 'fallback';
 }
 
 export const isRunning = (status: PrintJobStatus) => status === 'waiting' || status === 'printing';

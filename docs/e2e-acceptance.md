@@ -45,7 +45,7 @@ Fixtures in `deploy/e2e/fixtures/`:
 - `sammel.pdf`: Deckblatt + drei Stücke mit je zwei Stimmen, bekannte Seitengrenzen.
 - `expected.json`: alle erwarteten Zahlen, Namen und Seitenzahlen.
 
-Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit über 10 Seiten in Trompete 1 in B (Mappendruck über den Druckservice), ein Stück **nur** mit Horn 1 in Es (Ersatzstimme für B) und ein Stück **ohne** Klarinette 1 in B (Upload durch C).
+Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit über 5 Seiten in Trompete 1 in B (Mappendruck über den Druckservice), ein Stück **nur** mit Horn 1 in Es (Ersatzstimme für B) und ein Stück **ohne** Klarinette 1 in B (Upload durch C).
 
 ## Phase 0 – Infrastruktur (Skript, kein Agent)
 
@@ -59,13 +59,13 @@ Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit üb
 
 **E2E-1.3 Ensemble und Besetzung** (S-2, N-8) · *When* er das Ensemble „Hauptorchester“ anlegt und die Besetzung Standard-Blasorchester übernimmt · *Then* das Ensemble existiert mit allen Stimmen der Vorlage als Besetzung.
 
-**E2E-1.4 Standardwerte umstellen** (S-4, A-3) · *When* er Standard-Ensemble „Hauptorchester“ und Standardrolle „Musiker:in“ setzt sowie die VM-Web-Adresse `https://vm.test` für den Druckservice einträgt · *Then* `club_settings` enthält genau diese Werte. **Muss vor jeder weiteren Anmeldung abgeschlossen sein**; das Skript gibt Phase 2 erst danach frei.
+**E2E-1.4 Standardwerte umstellen** (S-4, A-3) · *When* er Standard-Ensemble „Hauptorchester“ und Standardrolle „Musiker:in“ setzt · *Then* `club_settings` enthält genau diese Werte. **Muss vor jeder weiteren Anmeldung abgeschlossen sein**; das Skript gibt Phase 2 erst danach frei.
 
 **E2E-1.5 Rechtliches vor der Einrichtung** (S-7) · *Then* Konfiguration und Startseite des Admins zeigen die Warnung, dass Impressum und Datenschutzerklärung fehlen; `https://vm.test/impressum` zeigt ohne Anmeldung einen neutralen Hinweis statt eines Textes · *Orakel* `GET /internal/v1/public/legal/imprint` → `{ "mode": "unavailable" }`.
 
 **E2E-1.6 Impressum erzeugen** (S-7) · *When* der Admin im Tab „Rechtliches“ beim Impressum „Aus Vereinsdaten erzeugen“ wählt, zuerst „Postfach 12 34“ als Straße einträgt und speichert · *Then* das Feld zeigt den Fehler „kein Postfach“, nichts ist gespeichert · *When* er die Vereinsdaten aus `expected.json` (`legal.imprint`) vollständig einträgt · *Then* die Vorschau neben dem Formular zeigt sie, die Liste fehlender Pflichtfelder ist leer, nach dem Speichern steht „Veröffentlicht“ · *Orakel* `legal_documents` (`imprint`: Modus `generated`, übernommene Vorlagenversion = mitgelieferte), `legal_data.imprint_data` gleich `expected.json`.
 
-**E2E-1.7 Datenschutzerklärung erzeugen** (S-7) · *When* er bei der Datenschutzerklärung „Aus Vereinsdaten erzeugen“ wählt und Hosting (externer Hoster ohne AV-Vertrag), Identity-Server (Verein selbst), Speicherdauern und Bundesland aus `expected.json` (`legal.privacy`) einträgt · *Then* unter der AV-Frage erscheint die Warnung, gespeichert und veröffentlicht wird trotzdem; der Abschnitt „Lokaler Druckservice“ ist in der Vorschau enthalten (VM-Web-Adresse aus E2E-1.4) · *Orakel* `GET /internal/v1/system/legal/settings` → `privacy.status = "published"`, `warnings = ["hosting-without-dpa"]`, `activeModules` enthält `print-service`.
+**E2E-1.7 Datenschutzerklärung erzeugen** (S-7) · *When* er bei der Datenschutzerklärung „Aus Vereinsdaten erzeugen“ wählt und Hosting (externer Hoster ohne AV-Vertrag), Identity-Server (Verein selbst), Speicherdauern und Bundesland aus `expected.json` (`legal.privacy`) einträgt · *Then* unter der AV-Frage erscheint die Warnung, gespeichert und veröffentlicht wird trotzdem; der Abschnitt „Lokaler Druckservice“ ist in der Vorschau enthalten · *Orakel* `GET /internal/v1/system/legal/settings` → `privacy.status = "published"`, `warnings = ["hosting-without-dpa"]`, `activeModules` enthält `print-service`.
 
 ## Phase 2 – Übergabe Notenwart:in ↔ Admin
 
@@ -87,7 +87,7 @@ Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit üb
 
 **E2E-3.6 Vollständigkeit** (N-4) · *Then* das Stück ohne Klarinette 1 in B zeigt diese als fehlend; die Zahl vorhandener/benötigter Stimmen entspricht `expected.json`.
 
-**E2E-3.7 Mappendruck** (D-1, D-3, D-5, D-6) · *When* die Konzertmappe für Trompete 1 in B gedruckt wird · *Then* der Auftrag geht an den Druckservice (über der Seitengrenze), der Druckdialog zeigt wartend → druckt → fertig, der Druckverlauf listet ihn; in der CUPS-PDF-Ausgabe liegt je Stück der Mappe ein eigenes PDF ohne Leerseiten · *Orakel* Seitentexte und Seitenzahl je Stück gegen `expected.json`.
+**E2E-3.7 Mappendruck** (D-1, D-3, D-5, D-6) · *When* die Konzertmappe für Trompete 1 in B gedruckt wird · *Then* der Auftrag geht an den laufenden Druckservice, der Druckdialog zeigt wartend → druckt → fertig, der Druckverlauf listet ihn; in der CUPS-PDF-Ausgabe liegt je Stück der Mappe ein eigenes PDF ohne Leerseiten · *Orakel* Seitentexte und Seitenzahl je Stück gegen `expected.json`.
 
 ## Phase 4 – Musiker:innen (parallel, je ein Browser-Kontext)
 
@@ -97,14 +97,14 @@ Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit üb
 1. **A.1** (M-4) Konzertmappe öffnen, nach einem Titel suchen · *Then* Treffer mit hervorgehobener Mappennummer und Seitenzahl.
 2. **A.2** (M-6) Ganze Mappe als ZIP laden · *Then* ZIP enthält ein PDF pro Stück mit Trompete 1 in B, benannt `Nr – Titel – Stimme.pdf`, kein Eintrag für Stücke ohne diese Stimme · *Orakel* entpacken, Namen und Seitentexte gegen `expected.json`.
 3. **A.3** (M-6) Event „Frühlingskonzert“ als ZIP · *Then* wie A.2, Inhalt entspricht der Setlist.
-4. **A.4** (D-2) Ein Stück mit ≤ 10 Seiten drucken · *Then* Browser-Druck, kein Auftrag an den Druckservice; ein PDF in der CUPS-PDF-Ausgabe mit den Seiten dieses Stücks.
+4. **A.4** (D-2, D-3) Ein Stück mit ≤ 5 Seiten drucken und im Druckdialog „Im Browser drucken“ wählen · *Then* Browser-Druck, kein Auftrag an den Druckservice, obwohl er läuft; ein PDF in der CUPS-PDF-Ausgabe mit den Seiten dieses Stücks.
 
 **E2E-4.B Musiker B – Einzel-Downloads, Ersatz- und Fremdstimme (mobil)**
 1. **B.1** (M-3) Stück nur mit Horn 1 in Es · *Then* erscheint markiert als „Ersatz: Horn 1 in Es“, nachrangig.
 2. **B.2** (M-6) Zwei Stücke einzeln als PDF laden · *Then* Dateien entsprechen der eigenen Stimme.
 3. **B.3** (M-2) In der Kopfzeile auf Trompete 2 in B umschalten, ein Stück laden, zurückschalten · *Then* Download in Trompete 2 in B; Profilstimme danach unverändert Horn 1 in F.
 4. **B.4** (M-8) Persönlichen Tag „Lieblingsstück“ an ein Stück hängen und danach filtern · *Then* Filter zeigt genau dieses Stück; für A und C ist der Tag nicht sichtbar.
-5. **B.5** (D-2) Ein Stück drucken · *Then* wie A.4.
+5. **B.5** (D-3) Ein Stück drucken · *Then* der Auftrag geht an den laufenden Druckservice; ein PDF in der CUPS-PDF-Ausgabe mit den Seiten dieses Stücks.
 6. **B.6** (NFR Responsiv) Gesamte Phase im Mobil-Viewport · *Then* Karten statt Tabellen, Tippflächen ≥ 44 px, kein horizontales Scrollen.
 
 **E2E-4.D Rechtliches für Mitglieder** (S-7) · für A (Desktop) und B (Mobil) · *When* sie im Footer und im Benutzermenü „Impressum“ und „Datenschutz“ öffnen · *Then* beide Seiten zeigen Vereinsname und Logo ohne Navigation, den erzeugten Text mit „Stand“ und Vorlagenversion, kein horizontales Scrollen; dieselben Links stehen auf der Anmeldeseite und funktionieren ohne Anmeldung (Orakel ruft beide Seiten ohne Cookie ab) · *Orakel* Antwort `mode = "generated"`, HTML enthält den Vereinsnamen aus `expected.json`.
@@ -114,7 +114,7 @@ Die Mappe „Konzertmappe“ enthält nach Phase 3 mindestens ein Stück mit üb
 2. **C.2** (N-10, M-9) Passende PDF hochladen · *Then* Status `pending` („Ungeprüft“), für A und B nicht sichtbar.
 3. **C.3** Für ein zweites Stück eine falsche PDF (anderes Stück im Inhalt) hochladen · *Then* ebenfalls `pending`.
 4. **C.4** (N-14) Eigene Uploads ansehen · *Then* beide mit Status „in Prüfung“.
-5. **C.5** (D-2) Ein vorhandenes Stück drucken · *Then* wie A.4.
+5. **C.5** (D-3) Ein vorhandenes Stück drucken · *Then* wie B.5.
 6. **C.6** (R-2, R-4) Notenverwaltung per Navigation nicht erreichbar; direkter API-Aufruf antwortet 403 (prüft das Orakel, nicht der Agent).
 
 ## Phase 5 – Prüfung durch Notenwart:in

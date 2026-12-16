@@ -17,10 +17,6 @@ export const configResponseSchema = z.object({
     defaultEnsemble: refSchema.nullable(),
     defaultRole: refSchema.nullable(),
   }),
-  print: z.object({
-    browserPrintPageLimit: z.number().int(),
-    publicBaseUrl: z.url().nullable(),
-  }),
   uploads: z.object({
     defaultImageMode: uploadImageModeSchema,
   }),
@@ -46,12 +42,6 @@ export const updateDefaultsBodySchema = z.object({
   defaultRoleId: idSchema.nullable(),
 });
 export type UpdateDefaultsBody = z.infer<typeof updateDefaultsBodySchema>;
-
-export const updatePrintBodySchema = z.object({
-  browserPrintPageLimit: z.number().int().min(1).max(500),
-  publicBaseUrl: z.url().max(500).nullable(),
-});
-export type UpdatePrintBody = z.infer<typeof updatePrintBodySchema>;
 
 export const updateUploadsBodySchema = z.object({
   defaultImageMode: uploadImageModeSchema,

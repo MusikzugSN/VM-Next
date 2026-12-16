@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Ref } from '@vm-web/shared';
+import type { Ref, VoiceRef } from '@vm-web/shared';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
-import { ensembles, events, folderEntries, folders, scores, setlistEntries, sheets, voices } from '../db/schema';
+import { ensembleLineupVoices, ensembles, events, folderEntries, folders, scores, setlistEntries, sheets, voices } from '../db/schema';
 import { displayFolderNumber } from '../folders/folder-number';
 import { MeRepository } from '../me/me.repository';
 
@@ -80,6 +80,29 @@ export class DownloadsRepository {
       .from(sheets)
       .where(inArray(sheets.id, [...sheetIds]));
     return new Map(rows.map((r) => [r.id, { fileKey: r.fileKey, sizeBytes: r.sizeBytes }]));
+  }
+
+  async activeEnsemble(ensembleId: string): Promise<Ref | undefined> {
+    const [row] = await this.db
+      .select({ id: ensembles.id, name: ensembles.name })
+      .from(ensembles)
+      .where(and(eq(ensembles.id, ensembleId), isNull(ensembles.archivedAt)));
+    return row;
+  }
+
+  async lineup(ensembleId: string): Promise<{ voice: VoiceRef; copies: number }[]> {
+    const rows = await this.db
+      .select({
+        id: voices.id,
+        name: voices.name,
+        instrumentId: voices.instrumentId,
+        copies: ensembleLineupVoices.copies,
+      })
+      .from(ensembleLineupVoices)
+      .innerJoin(voices, eq(voices.id, ensembleLineupVoices.voiceId))
+      .where(eq(ensembleLineupVoices.ensembleId, ensembleId))
+      .orderBy(asc(ensembleLineupVoices.position));
+    return rows.map(({ copies, ...voice }) => ({ voice, copies }));
   }
 
   async rootEnsembleId(): Promise<string | null> {

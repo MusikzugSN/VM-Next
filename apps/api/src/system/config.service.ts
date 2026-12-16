@@ -9,14 +9,12 @@ import {
   type Permission,
   type UpdateClubBody,
   type UpdateDefaultsBody,
-  type UpdatePrintBody,
   type UpdateUploadsBody,
 } from '@vm-web/shared';
 import { readFile, rm } from 'node:fs/promises';
 import { uploadTempPath } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
-import { httpUrlOrNull } from '../common/url';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { ConfigRepository, type ClubSettingsUpdate } from './config.repository';
@@ -71,7 +69,6 @@ export class ConfigService {
         loginBanner: s.loginBanner,
       },
       defaults: { defaultEnsemble: ensemble ?? null, defaultRole: role ?? null },
-      print: { browserPrintPageLimit: s.browserPrintPageLimit, publicBaseUrl: httpUrlOrNull(s.publicBaseUrl) },
       uploads: { defaultImageMode: s.uploadImageMode },
       warnings,
     };
@@ -97,10 +94,6 @@ export class ConfigService {
       if (ensemble?.archivedAt) throw ProblemException.validation([{ path: '/body/defaultEnsembleId', code: 'archived' }]);
       if (body.defaultRoleId && !roleExists) throw ProblemException.notFound('Unknown role');
     });
-  }
-
-  async updatePrint(body: UpdatePrintBody): Promise<void> {
-    await this.update({ browserPrintPageLimit: body.browserPrintPageLimit, publicBaseUrl: body.publicBaseUrl });
   }
 
   async updateUploads(body: UpdateUploadsBody): Promise<void> {

@@ -15,8 +15,6 @@ export const clubSettings = mysqlTable(
     logoMime: text('logo_mime'),
     defaultEnsembleId: varchar('default_ensemble_id', { length: 36 }).references(() => ensembles.id, { onDelete: 'set null' }),
     defaultRoleId: varchar('default_role_id', { length: 36 }).references(() => roles.id, { onDelete: 'set null' }),
-    browserPrintPageLimit: int('browser_print_page_limit').notNull().default(10),
-    publicBaseUrl: text('public_base_url'),
     uploadImageMode: mysqlEnum('upload_image_mode', UPLOAD_IMAGE_MODES).notNull().default('original'),
     updatedAt: timestamp('updated_at', { fsp: 6 }).notNull().defaultNow(),
   },

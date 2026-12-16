@@ -1,9 +1,10 @@
 import * as z from 'zod';
 import { idSchema, isoDateTimeSchema, refSchema } from '../common/ids.schema';
+import { folderNumberSchema, folderNumberSuffixSchema } from '../folders/folder-entries.schema';
 import { customFieldValuesSchema, scoreFixedFieldsSchema } from './score-fields.schema';
 
+export const SCORE_CREATE_FOLDERS_MAX = 20;
 
-/** GET scores/scores/:scoreId/details – tab „Stammdaten“ (N-1, N-2). */
 export const scoreDetailsResponseSchema = scoreFixedFieldsSchema.extend({
   id: idSchema,
   customFields: customFieldValuesSchema,
@@ -13,14 +14,29 @@ export const scoreDetailsResponseSchema = scoreFixedFieldsSchema.extend({
 });
 export type ScoreDetailsResponse = z.infer<typeof scoreDetailsResponseSchema>;
 
-/** POST scores/scores/create → 201 `{ id }` (N-1, N-2). */
-export const createScoreBodySchema = scoreFixedFieldsSchema.extend({
-  customFields: customFieldValuesSchema.default({}),
-  tagIds: z.array(idSchema).max(50).default([]),
+export const createScoreFolderSchema = z.object({
+  folderId: idSchema,
+  number: folderNumberSchema.optional(),
+  numberSuffix: folderNumberSuffixSchema.default(null),
 });
+export type CreateScoreFolder = z.infer<typeof createScoreFolderSchema>;
+
+export const createScoreBodySchema = scoreFixedFieldsSchema
+  .extend({
+    customFields: customFieldValuesSchema.default({}),
+    tagIds: z.array(idSchema).max(50).default([]),
+    folders: z.array(createScoreFolderSchema).max(SCORE_CREATE_FOLDERS_MAX).default([]),
+  })
+  .superRefine((body, ctx) => {
+    const seen = new Set<string>();
+    body.folders.forEach((folder, index) => {
+      if (seen.has(folder.folderId)) ctx.addIssue({ code: 'custom', path: ['folders', index, 'folderId'], message: 'duplicate' });
+      seen.add(folder.folderId);
+      if (folder.number === undefined && folder.numberSuffix !== null) ctx.addIssue({ code: 'custom', path: ['folders', index, 'number'], message: 'required' });
+    });
+  });
 export type CreateScoreBody = z.infer<typeof createScoreBodySchema>;
 
-/** POST scores/scores/:scoreId/update-details → 204. Replaces fixed fields, custom fields and club tags. */
 export const updateScoreDetailsBodySchema = scoreFixedFieldsSchema.extend({
   customFields: customFieldValuesSchema,
   tagIds: z.array(idSchema).max(50),

@@ -126,15 +126,6 @@
     "parentHint": "Unter-Ensembles wandern mit. Ein Ensemble kann nicht unter sich selbst oder eines seiner Unter-Ensembles gehängt werden.",
     "rootHint": "Das Hauptensemble steht an der Spitze des Baums.",
     "moved": "Übergeordnetes Ensemble geändert.",
-    "lineupHint": "Welche Stimmen spielt dieses Ensemble? Die Besetzung bestimmt die Vollständigkeit der Stücke und die Stimmen beim Drucken.",
-    "selectAll": "Alle auswählen",
-    "selectNone": "Alle abwählen",
-    "lineupSaved": "Besetzung gespeichert.",
-    "template": "Besetzungs-Vorlage übernehmen",
-    "templateTitle": "Besetzung von {{ name }} ersetzen?",
-    "templateText": "Die Besetzung wird durch die mitgelieferte Vorlage ersetzt. Fehlende Instrumente und Stimmen werden angelegt.",
-    "templateOk": "Vorlage übernehmen",
-    "templateDone": "Vorlage übernommen: {{ lineupSize }} Stimmen, {{ createdVoices }} neu angelegt.",
     "searchMembers": "Mitglied suchen",
     "noMembers": "Keine Mitglieder.",
     "membersHint": "Mitglieder fügst du über die Benutzer-Seite hinzu.",
@@ -186,7 +177,6 @@
       "club": "Verein & Anmeldung",
       "legal": "Rechtliches",
       "defaults": "Standardwerte",
-      "print": "Drucken",
       "uploads": "Uploads",
       "fields": "Eigene Felder"
     },
@@ -215,13 +205,6 @@
       "none": "Keine Zuordnung",
       "noneHint": "Ohne Zuordnung sieht eine neue Person nichts, bis ihr jemand eine Rolle gibt.",
       "clubWarning": "Die gewählte Rolle enthält Vereinsrechte. Jedes neue Konto bekäme damit Rechte im ganzen Verein."
-    },
-    "print": {
-      "title": "Drucken",
-      "pageLimit": "Seitengrenze für den Browser-Druck",
-      "pageLimitHint": "1 bis 500 Seiten. Größere Druckaufträge gehen an den Druckservice.",
-      "publicBaseUrl": "Öffentliche Adresse von VM-Web",
-      "publicBaseUrlHint": "Unter dieser Adresse ruft der Druckservice die Noten ab, z. B. https://noten.musikverein.de."
     },
     "fields": {
       "scores": "Stücke",

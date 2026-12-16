@@ -36,7 +36,6 @@ import {
   setUserVoicesBodySchema,
   updateClubBodySchema,
   updateDefaultsBodySchema,
-  updatePrintBodySchema,
   updateUploadsBodySchema,
   userAssignmentOptionsResponseSchema,
   userDetailsResponseSchema,
@@ -57,7 +56,6 @@ import {
   type SetUserVoicesBody,
   type UpdateClubBody,
   type UpdateDefaultsBody,
-  type UpdatePrintBody,
   type UpdateUploadsBody,
   type UserTableQuery,
 } from '@vm-web/shared';
@@ -179,7 +177,7 @@ export class SystemEnsemblesController {
     return this.ensembles.details(p.ensembleId);
   }
 
-  @RequirePermission('ensemble.view')
+  @RequirePermission(['ensemble.view', 'ensemble.print-setup'], { ensembleFrom: 'param:ensembleId' })
   @Get(R.ensembleLineup.path)
   @ResponseSchema(ensembleLineupResponseSchema)
   lineup(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
@@ -196,8 +194,8 @@ export class SystemEnsemblesController {
   @RequirePermission('ensemble.create')
   @Post(R.createEnsemble.path)
   @ResponseSchema(createdResponseSchema)
-  create(@Body(new Zod(createEnsembleBodySchema)) body: CreateEnsembleBody) {
-    return this.ensembles.create(body);
+  create(@CurrentAccess() access: AccessContext, @Body(new Zod(createEnsembleBodySchema)) body: CreateEnsembleBody) {
+    return this.ensembles.create(access, body);
   }
 
   @RequirePermission('ensemble.edit')
@@ -249,19 +247,23 @@ export class SystemEnsemblesController {
     await this.printRules.reset(p.ensembleId);
   }
 
-  @RequirePermission('ensemble.edit')
+  @RequirePermission(['ensemble.edit', 'ensemble.print-setup'], {
+    ensembleFrom: 'param:ensembleId',
+  })
   @Post(R.setLineup.path)
   @HttpCode(204)
   async setLineup(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams, @Body(new Zod(setLineupBodySchema)) body: SetLineupBody) {
-    await this.ensembles.setLineup(p.ensembleId, body.voiceIds);
+    await this.ensembles.setLineup(p.ensembleId, body.voices);
   }
 
-  @RequirePermission('ensemble.edit')
+  @RequirePermission(['ensemble.edit', 'ensemble.print-setup'], {
+    ensembleFrom: 'param:ensembleId',
+  })
   @Post(R.applyLineupTemplate.path)
   @HttpCode(200)
   @ResponseSchema(applyLineupTemplateResponseSchema)
-  applyLineupTemplate(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
-    return this.ensembles.applyLineupTemplate(p.ensembleId);
+  applyLineupTemplate(@CurrentAccess() access: AccessContext, @Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
+    return this.ensembles.applyLineupTemplate(access, p.ensembleId);
   }
 }
 
@@ -364,13 +366,6 @@ export class SystemConfigController {
   @HttpCode(204)
   async updateDefaults(@Body(new Zod(updateDefaultsBodySchema)) body: UpdateDefaultsBody) {
     await this.config.updateDefaults(body);
-  }
-
-  @RequirePermission('config.edit')
-  @Post(R.updatePrint.path)
-  @HttpCode(204)
-  async updatePrint(@Body(new Zod(updatePrintBodySchema)) body: UpdatePrintBody) {
-    await this.config.updatePrint(body);
   }
 
   @RequirePermission('config.edit')

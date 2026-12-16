@@ -56,4 +56,4 @@ Sieh dir die Vorschau an, bevor du importierst. Notiere in `notes`, wie viele St
 
 **E2E-3.6 Vollständigkeit.** Sieh dir bei „Am Ufer der Adria“ an, welche Stimmen fehlen. Klarinette 1 in B muss als fehlend erscheinen. Notiere die angezeigte Vollständigkeit (z. B. „3/32“) in `notes`.
 
-**E2E-3.7 Mappendruck.** Drucke die ganze Konzertmappe für die Stimme „Trompete 1 in B“. Der Auftrag ist größer als die Seitengrenze und muss an den lokalen Druckservice gehen. Verfolge den Status im Druckdialog bis „fertig“ und prüfe, dass der Auftrag im Druckverlauf steht.
+**E2E-3.7 Mappendruck.** Drucke die ganze Konzertmappe für die Stimme „Trompete 1 in B“. Der Druckservice läuft, also muss der Auftrag an ihn gehen. Verfolge den Status im Druckdialog bis „fertig“ und prüfe, dass der Auftrag im Druckverlauf steht.

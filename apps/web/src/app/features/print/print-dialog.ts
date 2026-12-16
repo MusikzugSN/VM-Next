@@ -7,6 +7,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucidePrinter, lucideShare2, lucideX } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
+  MAX_PRINT_COPIES,
   MAX_PRINT_VOICES,
   PRINT_SERVICE_CONTRACT,
   apiUrl,
@@ -14,17 +15,21 @@ import {
   downloadFileName,
   printJobResponseSchema,
   printPlanResponseSchema,
+  scoreEnsembleOptionsResponseSchema,
   type PrintJobDocument,
   type PrintJobResponse,
   type PrintMode,
+  type PrintPlanResponse,
+  type PrintVoiceSet,
   type VoiceRef,
 } from '@vm-web/shared';
-import { firstValueFrom, from } from 'rxjs';
+import { catchError, firstValueFrom, from, of } from 'rxjs';
 
-import { VmBadge, VmButton, VmCheckbox, VmChip, VmDialogImports, VmField, VmFieldLabel, VmSelect, VmToastService } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCheckbox, VmChip, VmDialogImports, VmField, VmFieldLabel, VmInput, VmSelect, VmToastService } from '@vm-web/ui';
 
 import { PrintLauncher, type PrintRequest } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
+import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { isApiProblem } from '../../core/api/api-problem';
 import { ViewportService } from '../../core/layout/viewport';
@@ -33,14 +38,14 @@ import { PRINT_SERVICE, PrintServiceFailure, type PrintServiceIssue } from '../.
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ToggleField } from '../../shared/ui/toggle-field';
 import { VoiceChipPicker } from '../../shared/ui/voice-chip-picker';
-import { pieceTitle, planScores, printQuery, sheetsLabel, type PrintOptions, type PrintQueue } from './print-model';
+import { chooseRoute, pieceTitle, planScores, printQuery, sheetsLabel, type PrintOptions, type PrintQueue, type ServiceAvailability } from './print-model';
 import { toggleSetItem } from '../../core/util/sets';
 import { valueOr } from '../../core/util/resource-value';
 import { PrintServiceGuide } from './print-service-guide';
 
 @Component({
   selector: 'vm-print-dialog',
-  imports: [DecimalPipe, RouterLink, VmBadge, VmCheckbox, VmField, VmFieldLabel, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
+  imports: [DecimalPipe, RouterLink, VmBadge, VmCheckbox, VmField, VmFieldLabel, VmInput, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
   viewProviders: [provideIcons({ lucidePrinter, lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucideShare2, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
@@ -53,6 +58,7 @@ export class PrintDialog {
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
   private readonly voices = inject(VoiceContextStore);
+  private readonly session = inject(SessionStore);
   protected readonly viewport = inject(ViewportService);
 
   protected readonly open = signal(false);
@@ -66,6 +72,22 @@ export class PrintDialog {
   protected readonly voicePickerOpen = signal(false);
   protected readonly selectedVoiceSet = computed<ReadonlySet<string>>(() => new Set(this.voiceIds()));
   protected readonly voicesFull = computed(() => this.voiceIds().length >= MAX_PRINT_VOICES);
+  protected readonly voiceSet = signal<PrintVoiceSet>('chosen');
+  protected readonly lineupMode = computed(() => this.voiceSet() === 'lineup');
+  protected readonly canPrintLineup = computed(() => this.session.can('score.view') || this.session.can('folder.view') || this.session.can('event.view'));
+  protected readonly ensembleId = signal<string | null>(null);
+  protected readonly copies = signal<ReadonlyMap<string, number>>(new Map());
+  protected readonly maxCopies = MAX_PRINT_COPIES;
+  protected readonly lineup = signal<PrintPlanResponse['lineup']>(null);
+  protected readonly choosesEnsemble = computed(() => {
+    const request = this.request();
+    return this.lineupMode() && !!request && (request.scope === 'score' || (request.scope === 'selection' && !request.folderId && !request.eventId));
+  });
+  private readonly ensembleOptions = rxResource({
+    params: () => (this.choosesEnsemble() && this.session.can('score.view') ? true : undefined),
+    stream: () => this.api.get(apiUrl('scores', 'ensembleOptions'), scoreEnsembleOptionsResponseSchema).pipe(catchError(() => of({ items: [], defaultEnsembleId: null }))),
+  });
+  protected readonly ensembles = computed(() => valueOr(this.ensembleOptions, null)?.items ?? []);
   protected readonly withSubstitutes = signal(true);
   protected readonly march = signal(false);
   protected readonly printerId = signal<string | null>(null);
@@ -87,13 +109,18 @@ export class PrintDialog {
     voiceIds: this.voiceIds(),
     substitutes: this.withSubstitutes() ? 'fallback' : 'none',
     layout: this.march() ? 'march' : 'standard',
+    voiceSet: this.voiceSet(),
+    ensembleId: this.choosesEnsemble() ? this.ensembleId() : null,
+    copies: this.copies(),
   }));
-  protected readonly ready = computed(() => this.voiceIds().length > 0 && (this.mode() === 'all' || this.selectedScores().size > 0));
+  protected readonly hasVoices = computed(() => this.lineupMode() || this.voiceIds().length > 0);
+  protected readonly ready = computed(() => this.hasVoices() && (this.mode() === 'all' || this.selectedScores().size > 0));
+  protected readonly withCopies = computed(() => this.current()?.documents.some((d) => d.copies > 1) ?? false);
 
   private readonly fullPlan = rxResource({
     params: () => {
       const request = this.request();
-      return request && (request.scope === 'folder' || request.scope === 'event') && this.open() && this.voiceIds().length ? { request, options: { ...this.options(), mode: 'all' as const, layout: 'standard' as const } } : undefined;
+      return request && (request.scope === 'folder' || request.scope === 'event') && this.open() && this.hasVoices() ? { request, options: { ...this.options(), mode: 'all' as const, layout: 'standard' as const } } : undefined;
     },
     stream: ({ params }) => this.api.get(apiUrl('print', 'printPlan'), printPlanResponseSchema, printQuery(params.request, params.options)),
   });
@@ -109,7 +136,10 @@ export class PrintDialog {
   protected readonly current = computed(() => (this.plan.hasValue() && this.ready() ? this.plan.value() : null));
 
   protected readonly serviceState = rxResource({
-    params: () => (this.current()?.route === 'print-service' && !this.viewport.isMobile() ? this.request() : undefined),
+    params: () => {
+      const plan = this.current();
+      return plan && this.viewport.isDesktop() && (plan.route === 'print-service' || this.service.seenBefore()) ? this.request() : undefined;
+    },
     stream: () => from(this.service.state()),
   });
   protected readonly printers = computed(() => {
@@ -120,14 +150,17 @@ export class PrintDialog {
     const state = valueOr(this.serviceState, null);
     return state && state.kind !== 'ready' ? state : null;
   });
-  protected readonly action = computed<'browser' | 'service' | 'fallback' | 'device' | null>(() => {
+  protected readonly browserChosen = signal(false);
+  private readonly serviceAvailability = computed<ServiceAvailability>(() => {
+    if (this.serviceState.isLoading()) return 'checking';
+    const state = valueOr(this.serviceState, null);
+    if (!state) return 'unknown';
+    return state.kind === 'ready' ? 'ready' : 'unavailable';
+  });
+  protected readonly action = computed(() => {
     const plan = this.current();
     if (!plan) return null;
-    if (!this.viewport.isDesktop()) return 'device';
-    if (plan.route === 'browser') return 'browser';
-    if (this.serviceState.isLoading()) return null;
-    const state = valueOr(this.serviceState, null);
-    return state?.kind === 'ready' ? 'service' : 'fallback';
+    return chooseRoute({ route: plan.route, desktop: this.viewport.isDesktop(), service: this.serviceAvailability(), browserChosen: this.browserChosen() });
   });
   protected readonly canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
 
@@ -156,6 +189,17 @@ export class PrintDialog {
       });
     });
     effect(() => {
+      if (!this.plan.hasValue()) return;
+      const lineup = this.plan.value().lineup;
+      untracked(() => this.lineup.set(lineup));
+    });
+    effect(() => {
+      const options = valueOr(this.ensembleOptions, null);
+      untracked(() => {
+        if (options && !this.ensembleId()) this.ensembleId.set(options.defaultEnsembleId ?? options.items[0]?.id ?? null);
+      });
+    });
+    effect(() => {
       const scores = this.selectableScores();
       untracked(() => {
         if (this.selectedScores().size === 0 && scores.length) this.selectedScores.set(new Set(scores.map((s) => s.scoreId)));
@@ -174,14 +218,41 @@ export class PrintDialog {
     this.voiceChoices.set([...known.values()]);
     this.voiceIds.set(preselected);
     this.withSubstitutes.set(true);
+    this.voiceSet.set('chosen');
+    this.ensembleId.set(null);
+    this.copies.set(new Map());
+    this.lineup.set(null);
     this.march.set(false);
     this.voicePickerOpen.set(false);
     this.queue.set(null);
+    this.browserChosen.set(false);
     this.open.set(true);
   }
 
   protected toggleVoice(id: string): void {
     this.voiceIds.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_PRINT_VOICES ? [...ids, id] : ids));
+  }
+
+  protected setVoiceSet(set: PrintVoiceSet): void {
+    this.voiceSet.set(set);
+    this.copies.set(new Map());
+    this.lineup.set(null);
+  }
+
+  protected chooseEnsemble(id: string): void {
+    if (!id || id === this.ensembleId()) return;
+    this.ensembleId.set(id);
+    this.copies.set(new Map());
+    this.lineup.set(null);
+  }
+
+  protected copiesOf(voiceId: string, stored: number): number {
+    return this.copies().get(voiceId) ?? stored;
+  }
+
+  protected setCopies(voiceId: string, value: number): void {
+    const copies = Number.isFinite(value) ? Math.min(MAX_PRINT_COPIES, Math.max(0, Math.round(value))) : 0;
+    this.copies.update((current) => new Map(current).set(voiceId, copies));
   }
 
   protected pickVoice(id: string): void {
@@ -213,6 +284,12 @@ export class PrintDialog {
 
   protected recheckService(): void {
     this.serviceState.reload();
+  }
+
+  protected async printInBrowserInstead(): Promise<void> {
+    if (this.busy()) return;
+    this.browserChosen.set(true);
+    await this.printInBrowser();
   }
 
   protected async run(): Promise<void> {
@@ -369,6 +446,8 @@ export class PrintDialog {
   }
 
   private voiceNames(): string[] {
+    const lineup = this.lineup();
+    if (this.lineupMode() && lineup) return [this.transloco.translate('print.lineupSource', { name: lineup.ensemble.name })];
     const ids = new Set(this.voiceIds());
     return this.voiceChoices()
       .filter((v) => ids.has(v.id))

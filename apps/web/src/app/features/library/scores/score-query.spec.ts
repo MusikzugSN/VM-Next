@@ -1,4 +1,4 @@
-import { activeFilterCount, DEFAULT_HIDDEN_COLUMNS, parseScoreQuery, readHiddenColumns, scoreQueryParams, scoreTableQuery } from './score-query';
+import { selectionInListOrder, activeFilterCount, DEFAULT_HIDDEN_COLUMNS, parseScoreQuery, readHiddenColumns, scoreQueryParams, scoreTableQuery } from './score-query';
 
 describe('score-query', () => {
   it('hides composer, duration and publisher columns until the person chose columns', () => {
@@ -21,5 +21,20 @@ describe('score-query', () => {
     expect(activeFilterCount(parseScoreQuery({}))).toBe(0);
     expect(activeFilterCount(parseScoreQuery({ folderId: 'f1' }))).toBe(1);
     expect(activeFilterCount(parseScoreQuery({ folderId: 'f1', tagId: 't1' }))).toBe(2);
+  });
+
+  it('orders the selection like the list, then the rest in selection order', () => {
+    const items = [
+      { id: 'a', title: 'A' },
+      { id: 'b', title: 'B' },
+      { id: 'c', title: 'C' },
+    ];
+    const selected = new Map([
+      ['x', 'X'],
+      ['c', 'C'],
+      ['a', 'A'],
+      ['y', 'Y'],
+    ]);
+    expect(selectionInListOrder(items, selected).map((s) => s.id)).toEqual(['a', 'c', 'x', 'y']);
   });
 });

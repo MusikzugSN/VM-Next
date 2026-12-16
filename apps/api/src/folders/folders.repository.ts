@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { EnsembleOption } from '@vm-web/shared';
+import { fitsFolderNumber, folderNumberKey, highestNumericFolderNumber, nextFolderNumbers, startNumberOf, type EnsembleOption, type FolderAddScoresEntry } from '@vm-web/shared';
 import { and, asc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { likePattern } from '../common/sql';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { ensembles, folderEntries, folders, scores } from '../db/schema';
 import { scoreCandidatePage } from '../library/library-helpers';
-import { displayFolderNumber } from './folder-number';
+import { displayFolderNumber, folderNumberSortKey } from './folder-number';
 
 const scoreCount = sql<number>`(select count(*) from folder_entries x where x.folder_id = ${folders.id})`;
 
@@ -20,6 +20,19 @@ export interface FolderEntryNumber {
 
 export type CreateFolderResult = 'created' | 'unknown-ensemble' | 'archived-ensemble';
 export type AddEntryResult = 'added' | 'unknown-folder' | 'unknown-score' | 'already-contained';
+
+export type AddEntriesResult =
+  | { kind: 'added'; added: { scoreId: string; number: string }[]; skipped: string[] }
+  | { kind: 'unknown-folder' }
+  | { kind: 'unknown-score' }
+  | { kind: 'number-taken'; index: number }
+  | { kind: 'number-too-long'; index: number };
+
+export interface FolderNumbering {
+  highest: string | null;
+  takenNumbers: string[];
+  containedScoreIds: string[];
+}
 
 @Injectable()
 export class FoldersRepository {
@@ -108,6 +121,66 @@ export class FoldersRepository {
       .from(folderEntries)
       .where(and(eq(folderEntries.folderId, folderId), sql`${folderEntries.number} regexp '^[0-9]{1,15}$'`));
     return row?.max ?? null;
+  }
+
+  async numbering(folderId: string, scoreIds: readonly string[]): Promise<FolderNumbering> {
+    const rows = await this.numbersOf(this.db, folderId);
+    const wanted = new Set(scoreIds);
+    return {
+      highest: highestNumericFolderNumber(rows.map((r) => r.number)),
+      takenNumbers: rows.filter((r) => r.numberSuffix === null).map((r) => r.number),
+      containedScoreIds: rows.filter((r) => wanted.has(r.scoreId)).map((r) => r.scoreId),
+    };
+  }
+
+  addEntries(folderId: string, entries: readonly FolderAddScoresEntry[], startNumber?: string): Promise<AddEntriesResult> {
+    return this.db.transaction((tx) => this.insertNumberedEntries(tx, folderId, entries, startNumber));
+  }
+
+  async insertNumberedEntries(tx: Tx, folderId: string, entries: readonly FolderAddScoresEntry[], startNumber?: string): Promise<AddEntriesResult> {
+    const [folder] = await tx.select({ id: folders.id }).from(folders).where(eq(folders.id, folderId)).for('update');
+    if (!folder) return { kind: 'unknown-folder' };
+    const scoreIds = [...new Set(entries.map((e) => e.scoreId))];
+    const found = await tx.select({ id: scores.id }).from(scores).where(inArray(scores.id, scoreIds)).for('share');
+    if (found.length !== scoreIds.length) return { kind: 'unknown-score' };
+
+    const existing = await this.numbersOf(tx, folderId);
+    const contained = new Set(existing.map((r) => r.scoreId));
+    const takenPairs = new Set(existing.map((r) => folderNumberKey(r.number, r.numberSuffix)));
+    const fresh = entries.map((entry, index) => ({ entry, index })).filter(({ entry }) => !contained.has(entry.scoreId));
+
+    const takenIndex = fresh.find(({ entry }) => entry.number !== undefined && takenPairs.has(folderNumberKey(entry.number, entry.numberSuffix)));
+    if (takenIndex) return { kind: 'number-taken', index: takenIndex.index };
+
+    const taken = new Set(existing.filter((r) => r.numberSuffix === null).map((r) => r.number));
+    for (const { entry } of fresh) if (entry.number !== undefined && entry.numberSuffix === null) taken.add(entry.number);
+    const automatic = fresh.filter(({ entry }) => entry.number === undefined);
+    const numbers = nextFolderNumbers(startNumber ?? startNumberOf(highestNumericFolderNumber(existing.map((r) => r.number))), taken, automatic.length);
+    const tooLong = automatic.findIndex((_, i) => !fitsFolderNumber(numbers[i]));
+    if (tooLong >= 0) return { kind: 'number-too-long', index: automatic[tooLong].index };
+    const auto = new Map(automatic.map(({ index }, i) => [index, numbers[i]]));
+
+    const rows = fresh.map(({ entry, index }) => {
+      const number = entry.number ?? (auto.get(index) as string);
+      const numberSuffix = entry.number === undefined ? null : entry.numberSuffix;
+      return { folderId, scoreId: entry.scoreId, number, numberSuffix, numberSortKey: folderNumberSortKey(number, numberSuffix) };
+    });
+    if (rows.length) {
+      await tx.insert(folderEntries).values(rows);
+      await this.touch(tx, folderId, {});
+    }
+    return {
+      kind: 'added',
+      added: rows.map((r) => ({ scoreId: r.scoreId, number: r.number + (r.numberSuffix ?? '') })),
+      skipped: entries.filter((e) => contained.has(e.scoreId)).map((e) => e.scoreId),
+    };
+  }
+
+  private numbersOf(db: Database | Tx, folderId: string) {
+    return db
+      .select({ scoreId: folderEntries.scoreId, number: folderEntries.number, numberSuffix: folderEntries.numberSuffix })
+      .from(folderEntries)
+      .where(eq(folderEntries.folderId, folderId));
   }
 
   create(folder: { id: string; ensembleId: string; name: string; showInMyArea: boolean }): Promise<CreateFolderResult> {

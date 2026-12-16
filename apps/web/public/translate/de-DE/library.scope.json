@@ -67,7 +67,15 @@
     "fieldCreated": "Feld „{{ name }}“ angelegt.",
     "saveScore": "Stück speichern",
     "created": "„{{ title }}“ angelegt.",
-    "saved": "Änderungen gespeichert."
+    "saved": "Änderungen gespeichert.",
+    "folders": "Mappen",
+    "foldersHint": "Das Stück kommt beim Speichern direkt in diese Mappen. Nummer leer lassen = nächste freie Nummer.",
+    "addFolder": "Mappe hinzufügen",
+    "chooseFolders": "Mappen wählen",
+    "applyFolders": "Übernehmen",
+    "folderNumber": "Nummer in {{ name }}",
+    "removeFolder": "{{ name }} entfernen",
+    "tooManyFolders": "Du kannst höchstens {{ max }} Mappen auf einmal wählen. Entferne bitte einige."
   },
   "scores": {
     "count": {
@@ -467,6 +475,28 @@
       "checking": "Seiten werden geprüft …",
       "converting": "Seite {{ page }} von {{ total }} wird umgewandelt …",
       "failed": "Die Datei ließ sich nicht umwandeln und wird im Original übernommen."
+    }
+  },
+  "assignFolders": {
+    "action": "Zu Mappe hinzufügen",
+    "title": "Zu Mappe hinzufügen",
+    "hint": "Nummern werden ab der nächsten freien vergeben. Du kannst jede Nummer ändern.",
+    "search": "Mappe suchen",
+    "none": "Keine Mappe gefunden, in der du Stücke hinzufügen darfst.",
+    "startNumber": "Startnummer (optional)",
+    "startInvalid": "Nur Ziffern, z. B. 12. Bitte korrigieren oder leer lassen.",
+    "numberFor": "Nummer für {{ title }}",
+    "contained": "Schon in der Mappe",
+    "loadFailed": "Die Nummern dieser Mappe ließen sich nicht laden.",
+    "tooMany": "Du kannst höchstens {{ max }} Stücke auf einmal hinzufügen. Wähle bitte weniger Stücke aus.",
+    "submit": "Hinzufügen",
+    "done": {
+      "one": "1 Stück in die Mappe aufgenommen",
+      "other": "{{ count }} Mappeneinträge hinzugefügt"
+    },
+    "skipped": {
+      "one": "1 Stück war schon in der Mappe und wurde übersprungen",
+      "other": "{{ count }} Stücke waren schon in der Mappe und wurden übersprungen"
     }
   }
 }

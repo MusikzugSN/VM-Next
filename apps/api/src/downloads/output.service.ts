@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { MemberSheet, SubstituteMode, VoiceRef } from '@vm-web/shared';
+import type { MemberSheet, Ref, SubstituteMode, VoiceRef } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { MeRepository } from '../me/me.repository';
 import { MeService } from '../me/me.service';
-import { relevantVoiceIds, resolveSheets, sheetsForOutput, voicesWithoutOutput } from '../me/sheet-resolution';
+import { type LineupSlot, relevantVoiceIds, resolveLineupSheets, resolveSheets, sheetsForOutput, voicesWithoutOutput } from '../me/sheet-resolution';
 import { DownloadsRepository, type NumberedScoreRow } from './downloads.repository';
 
 type OutputMode = 'download' | 'print';
@@ -13,12 +13,20 @@ export type OutputScope =
   | { kind: 'score'; scoreId: string }
   | { kind: 'folder'; folderId: string }
   | { kind: 'event'; eventId: string }
-  | { kind: 'selection'; scoreIds: readonly string[]; folderId?: string; eventId?: string };
+  | {
+      kind: 'selection';
+      scoreIds: readonly string[];
+      folderId?: string;
+      eventId?: string;
+    };
 
 type OutputEntry = NumberedScoreRow;
 
+export type OutputVoices = { kind: 'chosen'; voiceIds: readonly string[] } | { kind: 'lineup'; ensemble: Ref; copies: ReadonlyMap<string, number> };
+
 interface OutputDocument extends OutputEntry {
   sheet: MemberSheet;
+  copies: number;
   fileKey: string;
   sizeBytes: number;
 }
@@ -28,6 +36,14 @@ export interface OutputPlan {
   documents: OutputDocument[];
   missing: { entry: OutputEntry; voice: VoiceRef }[];
   activeVoices: VoiceRef[];
+  lineup: { ensemble: Ref; voices: LineupSlot[] } | null;
+}
+
+interface ChosenSheets {
+  chosen: { entry: OutputEntry; sheet: MemberSheet; copies: number }[];
+  missing: OutputPlan['missing'];
+  activeVoices: VoiceRef[];
+  lineup: OutputPlan['lineup'];
 }
 
 @Injectable()
@@ -38,32 +54,85 @@ export class OutputService {
     @Inject(MeService) private readonly meService: MeService,
   ) {}
 
-  async plan(access: AccessContext, mode: OutputMode, scope: OutputScope, voiceIds: readonly string[], substitutes: SubstituteMode): Promise<OutputPlan> {
+  async plan(access: AccessContext, mode: OutputMode, scope: OutputScope, voices: OutputVoices, substitutes: SubstituteMode): Promise<OutputPlan> {
     const { name, entries } = await this.entries(access, mode, scope);
+    const { chosen, missing, activeVoices, lineup } =
+      voices.kind === 'lineup' ? await this.lineupSheets(entries, voices, substitutes) : await this.memberSheets(access, entries, voices.voiceIds, substitutes);
+    const files = await this.repo.fileKeys(chosen.map((c) => c.sheet.sheetId));
+    return {
+      name,
+      documents: chosen.map(({ entry, sheet, copies }) => {
+        const file = files.get(sheet.sheetId) as {
+          fileKey: string;
+          sizeBytes: number;
+        };
+        return {
+          ...entry,
+          sheet,
+          copies,
+          fileKey: file.fileKey,
+          sizeBytes: file.sizeBytes,
+        };
+      }),
+      missing,
+      activeVoices,
+      lineup,
+    };
+  }
+
+  private async memberSheets(
+    access: AccessContext,
+    entries: readonly OutputEntry[],
+    voiceIds: readonly string[],
+    substitutes: SubstituteMode,
+  ): Promise<ChosenSheets> {
     const voices = await this.meService.activeVoices(access.userId, voiceIds);
     const sheetMap = await this.me.sheetsFor(
       entries.map((e) => e.scoreId),
       relevantVoiceIds(voices),
     );
-
-    const chosen: { entry: OutputEntry; sheet: MemberSheet }[] = [];
-    const missing: OutputPlan['missing'] = [];
+    const result: ChosenSheets = {
+      chosen: [],
+      missing: [],
+      activeVoices: [...voices.active],
+      lineup: null,
+    };
     for (const entry of entries) {
       const resolved = resolveSheets(voices, sheetMap.get(entry.scoreId) ?? []);
       const out = sheetsForOutput(resolved, substitutes);
-      for (const voice of voicesWithoutOutput(voices, resolved, out)) missing.push({ entry, voice });
-      for (const sheet of out) chosen.push({ entry, sheet });
+      for (const voice of voicesWithoutOutput(voices, resolved, out)) result.missing.push({ entry, voice });
+      for (const sheet of out) result.chosen.push({ entry, sheet, copies: 1 });
     }
-    const files = await this.repo.fileKeys(chosen.map((c) => c.sheet.sheetId));
-    return {
-      name,
-      documents: chosen.map(({ entry, sheet }) => {
-        const file = files.get(sheet.sheetId) as { fileKey: string; sizeBytes: number };
-        return { ...entry, sheet, fileKey: file.fileKey, sizeBytes: file.sizeBytes };
-      }),
-      missing,
-      activeVoices: [...voices.active],
+    return result;
+  }
+
+  private async lineupSheets(
+    entries: readonly OutputEntry[],
+    voices: Extract<OutputVoices, { kind: 'lineup' }>,
+    substitutes: SubstituteMode,
+  ): Promise<ChosenSheets> {
+    const stored = await this.repo.lineup(voices.ensemble.id);
+    const slots = stored.map(({ voice, copies }) => ({
+      voice,
+      copies: voices.copies.get(voice.id) ?? copies,
+    }));
+    const substitutesOf = await this.me.substitutesOf(stored.map((s) => s.voice.id));
+    const sheetMap = await this.me.sheetsFor(
+      entries.map((e) => e.scoreId),
+      relevantVoiceIds({ active: stored.map((s) => s.voice), substitutesOf }),
+    );
+    const result: ChosenSheets = {
+      chosen: [],
+      missing: [],
+      activeVoices: [],
+      lineup: { ensemble: voices.ensemble, voices: stored },
     };
+    for (const entry of entries) {
+      const resolved = resolveLineupSheets(slots, substitutesOf, sheetMap.get(entry.scoreId) ?? [], substitutes);
+      for (const voice of resolved.missingVoices) result.missing.push({ entry, voice });
+      for (const { sheet, copies } of resolved.sheets) result.chosen.push({ entry, sheet, copies });
+    }
+    return result;
   }
 
   private async entries(access: AccessContext, mode: OutputMode, scope: OutputScope): Promise<{ name: string; entries: OutputEntry[] }> {

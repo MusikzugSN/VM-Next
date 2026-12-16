@@ -42,8 +42,16 @@ export class DownloadsService {
   }
 
   async zip(access: AccessContext, scope: OutputScope, voiceIds: readonly string[], substitutes: SubstituteMode): Promise<FileResult> {
-    const plan = await this.output.plan(access, 'download', scope, voiceIds, substitutes);
-    const names = uniqueNames(plan.documents.map((d) => sheetFileName({ number: d.number, title: d.title, voice: d.sheet.voice.name })));
+    const plan = await this.output.plan(access, 'download', scope, { kind: 'chosen', voiceIds }, substitutes);
+    const names = uniqueNames(
+      plan.documents.map((d) =>
+        sheetFileName({
+          number: d.number,
+          title: d.title,
+          voice: d.sheet.voice.name,
+        }),
+      ),
+    );
     const archive = new ZipArchive({ store: true });
 
     void (async () => {

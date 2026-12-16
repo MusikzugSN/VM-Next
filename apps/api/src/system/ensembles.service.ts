@@ -20,7 +20,7 @@ import { assertKnownIds, assertNoDuplicates } from '../common/validation/id-list
 import { withNameTaken } from '../db/db-errors';
 import { assertEnsembleInScope } from '../library/library-helpers';
 import { lineupTemplateFile } from '../seed/defaults';
-import { loadLineupTemplate } from '../seed/lineup-template';
+import { loadLineupTemplate, type LineupEntry } from '../seed/lineup-template';
 import { EnsemblesRepository, type EnsembleRecord, type EnsembleTreeRow } from './ensembles.repository';
 
 @Injectable()
@@ -65,7 +65,8 @@ export class EnsemblesService {
     };
   }
 
-  async create(body: CreateEnsembleBody): Promise<{ id: string }> {
+  async create(access: AccessContext, body: CreateEnsembleBody): Promise<{ id: string }> {
+    if (body.applyLineupTemplate) assertMayApplyLineupTemplate(access);
     await this.ensemble(body.parentId, 'Unknown parent');
     const template = body.applyLineupTemplate ? await loadLineupTemplate(lineupTemplateFile()) : undefined;
     const id = uuidv7();
@@ -117,15 +118,17 @@ export class EnsemblesService {
     });
   }
 
-  async setLineup(ensembleId: string, voiceIds: readonly string[]): Promise<void> {
+  async setLineup(ensembleId: string, lineup: readonly LineupEntry[]): Promise<void> {
     await this.ensemble(ensembleId);
-    assertNoDuplicates(voiceIds, '/body/voiceIds');
-    assertKnownIds(voiceIds, await this.repo.existingVoiceIds(voiceIds), '/body/voiceIds', 'unknown_voice');
-    await this.repo.setLineup(ensembleId, voiceIds);
+    const voiceIds = lineup.map((v) => v.voiceId);
+    assertNoDuplicates(voiceIds, '/body/voices');
+    assertKnownIds(voiceIds, await this.repo.existingVoiceIds(voiceIds), '/body/voices', 'unknown_voice');
+    await this.repo.setLineup(ensembleId, lineup);
   }
 
-  async applyLineupTemplate(ensembleId: string): Promise<ApplyLineupTemplateResponse> {
+  async applyLineupTemplate(access: AccessContext, ensembleId: string): Promise<ApplyLineupTemplateResponse> {
     await this.ensemble(ensembleId);
+    assertMayApplyLineupTemplate(access);
     return this.repo.applyLineupTemplate(ensembleId, await loadLineupTemplate(lineupTemplateFile()));
   }
 
@@ -191,4 +194,8 @@ export function descendantsOf(id: string, all: readonly { id: string; parentId: 
     }
   }
   return result;
+}
+
+function assertMayApplyLineupTemplate(access: AccessContext): void {
+  if (!access.has('voice.create')) throw ProblemException.forbidden('Applying the lineup template creates voices and needs voice.create');
 }

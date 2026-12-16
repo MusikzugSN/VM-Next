@@ -1,5 +1,5 @@
 import type { VoiceRef } from '@vm-web/shared';
-import { defaultPageCount, relevantVoiceIds, resolveSheets, sheetsForOutput, voicesWithoutOutput, type SheetRow, type VoiceSelection } from './sheet-resolution';
+import { defaultPageCount, relevantVoiceIds, resolveLineupSheets, resolveSheets, sheetsForOutput, voicesWithoutOutput, type SheetRow, type VoiceSelection } from './sheet-resolution';
 
 const v = (id: string): VoiceRef => ({ id, name: id, instrumentId: 'i' });
 const TP1 = v('tp1');
@@ -53,7 +53,6 @@ describe('resolveSheets (M-2, M-3, N-9)', () => {
   });
 
   it('never shows an active voice as substitute and no sheet twice', () => {
-    // tp1 is active and also substitute of tp2; flh1 is substitute of both
     const r = resolveSheets(selection([TP1, TP2], { tp1: [FLH1], tp2: [TP1, FLH1] }), [sheet(TP1), sheet(FLH1)]);
     expect(r.sheets.map((s) => [s.voice.id, s.kind, s.substituteFor?.id ?? null])).toEqual([
       ['tp1', 'own', null],
@@ -102,5 +101,42 @@ describe('voicesWithoutOutput (M-3, M-7)', () => {
     const sel = selection([TP1, TP2], { tp1: [FLH1], tp2: [FLH1] });
     expect(missing(sel, [sheet(FLH1)])).toEqual([]);
     expect(missing(sel, [sheet(FLH1)], 'none')).toEqual(['tp1', 'tp2']);
+  });
+});
+
+describe('resolveLineupSheets (D-9, M-3)', () => {
+  const subs = new Map(Object.entries({ tp1: [FLH1], tp2: [FLH1] }));
+  const pick = (r: ReturnType<typeof resolveLineupSheets>) => r.sheets.map((s) => [s.sheet.voice.id, s.sheet.kind, s.copies]);
+
+  it('keeps the lineup order and copies, the same substitute may serve several voices', () => {
+    const r = resolveLineupSheets(
+      [
+        { voice: TP2, copies: 2 },
+        { voice: TP1, copies: 1 },
+        { voice: HN_F, copies: 1 },
+      ],
+      subs,
+      [sheet(FLH1), sheet(TP1)],
+      'fallback',
+    );
+    expect(pick(r)).toEqual([
+      ['flh1', 'substitute', 2],
+      ['tp1', 'own', 1],
+    ]);
+    expect(r.missingVoices).toEqual([HN_F]);
+  });
+
+  it('leaves out voices with 0 copies and uses no substitute for mode none', () => {
+    const r = resolveLineupSheets(
+      [
+        { voice: TP1, copies: 0 },
+        { voice: TP2, copies: 1 },
+      ],
+      subs,
+      [sheet(FLH1), sheet(TP1)],
+      'none',
+    );
+    expect(pick(r)).toEqual([]);
+    expect(r.missingVoices).toEqual([TP2]);
   });
 });
