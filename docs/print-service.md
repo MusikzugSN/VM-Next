@@ -7,12 +7,12 @@ Die Schemas liegen in `libs/shared/src/lib/print-service/print-service.schema.ts
 ## Netzwerk und Sicherheit
 
 - Lauscht **nur auf `127.0.0.1:17631`** (nicht `0.0.0.0`, kein IPv6-Wildcard). Kein TLS: `http://127.0.0.1` gilt in Browsern als sicherer Kontext, Aufrufe aus einer HTTPS-Seite sind erlaubt.
-- **Origin-Prüfung (D-4):** Erlaubt ist genau die eingetragene VM-Web-Adresse (Konfiguration › Drucken › „Öffentliche Adresse von VM-Web“, `publicBaseUrl`). Der Druckservice liest sie aus seiner lokalen Konfigurationsdatei. Anfragen mit anderem oder fehlendem `Origin` → `403 { "code": "origin-not-allowed" }`.
+- **Origin-Prüfung (D-4):** Erlaubt ist genau die VM-Web-Adresse, die der Druckservice aus seiner lokalen `config.json` oder aus `VMWEB_PRINT_ORIGIN` liest. In VM-Web selbst wird sie nicht eingetragen. Anfragen mit anderem oder fehlendem `Origin` → `403 { "code": "origin-not-allowed" }`.
 - **CORS:** Für die erlaubte Origin `Access-Control-Allow-Origin: <origin>`, `Vary: Origin`, `Access-Control-Allow-Methods: GET, POST`, `Access-Control-Allow-Headers: Content-Type`. Preflight (`OPTIONS`) beantwortet er mit `204`.
 - **Private Network Access (Chrome):** Auf Preflights mit `Access-Control-Request-Private-Network: true` antwortet er zusätzlich mit `Access-Control-Allow-Private-Network: true`.
 - Keine Cookies, keine Anmeldung: Wer die erlaubte VM-Web-Seite offen hat, darf drucken (D-7).
 - Größe eines PDFs höchstens 200 MB, sonst `413` (Vertrag 1) bzw. `download-too-large` am Stück (Vertrag 2).
-- **Download (Vertrag 2):** nur von der eingetragenen VM-Web-Adresse (`allowedOrigin` + Pfad aus `API_ROUTES`), ohne Weiterleitungen (`redirect: 'error'`), höchstens 200 MB je Stück, die Datei muss mit `%PDF-` beginnen. Aus der Antwort übernimmt er nur `VMWeb-Print-Sides` (`one-sided`, `two-sided-long-edge`, `two-sided-short-edge`) und `VMWeb-Print-Media` (`A4`, `A3`); andere Werte ersetzt er durch `one-sided` und `A4`. Antwortet VM-Web mit `503 print-busy`, versucht er es bis zu fünfmal mit wachsender Pause (1 s, 2 s, 4 s …).
+- **Download (Vertrag 2):** nur von der konfigurierten VM-Web-Adresse (`allowedOrigin` + Pfad aus `API_ROUTES`), ohne Weiterleitungen (`redirect: 'error'`), höchstens 200 MB je Stück, die Datei muss mit `%PDF-` beginnen. Aus der Antwort übernimmt er nur `VMWeb-Print-Sides` (`one-sided`, `two-sided-long-edge`, `two-sided-short-edge`) und `VMWeb-Print-Media` (`A4`, `A3`); andere Werte ersetzt er durch `one-sided` und `A4`. Antwortet VM-Web mit `503 print-busy`, versucht er es bis zu fünfmal mit wachsender Pause (1 s, 2 s, 4 s …).
 
 ## Endpunkte
 

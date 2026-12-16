@@ -77,5 +77,16 @@ export function statusChanges(before: readonly PrintJob[], after: readonly Print
   return after.filter((job) => previous.has(job.id) && previous.get(job.id) !== job.status).map((job) => ({ job, status: job.status }));
 }
 
+export type PrintAction = 'browser' | 'service' | 'fallback' | 'device';
+export type ServiceAvailability = 'ready' | 'unavailable' | 'checking' | 'unknown';
+
+export function chooseRoute(input: { route: PrintPlanResponse['route']; desktop: boolean; service: ServiceAvailability; browserChosen: boolean }): PrintAction | null {
+  if (!input.desktop) return 'device';
+  if (input.browserChosen) return 'browser';
+  if (input.service === 'ready') return 'service';
+  if (input.service === 'checking') return null;
+  return input.route === 'browser' ? 'browser' : 'fallback';
+}
+
 export const isRunning = (status: PrintJobStatus) => status === 'waiting' || status === 'printing';
 export const canRetry = (status: PrintJobStatus) => status === 'failed' || status === 'done' || status === 'cancelled';

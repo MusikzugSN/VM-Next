@@ -156,7 +156,6 @@ const checks = {
     const musician = await one("SELECT id FROM roles WHERE default_key = 'musician'");
     check('E2E-1.4', !!ens && s?.default_ensemble_id === ens.id, 'Standard-Ensemble = Hauptorchester', ens?.id, s?.default_ensemble_id);
     check('E2E-1.4', s?.default_role_id === musician?.id, 'Standardrolle = Musiker:in', musician?.id, s?.default_role_id);
-    check('E2E-1.4', (s?.public_base_url ?? '').replace(/\/$/, '') === VM, 'VM-Web-Adresse für den Druckservice', VM, s?.public_base_url);
     const count = Number((await one('SELECT count(*) AS n FROM users')).n);
     check('E2E-1.4', count === 1, 'Noch niemand außer dem Admin angemeldet', 1, count);
   },

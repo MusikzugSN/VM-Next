@@ -47,8 +47,5 @@
     @case ('defaults') {
       <vm-defaults-settings [config]="c" [readonly]="!canEdit()" (changed)="config.reload()" />
     }
-    @case ('print') {
-      <vm-print-settings [config]="c" [readonly]="!canEdit()" (changed)="config.reload()" />
-    }
   }
 }

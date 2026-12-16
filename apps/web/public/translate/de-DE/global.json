@@ -430,8 +430,8 @@
       "duplexOne": "1 Blatt beidseitig",
       "duplex": "{{ sheets }} Blätter beidseitig"
     },
-    "routeBrowser": "{{ pages }} – du druckst über den Druckdialog des Browsers (bis {{ limit }} Seiten).",
-    "routeService": "{{ pages }} – wird über den Druckservice auf diesem Computer gedruckt.",
+    "routeBrowser": "{{ pages }} – du druckst über den Druckdialog des Browsers.",
+    "routeService": "{{ pages }} – wird über den Druckservice auf diesem Computer gedruckt. Lieber im Browser? Dann wähle „Im Browser drucken“.",
     "printer": "Drucker",
     "defaultPrinter": "Standard",
     "serviceMissing": "Druckservice nicht erreichbar.",

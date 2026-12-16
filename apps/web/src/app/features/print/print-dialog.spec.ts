@@ -177,6 +177,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
       ...service,
       state: async () => ({ kind: 'ready', status: { version: '2.0.0', contracts: [1, 2], printers: [{ id: 'hp', name: 'HP', isDefault: true }] } }),
       submitJob: async (request) => (submitted.push(request), Promise.reject(new Error('stop'))),
+      seenBefore: () => true,
     };
     await TestBed.configureTestingModule({
       imports: [
@@ -248,6 +249,16 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     expect(document.body.textContent).not.toContain('Druck & Besetzung bearbeiten');
     button('An Druckservice senden')?.click();
     await settle(fixture);
+  });
+
+  it('offers the browser next to a running print service, only for this job (D-3)', async () => {
+    const fixture = await openWith('browser', 1280);
+    expect(button('An Druckservice senden')).toBeTruthy();
+    button('Im Browser drucken')?.click();
+    await settle(fixture);
+    expect(posts).toEqual(['/internal/v1/print/print-job']);
+    expect(submitted).toEqual([]);
+    expect(text()).toContain('Der Auftrag hat 2 Stücke.');
   });
 
   it('sends the pieces of a print job to the print service by token', async () => {

@@ -3,7 +3,6 @@ import type { AcceptedLegalTemplate } from '../db/schema';
 import { MODULES_SLOT } from './legal-templates';
 
 interface LegalModuleState {
-  printServiceConfigured: boolean;
   membersInUse: boolean;
 }
 
@@ -16,7 +15,7 @@ export interface LegalModule {
 export const LEGAL_MODULES: readonly LegalModule[] = [
   { key: 'base', hasSection: false, isActive: () => true },
   { key: 'library', hasSection: true, isActive: () => true },
-  { key: 'print-service', hasSection: true, isActive: (s) => s.printServiceConfigured },
+  { key: 'print-service', hasSection: true, isActive: () => true },
   { key: 'members', hasSection: true, isActive: (s) => s.membersInUse },
   { key: 'notifications', hasSection: true, isActive: () => false },
 ];

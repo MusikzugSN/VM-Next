@@ -226,7 +226,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 - Druckdialog, aufrufbar aus Mappe, Event, Stück und Stückliste:
   - Auswahl von Umfang und Stimmen. Aus Mein Bereich sind die aktiven Stimmen vorgewählt, aus der Notenverwaltung keine (`preselect: 'none'`).
   - Druckregeln des Ensembles werden nur angezeigt.
-  - Vorab steht fest, welcher Weg genommen wird: Browser oder Druckservice (Seitengrenze aus der Konfiguration, D-2).
+  - Vorab steht fest, welcher Weg genommen wird: Browser oder Druckservice (läuft der Druckservice, immer er; sonst feste Seitengrenze von 5 Seiten, D-2, D-3).
 - Jeder Weg beginnt mit `POST print/print-job`; die API liefert ein Token und die Stücke.
 - Browser-Weg: Jedes Stück kommt als Blob in ein verstecktes `iframe`, danach folgt `print()`. Bei mehreren Stücken zeigt der Dialog die Liste und druckt mit „Stück k von n drucken“ eines nach dem anderen.
 - Geräte-Weg (Smartphone, Tablet): ein Stück öffnet sich sofort; mehrere stehen als Liste mit „Öffnen“ je Stück und „Alle teilen“ da. Beim Schließen meldet der Dialog den Auftrag mit `print-job/{token}/close` ab.
@@ -368,7 +368,7 @@ Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)
   - Ersatz- und Fehlt-Zähler in der Mappenliste; die Mappe selbst zeigt „fehlt“ über `missingCount`.
   - Suche in Mappen- und Eventlisten sowie Zähler an den Tabs „Kommende/Archiv“.
   - Mappen mit Nummer, eigene Felder und Hörprobe auf der Stückseite; Tags-Spalte in der Tag-Liste.
-  - Hinweis „Mehr als 10 Seiten druckt der Druckservice“ (Seitengrenze ist nur in `system` lesbar), kommt mit Stufe 6.
+  - Hinweis „Mehr als 5 Seiten druckt der Druckservice“ (feste Seitengrenze `BROWSER_PRINT_PAGE_LIMIT`), kommt mit Stufe 6.
   - Abschnitt „Druckservice auf diesem Computer“ im Profil, kommt mit Stufe 6.
 - **Hochladen und Drucken vor Stufe 4/6:** Die Buttons sind schon da und rufen `UploadLauncher` bzw. `PrintLauncher` auf; bis die Dialoge gebaut sind, erklärt ein Toast, wann die Funktion kommt.
 - **Pluralformen:** eigene Pipe `tPlural` (`<key>.one` / `<key>.other`) statt eines Transloco-Plugins.
@@ -406,9 +406,9 @@ Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)
 - **Abstände:** Jede geroutete Seite ist ein senkrechter Stapel mit 24 px (Handy) bzw. 32 px (ab `md`) zwischen ihren Abschnitten (`styles.css`, `#main > router-outlet + *`); vorher war das Seitenelement `display: block` und der Abstand von `<main>` griff nicht. Dialog-Elemente sind `display: contents`, eine leere Listen-Statuszeile ist ausgeblendet, damit sie keine Lücke erzeugen. Listenzeilen und Tabellenzellen haben `px-4 py-3`, Hinweisboxen `p-4`, Einleitungen `mt-2`; die Stücktabelle bleibt seitlich enger (`px-3`).
 - **Navigation:** „Meine Uploads“ und „Profil“ stehen in der Seitenleiste unter Mein Bereich (Uploads war vorher nirgends verlinkt). Detailseiten halten ihren Listeneintrag aktiv (`isActive` in `nav.ts`); Stücke aus Mein Bereich markieren „Start“. Breadcrumbs zeigen Bereich / Liste / Name (z. B. „Noten / Mappen verwalten / Frühjahrskonzert 2027“); den Namen setzt die Detailseite über `usePageName`, er ist auch Fenstertitel und Kopfzeile auf Tablet und Handy.
 - **Drucken (Stufe 6):**
-  - Vertrag mit dem Druckservice in `libs/shared/src/lib/print-service` und `docs/print-service.md`: `http://127.0.0.1:17631/v1`, `GET /status`, `GET/POST /jobs`, `POST /jobs/{id}/cancel|retry`, Origin-Prüfung gegen die eingetragene VM-Web-Adresse, CORS inkl. Private Network Access. Der Druckservice selbst wird danach gebaut.
+  - Vertrag mit dem Druckservice in `libs/shared/src/lib/print-service` und `docs/print-service.md`: `http://127.0.0.1:17631/v1`, `GET /status`, `GET/POST /jobs`, `POST /jobs/{id}/cancel|retry`, Origin-Prüfung gegen die VM-Web-Adresse aus der Konfiguration des Druckservice (`VMWEB_PRINT_ORIGIN`), CORS inkl. Private Network Access. Der Druckservice selbst wird danach gebaut.
   - Der Druckdialog sitzt in der Seitenhülle (`PrintLauncher.open({ scope, id, title, voiceIds })`) und ist erreichbar aus Mein Bereich (Mappe, Event, Stück) und der Notenverwaltung (Stück, Mappe bearbeiten, Event bearbeiten). Wahl: Umfang (ganz oder Auswahl), Stimmen, beidseitig, Ersatzstimmen; „So wird gedruckt“ zeigt Seiten → Blätter je Stück und fehlende Stimmen.
-  - Weg: bis zur Seitengrenze Browser (verstecktes iframe + `print()`), darüber Druckservice mit Druckerwahl; ohne Druckservice Warnung, Link zur Anleitung und „Im Browser drucken“ (D-3). Auf Handy und Tablet „PDF öffnen“ bzw. „Teilen“.
+  - Weg: läuft der Druckservice, immer er mit Druckerwahl, daneben „Im Browser drucken“ für diesen einen Auftrag; sonst bis zur Seitengrenze (5 Seiten) Browser (verstecktes iframe + `print()`), darüber ohne Druckservice Warnung, Link zur Anleitung und „Im Browser drucken“ (D-3). Auf Handy und Tablet „PDF öffnen“ bzw. „Teilen“.
   - Druckverlauf `/print`: Status des Druckservice, Aufträge mit Wartend/Druckt/Fertig/Fehler/Abgebrochen, Abbrechen und „Erneut senden“, Abfrage alle 2 s bei sichtbarer Seite, Statuswechsel als Toast; ohne Druckservice die Installationsanleitung mit der VM-Web-Adresse zum Kopieren.
 - **Nach Stufe 6:**
   - Mehrfachauswahl in den Listen von Mein Bereich (Mappe, Event, Tag) mit „Als ZIP“ und „Drucken“ (M-6, M-7) und in der Stückliste der Notenverwaltung mit „Drucken“ und – mit `folder.edit` – „Zu Mappe hinzufügen“ (Dialog: Mappen wählen, je Mappe optionale Startnummer und Nummer je Stück, vorbelegt mit der Vorschau aus `numbering`; N-5); die Aktionen stehen in einer schwebenden Leiste (`vm-selection-bar`), damit sich die Liste nicht verschiebt.

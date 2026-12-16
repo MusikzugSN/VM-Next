@@ -211,7 +211,6 @@ export const API_ROUTES = {
     configDefaultOptions: get('config/default-options'),
     updateClub: post('config/update-club'),
     updateDefaults: post('config/update-defaults'),
-    updatePrint: post('config/update-print'),
     uploadLogo: multipart(post('config/upload-logo')),
     removeLogo: post('config/remove-logo'),
     legalSettings: get('legal/settings'),

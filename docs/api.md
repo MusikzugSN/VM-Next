@@ -1400,7 +1400,7 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
 ```json
 {
   "totalPages": 62,
-  "pageLimit": 10,
+  "pageLimit": 5,
   "route": "print-service",
   "layout": "standard",
   "march": null,
@@ -1735,7 +1735,6 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 {
   "club": { "clubName": "Musikzug Beispielstadt", "loginAutoRedirect": false, "logoUrl": "/internal/v1/auth/branding/logo", "loginBanner": null },
   "defaults": { "defaultEnsemble": { "id": "ens-1", "name": "Hauptorchester" }, "defaultRole": { "id": "role-mus", "name": "Musiker:in" } },
-  "print": { "browserPrintPageLimit": 10, "publicBaseUrl": "https://noten.musikzug.example.org" },
   "warnings": ["default-role-has-club-permissions"]
 }
 ```
@@ -1760,12 +1759,6 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 - **Zweck:** Tab „Standardwerte“ für neue Konten. · S-4, A-3
 - **Recht:** `config.edit` · Verein · **Body:** `{ "defaultEnsembleId": "ens-1", "defaultRoleId": "role-mus" }`
 - **Response:** `204` · **Fehler:** `404 not-found`, `400 validation-failed` (archiviertes Ensemble)
-
-#### `POST /internal/v1/system/config/update-print`
-
-- **Zweck:** Tab „Drucken“: Seitengrenze und VM-Web-Adresse für die Origin-Prüfung des Druckservice. · S-4, D-2, D-4
-- **Recht:** `config.edit` · Verein · **Body:** `{ "browserPrintPageLimit": 10, "publicBaseUrl": "https://noten.musikzug.example.org" }`
-- **Response:** `204`
 
 #### `POST /internal/v1/system/config/upload-logo` 📤
 
@@ -1800,7 +1793,7 @@ Schemas `libs/shared/src/lib/legal/`, Routen `API_ROUTES.system.legal*` und `API
 
 **Aktive Module** (`LegalModule`-Registry, Reihenfolge = Reihenfolge in der Erklärung):
 - `base` und `library` (Kern von VM-Web) sind immer aktiv.
-- `print-service` ist aktiv, sobald in der Konfiguration eine VM-Web-Adresse für den Druckservice gesetzt ist. Ohne sie nimmt der Druckservice keine Aufträge an (D-4).
+- `print-service` ist immer aktiv: Ob jemand den Druckservice nutzt, entscheidet sich auf dem eigenen Rechner (D-4).
 - `members` ist aktiv, sobald es mindestens ein Mitglied gibt; der Abschnitt „Mitgliederverwaltung“ beschreibt Daten, Rechtsgrundlagen, Einwilligungen, Protokoll, Auskunft und Aufbewahrung (V-26). Vorlage Version 2.
 - `notifications` ist registriert, aber leer und nie aktiv.
 

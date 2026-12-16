@@ -177,7 +177,6 @@
       "club": "Verein & Anmeldung",
       "legal": "Rechtliches",
       "defaults": "Standardwerte",
-      "print": "Drucken",
       "fields": "Eigene Felder"
     },
     "club": {
@@ -205,13 +204,6 @@
       "none": "Keine Zuordnung",
       "noneHint": "Ohne Zuordnung sieht eine neue Person nichts, bis ihr jemand eine Rolle gibt.",
       "clubWarning": "Die gewählte Rolle enthält Vereinsrechte. Jedes neue Konto bekäme damit Rechte im ganzen Verein."
-    },
-    "print": {
-      "title": "Drucken",
-      "pageLimit": "Seitengrenze für den Browser-Druck",
-      "pageLimitHint": "1 bis 500 Seiten. Größere Druckaufträge gehen an den Druckservice.",
-      "publicBaseUrl": "Öffentliche Adresse von VM-Web",
-      "publicBaseUrlHint": "Unter dieser Adresse ruft der Druckservice die Noten ab, z. B. https://noten.musikverein.de."
     },
     "fields": {
       "scores": "Stücke",

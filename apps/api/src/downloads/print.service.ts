@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  BROWSER_PRINT_PAGE_LIMIT,
   PRINT_DOCUMENT_MAX_BYTES,
   PRINT_JOB_TTL_SECONDS,
   MARCH_CARD_MM,
@@ -23,8 +24,8 @@ import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { sheetFileName } from '../common/files/download-names';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { PrintRulesService } from '../print-rules/print-rules.service';
-import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
+import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { readOrNotFound } from '../storage/read-or-not-found';
 import { streamToBuffer } from '../storage/stream-utils';
 import { DownloadsRepository } from './downloads.repository';
@@ -78,20 +79,19 @@ export class PrintService {
   constructor(
     @Inject(DownloadsRepository) private readonly repo: DownloadsRepository,
     @Inject(OutputService) private readonly output: OutputService,
-    @Inject(ClubSettingsRepository) private readonly settings: ClubSettingsRepository,
     @Inject(PrintRulesService) private readonly printRules: PrintRulesService,
     @Inject(FILE_STORAGE) private readonly storage: IFileStorage,
     @Inject(CACHE_SERVICE) private readonly cache: ICacheService,
+    @Inject(ClubSettingsRepository) private readonly settings: ClubSettingsRepository,
   ) {}
 
   async plan(access: AccessContext, query: PrintQuery): Promise<PrintPlanResponse> {
     const { plan, effective, context, documents, layout, totalPages } = await this.prepare(access, query);
     const setupEnsembleId = context ?? (await this.repo.rootEnsembleId());
-    const { browserPrintPageLimit } = await this.settings.get();
     return {
       totalPages,
-      pageLimit: browserPrintPageLimit,
-      route: printRoute(totalPages, browserPrintPageLimit),
+      pageLimit: BROWSER_PRINT_PAGE_LIMIT,
+      route: printRoute(totalPages, BROWSER_PRINT_PAGE_LIMIT),
       layout: query.layout,
       march: layout && {
         cards: layout.cards,

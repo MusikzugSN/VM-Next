@@ -38,7 +38,7 @@ import { PRINT_SERVICE, PrintServiceFailure, type PrintServiceIssue } from '../.
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { ToggleField } from '../../shared/ui/toggle-field';
 import { VoiceChipPicker } from '../../shared/ui/voice-chip-picker';
-import { pieceTitle, planScores, printQuery, sheetsLabel, type PrintOptions, type PrintQueue } from './print-model';
+import { chooseRoute, pieceTitle, planScores, printQuery, sheetsLabel, type PrintOptions, type PrintQueue, type ServiceAvailability } from './print-model';
 import { toggleSetItem } from '../../core/util/sets';
 import { valueOr } from '../../core/util/resource-value';
 import { PrintServiceGuide } from './print-service-guide';
@@ -136,7 +136,10 @@ export class PrintDialog {
   protected readonly current = computed(() => (this.plan.hasValue() && this.ready() ? this.plan.value() : null));
 
   protected readonly serviceState = rxResource({
-    params: () => (this.current()?.route === 'print-service' && !this.viewport.isMobile() ? this.request() : undefined),
+    params: () => {
+      const plan = this.current();
+      return plan && this.viewport.isDesktop() && (plan.route === 'print-service' || this.service.seenBefore()) ? this.request() : undefined;
+    },
     stream: () => from(this.service.state()),
   });
   protected readonly printers = computed(() => {
@@ -147,14 +150,17 @@ export class PrintDialog {
     const state = valueOr(this.serviceState, null);
     return state && state.kind !== 'ready' ? state : null;
   });
-  protected readonly action = computed<'browser' | 'service' | 'fallback' | 'device' | null>(() => {
+  protected readonly browserChosen = signal(false);
+  private readonly serviceAvailability = computed<ServiceAvailability>(() => {
+    if (this.serviceState.isLoading()) return 'checking';
+    const state = valueOr(this.serviceState, null);
+    if (!state) return 'unknown';
+    return state.kind === 'ready' ? 'ready' : 'unavailable';
+  });
+  protected readonly action = computed(() => {
     const plan = this.current();
     if (!plan) return null;
-    if (!this.viewport.isDesktop()) return 'device';
-    if (plan.route === 'browser') return 'browser';
-    if (this.serviceState.isLoading()) return null;
-    const state = valueOr(this.serviceState, null);
-    return state?.kind === 'ready' ? 'service' : 'fallback';
+    return chooseRoute({ route: plan.route, desktop: this.viewport.isDesktop(), service: this.serviceAvailability(), browserChosen: this.browserChosen() });
   });
   protected readonly canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
 
@@ -219,6 +225,7 @@ export class PrintDialog {
     this.march.set(false);
     this.voicePickerOpen.set(false);
     this.queue.set(null);
+    this.browserChosen.set(false);
     this.open.set(true);
   }
 
@@ -277,6 +284,12 @@ export class PrintDialog {
 
   protected recheckService(): void {
     this.serviceState.reload();
+  }
+
+  protected async printInBrowserInstead(): Promise<void> {
+    if (this.busy()) return;
+    this.browserChosen.set(true);
+    await this.printInBrowser();
   }
 
   protected async run(): Promise<void> {

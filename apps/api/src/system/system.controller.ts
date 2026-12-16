@@ -36,7 +36,6 @@ import {
   setUserVoicesBodySchema,
   updateClubBodySchema,
   updateDefaultsBodySchema,
-  updatePrintBodySchema,
   userAssignmentOptionsResponseSchema,
   userDetailsResponseSchema,
   userParamsSchema,
@@ -56,7 +55,6 @@ import {
   type SetUserVoicesBody,
   type UpdateClubBody,
   type UpdateDefaultsBody,
-  type UpdatePrintBody,
   type UserTableQuery,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
@@ -366,13 +364,6 @@ export class SystemConfigController {
   @HttpCode(204)
   async updateDefaults(@Body(new Zod(updateDefaultsBodySchema)) body: UpdateDefaultsBody) {
     await this.config.updateDefaults(body);
-  }
-
-  @RequirePermission('config.edit')
-  @Post(R.updatePrint.path)
-  @HttpCode(204)
-  async updatePrint(@Body(new Zod(updatePrintBodySchema)) body: UpdatePrintBody) {
-    await this.config.updatePrint(body);
   }
 
   @RequirePermission('config.edit')

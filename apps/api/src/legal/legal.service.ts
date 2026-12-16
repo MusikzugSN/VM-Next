@@ -22,7 +22,6 @@ import { ProblemException } from '../common/problem-details/problem.exception';
 import { todayIn } from '../common/time/today';
 import { AppConfig } from '../config/app-config.service';
 import type { AcceptedLegalTemplate } from '../db/schema';
-import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { documentMissing, imprintMissing, privacyMissing, privacyWarnings } from './legal-completeness';
 import { buildLegalContext } from './legal-context';
 import { markdownToHtml } from './legal-markdown';
@@ -49,7 +48,6 @@ export class LegalService {
   constructor(
     @Inject(LEGAL_STORE) private readonly store: ILegalStore,
     @Inject(LEGAL_TEMPLATES) private readonly templates: ILegalTemplateSource,
-    @Inject(ClubSettingsRepository) private readonly club: ClubSettingsRepository,
     @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
@@ -195,8 +193,7 @@ export class LegalService {
   }
 
   private async activeModules(): Promise<LegalModuleKey[]> {
-    const club = await this.club.get();
-    return activeModules({ printServiceConfigured: !!club.publicBaseUrl, membersInUse: await this.store.hasMembers() });
+    return activeModules({ membersInUse: await this.store.hasMembers() });
   }
 
   private generatedMissing(document: LegalDocument, imprint: ImprintData, privacy: PrivacyData): LegalMissingField[] {

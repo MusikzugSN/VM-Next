@@ -7,8 +7,8 @@ import { loadShippedTemplate } from './legal-templates';
 
 const privacyTemplate = loadShippedTemplate('privacy');
 
-function renderPrivacy(printServiceConfigured: boolean): string {
-  const active = activeModules({ printServiceConfigured, membersInUse: false });
+function renderPrivacy(membersInUse: boolean): string {
+  const active = activeModules({ membersInUse });
   const context = buildLegalContext({
     imprint: FULL_IMPRINT,
     privacy: FULL_PRIVACY,
@@ -27,24 +27,21 @@ describe('legal modules (S-7)', () => {
     expect(LEGAL_MODULES.map((m) => m.key)).toEqual(['base', 'library', 'print-service', 'members', 'notifications']);
   });
 
-  it('base and library are always active, the print service only with its VM-Web address', () => {
-    expect(activeModules({ printServiceConfigured: false, membersInUse: false })).toEqual(['base', 'library']);
-    expect(activeModules({ printServiceConfigured: true, membersInUse: false })).toEqual(['base', 'library', 'print-service']);
+  it('base, library and the print service are always active, every member may use it (D-3, D-7)', () => {
+    expect(activeModules({ membersInUse: false })).toEqual(['base', 'library', 'print-service']);
   });
 
   it('adds the member section as soon as members are kept and never notifications yet (V-26)', () => {
-    expect(activeModules({ printServiceConfigured: false, membersInUse: true })).toEqual(['base', 'library', 'members']);
-    for (const printServiceConfigured of [true, false]) {
-      expect(activeModules({ printServiceConfigured, membersInUse: true })).not.toContain('notifications');
-    }
+    expect(activeModules({ membersInUse: true })).toEqual(['base', 'library', 'print-service', 'members']);
+    expect(activeModules({ membersInUse: true })).not.toContain('notifications');
   });
 
   it('shows the sections of the active modules only', () => {
-    const without = renderPrivacy(false);
-    expect(without).toContain('<h2>Notenbereich</h2>');
-    expect(without).not.toContain('Druckservice');
+    expect(renderPrivacy(false)).not.toContain('<h2>Mitgliederverwaltung</h2>');
+    expect(renderPrivacy(true)).toContain('<h2>Mitgliederverwaltung</h2>');
 
-    const withPrint = renderPrivacy(true);
+    const withPrint = renderPrivacy(false);
+    expect(withPrint).toContain('<h2>Notenbereich</h2>');
     expect(withPrint).toContain('<h2>Lokaler Druckservice</h2>');
     expect(withPrint.indexOf('Notenbereich')).toBeLessThan(withPrint.indexOf('Lokaler Druckservice'));
     expect(withPrint.indexOf('<h2>Cookies</h2>')).toBeLessThan(withPrint.indexOf('Notenbereich'));

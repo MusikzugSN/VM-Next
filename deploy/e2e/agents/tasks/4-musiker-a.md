@@ -17,4 +17,4 @@
 
 **A.3** Lade das Event „Frühlingskonzert“ als ZIP herunter.
 
-**A.4** Drucke das Stück „Heimatgrüße“ (3 Seiten). Bei so wenigen Seiten soll VM-Web den Druck direkt über den Browser machen, nicht über den Druckservice.
+**A.4** Drucke das Stück „Heimatgrüße“ (3 Seiten). Der Druckservice läuft, VM-Web schlägt ihn deshalb vor. Wähle im Druckdialog „Im Browser drucken“: Der Druck soll über den Browser laufen, nicht über den Druckservice.
