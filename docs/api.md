@@ -1570,8 +1570,8 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 #### `POST /internal/v1/system/ensembles/create`
 
 - **Zweck:** Unter-Ensemble anlegen, optional mit Besetzung aus der Vorlage. · S-2, N-8, F-3
-- **Recht:** `ensemble.create` · Verein · **Body:** `{ "name": "Jugendorchester", "parentId": "ens-root", "applyLineupTemplate": true }`
-- **Response 201:** `{ "id": "ens-2" }` · **Fehler:** `404 not-found` (Eltern), `409 name-taken` (gleicher Name unter demselben Eltern-Ensemble)
+- **Recht:** `ensemble.create` · Verein; mit `applyLineupTemplate: true` zusätzlich `voice.create`, weil die Vorlage Stimmen anlegt · **Body:** `{ "name": "Jugendorchester", "parentId": "ens-root", "applyLineupTemplate": true }`
+- **Response 201:** `{ "id": "ens-2" }` · **Fehler:** `403 forbidden` (Vorlage ohne `voice.create`), `404 not-found` (Eltern), `409 name-taken` (gleicher Name unter demselben Eltern-Ensemble)
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/rename`
 
@@ -1607,8 +1607,8 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 #### `POST /internal/v1/system/ensembles/{ensembleId}/apply-lineup-template`
 
 - **Zweck:** Besetzungs-Vorlage erneut übernehmen: fehlende Instrumente/Stimmen anlegen, Besetzung ersetzen. · N-8
-- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble · **Body:** keiner
-- **Response 200:** `{ "createdInstruments": 0, "createdVoices": 2, "lineupSize": 24 }` · **Fehler:** `404 not-found`
+- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble, zusätzlich immer `voice.create`, weil die Vorlage Instrumente und Stimmen vereinsweit anlegt. Ohne `voice.create` blendet das Frontend die Vorlage aus. · **Body:** keiner
+- **Response 200:** `{ "createdInstruments": 0, "createdVoices": 2, "lineupSize": 24 }` · **Fehler:** `403 forbidden` (ohne `voice.create`), `404 not-found`
 
 #### Druckregeln (S-2, D-6)
 

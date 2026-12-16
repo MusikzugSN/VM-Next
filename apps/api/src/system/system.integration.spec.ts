@@ -80,7 +80,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
     if (storageDir) await rm(storageDir, { recursive: true, force: true });
   });
 
-  type Who = 'adam' | 'sara' | 'bob' | 'mia' | 'lu';
+  type Who = 'adam' | 'sara' | 'bob' | 'mia' | 'lu' | 'eli';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const api = async (who: Who, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
     const headers: Record<string, string> = await t.loginAs({ userId: ids[who] });
@@ -535,6 +535,25 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect((await api('lu', `ensembles/${ids.youth}/lineup`)).status).toBe(404);
       expect((await api('lu', `ensembles/${ids.youth}/set-lineup`, { voices: [] })).status).toBe(404);
       expect((await api('lu', `ensembles/${ids.orchestra}/rename`, { name: 'x' })).status).toBe(403);
+    });
+
+    it('applies the template lineup only with voice.create, because it creates voices (R-3, N-8)', async () => {
+      const before = (await api('lu', `ensembles/${ids.orchestra}/lineup`)).body.voices;
+      const refused = await api('lu', `ensembles/${ids.orchestra}/apply-lineup-template`, {});
+      expect(refused.status).toBe(403);
+      expect((await api('lu', `ensembles/${ids.orchestra}/lineup`)).body.voices).toEqual(before);
+      expect((await api('lu', `ensembles/${ids.youth}/apply-lineup-template`, {})).status).toBe(404);
+    });
+
+    it('creates ensembles with the template lineup only with voice.create (N-8)', async () => {
+      const b = new LibraryBuilder(testDb.db);
+      ids.eli = await b.user('Eli');
+      await b.member(ids.eli, ids.orchestra, await b.role('Ensembles anlegen', ['ensemble.view', 'ensemble.create']));
+      const refused = await api('eli', 'ensembles/create', { name: 'Vorlage verboten', parentId: ids.root, applyLineupTemplate: true });
+      expect(refused.status).toBe(403);
+      const bare = await api('eli', 'ensembles/create', { name: 'Ohne Vorlage', parentId: ids.root, applyLineupTemplate: false });
+      expect(bare.status).toBe(201);
+      expect((await api('eli', `ensembles/${bare.body.id}/lineup`)).body.voices).toEqual([]);
     });
   });
 

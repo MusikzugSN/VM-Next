@@ -194,8 +194,8 @@ export class SystemEnsemblesController {
   @RequirePermission('ensemble.create')
   @Post(R.createEnsemble.path)
   @ResponseSchema(createdResponseSchema)
-  create(@Body(new Zod(createEnsembleBodySchema)) body: CreateEnsembleBody) {
-    return this.ensembles.create(body);
+  create(@CurrentAccess() access: AccessContext, @Body(new Zod(createEnsembleBodySchema)) body: CreateEnsembleBody) {
+    return this.ensembles.create(access, body);
   }
 
   @RequirePermission('ensemble.edit')
@@ -262,8 +262,8 @@ export class SystemEnsemblesController {
   @Post(R.applyLineupTemplate.path)
   @HttpCode(200)
   @ResponseSchema(applyLineupTemplateResponseSchema)
-  applyLineupTemplate(@Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
-    return this.ensembles.applyLineupTemplate(p.ensembleId);
+  applyLineupTemplate(@CurrentAccess() access: AccessContext, @Param(new Zod(ensembleParamsSchema)) p: EnsembleParams) {
+    return this.ensembles.applyLineupTemplate(access, p.ensembleId);
   }
 }
 

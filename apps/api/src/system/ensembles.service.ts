@@ -65,7 +65,8 @@ export class EnsemblesService {
     };
   }
 
-  async create(body: CreateEnsembleBody): Promise<{ id: string }> {
+  async create(access: AccessContext, body: CreateEnsembleBody): Promise<{ id: string }> {
+    if (body.applyLineupTemplate) assertMayApplyLineupTemplate(access);
     await this.ensemble(body.parentId, 'Unknown parent');
     const template = body.applyLineupTemplate ? await loadLineupTemplate(lineupTemplateFile()) : undefined;
     const id = uuidv7();
@@ -125,8 +126,9 @@ export class EnsemblesService {
     await this.repo.setLineup(ensembleId, lineup);
   }
 
-  async applyLineupTemplate(ensembleId: string): Promise<ApplyLineupTemplateResponse> {
+  async applyLineupTemplate(access: AccessContext, ensembleId: string): Promise<ApplyLineupTemplateResponse> {
     await this.ensemble(ensembleId);
+    assertMayApplyLineupTemplate(access);
     return this.repo.applyLineupTemplate(ensembleId, await loadLineupTemplate(lineupTemplateFile()));
   }
 
@@ -192,4 +194,8 @@ export function descendantsOf(id: string, all: readonly { id: string; parentId: 
     }
   }
   return result;
+}
+
+function assertMayApplyLineupTemplate(access: AccessContext): void {
+  if (!access.has('voice.create')) throw ProblemException.forbidden('Applying the lineup template creates voices and needs voice.create');
 }

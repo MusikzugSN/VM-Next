@@ -9,6 +9,7 @@ import { VmButton, VmCard, VmCheckbox, VmInput } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../core/actions/action-runner';
 import { ApiClient } from '../../core/api/api-client';
+import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { PageProblem } from '../../shared/ui/page-problem';
@@ -27,6 +28,7 @@ export class LineupEditor {
   private readonly actions = inject(ActionRunner);
   private readonly confirm = inject(ConfirmService);
   protected readonly voices = inject(VoiceContextStore);
+  private readonly session = inject(SessionStore);
 
   readonly ensembleId = input.required<string>();
   readonly ensembleName = input('');
@@ -34,6 +36,7 @@ export class LineupEditor {
   readonly changed = output<void>();
 
   protected readonly maxCopies = MAX_LINEUP_COPIES;
+  protected readonly canApplyTemplate = computed(() => this.canEdit() && this.session.can('voice.create'));
   protected readonly lineup = rxResource({
     params: () => this.ensembleId(),
     stream: ({ params }) => this.api.get(apiUrl('system', 'ensembleLineup', { ensembleId: params }), ensembleLineupResponseSchema),

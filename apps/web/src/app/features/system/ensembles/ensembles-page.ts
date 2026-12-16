@@ -43,6 +43,7 @@ export class EnsemblesPage {
 
   protected readonly nameMax = SHORT_NAME_MAX;
   protected readonly canCreate = computed(() => this.session.can('ensemble.create'));
+  protected readonly canApplyTemplate = computed(() => this.session.can('voice.create'));
   protected readonly canEdit = computed(() => this.session.can('ensemble.edit'));
   protected readonly includeArchived = signal(false);
   protected readonly creating = signal(false);
@@ -83,7 +84,7 @@ export class EnsemblesPage {
   private async save(name: string): Promise<boolean> {
     const done = await this.actions.runOnce(
       () =>
-        this.api.post(apiUrl('system', 'createEnsemble'), { name, parentId: this.newParentId(), applyLineupTemplate: this.applyTemplate() }, createdResponseSchema),
+        this.api.post(apiUrl('system', 'createEnsemble'), { name, parentId: this.newParentId(), applyLineupTemplate: this.canApplyTemplate() && this.applyTemplate() }, createdResponseSchema),
       { success: { key: 'system.ensembles.created', params: { name } } },
     );
     if (done) this.changed();
