@@ -1,8 +1,8 @@
-import { int, mysqlTable, primaryKey, unique, varchar } from 'drizzle-orm/mysql-core';
+import { sql } from 'drizzle-orm';
+import { check, int, mysqlTable, primaryKey, unique, varchar } from 'drizzle-orm/mysql-core';
 import { ensembles } from './ensembles';
 import { voices } from './voices';
 
-/** Lineup (Besetzung) of an ensemble – the base for completeness (N-4, S-2, N-8). */
 export const ensembleLineupVoices = mysqlTable(
   'ensemble_lineup_voices',
   {
@@ -13,6 +13,11 @@ export const ensembleLineupVoices = mysqlTable(
       .notNull()
       .references(() => voices.id, { onDelete: 'restrict' }),
     position: int('position').notNull(),
+    copies: int('copies').notNull().default(1),
   },
-  (t) => [primaryKey({ columns: [t.ensembleId, t.voiceId] }), unique('ensemble_lineup_position_unique').on(t.ensembleId, t.position)],
+  (t) => [
+    primaryKey({ columns: [t.ensembleId, t.voiceId] }),
+    unique('ensemble_lineup_position_unique').on(t.ensembleId, t.position),
+    check('ensemble_lineup_copies_check', sql`${t.copies} between 1 and 20`),
+  ],
 );

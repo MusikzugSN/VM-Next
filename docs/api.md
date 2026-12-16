@@ -1377,9 +1377,12 @@ Gemeinsame Query (`printQuerySchema`):
 | `scope` | `score` \| `folder` \| `event` \| `selection` (Pflicht) |
 | `scoreId` / `folderId` / `eventId` | Pflicht passend zu `scope`; bei `selection` optional als Kontext für Nummern/Reihenfolge |
 | `scoreIds` | wiederholbar, Pflicht bei `selection` (max. 200) |
-| `voiceId` | wiederholbar, Stimmen-Kontext (M-2) |
+| `voiceId` | wiederholbar, Stimmen-Kontext (M-2); bei `voiceSet=lineup` ignoriert |
 | `substitutes` | `fallback` (Standard) \| `all` \| `none` (M-3) |
 | `layout` | `standard` (Standard) \| `march` – Marschbuch: zwei Karten je A4-Blatt (D-8) |
+| `voiceSet` | `chosen` (Standard, gewählte Stimmen) \| `lineup` – kompletter Satz: alle Stimmen der Besetzung mit ihren Exemplaren (D-9) |
+| `ensembleId` | nur bei `voiceSet=lineup` ohne Mappe/Event: Ensemble, dessen Besetzung und Druckregeln gelten; ohne Angabe das Standard-Ensemble, sonst das Hauptensemble |
+| `copies` | wiederholbar, `<voiceId>:<n>` mit `n` 0…`MAX_PRINT_COPIES` (20): Exemplare je Stimme nur für diesen Druck, `0` lässt die Stimme aus (D-9) |
 
 ### `GET /internal/v1/print/print-plan`
 
@@ -1399,10 +1402,11 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
   "layout": "standard",
   "march": null,
   "rules": { "source": { "id": "ens-1", "name": "Hauptorchester" }, "items": [{ "fromPages": 1, "mode": "simplex", "paper": "a4" }, { "fromPages": 2, "mode": "duplex", "paper": "a4" }] },
+  "lineup": null,
   "canEditSetup": true,
   "setupEnsembleId": "ens-1",
   "documents": [
-    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "paper": "a4", "sheets": 1, "cards": 1 }
+    { "scoreId": "score-9", "number": "1", "title": "Alte Kameraden", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" }, "kind": "own", "pages": 1, "mode": "simplex", "paper": "a4", "sheets": 1, "cards": 1, "copies": 1 }
   ],
   "missing": [{ "scoreId": "score-12", "number": "12", "title": "Florentiner Marsch", "voice": { "id": "v-tp1", "name": "Trompete 1 in B", "instrumentId": "i-tp" } }]
 }
@@ -1411,6 +1415,8 @@ Einseitig oder beidseitig fragt VM-Web nicht je Auftrag ab: Es gelten die Druckr
 `missing` nennt jede gewählte Stimme, für die zu einem Stück weder ein eigenes Blatt noch eine Ersatzstimme gedruckt wird (je Stück und Stimme, M-3).
 
 Bei `layout=march` (D-8) ist `march` gesetzt: `{ "cards": 31, "sheets": 16, "blocks": 2, "card": { "widthMm": 175, "heightMm": 125 } }`. Jede Notenseite ist eine eigene Karte (`cards` je Dokument = Seitenzahl), gedruckt wird immer einseitig (`mode: simplex`) auf A4; die Druckregeln gelten dafür nicht. `totalPages` zählt dann die Ausgabeseiten (= Blätter); daran hängt der Weg (D-2).
+
+Bei `voiceSet=lineup` (D-9) gilt die Besetzung des Ensembles der Mappe bzw. des Events, sonst des Ensembles aus `ensembleId`, sonst des Standard-Ensembles (unbekannt oder archiviert: `404`). Dasselbe Ensemble bestimmt die Druckregeln. Je Stück kommt jede Besetzungsstimme mit mindestens einem Exemplar in Reihenfolge der Besetzung: das eigene Blatt, sonst (außer bei `substitutes=none`) die erste vorhandene Ersatzstimme – auch wenn diese mehrere Stimmen vertritt; ohne beides steht die Stimme in `missing`. `copies` je Dokument kommt aus der Besetzung, überschrieben durch die Query. `lineup` nennt das Ensemble und die gespeicherten Exemplare je Stimme: `{ "ensemble": { "id": "ens-1", "name": "Hauptorchester" }, "voices": [{ "voice": { … }, "copies": 2 }] }`; sonst `null`. `totalPages` zählt Seiten × Exemplare. Beim Marschbuch wird jedes Exemplar zu eigenen Karten.
 
 `setupEnsembleId` ist das Ensemble, dessen Regeln der Druckdialog zum Bearbeiten verlinkt (Ensemble der Mappe bzw. des Events, sonst das Hauptensemble). `canEditSetup` ist `true`, wenn die Person dort `ensemble.edit` oder `ensemble.print-setup` hat.
 
@@ -1436,7 +1442,8 @@ Legt einen Druckauftrag an und gibt ein Token für das Laden der Stücke zurück
 
 - Bei `layout=march` ist jedes Dokument ein Schneidestapel (D-8): `{ "kind": "march-block", "index": 0, "block": 1, "firstSheet": 1, "lastSheet": 10, "cards": 20, "pages": 10, "mode": "simplex", "paper": "a4", "copies": 1 }`. Die Karten laufen fortlaufend über alle Stücke, eine Karte je Notenseite; je Stapel (höchstens `MARCH_BLOCK_SHEETS` = 10 Blätter) gilt Cut & Stack.
 - Das Token sind 32 Zufallsbytes. Die API speichert nur seinen SHA-256-Hash im Cache (`print-job:<hash>`) zusammen mit Person, Dateien und Druckart je Stück. Es gilt 30 Minuten und verlängert sich mit jedem geladenen Stück.
-- **Fehler:** `404 not-found` (nichts zu drucken oder unsichtbar), `413 print-too-large` (mehr als `PRINT_MAX_PAGES` = 500 Seiten)
+- `copies` je Stück ist die Zahl der Exemplare (D-9). Der Druckservice gibt sie an CUPS weiter (`-n`); im Browser stellt die Person sie im Druckdialog ein, das PDF enthält jedes Stück nur einmal.
+- **Fehler:** `404 not-found` (nichts zu drucken oder unsichtbar), `413 print-too-large` (mehr als `PRINT_MAX_PAGES` = 500 Seiten, Seiten × Exemplare)
 
 ### `GET /internal/v1/print/print-job/{token}/documents/{index}` 📄 🎫
 
@@ -1570,9 +1577,9 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 #### `GET /internal/v1/system/ensembles/{ensembleId}/lineup`
 
-- **Zweck:** Besetzung (Stimmenliste) in Reihenfolge, nicht paginiert. · S-2, N-4
-- **Recht:** `ensemble.view` · Verein
-- **Response 200:** `{ "voices": [{ "id": "v-fl1", "name": "Flöte 1", "instrumentId": "i-fl" }] }`
+- **Zweck:** Besetzung (Stimmenliste) in Reihenfolge mit Exemplaren je Stimme, nicht paginiert. · S-2, N-4, D-9
+- **Recht:** `ensemble.view` (Verein) oder `ensemble.print-setup` im Ensemble
+- **Response 200:** `{ "voices": [{ "id": "v-fl1", "name": "Flöte 1", "instrumentId": "i-fl", "copies": 2 }] }`
 
 #### `GET /internal/v1/system/ensembles/{ensembleId}/members`
 
@@ -1584,8 +1591,8 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 #### `POST /internal/v1/system/ensembles/create`
 
 - **Zweck:** Unter-Ensemble anlegen, optional mit Besetzung aus der Vorlage. · S-2, N-8, F-3
-- **Recht:** `ensemble.create` · Verein · **Body:** `{ "name": "Jugendorchester", "parentId": "ens-root", "applyLineupTemplate": true }`
-- **Response 201:** `{ "id": "ens-2" }` · **Fehler:** `404 not-found` (Eltern), `409 name-taken` (gleicher Name unter demselben Eltern-Ensemble)
+- **Recht:** `ensemble.create` · Verein; mit `applyLineupTemplate: true` zusätzlich `voice.create`, weil die Vorlage Stimmen anlegt · **Body:** `{ "name": "Jugendorchester", "parentId": "ens-root", "applyLineupTemplate": true }`
+- **Response 201:** `{ "id": "ens-2" }` · **Fehler:** `403 forbidden` (Vorlage ohne `voice.create`), `404 not-found` (Eltern), `409 name-taken` (gleicher Name unter demselben Eltern-Ensemble)
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/rename`
 
@@ -1614,15 +1621,15 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/set-lineup`
 
-- **Zweck:** Besetzung setzen (geordnet). · S-2, N-4
-- **Recht:** `ensemble.edit` · Verein · **Body:** `{ "voiceIds": ["v-fl1", "v-fl2", "v-ob"] }`
+- **Zweck:** Besetzung setzen (geordnet), mit Exemplaren je Stimme (1…`MAX_LINEUP_COPIES` = 20). · S-2, N-4, D-9
+- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble · **Body:** `{ "voices": [{ "voiceId": "v-fl1", "copies": 2 }, { "voiceId": "v-ob", "copies": 1 }] }`
 - **Response:** `204` · **Fehler:** `404 not-found`, `400 validation-failed` (Doppelte)
 
 #### `POST /internal/v1/system/ensembles/{ensembleId}/apply-lineup-template`
 
 - **Zweck:** Besetzungs-Vorlage erneut übernehmen: fehlende Instrumente/Stimmen anlegen, Besetzung ersetzen. · N-8
-- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble · **Body:** keiner
-- **Response 200:** `{ "createdInstruments": 0, "createdVoices": 2, "lineupSize": 24 }` · **Fehler:** `404 not-found`
+- **Recht:** `ensemble.edit` (Verein) oder `ensemble.print-setup` im Ensemble, zusätzlich immer `voice.create`, weil die Vorlage Instrumente und Stimmen vereinsweit anlegt. Ohne `voice.create` blendet das Frontend die Vorlage aus. · **Body:** keiner
+- **Response 200:** `{ "createdInstruments": 0, "createdVoices": 2, "lineupSize": 24 }` · **Fehler:** `403 forbidden` (ohne `voice.create`), `404 not-found`
 
 #### Druckregeln (S-2, D-6)
 

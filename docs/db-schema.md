@@ -158,6 +158,7 @@ classDiagram
     varchar(36) ensemble_id PK,FK
     varchar(36) voice_id PK,FK
     int position
+    int copies
   }
 
   class scores {
@@ -363,7 +364,7 @@ Effektive Rechte werden nicht gespeichert, sondern **bei jeder Anfrage** aus dre
 | `instruments` | Instrumente | UK `lower(name)`; `position` manuell sortierbar, anfangs aus der Besetzungs-Vorlage, neue hinten angehängt | N-6, N-7, F-16 |
 | `voices` | Stimmen mit vollem Anzeigenamen | UK `lower(name)`; `instrument_id` `RESTRICT`; `position` innerhalb des Instruments, manuell sortierbar | N-6, N-7, F-16 |
 | `voice_substitutes` | geordnete Ersatzstimmen | PK `(voice_id, substitute_voice_id)`; Check `voice_id <> substitute_voice_id`; UK `(voice_id, position)`; beide `CASCADE` | N-9, M-3 |
-| `ensemble_lineup_voices` | Besetzung je Ensemble | PK `(ensemble_id, voice_id)`; UK `(ensemble_id, position)`; Ensemble `CASCADE`, Stimme `RESTRICT` | N-4, S-2, N-8 |
+| `ensemble_lineup_voices` | Besetzung je Ensemble mit Exemplaren je Stimme für den kompletten Satz | PK `(ensemble_id, voice_id)`; UK `(ensemble_id, position)`; Check `copies` 1–20 (Standard 1); Ensemble `CASCADE`, Stimme `RESTRICT` | N-4, S-2, N-8, D-9 |
 | `scores` | Stücke mit festen Feldern | Eigene Feldwerte in `score_field_values` (eine Zeile je gesetztem Feld); Suche über `LIKE` auf `title`, `composer` und die Textwerte dort | N-1, N-2, N-3 |
 | `field_definitions` | eigene Felder für Stücke und Mitglieder; `entity` sagt wofür (`0` Stück, `1` Mitglied, `FIELD_ENTITY`); `purpose` Pflicht bei Mitgliedern (Zweck für die Datenschutzerklärung) | Virtuelle Spalte `name_key = lower(name)`, UK `(entity, name_key)`; `position` je Entität | N-2, N-3, V-2, V-26 |
 | `field_options` | Auswahlwerte für `select`/`multiselect` | UK `(field_id, lower(label))`; `CASCADE` | N-2 |

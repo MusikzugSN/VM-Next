@@ -121,6 +121,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
     ids.hugeFolder = await b.folder(ids.orchestra, 'Sinfoniekonzert');
     await b.inFolder(ids.hugeFolder, [[ids.huge, '1']]);
 
+    await b.lineup(ids.orchestra, [ids.tp1, ids.tp2], [2, 1]);
+    ids.oratorio = await b.score('Oratorium');
+    await b.sheet(ids.oratorio, ids.tp1, 30);
+
     ids.concert = await b.event(ids.orchestra, 'Konzert', addDays(today, 3));
     await b.setlist(ids.concert, [ids.polka, ids.march]);
 
@@ -265,11 +269,29 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
             { fromPages: 2, mode: 'duplex', paper: 'a4' },
           ],
         },
+        lineup: null,
         canEditSetup: false,
         setupEnsembleId: ids.orchestra,
         documents: [
-          expect.objectContaining({ number: '2', title: 'Alte Kameraden', kind: 'own', pages: 1, mode: 'simplex', paper: 'a4', sheets: 1 }),
-          expect.objectContaining({ number: '10', title: 'Böhmischer Traum', kind: 'substitute', pages: 2, mode: 'duplex', paper: 'a4', sheets: 1 }),
+          expect.objectContaining({
+            copies: 1,
+            number: '2',
+            title: 'Alte Kameraden',
+            kind: 'own',
+            pages: 1,
+            mode: 'simplex',
+            paper: 'a4',
+            sheets: 1,
+          }),
+          expect.objectContaining({
+            number: '10',
+            title: 'Böhmischer Traum',
+            kind: 'substitute',
+            pages: 2,
+            mode: 'duplex',
+            paper: 'a4',
+            sheets: 1,
+          }),
         ],
         missing: [expect.objectContaining({ scoreId: ids.hymn, title: 'Highland Cathedral', voice: expect.objectContaining({ id: ids.tp1 }) })],
       });
@@ -414,6 +436,115 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
       expect((await fetchAs(null, `print/print-plan?scope=folder&folderId=${ids.marschbuch}`)).status).toBe(401);
       expect((await printJob(null, { scope: 'folder', folderId: ids.marschbuch })).status).toBe(401);
       expect((await printJob('anna', { scope: 'folder', folderId: ids.marschbuch }, { csrf: false })).status).toBe(403);
+    });
+
+    describe('complete set (D-9)', () => {
+      const lineupPlan = async (who: Who, query: string) => json(await fetchAs(who, `print/print-plan?voiceSet=lineup&${query}`));
+      const docs = (plan: {
+        documents: {
+          title: string;
+          voice: { id: string };
+          kind: string;
+          copies: number;
+        }[];
+      }) => plan.documents.map((d) => [d.title, d.voice.id, d.kind, d.copies]);
+
+      it('prints every lineup voice in lineup order with its copies, substitutes as fallback and the rest as missing', async () => {
+        const plan = await lineupPlan('anna', `scope=folder&folderId=${ids.marschbuch}`);
+        expect(plan.lineup).toEqual({
+          ensemble: { id: ids.orchestra, name: 'Hauptorchester' },
+          voices: [
+            { voice: expect.objectContaining({ id: ids.tp1 }), copies: 2 },
+            { voice: expect.objectContaining({ id: ids.tp2 }), copies: 1 },
+          ],
+        });
+        expect(docs(plan)).toEqual([
+          ['Highland Cathedral', ids.tp2, 'own', 1],
+          ['Alte Kameraden', ids.tp1, 'own', 2],
+          ['Böhmischer Traum', ids.flh1, 'substitute', 2],
+        ]);
+        expect(plan.totalPages).toBe(3 + 2 * 1 + 2 * 2);
+        expect(plan.missing.map((m: { scoreId: string; voice: { id: string } }) => [m.scoreId, m.voice.id])).toEqual([
+          [ids.hymn, ids.tp1],
+          [ids.march, ids.tp2],
+          [ids.polka, ids.tp2],
+        ]);
+        const none = await lineupPlan('anna', `scope=folder&folderId=${ids.marschbuch}&substitutes=none`);
+        expect(docs(none)).toEqual([
+          ['Highland Cathedral', ids.tp2, 'own', 1],
+          ['Alte Kameraden', ids.tp1, 'own', 2],
+        ]);
+      });
+
+      it('takes copies from the dialog, where 0 leaves a voice out, and passes them to the print job', async () => {
+        const plan = await lineupPlan('anna', `scope=folder&folderId=${ids.marschbuch}&copies=${ids.tp1}:0&copies=${ids.tp2}:4`);
+        expect(docs(plan)).toEqual([['Highland Cathedral', ids.tp2, 'own', 4]]);
+        expect(plan.missing.map((m: { voice: { id: string } }) => m.voice.id)).toEqual([ids.tp2, ids.tp2]);
+        expect(plan.lineup.voices.map((v: { copies: number }) => v.copies)).toEqual([2, 1]);
+        const job = json(
+          await printJob('anna', {
+            scope: 'folder',
+            folderId: ids.marschbuch,
+            voiceSet: 'lineup',
+            copies: [`${ids.tp2}:3`],
+          }),
+        );
+        expect(job.documents.map((d: { title: string; copies: number }) => [d.title, d.copies])).toEqual([
+          ['Highland Cathedral', 3],
+          ['Alte Kameraden', 2],
+          ['Böhmischer Traum', 2],
+        ]);
+        expect(json(await fetchAs('anna', `print/print-plan?voiceSet=lineup&scope=folder&folderId=${ids.marschbuch}&copies=${ids.tp1}:21`)).status).toBe(400);
+      });
+
+      it('repeats the cards of every copy in a march book', async () => {
+        const plan = await lineupPlan('anna', `scope=folder&folderId=${ids.marschbuch}&layout=march`);
+        expect(plan.march.cards).toBe(3 + 2 * 1 + 2 * 2);
+        expect(plan.documents.every((d: { copies: number }) => d.copies === 1)).toBe(true);
+      });
+
+      it('uses the chosen ensemble for single scores, else the default ensemble, and refuses unknown ones', async () => {
+        const byDefault = await lineupPlan('pia', `scope=score&scoreId=${ids.secret}`);
+        expect(byDefault.lineup.ensemble.id).toBe(ids.orchestra);
+        expect(docs(byDefault)).toEqual([['Geheim/Stück', ids.tp1, 'own', 2]]);
+        const youth = await lineupPlan('pia', `scope=score&scoreId=${ids.secret}&ensembleId=${ids.youth}`);
+        expect(youth).toMatchObject({
+          lineup: { ensemble: { id: ids.youth }, voices: [] },
+          documents: [],
+          canEditSetup: true,
+          setupEnsembleId: ids.youth,
+        });
+        const unknown = '0193f2a4-5b6c-7d8e-9f01-23456789abcd';
+        expect((await fetchAs('pia', `print/print-plan?voiceSet=lineup&scope=score&scoreId=${ids.secret}&ensembleId=${unknown}`)).status).toBe(404);
+      });
+
+      it('reads a foreign lineup only with score.view, ensemble rights or membership', async () => {
+        const foreign = `print/print-plan?voiceSet=lineup&scope=score&scoreId=${ids.march}&ensembleId=${ids.youth}`;
+        expect((await fetchAs('anna', foreign)).status).toBe(404);
+        expect((await printJob('anna', { scope: 'score', scoreId: ids.march, voiceSet: 'lineup', ensembleId: ids.youth })).status).toBe(404);
+        const own = await lineupPlan('anna', `scope=score&scoreId=${ids.march}&ensembleId=${ids.orchestra}`);
+        expect(own.lineup.ensemble.id).toBe(ids.orchestra);
+      });
+
+      it('counts pages times copies against the page limit of a print job', async () => {
+        expect(
+          (
+            await printJob('pia', {
+              scope: 'score',
+              scoreId: ids.oratorio,
+              voiceSet: 'lineup',
+            })
+          ).status,
+        ).toBe(200);
+        const res = await printJob('pia', {
+          scope: 'score',
+          scoreId: ids.oratorio,
+          voiceSet: 'lineup',
+          copies: [`${ids.tp1}:20`],
+        });
+        expect(res.status).toBe(413);
+        expect(json(res).code).toBe('print-too-large');
+      });
     });
 
     it('refuses a print job above the page limit instead of loading every sheet', async () => {
