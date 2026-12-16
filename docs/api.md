@@ -1173,7 +1173,7 @@ Ensembles, in denen die Person Mappen anlegen darf (nicht paginiert). · N-15, R
 Mappen aller Ensembles mit `folder.view`, mit Schalter „in Mein Bereich anzeigen“. · N-15
 
 - **Recht:** `folder.view` · Ensemble (Liste gefiltert auf diese Ensembles)
-- **Query:** `cursor`, `limit`, `ensembleId`, `q`
+- **Query:** `cursor`, `limit`, `ensembleId`, `q`, `editable` (`true`: nur Mappen aus Ensembles mit `folder.edit`, für „Zu Mappe hinzufügen“)
 - **Response 200:** `{ "items": [{ "id": "fld-1", "name": "Marschbuch", "ensemble": { "id": "ens-1", "name": "Hauptorchester" }, "showInMyArea": true, "scoreCount": 48 }], "nextCursor": null }`
 
 ### `GET /internal/v1/folders/folders/{folderId}/details`
@@ -1222,6 +1222,27 @@ Stücksuche zum Hinzufügen, mit Vorschlag für die nächste Nummer. · N-5
 - **Zweck:** Stück mit Nummer in die Mappe aufnehmen. · N-5
 - **Recht:** `folder.edit` · Ensemble der Mappe · **Body:** `{ "scoreId": "score-9", "number": "49" }`
 - **Response:** `204` · **Fehler:** `404 not-found`, `409 conflict` (Stück schon enthalten), `409 name-taken` (Nummer vergeben)
+
+### `GET /internal/v1/folders/folders/{folderId}/numbering`
+
+- **Zweck:** Vorschau der Nummernvergabe für „Zu Mappe hinzufügen“. · N-5
+- **Recht:** `folder.edit` · Ensemble der Mappe · **Query:** `scoreId` (wiederholbar, höchstens 100)
+- **Response 200:** `{ "startNumber": "13", "takenNumbers": ["1", "2", "12"], "containedScoreIds": ["score-4"] }`
+  - `startNumber`: höchste rein numerische Nummer + 1 (ohne Einträge `1`).
+  - `takenNumbers`: Nummern ohne Zusatz; nur sie kollidieren mit automatisch vergebenen Nummern.
+  - `containedScoreIds`: welche der angefragten Stücke schon in der Mappe sind.
+- **Fehler:** `403 forbidden`, `404 not-found`
+
+### `POST /internal/v1/folders/folders/{folderId}/add-scores`
+
+- **Zweck:** Mehrere Stücke auf einmal in die Mappe aufnehmen, Nummern automatisch fortlaufend. · N-5, N-15
+- **Recht:** `folder.edit` · Ensemble der Mappe
+- **Body:** `{ "startNumber": "20", "entries": [{ "scoreId": "score-1" }, { "scoreId": "score-2", "number": "7", "numberSuffix": "a" }] }`
+  - `entries`: 1–100 Stücke in Vergabereihenfolge (die Sortierung der Stückliste). `number` nur für von Hand gesetzte Nummern; `numberSuffix` nur zusammen mit `number`.
+  - `startNumber` optional, nur Ziffern; sonst wie `numbering.startNumber`.
+- **Vergabe:** In einer Transaktion mit gesperrter Mappe (`FOR UPDATE`): enthaltene Stücke werden übersprungen, von Hand gesetzte Nummern übernommen, alle übrigen bekommen ab der Startnummer die nächsten freien Nummern (an belegten und von Hand gesetzten vorbei). Dieselbe Funktion (`nextFolderNumbers`) rechnet die Vorschau im Dialog; ohne parallele Änderung stimmt das Ergebnis mit ihr überein.
+- **Response 200:** `{ "added": [{ "scoreId": "score-1", "number": "20" }, { "scoreId": "score-2", "number": "7a" }], "skipped": ["score-4"] }`
+- **Fehler:** `400 validation-failed` (`/body/entries/<i>/number` `taken`: Nummer schon belegt oder doppelt; `/body/entries/<i>/scoreId` `duplicate`), `403 forbidden`, `404 not-found` (Mappe oder Stück), `409 name-taken` (Rückfall, wenn eine parallele Änderung dieselbe Nummer belegt hat). Bei einem Fehler wird nichts geschrieben.
 
 ### `POST /internal/v1/folders/folders/{folderId}/set-score-number`
 

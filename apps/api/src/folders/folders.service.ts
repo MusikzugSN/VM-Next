@@ -7,9 +7,13 @@ import type {
   FolderEntry,
   FolderListItem,
   FolderListQuery,
+  FolderAddScoresBody,
+  FolderAddScoresResponse,
+  FolderNumberingResponse,
   FolderScoreCandidatesResponse,
   Page,
 } from '@vm-web/shared';
+import { startNumberOf } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import { EnsembleResolvers } from '../access/ensemble-resolvers';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -38,7 +42,7 @@ export class FoldersService implements OnModuleInit {
   }
 
   async list(access: AccessContext, query: FolderListQuery): Promise<Page<FolderListItem>> {
-    const ids = listEnsembles(access, 'folder.view', query.ensembleId);
+    const ids = listEnsembles(access, query.editable ? 'folder.edit' : 'folder.view', query.ensembleId);
     if (!ids.length) return { items: [], nextCursor: null };
     const rows = await this.repo.list(ids, query.q, decodeCursor(query.cursor, 3), query.limit);
     return toPage(rows, query.limit, (r) => [r.sortEnsemble, r.sortName, r.id], (r) => ({
@@ -95,6 +99,27 @@ export class FoldersService implements OnModuleInit {
     if (result === 'already-contained') throw ProblemException.conflict('conflict', 'Score already in folder');
   }
 
+  async numbering(folderId: string, scoreIds: readonly string[]): Promise<FolderNumberingResponse> {
+    const { highest, takenNumbers, containedScoreIds } = await this.repo.numbering(folderId, scoreIds);
+    return { startNumber: startNumberOf(highest), takenNumbers, containedScoreIds };
+  }
+
+  async addScores(folderId: string, body: FolderAddScoresBody): Promise<FolderAddScoresResponse> {
+    const result = await withNameTaken(() => this.repo.addEntries(folderId, body.entries, body.startNumber));
+    switch (result.kind) {
+      case 'unknown-folder':
+        throw ProblemException.notFound();
+      case 'unknown-score':
+        throw ProblemException.notFound('Unknown score');
+      case 'number-taken':
+        throw ProblemException.validation([{ path: `/body/entries/${result.index}/number`, code: 'taken' }]);
+      case 'number-too-long':
+        throw ProblemException.validation([{ path: body.startNumber === undefined ? `/body/entries/${result.index}/number` : '/body/startNumber', code: 'number_too_long' }]);
+      default:
+        return { added: result.added, skipped: result.skipped };
+    }
+  }
+
   async setScoreNumber(folderId: string, scoreId: string, number: string, numberSuffix: string | null = null): Promise<void> {
     if (!(await withNameTaken(() => this.repo.setEntryNumber(folderId, scoreId, entryNumber(number, numberSuffix))))) throw ProblemException.notFound();
   }
@@ -108,9 +133,7 @@ export class FoldersService implements OnModuleInit {
   }
 
   private async suggestedNumber(folderId: string): Promise<string> {
-    const max = await this.repo.highestNumericNumber(folderId);
-    if (!max) return '1';
-    return String(BigInt(max) + BigInt(1));
+    return startNumberOf(await this.repo.highestNumericNumber(folderId));
   }
 }
 
