@@ -305,6 +305,29 @@ describe.skipIf(!TEST_DATABASE_URL)('Mappen (TEST_DATABASE_URL)', () => {
       expect(res.body.added.map((a: { number: string }) => a.number)).toEqual(['8', '9']);
     });
 
+    it('vergleicht Nummern ohne Groß-/Kleinschreibung und wie angezeigt', async () => {
+      const mixed = await api('editor', `${f()}/add-scores`, { entries: [{ scoreId: scoreIds[2], number: '20', numberSuffix: 'a' }, { scoreId: scoreIds[3], number: '20', numberSuffix: 'A' }] });
+      expect(mixed.status).toBe(400);
+      expect(mixed.body.errors).toEqual([{ path: '/body/entries/1/number', code: 'taken' }]);
+      const fresh = await new LibraryBuilder(testDb.db).score('Stück K');
+      const shown = await api('editor', `${f()}/add-scores`, { entries: [{ scoreId: fresh, number: '3A' }] });
+      expect(shown.status).toBe(400);
+      expect(shown.body.errors).toEqual([{ path: '/body/entries/0/number', code: 'taken' }]);
+    });
+
+    it('lehnt automatische Nummern über der Höchstlänge am Feld ab und schreibt nichts', async () => {
+      const b = new LibraryBuilder(testDb.db);
+      const folderId = await b.folder(ids.orchestra, 'Lange Nummern');
+      const extra = [await b.score('Stück L1'), await b.score('Stück L2')];
+      const withStart = await api('editor', `folders/${folderId}/add-scores`, { startNumber: '9999999999', entries: extra.map((scoreId) => ({ scoreId })) });
+      expect(withStart.status).toBe(400);
+      expect(withStart.body.errors).toEqual([{ path: '/body/startNumber', code: 'number_too_long' }]);
+      await b.inFolder(folderId, [[ids.hymn, '9999999999']]);
+      const withoutStart = await api('editor', `folders/${folderId}/add-scores`, { entries: extra.map((scoreId) => ({ scoreId })) });
+      expect(withoutStart.body.errors).toEqual([{ path: '/body/entries/0/number', code: 'number_too_long' }]);
+      expect((await api('editor', `folders/${folderId}/entries?limit=100`)).body.items).toHaveLength(1);
+    });
+
     it('bietet mit editable nur Mappen mit folder.edit an', async () => {
       const names = async (who: Who) => (await api(who, 'folder-list?editable=true')).body.items.map((x: { name: string }) => x.name);
       expect(await names('viewer')).toEqual([]);

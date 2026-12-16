@@ -1,4 +1,4 @@
-import { addScoresBody, entryErrors, previewNumbers, validStartNumber } from './assign-folders-model';
+import { addScoresBody, entryErrors, previewFits, previewNumbers, startError, validStartNumber } from './assign-folders-model';
 
 describe('assign folders (N-5)', () => {
   const scores = [
@@ -39,7 +39,23 @@ describe('assign folders (N-5)', () => {
     expect(addScoresBody(scores.slice(0, 1), ' 3 ', {}).startNumber).toBe('3');
   });
 
+  it('sends a typed 3a as number and suffix', () => {
+    expect(addScoresBody(scores.slice(0, 2), '', { a: '3A', b: 'B2' }).entries).toEqual([
+      { scoreId: 'a', number: '3', numberSuffix: 'A' },
+      { scoreId: 'b', number: 'B2', numberSuffix: null },
+    ]);
+  });
+
+  it('notices numbers that would get too long', () => {
+    const preview = previewNumbers(scores, numbering, '9999999999', {});
+    expect(preview).toEqual({ a: '9999999999', b: null, c: '10000000000', d: '10000000001' });
+    expect(previewFits(preview)).toBe(false);
+    expect(previewFits(previewNumbers(scores, numbering, '1', {}))).toBe(true);
+  });
+
   it('maps field errors of the API back to the score', () => {
     expect(entryErrors(scores, { 'entries/2/number': 'taken', startNumber: 'invalid_format' })).toEqual({ c: 'taken' });
+    expect(startError({ startNumber: 'number_too_long' })).toBe('number_too_long');
+    expect(startError({ 'entries/0/number': 'taken' })).toBeNull();
   });
 });

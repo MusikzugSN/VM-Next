@@ -113,6 +113,8 @@ export class FoldersService implements OnModuleInit {
         throw ProblemException.notFound('Unknown score');
       case 'number-taken':
         throw ProblemException.validation([{ path: `/body/entries/${result.index}/number`, code: 'taken' }]);
+      case 'number-too-long':
+        throw ProblemException.validation([{ path: body.startNumber === undefined ? `/body/entries/${result.index}/number` : '/body/startNumber', code: 'number_too_long' }]);
       default:
         return { added: result.added, skipped: result.skipped };
     }

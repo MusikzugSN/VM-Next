@@ -18,7 +18,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { ApiProblem } from '../../../core/api/api-problem';
 import { pluralKey } from '../../../core/i18n/plural.pipe';
 import { FormDialog } from '../../../shared/ui/form-dialog';
-import { addScoresBody, entryErrors, previewNumbers, validStartNumber, type AssignScore, type NumberPreview } from './assign-folders-model';
+import { addScoresBody, entryErrors, previewFits, previewNumbers, startError, validStartNumber, type AssignScore, type NumberPreview } from './assign-folders-model';
 import { FolderChoice } from './folder-choice';
 
 interface FolderPlan {
@@ -28,6 +28,7 @@ interface FolderPlan {
   startNumber: string;
   manual: Record<string, string>;
   errors: Record<string, string>;
+  startError: string | null;
 }
 
 export interface AssignedFolders {
@@ -56,23 +57,26 @@ export class AssignFoldersDialog {
   protected readonly chosen = signal<readonly FolderListItem[]>([]);
   protected readonly plans = signal<Record<string, FolderPlan>>({});
   protected readonly busy = signal(false);
+  protected readonly items = signal<readonly AssignScore[]>([]);
 
-  protected readonly tooMany = computed(() => this.scores().length > FOLDER_ADD_SCORES_MAX);
+  protected readonly tooMany = computed(() => this.items().length > FOLDER_ADD_SCORES_MAX);
   protected readonly blocks = computed(() =>
     this.chosen().map((folder) => {
       const plan = this.plans()[folder.id];
-      const preview: NumberPreview | null = plan?.numbering ? previewNumbers(this.scores(), plan.numbering, plan.startNumber, plan.manual) : null;
-      return { folder, plan, preview, startValid: plan ? validStartNumber(plan.startNumber) : true };
+      const preview: NumberPreview | null = plan?.numbering ? previewNumbers(this.items(), plan.numbering, plan.startNumber, plan.manual) : null;
+      const startCode = !plan || validStartNumber(plan.startNumber) ? (preview && !previewFits(preview) ? 'number_too_long' : plan?.startError ?? null) : 'invalid';
+      return { folder, plan, preview, startCode };
     }),
   );
   protected readonly canSubmit = computed(
-    () => !this.tooMany() && this.blocks().length > 0 && this.blocks().every((b) => b.preview !== null && b.startValid),
+    () => !this.tooMany() && this.items().length > 0 && this.blocks().length > 0 && this.blocks().every((b) => b.preview !== null && b.startCode === null),
   );
 
   constructor() {
     effect(() => {
       if (!this.open()) return;
       untracked(() => {
+        this.items.set([...this.scores()]);
         this.chosen.set([]);
         this.plans.set({});
       });
@@ -82,7 +86,7 @@ export class AssignFoldersDialog {
       untracked(() => {
         const current = this.plans();
         const next: Record<string, FolderPlan> = {};
-        for (const folder of chosen) next[folder.id] = current[folder.id] ?? { folder, numbering: null, failed: false, startNumber: '', manual: {}, errors: {} };
+        for (const folder of chosen) next[folder.id] = current[folder.id] ?? { folder, numbering: null, failed: false, startNumber: '', manual: {}, errors: {}, startError: null };
         this.plans.set(next);
         for (const folder of chosen) if (!current[folder.id]) void this.loadNumbering(folder.id);
       });
@@ -93,7 +97,7 @@ export class AssignFoldersDialog {
     this.patch(folderId, { failed: false });
     try {
       const numbering = await firstValueFrom(
-        this.api.get(apiUrl('folders', 'numbering', { folderId }), folderNumberingResponseSchema, { scoreId: this.scores().map((s) => s.id) }),
+        this.api.get(apiUrl('folders', 'numbering', { folderId }), folderNumberingResponseSchema, { scoreId: this.items().map((s) => s.id) }),
       );
       this.patch(folderId, { numbering });
     } catch {
@@ -102,7 +106,7 @@ export class AssignFoldersDialog {
   }
 
   protected setStart(folderId: string, startNumber: string): void {
-    this.patch(folderId, { startNumber });
+    this.patch(folderId, { startNumber, startError: null });
   }
 
   protected setNumber(folderId: string, scoreId: string, value: string): void {
@@ -124,7 +128,7 @@ export class AssignFoldersDialog {
       for (const folder of [...this.chosen()]) {
         const plan = this.plans()[folder.id];
         const result = await this.actions.run(
-          () => firstValueFrom(this.api.post(apiUrl('folders', 'addScores', { folderId: folder.id }), addScoresBody(this.scores(), plan.startNumber, plan.manual), folderAddScoresResponseSchema)),
+          () => firstValueFrom(this.api.post(apiUrl('folders', 'addScores', { folderId: folder.id }), addScoresBody(this.items(), plan.startNumber, plan.manual), folderAddScoresResponseSchema)),
           { onProblem: (error) => this.showErrors(folder.id, error) },
         );
         if (!result) {
@@ -151,9 +155,11 @@ export class AssignFoldersDialog {
 
   private showErrors(folderId: string, error: unknown): boolean {
     if (!(error instanceof ApiProblem) || error.code !== 'validation-failed') return false;
-    const errors = entryErrors(this.scores(), error.fieldErrors());
-    if (!Object.keys(errors).length) return false;
-    this.patch(folderId, { errors });
+    const fieldErrors = error.fieldErrors();
+    const errors = entryErrors(this.items(), fieldErrors);
+    const start = startError(fieldErrors);
+    if (!Object.keys(errors).length && !start) return false;
+    this.patch(folderId, { errors, startError: start });
     return true;
   }
 

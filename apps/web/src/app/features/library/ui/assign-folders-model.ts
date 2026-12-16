@@ -1,4 +1,11 @@
-import { FOLDER_START_NUMBER_PATTERN, nextFolderNumbers, type FolderAddScoresBody, type FolderNumberingResponse } from '@vm-web/shared';
+import {
+  fitsFolderNumber,
+  FOLDER_START_NUMBER_PATTERN,
+  nextFolderNumbers,
+  splitFolderNumber,
+  type FolderAddScoresBody,
+  type FolderNumberingResponse,
+} from '@vm-web/shared';
 
 export interface AssignScore {
   id: string;
@@ -35,9 +42,17 @@ export function addScoresBody(scores: readonly AssignScore[], startNumber: strin
     ...(start ? { startNumber: start } : {}),
     entries: scores.map((score) => {
       const number = manual[score.id]?.trim();
-      return number ? { scoreId: score.id, number, numberSuffix: null } : { scoreId: score.id, numberSuffix: null };
+      return number ? { scoreId: score.id, ...splitFolderNumber(number) } : { scoreId: score.id, numberSuffix: null };
     }),
   };
+}
+
+export function previewFits(preview: NumberPreview): boolean {
+  return Object.values(preview).every((number) => number === null || fitsFolderNumber(number));
+}
+
+export function startError(fieldErrors: Readonly<Record<string, string>>): string | null {
+  return fieldErrors['startNumber'] ?? null;
 }
 
 export function entryErrors(scores: readonly AssignScore[], fieldErrors: Readonly<Record<string, string>>): Record<string, string> {
