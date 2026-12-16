@@ -1,3 +1,5 @@
+import { FOLDER_NUMBER_MAX } from './folder-entries.schema';
+
 const NUMERIC = /^[0-9]{1,15}$/;
 
 export function isNumericFolderNumber(number: string): boolean {
@@ -27,4 +29,21 @@ export function nextFolderNumbers(start: string, taken: ReadonlySet<string>, cou
     next += BigInt(1);
   }
   return result;
+}
+
+export function fitsFolderNumber(number: string): boolean {
+  return number.length <= FOLDER_NUMBER_MAX;
+}
+
+const NUMBER_WITH_SUFFIX = /^([0-9]+)([A-Za-z])$/;
+
+export function splitFolderNumber(text: string): { number: string; numberSuffix: string | null } {
+  const trimmed = text.trim();
+  const match = NUMBER_WITH_SUFFIX.exec(trimmed);
+  return match ? { number: match[1], numberSuffix: match[2] } : { number: trimmed, numberSuffix: null };
+}
+
+export function folderNumberKey(number: string, suffix: string | null | undefined): string {
+  const split = suffix ? { number: number.trim(), numberSuffix: suffix.trim() } : splitFolderNumber(number);
+  return `${split.number.toLowerCase()}\u0000${(split.numberSuffix ?? '').toLowerCase()}`;
 }

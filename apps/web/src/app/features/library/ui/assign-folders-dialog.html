@@ -35,15 +35,17 @@
             [placeholder]="plan.numbering!.startNumber"
             [value]="plan.startNumber"
             (input)="setStart(block.folder.id, $any($event.target).value)"
-            [attr.aria-invalid]="block.startValid ? null : 'true'"
-            [attr.aria-describedby]="block.startValid ? null : 'start-err-' + block.folder.id"
+            [attr.aria-invalid]="block.startCode ? 'true' : null"
+            [attr.aria-describedby]="block.startCode ? 'start-err-' + block.folder.id : null"
           />
-          @if (!block.startValid) {
-            <span vm-field-error [id]="'start-err-' + block.folder.id" role="alert">{{ 'library.assignFolders.startInvalid' | transloco }}</span>
+          @if (block.startCode; as code) {
+            <span vm-field-error [id]="'start-err-' + block.folder.id" role="alert">{{
+              (code === 'invalid' ? 'library.assignFolders.startInvalid' : 'validation.' + code) | transloco: { max: numberMax }
+            }}</span>
           }
         </label>
         <ol class="flex flex-col divide-y">
-          @for (score of scores(); track score.id) {
+          @for (score of items(); track score.id) {
             <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
               <span class="min-w-0 flex-1 truncate">{{ score.title }}</span>
               @if (preview[score.id] === null) {
@@ -64,7 +66,7 @@
                   [attr.aria-describedby]="plan.errors[score.id] ? 'num-err-' + block.folder.id + '-' + score.id : null"
                 />
                 @if (plan.errors[score.id]; as code) {
-                  <span vm-field-error class="w-full" [id]="'num-err-' + block.folder.id + '-' + score.id" role="alert">{{ 'validation.' + code | transloco }}</span>
+                  <span vm-field-error class="w-full" [id]="'num-err-' + block.folder.id + '-' + score.id" role="alert">{{ 'validation.' + code | transloco: { max: numberMax } }}</span>
                 }
               }
             </li>

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { highestNumericFolderNumber, nextFolderNumbers, startNumberOf, type EnsembleOption, type FolderAddScoresEntry } from '@vm-web/shared';
+import { fitsFolderNumber, folderNumberKey, highestNumericFolderNumber, nextFolderNumbers, startNumberOf, type EnsembleOption, type FolderAddScoresEntry } from '@vm-web/shared';
 import { and, asc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { likePattern } from '../common/sql';
@@ -25,7 +25,8 @@ export type AddEntriesResult =
   | { kind: 'added'; added: { scoreId: string; number: string }[]; skipped: string[] }
   | { kind: 'unknown-folder' }
   | { kind: 'unknown-score' }
-  | { kind: 'number-taken'; index: number };
+  | { kind: 'number-taken'; index: number }
+  | { kind: 'number-too-long'; index: number };
 
 export interface FolderNumbering {
   highest: string | null;
@@ -145,16 +146,18 @@ export class FoldersRepository {
 
     const existing = await this.numbersOf(tx, folderId);
     const contained = new Set(existing.map((r) => r.scoreId));
-    const takenPairs = new Set(existing.map((r) => numberKey(r.number, r.numberSuffix)));
+    const takenPairs = new Set(existing.map((r) => folderNumberKey(r.number, r.numberSuffix)));
     const fresh = entries.map((entry, index) => ({ entry, index })).filter(({ entry }) => !contained.has(entry.scoreId));
 
-    const takenIndex = fresh.find(({ entry }) => entry.number !== undefined && takenPairs.has(numberKey(entry.number, entry.numberSuffix)));
+    const takenIndex = fresh.find(({ entry }) => entry.number !== undefined && takenPairs.has(folderNumberKey(entry.number, entry.numberSuffix)));
     if (takenIndex) return { kind: 'number-taken', index: takenIndex.index };
 
     const taken = new Set(existing.filter((r) => r.numberSuffix === null).map((r) => r.number));
     for (const { entry } of fresh) if (entry.number !== undefined && entry.numberSuffix === null) taken.add(entry.number);
     const automatic = fresh.filter(({ entry }) => entry.number === undefined);
     const numbers = nextFolderNumbers(startNumber ?? startNumberOf(highestNumericFolderNumber(existing.map((r) => r.number))), taken, automatic.length);
+    const tooLong = automatic.findIndex((_, i) => !fitsFolderNumber(numbers[i]));
+    if (tooLong >= 0) return { kind: 'number-too-long', index: automatic[tooLong].index };
     const auto = new Map(automatic.map(({ index }, i) => [index, numbers[i]]));
 
     const rows = fresh.map(({ entry, index }) => {
@@ -238,8 +241,4 @@ export class FoldersRepository {
     const [result] = await db.update(folders).set({ ...set, updatedAt: new Date() }).where(eq(folders.id, folderId));
     return result.affectedRows > 0;
   }
-}
-
-function numberKey(number: string, suffix: string | null): string {
-  return `${number}\u0000${(suffix ?? '').toLowerCase()}`;
 }

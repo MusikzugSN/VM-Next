@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { idSchema, queryArray, shortNameSchema } from '../common/ids.schema';
 import { folderNumberSchema, folderNumberSuffixSchema } from './folder-entries.schema';
+import { folderNumberKey } from './folder-numbering';
 
 export const createFolderBodySchema = z.object({
   ensembleId: idSchema,
@@ -60,7 +61,7 @@ export const folderAddScoresBodySchema = z
         if (entry.numberSuffix !== null) ctx.addIssue({ code: 'custom', path: ['entries', index, 'number'], message: 'required' });
         return;
       }
-      const key = `${entry.number}\u0000${entry.numberSuffix ?? ''}`;
+      const key = folderNumberKey(entry.number, entry.numberSuffix);
       if (numbers.has(key)) ctx.addIssue({ code: 'custom', path: ['entries', index, 'number'], message: 'taken' });
       numbers.add(key);
     });
