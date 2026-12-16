@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "9fc8d485-019e-4688-a969-86c6af5e887f",
+  "id": "ac9b8f00-04b5-42fb-846b-e7cb3f551d82",
   "prevId": "c6862c24-b6aa-4fbc-a61b-e47a64dccdcd",
   "tables": {
     "system_state": {
@@ -550,6 +550,21 @@
         "default_role_id": {
           "name": "default_role_id",
           "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "browser_print_page_limit": {
+          "name": "browser_print_page_limit",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 10
+        },
+        "public_base_url": {
+          "name": "public_base_url",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1995,6 +2010,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "copies": {
+          "name": "copies",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
         }
       },
       "indexes": {},
@@ -2044,7 +2067,12 @@
           ]
         }
       },
-      "checkConstraint": {}
+      "checkConstraint": {
+        "ensemble_lineup_copies_check": {
+          "name": "ensemble_lineup_copies_check",
+          "value": "`ensemble_lineup_voices`.`copies` between 1 and 20"
+        }
+      }
     },
     "uploads": {
       "name": "uploads",

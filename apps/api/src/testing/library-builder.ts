@@ -24,7 +24,6 @@ import {
   voiceSubstitutes,
 } from '../db/schema';
 
-/** Inserts test data with readable calls; every method returns the new id. */
 export class LibraryBuilder {
   private position = 0;
 
@@ -122,11 +121,17 @@ export class LibraryBuilder {
     await this.db.insert(setlistEntries).values(scoreIds.map((scoreId, i) => ({ eventId, scoreId, position: i + 1 })));
   }
 
-  async lineup(ensembleId: string, voiceIds: string[]): Promise<void> {
-    await this.db.insert(ensembleLineupVoices).values(voiceIds.map((voiceId, position) => ({ ensembleId, voiceId, position })));
+  async lineup(ensembleId: string, voiceIds: string[], copies: number[] = []): Promise<void> {
+    await this.db.insert(ensembleLineupVoices).values(
+      voiceIds.map((voiceId, position) => ({
+        ensembleId,
+        voiceId,
+        position,
+        copies: copies[position] ?? 1,
+      })),
+    );
   }
 
-  /** The single `club_settings` row with the given default ensemble. */
   async settings(defaultEnsembleId: string | null): Promise<void> {
     await this.db.insert(clubSettings).values({ id: 1, clubName: 'Testverein', defaultEnsembleId });
   }
@@ -139,7 +144,6 @@ export class LibraryBuilder {
   }
 }
 
-/** `YYYY-MM-DD` shifted by whole days. */
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

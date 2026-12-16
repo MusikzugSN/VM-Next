@@ -1,12 +1,12 @@
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { readFile } from 'node:fs/promises';
+import { lineupCopiesSchema } from '@vm-web/shared';
 import { z } from 'zod';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import type { Database, Tx } from '../db/database';
 import { instruments, voices, voiceSubstitutes } from '../db/schema';
 import { nextPosition } from '../db/table-helpers';
 
-/** Format of `defaults/lineup.default.json` (N-8). Voices with `lineup: false` exist but are not part of the lineup. */
 export const lineupTemplateSchema = z
   .object({
     version: z.number().int().positive(),
@@ -15,7 +15,15 @@ export const lineupTemplateSchema = z
       .array(
         z.object({
           name: z.string().trim().min(1).max(100),
-          voices: z.array(z.object({ name: z.string().trim().min(1).max(100), lineup: z.boolean().default(true) })).min(1),
+          voices: z
+            .array(
+              z.object({
+                name: z.string().trim().min(1).max(100),
+                lineup: z.boolean().default(true),
+                copies: lineupCopiesSchema.default(1),
+              }),
+            )
+            .min(1),
         }),
       )
       .min(1),
@@ -33,24 +41,24 @@ export const lineupTemplateSchema = z
   });
 export type LineupTemplate = z.infer<typeof lineupTemplateSchema>;
 
+export interface LineupEntry {
+  voiceId: string;
+  copies: number;
+}
+
 export async function loadLineupTemplate(path: string): Promise<LineupTemplate> {
   return lineupTemplateSchema.parse(JSON.parse(await readFile(path, 'utf8')));
 }
 
 
-/**
- * Creates missing instruments and voices of the template (matched case-insensitively by name) and
- * fills substitutes of voices that have none yet. Existing data is never changed.
- * Returns the voice ids of the lineup in template order – used to (re)apply the lineup to an ensemble.
- */
 export async function importLineupTemplate(
   tx: Tx | Database,
   template: LineupTemplate,
-): Promise<{ lineupVoiceIds: string[]; createdInstruments: number; createdVoices: number }> {
+): Promise<{ lineup: LineupEntry[]; createdInstruments: number; createdVoices: number }> {
   let createdInstruments = 0;
   let createdVoices = 0;
   const voiceIdByName = new Map<string, string>();
-  const lineupVoiceIds: string[] = [];
+  const lineup: LineupEntry[] = [];
 
   let instrumentPosition = await nextPosition(tx, instruments.position);
 
@@ -74,7 +82,7 @@ export async function importLineupTemplate(
         createdVoices++;
       }
       voiceIdByName.set(v.name.toLowerCase(), voiceId);
-      if (v.lineup) lineupVoiceIds.push(voiceId);
+      if (v.lineup) lineup.push({ voiceId, copies: v.copies });
     }
   }
 
@@ -89,5 +97,5 @@ export async function importLineupTemplate(
     );
   }
 
-  return { lineupVoiceIds, createdInstruments, createdVoices };
+  return { lineup, createdInstruments, createdVoices };
 }

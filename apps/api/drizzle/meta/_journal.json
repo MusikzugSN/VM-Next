@@ -145,8 +145,15 @@
     {
       "idx": 20,
       "version": "5",
-      "when": 1797349052337,
-      "tag": "0020_drop_print_settings",
+      "when": 1797345557695,
+      "tag": "0020_lineup_copies",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "5",
+      "when": 1797439312607,
+      "tag": "0021_drop_print_settings",
       "breakpoints": true
     }
   ]

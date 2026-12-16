@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { EnsembleOption, VoiceRef } from '@vm-web/shared';
+import type { EnsembleOption, LineupVoice, VoiceRef } from '@vm-web/shared';
 import { and, asc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import type { CursorKey } from '../common/pagination/cursor';
@@ -8,7 +8,7 @@ import { likePattern } from '../common/sql';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { clubSettings, ensembleLineupVoices, ensembles, memberships, roles, users, userVoices, voices } from '../db/schema';
 import { replaceRows } from '../db/table-helpers';
-import { importLineupTemplate, type LineupTemplate } from '../seed/lineup-template';
+import { importLineupTemplate, type LineupEntry, type LineupTemplate } from '../seed/lineup-template';
 import { lockClubSettings } from './club-settings-lock';
 
 export type EnsembleRecord = typeof ensembles.$inferSelect;
@@ -81,9 +81,14 @@ export class EnsemblesRepository {
     return activeEnsembleOptions(this.db);
   }
 
-  lineup(ensembleId: string): Promise<VoiceRef[]> {
+  lineup(ensembleId: string): Promise<LineupVoice[]> {
     return this.db
-      .select({ id: voices.id, name: voices.name, instrumentId: voices.instrumentId })
+      .select({
+        id: voices.id,
+        name: voices.name,
+        instrumentId: voices.instrumentId,
+        copies: ensembleLineupVoices.copies,
+      })
       .from(ensembleLineupVoices)
       .innerJoin(voices, eq(voices.id, ensembleLineupVoices.voiceId))
       .where(eq(ensembleLineupVoices.ensembleId, ensembleId))
@@ -132,7 +137,7 @@ export class EnsemblesRepository {
       await lockClubSettings(tx);
       checkParent(await lockedEnsemble(tx, ensemble.parentId));
       await tx.insert(ensembles).values(ensemble);
-      if (template) await writeLineup(tx, ensemble.id, (await importLineupTemplate(tx, template)).lineupVoiceIds);
+      if (template) await writeLineup(tx, ensemble.id, (await importLineupTemplate(tx, template)).lineup);
     });
   }
 
@@ -172,15 +177,19 @@ export class EnsemblesRepository {
     });
   }
 
-  setLineup(ensembleId: string, voiceIds: readonly string[]): Promise<void> {
-    return this.db.transaction((tx) => writeLineup(tx, ensembleId, voiceIds));
+  setLineup(ensembleId: string, lineup: readonly LineupEntry[]): Promise<void> {
+    return this.db.transaction((tx) => writeLineup(tx, ensembleId, lineup));
   }
 
   applyLineupTemplate(ensembleId: string, template: LineupTemplate): Promise<LineupTemplateResult> {
     return this.db.transaction(async (tx) => {
       const result = await importLineupTemplate(tx, template);
-      await writeLineup(tx, ensembleId, result.lineupVoiceIds);
-      return { createdInstruments: result.createdInstruments, createdVoices: result.createdVoices, lineupSize: result.lineupVoiceIds.length };
+      await writeLineup(tx, ensembleId, result.lineup);
+      return {
+        createdInstruments: result.createdInstruments,
+        createdVoices: result.createdVoices,
+        lineupSize: result.lineup.length,
+      };
     });
   }
 }
@@ -190,6 +199,11 @@ async function lockedEnsemble(tx: Tx, id: string): Promise<EnsembleRecord | unde
   return row;
 }
 
-async function writeLineup(tx: Tx, ensembleId: string, voiceIds: readonly string[]): Promise<void> {
-  await replaceRows(tx, ensembleLineupVoices, eq(ensembleLineupVoices.ensembleId, ensembleId), voiceIds.map((voiceId, position) => ({ ensembleId, voiceId, position })));
+async function writeLineup(tx: Tx, ensembleId: string, lineup: readonly LineupEntry[]): Promise<void> {
+  await replaceRows(
+    tx,
+    ensembleLineupVoices,
+    eq(ensembleLineupVoices.ensembleId, ensembleId),
+    lineup.map(({ voiceId, copies }, position) => ({ ensembleId, voiceId, position, copies })),
+  );
 }

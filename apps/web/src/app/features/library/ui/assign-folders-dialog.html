@@ -1,0 +1,80 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="library.assignFolders.title"
+  descriptionKey="library.assignFolders.hint"
+  submitKey="library.assignFolders.submit"
+  width="36rem"
+  [canSubmit]="canSubmit()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (tooMany()) {
+    <p class="rounded-medium bg-warning-soft px-3 py-2" role="alert">{{ 'library.assignFolders.tooMany' | transloco: { max: scoreMax } }}</p>
+  }
+
+  <vm-folder-choice [(chosen)]="chosen" />
+
+  @for (block of blocks(); track block.folder.id) {
+    <section class="flex flex-col gap-3 rounded-medium border p-3" [attr.aria-label]="block.folder.name">
+      <h3 class="text-title-small">{{ block.folder.name }} <span class="text-muted-foreground">· {{ block.folder.ensemble.name }}</span></h3>
+      @if (block.plan.failed) {
+        <div class="flex flex-col items-start gap-2 rounded-medium bg-muted p-3" role="alert">
+          <span>{{ 'library.assignFolders.loadFailed' | transloco }}</span>
+          <button vm-button variant="outlined" type="button" (click)="loadNumbering(block.folder.id)">{{ 'common.retry' | transloco }}</button>
+        </div>
+      } @else if (block.preview && block.plan; as plan) {
+        @let preview = block.preview;
+        <label vm-field>
+          <span vm-field-label>{{ 'library.assignFolders.startNumber' | transloco }}</span>
+          <input
+            vm-input
+            type="text"
+            inputmode="numeric"
+            class="w-32"
+            [maxLength]="numberMax"
+            [placeholder]="plan.numbering!.startNumber"
+            [value]="plan.startNumber"
+            (input)="setStart(block.folder.id, $any($event.target).value)"
+            [attr.aria-invalid]="block.startCode ? 'true' : null"
+            [attr.aria-describedby]="block.startCode ? 'start-err-' + block.folder.id : null"
+          />
+          @if (block.startCode; as code) {
+            <span vm-field-error [id]="'start-err-' + block.folder.id" role="alert">{{
+              (code === 'invalid' ? 'library.assignFolders.startInvalid' : 'validation.' + code) | transloco: { max: numberMax }
+            }}</span>
+          }
+        </label>
+        <ol class="flex flex-col divide-y">
+          @for (score of items(); track score.id) {
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+              <span class="min-w-0 flex-1 truncate">{{ score.title }}</span>
+              @if (preview[score.id] === null) {
+                <span class="text-body-small text-muted-foreground">{{ 'library.assignFolders.contained' | transloco }}</span>
+              } @else {
+                <input
+                  vm-input
+                  type="text"
+                  class="w-20 text-center tabular-nums"
+                  [class.font-semibold]="isManual(plan, score.id)"
+                  [class.text-primary]="isManual(plan, score.id)"
+                  [maxLength]="numberMax"
+                  [attr.aria-label]="'library.assignFolders.numberFor' | transloco: { title: score.title }"
+                  [placeholder]="preview[score.id]"
+                  [value]="plan.manual[score.id] ?? ''"
+                  (input)="setNumber(block.folder.id, score.id, $any($event.target).value)"
+                  [attr.aria-invalid]="plan.errors[score.id] ? 'true' : null"
+                  [attr.aria-describedby]="plan.errors[score.id] ? 'num-err-' + block.folder.id + '-' + score.id : null"
+                />
+                @if (plan.errors[score.id]; as code) {
+                  <span vm-field-error class="w-full" [id]="'num-err-' + block.folder.id + '-' + score.id" role="alert">{{ 'validation.' + code | transloco: { max: numberMax } }}</span>
+                }
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+      }
+    </section>
+  }
+</vm-form-dialog>

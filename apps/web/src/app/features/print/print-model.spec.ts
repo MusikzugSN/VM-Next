@@ -2,7 +2,7 @@ import type { PrintJob, PrintPlanResponse } from '@vm-web/shared';
 
 import { chooseRoute, planScores, printQuery, sheetsLabel, statusChanges } from './print-model';
 
-const options = { mode: 'all' as const, scoreIds: [], voiceIds: ['v1'], substitutes: 'fallback' as const, layout: 'standard' as const };
+const options = { mode: 'all' as const, scoreIds: [], voiceIds: ['v1'], substitutes: 'fallback' as const, layout: 'standard' as const, voiceSet: 'chosen' as const };
 
 describe('printQuery', () => {
   it('prints a whole folder', () => {
@@ -28,6 +28,22 @@ describe('printQuery', () => {
       scope: 'selection',
       scoreIds: ['s2', 's1'],
       folderId: 'f1',
+    });
+  });
+
+  it('prints the complete set of the chosen ensemble with copies instead of voices (D-9)', () => {
+    const copies = new Map([
+      ['0193f2a4-5b6c-7d8e-9f01-23456789abc1', 0],
+      ['0193f2a4-5b6c-7d8e-9f01-23456789abc2', 3],
+    ]);
+    expect(printQuery({ scope: 'score', id: 's1', title: 'Marsch' }, { ...options, voiceSet: 'lineup', ensembleId: 'e1', copies })).toEqual({
+      scope: 'score',
+      scoreId: 's1',
+      voiceSet: 'lineup',
+      ensembleId: 'e1',
+      copies: ['0193f2a4-5b6c-7d8e-9f01-23456789abc1:0', '0193f2a4-5b6c-7d8e-9f01-23456789abc2:3'],
+      substitutes: 'fallback',
+      layout: 'standard',
     });
   });
 
@@ -84,6 +100,7 @@ describe('planScores', () => {
       paper: 'a4' as const,
       sheets: 1,
       cards: 1,
+      copies: 1,
     });
     const plan: PrintPlanResponse = {
       totalPages: 3,
@@ -92,6 +109,7 @@ describe('planScores', () => {
       layout: 'standard',
       march: null,
       rules: { source: null, items: [{ fromPages: 1, mode: 'simplex', paper: 'a4' }] },
+      lineup: null,
       canEditSetup: false,
       setupEnsembleId: null,
       documents: [doc('a', 'v1'), doc('a', 'v2'), doc('b', 'v1')],

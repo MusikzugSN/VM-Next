@@ -10,11 +10,12 @@ import { ApiClient } from '../../core/api/api-client';
 import { SessionStore } from '../../core/auth/session.store';
 import { usePageName } from '../../core/layout/page';
 import { selectOr } from '../../core/util/resource-value';
+import { LineupEditor } from './lineup-editor';
 import { PrintRulesEditor } from './print-rules-editor';
 
 @Component({
   selector: 'vm-print-setup-ensemble-page',
-  imports: [RouterLink, NgIcon, TranslocoPipe, PrintRulesEditor],
+  imports: [RouterLink, NgIcon, TranslocoPipe, PrintRulesEditor, LineupEditor],
   viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './print-setup-ensemble-page.html',

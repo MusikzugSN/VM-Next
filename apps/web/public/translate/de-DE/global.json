@@ -189,6 +189,9 @@
     "after_entry_date": "Das Geburtsdatum liegt nach dem Eintritt. Bitte prüfe beide Angaben.",
     "after_exit_date": "Die Kündigung muss vor dem Austritt eingegangen sein. Bitte prüfe beide Angaben.",
     "name_taken": "Dieser Name ist schon vergeben. Bitte wähle einen anderen.",
+    "taken": "Diese Nummer ist schon vergeben. Bitte wähle eine andere.",
+    "duplicate": "Doppelt ausgewählt. Bitte nur einmal angeben.",
+    "number_too_long": "Die Nummer wird länger als {{ max }} Zeichen. Bitte wähle eine kleinere Startnummer oder gib die Nummern selbst ein.",
     "invalid_type": "Ungültiger Wert",
     "invalid_format": "Ungültiges Format",
     "invalid_value": "Ungültiger Wert",
@@ -540,7 +543,24 @@
       "browser": "Drucke einseitig in Originalgröße (100 %) – sonst stimmt das Kartenmaß nicht.",
       "block": "Marschbuch, Blätter {{ first }}–{{ last }}",
       "blockOne": "Marschbuch, Blatt {{ first }}"
-    }
+    },
+    "voiceSet": {
+      "chosen": "Einzelne Stimmen",
+      "lineup": "Kompletter Satz",
+      "useChosen": "Einzelne Stimmen drucken"
+    },
+    "ensemble": "Ensemble",
+    "copies": {
+      "one": "{{ count }} Exemplar",
+      "other": "{{ count }} Exemplare"
+    },
+    "copiesFor": "Exemplare für {{ voice }}",
+    "lineupVoices": "Stimmen der Besetzung",
+    "lineupHint": "Alle Stimmen der Besetzung von {{ name }}. Ändere hier die Exemplare nur für diesen Druck; 0 lässt eine Stimme aus.",
+    "lineupEmpty": "Für {{ name }} ist noch keine Besetzung hinterlegt. Leg sie unter „Druck & Besetzung“ an oder drucke einzelne Stimmen.",
+    "lineupSetup": "Besetzung anlegen",
+    "lineupSource": "Kompletter Satz {{ name }}",
+    "copiesBrowser": "Stell die Anzahl der Exemplare je Stück im Druckdialog des Browsers ein."
   },
   "legal": {
     "imprint": "Impressum",

@@ -16,6 +16,7 @@ import {
   type PrintQuery,
   type PrintSides,
   type PrintSetupEnsemblesResponse,
+  type Ref,
 } from '@vm-web/shared';
 import { createHash, randomBytes } from 'node:crypto';
 import type { AccessContext } from '../access/access-context';
@@ -24,10 +25,11 @@ import { sheetFileName } from '../common/files/download-names';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { PrintRulesService } from '../print-rules/print-rules.service';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
+import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { readOrNotFound } from '../storage/read-or-not-found';
 import { streamToBuffer } from '../storage/stream-utils';
 import { DownloadsRepository } from './downloads.repository';
-import { OutputService, type OutputScope } from './output.service';
+import { OutputService, type OutputScope, type OutputVoices } from './output.service';
 import { buildMarchBlockPdf, cutAndStack, marchCards, type MarchBlock } from './march-layout';
 import { buildSingleDocumentPdf, mediaFor, printRoute, sheetsFor, sidesFor } from './print-layout';
 
@@ -36,7 +38,13 @@ const MAX_PARALLEL_DOCUMENTS = 2;
 interface StoredPrintJob {
   userId: string;
   layout?: PrintLayout;
-  documents: { fileKey: string; sizeBytes: number; mode: PrintMode; paper: PaperFormat; fileName: string }[];
+  documents: {
+    fileKey: string;
+    sizeBytes: number;
+    mode: PrintMode;
+    paper: PaperFormat;
+    fileName: string;
+  }[];
   march?: { blocks: MarchBlock[] };
 }
 
@@ -74,33 +82,12 @@ export class PrintService {
     @Inject(PrintRulesService) private readonly printRules: PrintRulesService,
     @Inject(FILE_STORAGE) private readonly storage: IFileStorage,
     @Inject(CACHE_SERVICE) private readonly cache: ICacheService,
+    @Inject(ClubSettingsRepository) private readonly settings: ClubSettingsRepository,
   ) {}
 
   async plan(access: AccessContext, query: PrintQuery): Promise<PrintPlanResponse> {
-    const plan = await this.output.plan(access, 'print', scopeOf(query), query.voiceId, query.substitutes);
-    const context = await this.contextEnsemble(query);
-    const effective = await this.printRules.effective(context);
+    const { plan, effective, context, documents, layout, totalPages } = await this.prepare(access, query);
     const setupEnsembleId = context ?? (await this.repo.rootEnsembleId());
-    const march = query.layout === 'march';
-    const documents = plan.documents.map((d) => {
-      const rule = printRuleFor(d.sheet.pageCount, effective.rules);
-      const mode = march ? 'simplex' : rule.mode;
-      const paper = march ? 'a4' : rule.paper;
-      return {
-        scoreId: d.scoreId,
-        number: d.number,
-        title: d.title,
-        voice: d.sheet.voice,
-        kind: d.sheet.kind,
-        pages: d.sheet.pageCount,
-        mode,
-        paper,
-        sheets: sheetsFor(d.sheet.pageCount, mode),
-        cards: d.sheet.pageCount,
-      };
-    });
-    const layout = march ? marchLayout(documents) : null;
-    const totalPages = layout ? outputPages(layout) : documents.reduce((sum, d) => sum + d.pages, 0);
     return {
       totalPages,
       pageLimit: BROWSER_PRINT_PAGE_LIMIT,
@@ -113,24 +100,34 @@ export class PrintService {
         card: { widthMm: MARCH_CARD_MM.width, heightMm: MARCH_CARD_MM.height },
       },
       rules: { source: effective.source, items: effective.rules },
+      lineup: plan.lineup,
       canEditSetup: !!setupEnsembleId && canEditSetup(access, setupEnsembleId),
       setupEnsembleId,
-      documents,
-      missing: plan.missing.map(({ entry, voice }) => ({ scoreId: entry.scoreId, number: entry.number, title: entry.title, voice })),
+      documents: documents.map((d) => ({
+        scoreId: d.scoreId,
+        number: d.number,
+        title: d.title,
+        voice: d.sheet.voice,
+        kind: d.sheet.kind,
+        pages: d.sheet.pageCount,
+        mode: d.mode,
+        paper: d.paper,
+        sheets: sheetsFor(d.sheet.pageCount, d.mode),
+        cards: d.sheet.pageCount,
+        copies: d.copies,
+      })),
+      missing: plan.missing.map(({ entry, voice }) => ({
+        scoreId: entry.scoreId,
+        number: entry.number,
+        title: entry.title,
+        voice,
+      })),
     };
   }
 
   async createJob(access: AccessContext, query: PrintQuery): Promise<PrintJobResponse> {
-    const plan = await this.output.plan(access, 'print', scopeOf(query), query.voiceId, query.substitutes);
-    if (!plan.documents.length) throw ProblemException.notFound('Nothing to print');
-    const { rules } = await this.printRules.effective(await this.contextEnsemble(query));
-    const march = query.layout === 'march';
-    const applied = plan.documents.map((d) => {
-      const rule = printRuleFor(d.sheet.pageCount, rules);
-      return { mode: march ? ('simplex' as const) : rule.mode, paper: march ? ('a4' as const) : rule.paper, pages: d.sheet.pageCount };
-    });
-    const layout = march ? marchLayout(applied) : null;
-    const totalPages = layout ? outputPages(layout) : applied.reduce((sum, d) => sum + d.pages, 0);
+    const { documents, layout, totalPages } = await this.prepare(access, query);
+    if (!documents.length) throw ProblemException.notFound('Nothing to print');
     if (totalPages > PRINT_MAX_PAGES) {
       throw new ProblemException(413, 'print-too-large', `Print job of ${totalPages} pages exceeds the limit of ${PRINT_MAX_PAGES}`);
     }
@@ -138,17 +135,21 @@ export class PrintService {
     const stored: StoredPrintJob = {
       userId: access.userId,
       layout: query.layout,
-      documents: plan.documents.map((d, i) => ({
+      documents: documents.map((d) => ({
         fileKey: d.fileKey,
         sizeBytes: d.sizeBytes,
-        mode: applied[i].mode,
-        paper: applied[i].paper,
-        fileName: sheetFileName({ number: d.number, title: d.title, voice: d.sheet.voice.name }),
+        mode: d.mode,
+        paper: d.paper,
+        fileName: sheetFileName({
+          number: d.number,
+          title: d.title,
+          voice: d.sheet.voice.name,
+        }),
       })),
       march: layout ? { blocks: layout.blocks } : undefined,
     };
     await this.cache.set(jobKey(token), stored, PRINT_JOB_TTL_SECONDS);
-    const documents: PrintJobDocument[] = layout
+    const jobDocuments: PrintJobDocument[] = layout
       ? layout.blocks.map((block, index) => ({
           kind: 'march-block',
           index,
@@ -161,7 +162,7 @@ export class PrintService {
           paper: 'a4',
           copies: 1,
         }))
-      : plan.documents.map((d, index) => ({
+      : documents.map((d, index) => ({
           kind: 'piece',
           index,
           scoreId: d.scoreId,
@@ -169,15 +170,15 @@ export class PrintService {
           title: d.title,
           voice: d.sheet.voice,
           pages: d.sheet.pageCount,
-          mode: applied[index].mode,
-          paper: applied[index].paper,
-          copies: 1,
+          mode: d.mode,
+          paper: d.paper,
+          copies: d.copies,
         }));
     return {
       token,
       layout: query.layout,
       expiresAt: new Date(Date.now() + PRINT_JOB_TTL_SECONDS * 1000).toISOString(),
-      documents,
+      documents: jobDocuments,
     };
   }
 
@@ -243,6 +244,48 @@ export class PrintService {
     return { items: await this.repo.activeEnsembles(ids) };
   }
 
+  private async prepare(access: AccessContext, query: PrintQuery) {
+    const context = await this.contextEnsemble(query);
+    const lineupEnsemble = query.voiceSet === 'lineup' ? await this.lineupEnsemble(access, context, query.ensembleId) : null;
+    const voices: OutputVoices = lineupEnsemble
+      ? {
+          kind: 'lineup',
+          ensemble: lineupEnsemble,
+          copies: new Map(query.copies.map((c) => [c.voiceId, c.copies])),
+        }
+      : { kind: 'chosen', voiceIds: query.voiceId };
+    const plan = await this.output.plan(access, 'print', scopeOf(query), voices, query.substitutes);
+    const rulesEnsemble = lineupEnsemble?.id ?? context;
+    const effective = await this.printRules.effective(rulesEnsemble);
+    const march = query.layout === 'march';
+    const documents = (march ? plan.documents.flatMap((d) => Array.from({ length: d.copies }, () => ({ ...d, copies: 1 }))) : plan.documents).map((d) => {
+      const rule = printRuleFor(d.sheet.pageCount, effective.rules);
+      return {
+        ...d,
+        mode: march ? ('simplex' as const) : rule.mode,
+        paper: march ? ('a4' as const) : rule.paper,
+      };
+    });
+    const layout = march ? marchLayout(documents.map((d) => ({ pages: d.sheet.pageCount }))) : null;
+    const totalPages = layout ? outputPages(layout) : documents.reduce((sum, d) => sum + d.sheet.pageCount * d.copies, 0);
+    return {
+      plan,
+      effective,
+      context: rulesEnsemble,
+      documents,
+      layout,
+      totalPages,
+    };
+  }
+
+  private async lineupEnsemble(access: AccessContext, context: string | null, requested: string | undefined): Promise<Ref> {
+    if (!context && requested && !mayChooseLineup(access, requested)) throw ProblemException.notFound('Unknown ensemble');
+    const id = context ?? requested ?? (await this.settings.get()).defaultEnsembleId ?? (await this.repo.rootEnsembleId());
+    const ensemble = id ? await this.repo.activeEnsemble(id) : undefined;
+    if (!ensemble) throw ProblemException.notFound('Unknown ensemble');
+    return ensemble;
+  }
+
   private async contextEnsemble(query: PrintQuery): Promise<string | null> {
     if (query.folderId) return (await this.repo.folder(query.folderId))?.ensembleId ?? null;
     if (query.eventId) return (await this.repo.event(query.eventId))?.ensembleId ?? null;
@@ -275,4 +318,14 @@ function scopeOf(q: PrintQuery): OutputScope {
     case 'selection':
       return { kind: 'selection', scoreIds: q.scoreIds, folderId: q.folderId, eventId: q.eventId };
   }
+}
+
+function mayChooseLineup(access: AccessContext, ensembleId: string): boolean {
+  return (
+    access.isAdmin ||
+    access.has('score.view') ||
+    access.has('ensemble.view') ||
+    access.has('ensemble.print-setup', ensembleId) ||
+    access.memberEnsembleIds().includes(ensembleId)
+  );
 }

@@ -1,11 +1,11 @@
 import * as z from 'zod';
-import { idSchema, refSchema } from '../common/ids.schema';
+import { idSchema, queryBoolean, refSchema } from '../common/ids.schema';
 import { cursorQuerySchema, pageSchema } from '../common/pagination.schema';
 
-/** GET folders/folder-list – folders of the ensembles with `folder.view`, sorted by ensemble, name (N-15). */
 export const folderListQuerySchema = cursorQuerySchema.extend({
   ensembleId: idSchema.optional(),
   q: z.string().trim().max(100).optional(),
+  editable: queryBoolean.optional(),
 });
 export type FolderListQuery = z.infer<typeof folderListQuerySchema>;
 
