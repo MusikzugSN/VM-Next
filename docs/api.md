@@ -691,6 +691,15 @@ Stücksuche für Upload-Dialog und Prüfansicht. · N-11, N-12
 - **Query:** `q` (Pflicht), `cursor`, `limit`
 - **Response 200:** `{ "items": [{ "id": "score-7", "title": "Böhmischer Traum", "composer": "Norbert Gälle", "arranger": null }], "nextCursor": null }`
 
+### `GET /internal/v1/uploads/upload-options`
+
+Vorgabe aus der Konfiguration, wie Scans gespeichert werden; Upload-Dialog und Prüfansicht wählen sie vor. · N-10, N-12, S-4
+
+- **Recht:** `sheet.upload` oder `sheet.approve` · Ensemble (mind. eines)
+- **Response 200:** `{ "defaultImageMode": "bw" }` – `original`, `grayscale` oder `bw`
+
+Umgewandelt wird **im Browser**, nicht in der API (pdf.js rendert eingescannte Seiten mit 300 dpi, pdf-lib baut das PDF neu; Schwarzweiß als 1-bit-Bild mit `FlateDecode`, Graustufen als JPEG). Seiten ohne ganzseitiges Bild (Notensatz) werden unverändert übernommen. Die API speichert, was der Browser schickt.
+
 ### `POST /internal/v1/uploads/sheets/upload` 📤
 
 Mehrfach-Upload von PDFs; je nach Recht sofort freigegeben oder „Ungeprüft“. · N-10, N-11, M-9, F-2
@@ -717,6 +726,7 @@ Mehrfach-Upload von PDFs; je nach Recht sofort freigegeben oder „Ungeprüft“
 ] }
 ```
 
+- **Umwandeln (N-10):** Darf die Person freigeben und sind Stück und Stimme gesetzt, wandelt der Upload-Dialog Scans vorher nach der gewählten Einstellung um (Vorgabe aus `upload-options`). Ungeprüfte Uploads bleiben im Original; über sie entscheidet die Prüfung.
 - **Fehler:** `400 validation-failed` (`meta` passt nicht zu `files`), `404 not-found` (Stück/Stimme), `413 payload-too-large`, `415 unsupported-media-type` (kein/kaputtes PDF; `errors[].path` = `/files/<index>`)
 
 ---
@@ -789,6 +799,16 @@ Upload annehmen: Seiten auswählen, drehen, zuschneiden, Stück und Stimme zuord
 - **Response 200:** `{ "sheetId": "sheet-56", "nextUploadId": "up-12" }`
 - **Ersetzen (F-11):** Existiert schon ein Blatt für Stück und Stimme, ersetzt `replaceExisting: true` es. Dafür braucht die Person zusätzlich `score.delete`.
 - **Fehler:** `404 not-found` (Upload, Stück, Stimme), `409 upload-not-pending`, `409 sheet-exists` (Blatt existiert, `replaceExisting` false), `403 forbidden` (`replaceExisting` ohne `score.delete`), `400 validation-failed` (`sourcePage` > Seitenzahl)
+
+### `POST /internal/v1/review/uploads/{uploadId}/replace-file` 📤
+
+Ersetzt die Datei eines ungeprüften Uploads durch die im Browser umgewandelte Fassung, bevor er angenommen wird. Die alte Datei wird danach gelöscht. · N-12, N-10
+
+- **Path:** `uploadId`
+- **Content-Type:** `multipart/form-data`, Feld `files` (genau eine PDF, Grenzen wie beim Upload)
+- **Response 200:** `{ "pageCount": 3, "sizeBytes": 61588 }`
+- **Regel:** Die neue Datei muss dieselbe Seitenzahl haben, sonst stimmen Seitenauswahl, Drehen und Zuschneiden nicht mehr. Geprüft und geschrieben wird unter Sperre des Uploads (`SELECT … FOR UPDATE`), damit ein gleichzeitiges Annehmen oder Ablehnen nicht dazwischenkommt.
+- **Fehler:** `400 validation-failed` (`/file`: `required`, `page_count_mismatch`), `404 not-found`, `409 upload-not-pending`, `413 payload-too-large`, `415 unsupported-media-type`
 
 ### `POST /internal/v1/review/uploads/{uploadId}/reject`
 
@@ -1735,6 +1755,7 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 {
   "club": { "clubName": "Musikzug Beispielstadt", "loginAutoRedirect": false, "logoUrl": "/internal/v1/auth/branding/logo", "loginBanner": null },
   "defaults": { "defaultEnsemble": { "id": "ens-1", "name": "Hauptorchester" }, "defaultRole": { "id": "role-mus", "name": "Musiker:in" } },
+  "uploads": { "defaultImageMode": "original" },
   "warnings": ["default-role-has-club-permissions"]
 }
 ```
@@ -1759,6 +1780,12 @@ Je Ensemble eine geordnete Liste „ab `fromPages` Seiten → `simplex` (einseit
 - **Zweck:** Tab „Standardwerte“ für neue Konten. · S-4, A-3
 - **Recht:** `config.edit` · Verein · **Body:** `{ "defaultEnsembleId": "ens-1", "defaultRoleId": "role-mus" }`
 - **Response:** `204` · **Fehler:** `404 not-found`, `400 validation-failed` (archiviertes Ensemble)
+
+#### `POST /internal/v1/system/config/update-uploads`
+
+- **Zweck:** Tab „Uploads“: Vorgabe, wie Scans beim Hochladen und Prüfen gespeichert werden (`original`, `grayscale`, `bw`). Gilt nur für neue Uploads; vorhandene Noten werden nicht umgewandelt. · S-4, N-10, N-12
+- **Recht:** `config.edit` · Verein · **Body:** `{ "defaultImageMode": "bw" }`
+- **Response:** `204` · **Fehler:** `400 validation-failed`
 
 #### `POST /internal/v1/system/config/upload-logo` 📤
 

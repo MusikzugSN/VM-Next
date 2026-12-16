@@ -82,6 +82,7 @@ classDiagram
     text login_banner null
     varchar(36) default_ensemble_id FK null
     varchar(36) default_role_id FK null
+    enum upload_image_mode
     timestamp updated_at
   }
 

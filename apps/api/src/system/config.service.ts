@@ -9,6 +9,7 @@ import {
   type Permission,
   type UpdateClubBody,
   type UpdateDefaultsBody,
+  type UpdateUploadsBody,
 } from '@vm-web/shared';
 import { readFile, rm } from 'node:fs/promises';
 import { uploadTempPath } from '../common/files/upload-temp';
@@ -68,6 +69,7 @@ export class ConfigService {
         loginBanner: s.loginBanner,
       },
       defaults: { defaultEnsemble: ensemble ?? null, defaultRole: role ?? null },
+      uploads: { defaultImageMode: s.uploadImageMode },
       warnings,
     };
   }
@@ -92,6 +94,10 @@ export class ConfigService {
       if (ensemble?.archivedAt) throw ProblemException.validation([{ path: '/body/defaultEnsembleId', code: 'archived' }]);
       if (body.defaultRoleId && !roleExists) throw ProblemException.notFound('Unknown role');
     });
+  }
+
+  async updateUploads(body: UpdateUploadsBody): Promise<void> {
+    await this.update({ uploadImageMode: body.defaultImageMode });
   }
 
   async uploadLogo(file: { path: string } | undefined): Promise<void> {

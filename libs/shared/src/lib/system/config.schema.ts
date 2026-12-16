@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { ensembleOptionSchema } from '../common/ensemble-options.schema';
 import { idSchema, refSchema } from '../common/ids.schema';
+import { uploadImageModeSchema } from '../uploads/image-mode.schema';
 
 export const configWarningSchema = z.enum(['default-role-has-club-permissions']);
 export type ConfigWarning = z.infer<typeof configWarningSchema>;
@@ -15,6 +16,9 @@ export const configResponseSchema = z.object({
   defaults: z.object({
     defaultEnsemble: refSchema.nullable(),
     defaultRole: refSchema.nullable(),
+  }),
+  uploads: z.object({
+    defaultImageMode: uploadImageModeSchema,
   }),
   warnings: z.array(configWarningSchema),
 });
@@ -38,4 +42,9 @@ export const updateDefaultsBodySchema = z.object({
   defaultRoleId: idSchema.nullable(),
 });
 export type UpdateDefaultsBody = z.infer<typeof updateDefaultsBodySchema>;
+
+export const updateUploadsBodySchema = z.object({
+  defaultImageMode: uploadImageModeSchema,
+});
+export type UpdateUploadsBody = z.infer<typeof updateUploadsBodySchema>;
 

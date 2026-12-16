@@ -1,12 +1,15 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   API_ROUTES,
   approveUploadBodySchema,
   approveUploadResponseSchema,
   rejectUploadBodySchema,
   rejectUploadResponseSchema,
+  replaceUploadFileResponseSchema,
   reviewQueueQuerySchema,
   reviewQueueResponseSchema,
+  UPLOAD_FILE_FIELD,
   uploadDetailsResponseSchema,
   uploadParamsSchema,
   type ApproveUploadBody,
@@ -23,7 +26,6 @@ import { ReviewService } from './review.service';
 const R = API_ROUTES.review;
 type UploadParams = { uploadId: string };
 
-/** Review screen (N-12, N-13). Everything needs `sheet.approve` in at least one ensemble (F-4). */
 @RequirePermission('sheet.approve')
 @Controller(R.base)
 export class ReviewController {
@@ -52,6 +54,14 @@ export class ReviewController {
   @ResponseSchema(approveUploadResponseSchema)
   approve(@CurrentAccess() access: AccessContext, @Param(new Zod(uploadParamsSchema)) p: UploadParams, @Body(new Zod(approveUploadBodySchema)) body: ApproveUploadBody) {
     return this.review.approve(access, p.uploadId, body);
+  }
+
+  @Post(R.replaceFile.path)
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor(UPLOAD_FILE_FIELD))
+  @ResponseSchema(replaceUploadFileResponseSchema)
+  replaceFile(@Param(new Zod(uploadParamsSchema)) p: UploadParams, @UploadedFile() file: { path: string } | undefined) {
+    return this.review.replaceFile(p.uploadId, file);
   }
 
   @Post(R.reject.path)

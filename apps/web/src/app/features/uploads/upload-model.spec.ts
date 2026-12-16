@@ -1,10 +1,23 @@
-import { addFiles, applyDefaults, fileNamesWithout, replacesSheet, replaceWithParts, suggestScores, suggestVoices, takenVoices, type UploadDefaults, type UploadItem } from './upload-model';
+import { addFiles, applyDefaults, convertsOnUpload, fileNamesWithout, replacesSheet, replaceWithParts, suggestScores, suggestVoices, takenVoices, type UploadDefaults, type UploadItem } from './upload-model';
 
 const NONE: UploadDefaults = { scoreId: null, scoreTitle: null, voiceId: null };
 const MARCH: UploadDefaults = { scoreId: 'march', scoreTitle: 'Marsch', voiceId: null };
 
 const pdf = (name: string, content = 'x') => new File([content], name, { type: 'application/pdf' });
 const one = (defaults = NONE, patch: Partial<UploadItem> = {}) => addFiles([], [pdf('a.pdf')], defaults).map((item) => ({ ...item, ...patch }));
+
+describe('scans on upload (N-10)', () => {
+  it('converts only files that are approved right away', () => {
+    const ready = one(NONE, { scoreId: 'march', voiceId: 'tp1' })[0];
+    expect(convertsOnUpload(ready, true, 'bw')).toBe(true);
+    expect(convertsOnUpload(ready, true, 'grayscale')).toBe(true);
+    expect(convertsOnUpload(ready, true, 'original')).toBe(false);
+    expect(convertsOnUpload(ready, false, 'bw')).toBe(false);
+    expect(convertsOnUpload({ ...ready, voiceId: null }, true, 'bw')).toBe(false);
+    expect(convertsOnUpload({ ...ready, scoreId: null }, true, 'bw')).toBe(false);
+    expect(convertsOnUpload({ ...ready, problem: 'too-large' }, true, 'bw')).toBe(false);
+  });
+});
 
 describe('upload defaults and suggestions (N-11)', () => {
   it('new files take the defaults', () => {

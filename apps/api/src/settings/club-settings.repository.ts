@@ -5,7 +5,6 @@ import { clubSettings } from '../db/schema';
 
 export type ClubSettingsRow = typeof clubSettings.$inferSelect;
 
-/** Read access to the single `club_settings` row (S-4). Created by the seed on first start. */
 @Injectable()
 export class ClubSettingsRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}

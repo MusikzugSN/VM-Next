@@ -6,6 +6,7 @@ import {
   type ScoreSearchItem,
   type ScoreSearchQuery,
   type ScoreSuggestionsResponse,
+  type UploadOptionsResponse,
   type UploadSheetsResponse,
   type ValidationError,
   type VoiceSuggestionsResponse,
@@ -17,6 +18,7 @@ import { uuidv7 } from '../common/ids/uuid-v7';
 import { decodeCursor, toPage } from '../common/pagination/cursor';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { toJsonPointer } from '../common/validation/zod-validation.pipe';
+import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { InvalidPdfError, inspectPdf } from './pdf-tools';
 import { createScoreSuggester } from './score-suggestion';
@@ -37,7 +39,12 @@ export class UploadsService {
   constructor(
     @Inject(UploadsRepository) private readonly repo: UploadsRepository,
     @Inject(FILE_STORAGE) private readonly storage: IFileStorage,
+    @Inject(ClubSettingsRepository) private readonly settings: ClubSettingsRepository,
   ) {}
+
+  async uploadOptions(): Promise<UploadOptionsResponse> {
+    return { defaultImageMode: (await this.settings.get()).uploadImageMode };
+  }
 
   async voiceSuggestions(fileNames: readonly string[]): Promise<VoiceSuggestionsResponse> {
     const candidates = await this.repo.voiceCandidates();

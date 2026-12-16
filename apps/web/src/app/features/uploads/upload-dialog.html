@@ -128,6 +128,17 @@
           </li>
         }
       </ul>
+      @if (canConvert()) {
+        <label vm-field class="rounded-medium border p-4">
+          <span vm-field-label>{{ 'upload.imageMode.label' | transloco }}</span>
+          <select vm-select [disabled]="sending()" (change)="setImageMode($any($event.target).value)" aria-describedby="up-image-mode-hint">
+            @for (mode of imageModes; track mode) {
+              <option [value]="mode" [selected]="mode === imageMode()">{{ 'upload.imageMode.' + mode | transloco }}</option>
+            }
+          </select>
+          <span id="up-image-mode-hint" class="text-body-small text-muted-foreground">{{ 'upload.imageMode.hint' | transloco }}</span>
+        </label>
+      }
     }
   </div>
 
@@ -145,9 +156,15 @@
         @if (invalidCount() > 0) {
           <p class="text-destructive-ink">{{ 'upload.skipped' | tPlural: invalidCount() }}</p>
         }
+        @if (converting(); as c) {
+          <p class="flex flex-wrap items-center gap-x-2">
+            {{ (c.total ? 'upload.imageMode.converting' : 'upload.imageMode.checking') | transloco: { name: c.name, page: c.page, total: c.total } }}
+            <button vm-button variant="text" size="sm" type="button" (click)="cancelConversion()">{{ 'upload.imageMode.cancel' | transloco }}</button>
+          </p>
+        }
       </div>
     }
-    @if (sending()) {
+    @if (sending() && !converting()) {
       <div
         role="progressbar"
         aria-valuemin="0"

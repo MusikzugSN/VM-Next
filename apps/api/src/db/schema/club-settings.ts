@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, timestamp, int, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core';
+import { UPLOAD_IMAGE_MODES } from '@vm-web/shared';
+import { boolean, check, timestamp, int, mysqlEnum, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core';
 import { ensembles } from './ensembles';
 import { roles } from './roles';
 
@@ -14,6 +15,7 @@ export const clubSettings = mysqlTable(
     logoMime: text('logo_mime'),
     defaultEnsembleId: varchar('default_ensemble_id', { length: 36 }).references(() => ensembles.id, { onDelete: 'set null' }),
     defaultRoleId: varchar('default_role_id', { length: 36 }).references(() => roles.id, { onDelete: 'set null' }),
+    uploadImageMode: mysqlEnum('upload_image_mode', UPLOAD_IMAGE_MODES).notNull().default('original'),
     updatedAt: timestamp('updated_at', { fsp: 6 }).notNull().defaultNow(),
   },
   (t) => [check('club_settings_single_row_check', sql`${t.id} = 1`)],

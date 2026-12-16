@@ -1,4 +1,4 @@
-import { UPLOAD_MAX_FILES, type UploadSheetsMeta } from '@vm-web/shared';
+import { UPLOAD_MAX_FILES, type UploadImageMode, type UploadSheetsMeta } from '@vm-web/shared';
 
 import { takenByOthers } from '../../core/util/taken-values';
 
@@ -84,6 +84,10 @@ export function batches<T>(items: readonly T[], size = UPLOAD_MAX_FILES): T[][] 
 
 export function sendable(items: readonly UploadItem[]): UploadItem[] {
   return items.filter((item) => item.problem === null);
+}
+
+export function convertsOnUpload(item: UploadItem, canApprove: boolean, mode: UploadImageMode): boolean {
+  return canApprove && mode !== 'original' && item.problem === null && !!item.scoreId && !!item.voiceId;
 }
 
 export function uploadMeta(items: readonly UploadItem[]): UploadSheetsMeta {

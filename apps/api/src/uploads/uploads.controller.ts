@@ -11,6 +11,7 @@ import {
   UPLOAD_FILE_FIELD,
   UPLOAD_MAX_FILES,
   UPLOAD_META_FIELD,
+  uploadOptionsResponseSchema,
   uploadSheetsResponseSchema,
   voiceSuggestionsQuerySchema,
   voiceSuggestionsResponseSchema,
@@ -57,6 +58,13 @@ export class UploadsController {
   @ResponseSchema(occupiedVoicesResponseSchema)
   occupiedVoices(@CurrentAccess() access: AccessContext, @Query(new Zod(occupiedVoicesQuerySchema)) q: OccupiedVoicesQuery) {
     return this.uploads.occupiedVoices(access, q.scoreId);
+  }
+
+  @RequirePermission(['sheet.upload', 'sheet.approve'])
+  @Get(R.uploadOptions.path)
+  @ResponseSchema(uploadOptionsResponseSchema)
+  uploadOptions() {
+    return this.uploads.uploadOptions();
   }
 
   @RequirePermission('sheet.upload')

@@ -74,6 +74,7 @@ export const API_ROUTES = {
     scoreSearch: get('score-search'),
     occupiedVoices: get('occupied-voices'),
     uploadSheets: multipart(post('sheets/upload')),
+    uploadOptions: get('upload-options'),
   },
 
   review: {
@@ -83,6 +84,7 @@ export const API_ROUTES = {
     uploadPdf: binary(get('uploads/:uploadId/pdf')),
     approve: post('uploads/:uploadId/approve'),
     reject: post('uploads/:uploadId/reject'),
+    replaceFile: multipart(post('uploads/:uploadId/replace-file')),
   },
 
   scores: {
@@ -211,6 +213,7 @@ export const API_ROUTES = {
     configDefaultOptions: get('config/default-options'),
     updateClub: post('config/update-club'),
     updateDefaults: post('config/update-defaults'),
+    updateUploads: post('config/update-uploads'),
     uploadLogo: multipart(post('config/upload-logo')),
     removeLogo: post('config/remove-logo'),
     legalSettings: get('legal/settings'),

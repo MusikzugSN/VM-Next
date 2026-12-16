@@ -14,7 +14,6 @@ import { UploadsService } from './uploads.service';
 @Module({
   imports: [
     MeModule,
-    // files go to a temp directory, not into memory; deleted after each request
     MulterModule.registerAsync({
       inject: [AppConfig],
       useFactory: (config: AppConfig) => {

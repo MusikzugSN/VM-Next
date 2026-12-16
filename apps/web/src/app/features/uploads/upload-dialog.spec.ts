@@ -7,19 +7,49 @@ import { ReviewCountStore } from '../../core/review/review-count.store';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { TranslocoService } from '@jsverse/transloco';
 import { VmToastService } from '@vm-web/ui';
+import { of } from 'rxjs';
 import { UploadDialog } from './upload-dialog';
+import { ScanConverter } from './scan-convert/scan-converter';
+
+function setup(options: { canApprove?: boolean; get?: ReturnType<typeof vi.fn> } = {}) {
+  const reloadOptions = vi.fn();
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: VoiceContextStore, useValue: { reloadOptions } },
+      { provide: SessionStore, useValue: { can: (permission: string) => permission === 'sheet.approve' && !!options.canApprove } },
+      { provide: ApiClient, useValue: { get: options.get ?? vi.fn() } },
+      { provide: ScanConverter, useValue: { supported: () => true } },
+      ...[ReviewCountStore, TranslocoService, VmToastService].map((provide) => ({ provide, useValue: {} })),
+    ],
+  });
+  TestBed.overrideComponent(UploadDialog, { set: { template: '', templateUrl: undefined, imports: [] } });
+  return { reloadOptions, fixture: TestBed.createComponent(UploadDialog) };
+}
 
 describe('UploadDialog (N-11)', () => {
+  it('takes the default for scans from the configuration, only for approvers (N-10, S-4)', async () => {
+    const get = vi.fn(() => of({ defaultImageMode: 'bw' }));
+    const { fixture } = setup({ canApprove: true, get });
+    const dialog = fixture.componentInstance as unknown as { imageMode(): string; canConvert(): boolean };
+    TestBed.inject(UploadLauncher).open();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.canConvert()).toBe(true);
+    expect(dialog.imageMode()).toBe('bw');
+    expect(get).toHaveBeenCalledWith('/internal/v1/uploads/upload-options', expect.anything());
+  });
+
+  it('offers no conversion without the right to approve', () => {
+    const get = vi.fn();
+    const { fixture } = setup({ get });
+    TestBed.inject(UploadLauncher).open();
+    fixture.detectChanges();
+    expect((fixture.componentInstance as unknown as { canConvert(): boolean }).canConvert()).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('asks for the current voices every time it opens', () => {
-    const reloadOptions = vi.fn();
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: VoiceContextStore, useValue: { reloadOptions } },
-        ...[ApiClient, SessionStore, ReviewCountStore, TranslocoService, VmToastService].map((provide) => ({ provide, useValue: {} })),
-      ],
-    });
-    TestBed.overrideComponent(UploadDialog, { set: { template: '', templateUrl: undefined, imports: [] } });
-    const fixture = TestBed.createComponent(UploadDialog);
+    const { reloadOptions, fixture } = setup();
     const dialog = fixture.componentInstance as unknown as { open: { set(open: boolean): void } };
     const launcher = TestBed.inject(UploadLauncher);
     fixture.detectChanges();
