@@ -246,7 +246,7 @@ export class PrintService {
 
   private async prepare(access: AccessContext, query: PrintQuery) {
     const context = await this.contextEnsemble(query);
-    const lineupEnsemble = query.voiceSet === 'lineup' ? await this.lineupEnsemble(context, query.ensembleId) : null;
+    const lineupEnsemble = query.voiceSet === 'lineup' ? await this.lineupEnsemble(access, context, query.ensembleId) : null;
     const voices: OutputVoices = lineupEnsemble
       ? {
           kind: 'lineup',
@@ -278,7 +278,8 @@ export class PrintService {
     };
   }
 
-  private async lineupEnsemble(context: string | null, requested: string | undefined): Promise<Ref> {
+  private async lineupEnsemble(access: AccessContext, context: string | null, requested: string | undefined): Promise<Ref> {
+    if (!context && requested && !mayChooseLineup(access, requested)) throw ProblemException.notFound('Unknown ensemble');
     const id = context ?? requested ?? (await this.settings.get()).defaultEnsembleId ?? (await this.repo.rootEnsembleId());
     const ensemble = id ? await this.repo.activeEnsemble(id) : undefined;
     if (!ensemble) throw ProblemException.notFound('Unknown ensemble');
@@ -317,4 +318,14 @@ function scopeOf(q: PrintQuery): OutputScope {
     case 'selection':
       return { kind: 'selection', scoreIds: q.scoreIds, folderId: q.folderId, eventId: q.eventId };
   }
+}
+
+function mayChooseLineup(access: AccessContext, ensembleId: string): boolean {
+  return (
+    access.isAdmin ||
+    access.has('score.view') ||
+    access.has('ensemble.view') ||
+    access.has('ensemble.print-setup', ensembleId) ||
+    access.memberEnsembleIds().includes(ensembleId)
+  );
 }

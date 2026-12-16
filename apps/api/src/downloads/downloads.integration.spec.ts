@@ -518,6 +518,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Druck und Download (TEST_DATABASE_URL)', ()
         expect((await fetchAs('pia', `print/print-plan?voiceSet=lineup&scope=score&scoreId=${ids.secret}&ensembleId=${unknown}`)).status).toBe(404);
       });
 
+      it('reads a foreign lineup only with score.view, ensemble rights or membership', async () => {
+        const foreign = `print/print-plan?voiceSet=lineup&scope=score&scoreId=${ids.march}&ensembleId=${ids.youth}`;
+        expect((await fetchAs('anna', foreign)).status).toBe(404);
+        expect((await printJob('anna', { scope: 'score', scoreId: ids.march, voiceSet: 'lineup', ensembleId: ids.youth })).status).toBe(404);
+        const own = await lineupPlan('anna', `scope=score&scoreId=${ids.march}&ensembleId=${ids.orchestra}`);
+        expect(own.lineup.ensemble.id).toBe(ids.orchestra);
+      });
+
       it('counts pages times copies against the page limit of a print job', async () => {
         expect(
           (
