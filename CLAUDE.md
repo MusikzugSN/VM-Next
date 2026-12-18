@@ -37,6 +37,8 @@ Maßgeblich ist der Aktionskatalog in `docs/ux-konzept.md` (Abschnitt 3). Kompon
 - Eine Aktion hat überall denselben Namen und dasselbe Icon (oder überall keins); ein Icon steht für genau eine Aktion.
 - **Löschen** (`trash-2`, mit Rückfrage) vernichtet Daten, **Entfernen** (`x`, ohne Rückfrage, „Rückgängig“) löst nur eine Zuordnung. **Anlegen** (`plus`) erzeugt ein eigenständiges Objekt, **Hinzufügen** (`list-plus`) einen Eintrag am aktuellen Objekt.
 - Neue Aktion → erst in den Katalog, dann in den Code. Kein zusammengesetztes Icon (`folder-plus`, `calendar-cog`).
+- Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts`; Aktionsnamen kommen aus `common.actions.*`. `action-icons.spec.ts` prüft Icons und Namen in allen Templates.
+- Downloads heißen „Herunterladen“ (`download`); mehrere Formate über `vm-download-menu`.
 - Höchstens ein Filled Button je Ansicht; `danger` nur als Bestätigung im Dialog. Bestätigt wird nur Unumkehrbares; Buttons heißen wie die Aktion, nie „Ja“ oder „OK“.
 
 ### Meldungen: ganze Sätze, ohne Füllwörter, immer mit Weg weiter
@@ -61,6 +63,7 @@ Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 6).
 - `autocomplete`-Token nur bei eigenen Daten der Person am Bildschirm; Felder über andere Personen `autocomplete="off"`.
 - Tastenkürzel aus einer Taste gelten nur im Bereich mit Fokus, nie am `document`.
 - Kein `aria-label`, das den sichtbaren Text eines Buttons ersetzt; Icons neben Text `aria-hidden="true"`.
+- Icon-Buttons (`vm-icon-button`) zeigen ihr `aria-label` als Tooltip (`vmTooltip`); Wissen, das man braucht, steht nie allein im Tooltip.
 - Bewegung nur, wenn `prefers-reduced-motion` sie erlaubt; Bedienelemente haben auch in `forced-colors` einen Rahmen.
 
 ## API (`apps/api`)
@@ -144,7 +147,6 @@ Conventional Commits mit deutschem Betreff: `feat(api): …`, `fix(print-service
 
 Die Regeln oben gelten ab sofort für neuen Code. Diese Stellen erfüllen sie noch nicht und werden in eigenen Folge-PRs nachgezogen; wer eine davon ohnehin anfasst, zieht sie gleich mit. Erledigte Zeile hier löschen.
 
-- **Aktionen und Meldungen:** Die Bestandsaufnahme in `docs/ux-konzept.md` (Abschnitt 9) listet Icons, Aktionsnamen und Texte, die dem Konzept noch nicht folgen; Umsetzung in U-01 bis U-09.
 - **Kommentare:** 405 von 551 Dateien enthalten Doc- oder Zeilenkommentare (~3200 Zeilen). Entfernen, Inhalt wo nötig nach `docs/`.
 
 ## Prüfen vor dem Abschluss

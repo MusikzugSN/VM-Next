@@ -5,6 +5,7 @@ import { lucideLoaderCircle } from '@ng-icons/lucide';
 
 import { ZardButtonComponent } from '../zard/components/button';
 import { mergeClasses } from '../zard/utils/merge-classes';
+import { VmTooltip } from '../tooltip/vm-tooltip';
 import { type VmButtonSize, type VmButtonVariant, vmButtonVariants, vmIconButtonVariants } from './vm-button.variants';
 
 const TEMPLATE = `
@@ -55,6 +56,7 @@ export class VmButton extends ZardButtonComponent {
   encapsulation: ViewEncapsulation.None,
   viewProviders: [provideIcons({ lucideLoaderCircle })],
   host: { '[attr.data-variant]': 'variant()', '[attr.data-size]': '"icon"' },
+  hostDirectives: [{ directive: VmTooltip, inputs: ['vmTooltip'] }],
   exportAs: 'vmIconButton',
 })
 export class VmIconButton extends ZardButtonComponent {

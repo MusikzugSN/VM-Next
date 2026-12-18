@@ -69,7 +69,6 @@ Bei Widerspruch gilt dieses Dokument für Bedienung und Sprache, `design-system.
 | --- | --- |
 | Kein Floating Action Button | Die Hauptaktion steht im Seitenkopf rechts neben dem Titel; ein FAB verdeckt am Handy Listenzeilen und die Selection Bar. |
 | Infobox statt Banner | M3-Banner sitzen über dem Inhalt; die Hinweise in VM-Web gehören zu einem Abschnitt. |
-| Tooltips fehlen an Icon-Buttons | M3 sieht einen Plain Tooltip vor. Bis `vm-tooltip` existiert, trägt das `aria-label` den Namen; offen in [U-09](#umsetzung). |
 | Zielgrößen, Button-Abstände, Tabellenzeilen kompakter | siehe `design-findings.md` › Zusätzliche Abweichungen |
 
 ### Seitenaufbau
@@ -337,7 +336,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 3. **Link oder Button:** Was zu einer anderen Adresse führt, ist ein `a`; was etwas tut, ein `button`. Kein `div` mit Klick-Handler.
 4. **Zustände** stehen im Code, nicht nur im Aussehen: `aria-pressed` (Umschalter), `aria-expanded` (Aufklappen, Menü), `aria-checked` (Chips als Radio), `aria-current="page"` (Navigation), `aria-selected` (Tabs), `aria-sort` (sortierte Tabellenspalte).
 5. **Tabellen:** Kopfzellen als `th` mit `scope`, Tabelle über `aria-labelledby` mit der Überschrift des Abschnitts verbunden. Ist die ganze Zeile klickbar, steht der Link auf dem Namen in der ersten Spalte; die Zeile selbst bekommt keine Rolle `link`.
-6. **Tooltips** (`vm-tooltip`, U-09) erscheinen bei Hover und Fokus, bleiben stehen, solange der Zeiger darauf liegt, und schließen mit Escape (1.4.13). Sie wiederholen nur den Namen; Wissen, das man braucht, steht nie allein im Tooltip.
+6. **Tooltips** (`vmTooltip`, M3 Plain Tooltip; jeder `vm-icon-button` bringt ihn mit und zeigt sein `aria-label`) erscheinen bei Hover und Fokus, bleiben stehen, solange der Zeiger darauf liegt, und schließen mit Escape (1.4.13). Sie wiederholen nur den Namen; Wissen, das man braucht, steht nie allein im Tooltip.
 
 ### Prüfen
 
@@ -348,7 +347,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 ## 7. Sprache und Glossar
 
 - Deutsch, Anrede „du“, kurz, ohne Fachjargon. Gendern mit Doppelpunkt: Musiker:in, Notenwart:in.
-- Alle Texte über Transloco-Schlüssel; vor einem neuen Schlüssel `common.*` prüfen. Aktionsnamen ohne Objekt stehen einmal in `common.actions.*` (siehe [U-02](#umsetzung)).
+- Alle Texte über Transloco-Schlüssel; vor einem neuen Schlüssel `common.*` prüfen. Aktionsnamen ohne Objekt stehen einmal in `common.actions.*`.
 - Zahlen mit Einheit und Grenzen aus dem Schema, Datumsformat `TT.MM.JJJJ`.
 - Kein „erfolgreich“, kein „OK“, kein „Ja/Nein“ als Button.
 
@@ -383,6 +382,7 @@ Objekt-Icons kennzeichnen Navigation, Überschriften und Leerzustände; sie steh
 | Mitglied | `user` | Ensemble | `users` |
 | Rolle | `shield-check` | Einstellungen | `settings` |
 | Druckverlauf | `printer` (Navigation) | Rechtliches | `scale` |
+| Druckeinrichtung | `ruler` | Mitgliederverwaltung: Einstellungen | `settings` |
 
 | Status | Icon | Farbe |
 | --- | --- | --- |
@@ -397,61 +397,14 @@ Objekt-Icons kennzeichnen Navigation, Überschriften und Leerzustände; sie steh
 
 ## 9. Bestandsaufnahme: Abweichungen im Code
 
-Stand 18.12.2026. Gescannt wurden 487 Buttons und Links in 173 Templates sowie rund 400 Meldungstexte in `apps/web/public/translate/de-DE/`.
+Stand 18.12.2026: keine offenen Befunde. Die Abweichungen der ersten Bestandsaufnahme (Aktionen, Meldungen, Barrierefreiheit) sind in U-01 bis U-11 umgesetzt.
 
-### Aktionen
+Neue Abweichungen fangen die Tests ab:
 
-| Befund | Stellen (Auswahl) | Regel |
-| --- | --- | --- |
-| Neue Einträge heißen „anlegen“, „hinzufügen“, „eintragen“, „erfassen“ und „vermerken“, alle mit `plus` oder ohne Icon | `members.*` (Ehrung/Amt/Qualifikation eintragen, Nachweis/Einwilligung erfassen, Einsicht vermerken), `library.form.addFolder` | Anlegen `plus` vs. Hinzufügen `list-plus` |
-| „Zu Mappe hinzufügen“ mit `folder-plus` | `library.assignFolders.action` | `list-plus` |
-| „entfernen“ mit `trash-2` | `honors-card.html`, `qualifications-card.html`, `club-settings.html` (Logo), `legal-person-list.html` | Löschen `trash-2` / Entfernen `x` |
-| „Löschen“ ohne Icon | `scores-page.html`, `mailing-page.html` (2×) | immer `trash-2` |
-| Bearbeiten heißt auch „Umbenennen“, „Ändern“, „Stimmen bearbeiten“ | `common.rename`, `library.tags.renameLabel`, `library.voices.renameInstrument` | „Bearbeiten“ |
-| Zurück-Links mit `chevron-left`, einmal `arrow-left`, einmal ohne Icon | 11 Detailseiten, `not-found-page.html`, `me/score-page.html` | `arrow-left` + Ziel |
-| Wiederholen heißt „Erneut versuchen“ (ohne Icon, 8×), „Erneut prüfen“ und „Erneut senden“ (`repeat`) | `print.history.retry`, Druckservice-Status | „Erneut versuchen“ `refresh-cw` |
-| Druckauftrag abbrechen mit `x` | `print.history.cancel` | `circle-stop` |
-| Downloads heißen „Exportieren“, „Herunterladen“, „Als ZIP“, „Als PDF“, „Als JSON“, „XLSX“, „PDF“, „Als Excel“; Icons `download`, `file-archive` oder keins | `library.scores.export`, `me.list.download`, `members.reports.*`, `members.honors.page.export*`, `members.dataExport.*` | „Herunterladen“ `download`, Formate im Menü |
-| Filter zurücksetzen heißt „Alle zurücksetzen“, „Filter zurücksetzen“, „Zurücksetzen“, „Alle entfernen“ | Filterleisten und -dialoge | „Filter zurücksetzen“ |
-| Speichern mit Objekt | „Stück speichern“, „Setlist speichern“ | „Speichern“ |
-| „Logo hochladen“ mit `image-up`, „Hochladen“ im Import ohne Icon | `club-settings.html`, `members/import/import-page.html` | `upload` |
-| „Öffnen“ ohne Icon (4×) | `scores-page.html`, `field-value.html`, `member-checks-page.html`, `forms-page.html` | `chevron-right` bzw. `external-link` |
-| Zeilenmenü mit `ellipsis` | `scores-page.html` | `ellipsis-vertical` |
-| „Zugang sperren“ neben „Konto sperren“ | `members.account.lock`, `system.user.block` | „Konto sperren“ |
-| „Nicht jetzt“ neben „Später“ | `members.honors.page.later` vs. `print.update.later`, `me.voices.later` | „Später“ |
-| „Zustimmen“, „Annehmen & weiter“, „Übernehmen“ für Annehmen | `members.changes.apply`, `members.honors.page.approve`, `library.review.approve` | „Annehmen“ `check` |
-| Mitgliederverwaltung: 26 von 165 Buttons haben ein Icon | `features/members/**` | Katalog anwenden |
-| Icons nicht aus dem Katalog | `folder-cog`, `calendar-cog`, `file-cog`, `user-cog`, `folder-plus`, `image-up`, `repeat`, `eye-off` | Katalog |
-
-### Meldungen
-
-| Befund | Anzahl / Stellen | Regel |
-| --- | --- | --- |
-| Füllwort „bitte“ | 43 Texte, davon 18 in `errors.*` und `validation.*` | 4.2 |
-| „Ungültiger Wert/Format“ ohne Satz und ohne Weg | `validation.invalid_*` (6 Schlüssel) | 4.1, 4.4 |
-| Leerzustände ohne Verb | `common.empty`, `*.empty`, `*.none` (über 40 Schlüssel, z. B. „Keine Stücke gefunden.“) | Satzmuster „Leer“ |
-| Erfolgs-Snackbars ohne Verb | alle `*.saved`, `*.deleted` (über 40 Schlüssel), teils ohne Punkt (`system.settings.memberFields.*`) | Satzmuster „Erfolg“ |
-| Satzfragmente mit Gedankenstrich | `upload.problem.*`, `library.import.issue.*` | 4.1 |
-| „Etwas ist schiefgelaufen“ | `errors.unknown`, `errors.title` | 4.2 |
-| Füllwort „gerade“ | `me.events.empty`, `join.closedText`, `legal.page.unavailable`, `members.tasks.intro`, `errors.print-busy` | 4.2 |
-| Konkrete Grenze fehlt | `errors.payload-too-large` („zu groß“) | 4.6 |
-
-### Barrierefreiheit
-
-Keine offenen Befunde; die Befunde aus U-10 und U-11 sind umgesetzt.
-
-### Umsetzung
-
-Je Punkt ein PR; Schlüssel ändern, nicht doppeln, `pnpm nx test web` (prüft die Schlüssel) grün.
-
-| Nr. | Inhalt |
+| Test | Prüft |
 | --- | --- |
-| U-01 | Icon-Katalog als Code: `apps/web/src/app/shared/ui/action-icons.ts` mit einer Konstante je Aktion; Templates nutzen nur diese. Ein Test (wie `zard-conventions.spec.ts`) verbietet Lucide-Icons in Buttons außerhalb des Katalogs. |
-| U-02 | Aktionsnamen in `common.actions.*` bündeln, doppelte Schlüssel in den Scopes entfernen. |
-| U-03 | Löschen/Entfernen, Anlegen/Hinzufügen, Bearbeiten trennen bzw. vereinheitlichen. |
-| U-04 | Zurück-Links auf `arrow-left`, Wiederholen auf „Erneut versuchen“, Downloads auf „Herunterladen“ + Formatmenü. |
-| U-05 | Mitgliederverwaltung auf den Katalog bringen. |
-| U-06 | `validation.*` und `errors.*` nach Abschnitt 4 umschreiben. |
-| U-07 | Leerzustände und Erfolgs-Snackbars als Sätze. |
-| U-08 | Füllwörter in allen Scopes entfernen; Test, der „bitte“, „leider“, „einfach“, „erfolgreich“ in Meldungsschlüsseln findet. |
-| U-09 | `vm-tooltip` für Icon-Buttons (M3 Plain Tooltip). |
+| `apps/web/src/app/shared/ui/action-icons.spec.ts` | Icons an Buttons und Menüeinträgen nur aus dem Katalog, Icon passend zum Namen, `trash-2` nur für Löschen, keine Namen aus „Nicht verwenden“ |
+| `apps/web/src/app/core/i18n/messages.spec.ts` | keine Füllwörter in allen Texten; `errors.*`, `validation.*`, `*.saved`, `*.deleted`, `*.copied`, `*.empty` als ganze Sätze |
+| `apps/web/src/app/core/i18n/i18n.spec.ts` | jeder verwendete Schlüssel existiert |
+| `libs/ui/src/lib/tooltip/vm-tooltip.spec.ts` | Tooltip bei Hover und Fokus, bleibt über dem Tooltip stehen, Escape schließt (1.4.13) |
+| `apps/web-e2e` | axe je Route |

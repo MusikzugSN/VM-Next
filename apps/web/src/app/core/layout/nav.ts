@@ -57,13 +57,13 @@ const libraryReview: NavItem = {
 const libraryFolders: NavItem = {
   labelKey: 'nav.library.folders',
   path: APP_ROUTES.library.folders,
-  icon: 'lucideFolderCog',
+  icon: 'lucideFolderOpen',
   access: anyOf('folder.view'),
 };
 const libraryEvents: NavItem = {
   labelKey: 'nav.library.events',
   path: APP_ROUTES.library.events,
-  icon: 'lucideCalendarCog',
+  icon: 'lucideCalendar',
   access: anyOf('event.view'),
 };
 
@@ -88,7 +88,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       libraryEvents,
       { labelKey: 'nav.library.tags', path: APP_ROUTES.library.tags, icon: 'lucideTags', access: anyOf('tag.view') },
       { labelKey: 'nav.library.voices', path: APP_ROUTES.library.voices, icon: 'lucideMusic2', access: anyOf('voice.view') },
-      { labelKey: 'nav.library.printSetup', path: APP_ROUTES.library.printSetup, icon: 'lucideFileCog', access: anyOf('ensemble.print-setup', 'ensemble.edit') },
+      { labelKey: 'nav.library.printSetup', path: APP_ROUTES.library.printSetup, icon: 'lucideRuler', access: anyOf('ensemble.print-setup', 'ensemble.edit') },
     ],
   },
   {
@@ -106,7 +106,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { labelKey: 'nav.members.mailing', path: APP_ROUTES.members.mailing, icon: 'lucideMail', access: anyOf('member.reports') },
       { labelKey: 'nav.members.archive', path: APP_ROUTES.members.archive, icon: 'lucideArchive', access: anyOf('member.read') },
       { labelKey: 'nav.members.audit', path: APP_ROUTES.members.audit, icon: 'lucideScrollText', access: { admin: true } },
-      { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideUserCog', access: anyOf('member.settings-read') },
+      { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideSettings', access: anyOf('member.settings-read') },
     ],
   },
   {
