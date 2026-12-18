@@ -142,11 +142,11 @@
   @if (options.canCreateField() && !readonly()) {
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" (click)="addingField.set(true)">
-        <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.form.addField' | transloco }}
+        <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'library.form.addField' | transloco }}
       </button>
       @if (options.fields().length) {
         <button vm-button variant="text" type="button" (click)="managingFields.set(true)">
-          <ng-icon name="lucideSettings2" aria-hidden="true" />{{ 'library.form.manageFields' | transloco }}
+          {{ 'library.form.manageFields' | transloco }}
         </button>
       }
     </div>
@@ -161,7 +161,7 @@
         }
       </div>
       <vm-dialog-footer>
-        <button vm-button variant="tonal" type="button" (click)="managingFields.set(false)">{{ 'common.close' | transloco }}</button>
+        <button vm-button variant="tonal" type="button" (click)="managingFields.set(false)">{{ 'common.actions.close' | transloco }}</button>
       </vm-dialog-footer>
     </vm-dialog>
   }

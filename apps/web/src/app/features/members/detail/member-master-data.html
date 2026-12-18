@@ -9,8 +9,8 @@
     </div>
     @if (canWrite()) {
       <div class="flex gap-2 self-end">
-        <button vm-button variant="text" type="button" [zDisabled]="!dirty()" (click)="reset()">{{ 'common.cancel' | transloco }}</button>
-        <button vm-button type="submit" [zDisabled]="!dirty()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+        <button vm-button variant="text" type="button" [zDisabled]="!dirty()" (click)="reset()">{{ 'common.actions.cancel' | transloco }}</button>
+        <button vm-button type="submit" [zDisabled]="!dirty()" [zLoading]="busy()">{{ 'common.actions.save' | transloco }}</button>
       </div>
     }
   </form>

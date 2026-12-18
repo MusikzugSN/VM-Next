@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCopy, lucideRepeat, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideTriangleAlert } from '@ng-icons/lucide';
 
 import { VmButton, VmToastService } from '@vm-web/ui';
 
@@ -14,7 +14,7 @@ import type { PrintServiceIssue } from '../../core/print/print-service-client';
 @Component({
   selector: 'vm-print-service-guide',
   imports: [NgIcon, TranslocoPipe, VmButton],
-  viewProviders: [provideIcons({ lucideTriangleAlert, lucideCopy, lucideRepeat })],
+  viewProviders: [provideIcons({ lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './print-service-guide.html',
 })

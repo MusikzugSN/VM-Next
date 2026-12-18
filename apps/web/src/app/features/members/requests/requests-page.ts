@@ -16,13 +16,14 @@ import { ChangeRequestActions } from '../privacy/change-request-actions';
 import { ChangeRequestItem, changeTone } from '../privacy/change-request-item';
 import { RejectDialog } from '../privacy/reject-dialog';
 import { ApplicationDialog, applicationTone } from './application-dialog';
+import { NgIcon } from '@ng-icons/core';
 
 type RequestState = (typeof REQUEST_STATES)[number];
 type RequestType = (typeof REQUEST_TYPES)[number];
 
 @Component({
   selector: 'vm-requests-page',
-  imports: [TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
+  imports: [NgIcon, TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-page.html',
 })

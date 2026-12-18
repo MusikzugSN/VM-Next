@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, MEMBER_LIMITS, memberListResponseSchema, type GuardianInput } from '@vm-web/shared';
 import { VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
 import { of } from 'rxjs';
@@ -22,7 +21,6 @@ type GuardianKind = GuardianInput['kind'];
 @Component({
   selector: 'vm-guardian-dialog',
   imports: [TranslocoPipe, NgIcon, VmField, VmFieldLabel, VmInput, FormDialog, SearchField],
-  viewProviders: [provideIcons({ lucideCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './guardian-dialog.html',

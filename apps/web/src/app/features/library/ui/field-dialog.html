@@ -2,7 +2,7 @@
   [(open)]="open"
   [titleKey]="field() ? 'fields.edit' : 'fields.create'"
   [titleParams]="{ name: field()?.name }"
-  [submitKey]="field() ? 'common.save' : 'common.create'"
+  [submitKey]="field() ? 'common.actions.save' : 'common.actions.create'"
   [canSubmit]="valid()"
   [busy]="busy()"
   (submitted)="submit()"

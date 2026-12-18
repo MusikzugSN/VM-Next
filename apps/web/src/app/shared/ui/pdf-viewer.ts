@@ -12,8 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
 import { VmIconButton } from '@vm-web/ui';
@@ -56,7 +55,6 @@ export function clampPage(page: number, count: number): number {
 @Component({
   selector: 'vm-pdf-viewer',
   imports: [NgIcon, TranslocoPipe, VmIconButton],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   templateUrl: './pdf-viewer.html',

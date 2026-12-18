@@ -5,7 +5,6 @@
       "one": "1 Stück",
       "other": "{{ count }} Stücke"
     },
-    "zip": "Als ZIP herunterladen",
     "missingHint": {
       "one": "Für 1 Stück fehlt deine Stimme und es gibt keine Ersatzstimme.",
       "other": "Für {{ count }} Stücke fehlt deine Stimme und es gibt keine Ersatzstimme."
@@ -46,12 +45,10 @@
       "one": "1 Stimme ausgewählt",
       "other": "{{ count }} Stimmen ausgewählt"
     },
-    "later": "Später",
     "saved": "Deine Stimmen sind gespeichert."
   },
   "folders": {
     "intro": "Alle Mappen, in denen du spielst – mit deiner Stimme {{ voices }}.",
-    "zipLabel": "{{ name }} als ZIP herunterladen",
     "empty": "Für deine Ensembles sind noch keine Mappen freigegeben."
   },
   "folder": {
@@ -90,7 +87,6 @@
     "noClubTags": "Der Verein hat noch keine Tags angelegt.",
     "noPersonalTags": "Du hast noch keine eigenen Tags.",
     "scoresWith": "Stücke mit Tag „{{ name }}“",
-    "reset": "Filter zurücksetzen",
     "empty": "Keine Stücke mit diesem Tag.",
     "deleteTitle": "Tag „{{ name }}“ löschen?",
     "deleteText": "Der Tag wird von allen Stücken entfernt. Das lässt sich nicht rückgängig machen.",
@@ -103,7 +99,7 @@
     "substitute": "Ersatz",
     "openWithoutFolder": "Stück ohne Mappe öffnen",
     "noSheet": "Für deine Stimmen gibt es zu diesem Stück noch kein Notenblatt.",
-    "details": "Details & Aktionen",
+    "details": "Details",
     "detailsTitle": "Details",
     "arranger": "Bearbeitung",
     "uploadMissing": "{{ voice }} hochladen",
@@ -197,7 +193,6 @@
         "withdrawn": "Zurückgezogen"
       },
       "reason": "Grund: {{ reason }}",
-      "withdraw": "Zurückziehen",
       "withdrawTitle": "Antrag zurückziehen?",
       "withdrawText": "Der Verein bearbeitet den Antrag dann nicht mehr.",
       "withdrawn": "Antrag zurückgezogen.",
@@ -205,9 +200,7 @@
     },
     "export": {
       "title": "Datenauskunft",
-      "text": "Lade alle Daten herunter, die der Verein über dich gespeichert hat.",
-      "pdf": "Als PDF",
-      "json": "Als JSON"
+      "text": "Lade alle Daten herunter, die der Verein über dich gespeichert hat."
     }
   }
 }

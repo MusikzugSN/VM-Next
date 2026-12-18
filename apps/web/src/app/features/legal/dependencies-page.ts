@@ -2,8 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideExternalLink, lucideSearch } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { DEFAULT_APP_PATH } from '@vm-web/shared';
 
 import { VmCard, VmField, VmFieldLabel, VmInput, VmTable } from '@vm-web/ui';
@@ -34,7 +33,6 @@ export function filterDependencies(packages: readonly DependencyEntry[], search:
 @Component({
   selector: 'vm-dependencies-page',
   imports: [RouterLink, TranslocoPipe, NgIcon, VmCard, VmField, VmFieldLabel, VmInput, VmTable, ClubLogo, LegalLinks],
-  viewProviders: [provideIcons({ lucideExternalLink, lucideSearch })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dependencies-page.html',
 })

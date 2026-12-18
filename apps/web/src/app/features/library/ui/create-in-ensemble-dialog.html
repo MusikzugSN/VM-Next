@@ -1,4 +1,4 @@
-<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" submitKey="common.create" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" submitKey="common.actions.create" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
   <label vm-field>
     <span vm-field-label>{{ 'library.common.name' | transloco }} *</span>
     <input aria-required="true" vm-input cdkFocusInitial type="text" [maxLength]="max" [value]="name()" (input)="name.set($any($event.target).value)" />

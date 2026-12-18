@@ -2,8 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, memberEnsemblesResponseSchema, type MemberEnsemblesResponse } from '@vm-web/shared';
 import { VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
 
@@ -18,7 +17,6 @@ type Assignment = MemberEnsemblesResponse['items'][number];
 @Component({
   selector: 'vm-member-ensembles',
   imports: [TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem, TreeLabelPipe],
-  viewProviders: [provideIcons({ lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-ensembles.html',
 })

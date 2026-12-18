@@ -1,7 +1,7 @@
 @if (list().error(); as error) {
   <div role="alert" class="flex flex-col items-start gap-2 rounded-small bg-destructive-soft p-4 text-destructive-ink md:flex-row md:items-center">
     <span class="flex-1">{{ error.messageKey | transloco }}</span>
-    <button vm-button variant="outlined" type="button" (click)="list().reload()">{{ 'common.retry' | transloco }}</button>
+    <button vm-button variant="outlined" type="button" (click)="list().reload()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
   </div>
 } @else if (list().loaded() && list().items().length === 0) {
   <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ emptyKey() | transloco }}</p>
@@ -10,6 +10,6 @@
 }
 @if (list().hasMore() && !list().error()) {
   <button vm-button variant="outlined" type="button" class="w-full md:w-auto md:self-center" [zLoading]="list().loading()" (click)="loadMore()">
-    {{ 'common.loadMore' | transloco }}
+    {{ 'common.actions.loadMore' | transloco }}
   </button>
 }

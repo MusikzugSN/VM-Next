@@ -3,18 +3,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, 
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideChevronLeft,
-  lucideChevronRight,
-  lucideCrop,
-  lucidePanelLeftClose,
-  lucidePanelLeftOpen,
-  lucideRotateCw,
-  lucideUpload,
-  lucideZoomIn,
-  lucideZoomOut,
-} from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -73,19 +62,6 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
     StatusBadge,
     VoiceSelect,
     ReviewPreview,
-  ],
-  viewProviders: [
-    provideIcons({
-      lucideChevronLeft,
-      lucideChevronRight,
-      lucideRotateCw,
-      lucideCrop,
-      lucideZoomIn,
-      lucideZoomOut,
-      lucidePanelLeftClose,
-      lucidePanelLeftOpen,
-      lucideUpload,
-    }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './review-page.html',

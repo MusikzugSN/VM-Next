@@ -2,7 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleCheck, lucidePrinter, lucideRepeat, lucideX } from '@ng-icons/lucide';
+import { lucideCircleCheck } from '@ng-icons/lucide';
 import type { PrintJob, PrintJobStatus } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmTable, VmToastService } from '@vm-web/ui';
@@ -26,7 +26,7 @@ const STATUS_CLASSES: Record<PrintJobStatus, string> = {
 @Component({
   selector: 'vm-print-history-page',
   imports: [VmTable, VmCard, DatePipe, NgTemplateOutlet, NgIcon, TranslocoPipe, PluralPipe, VmButton, PrintServiceGuide],
-  viewProviders: [provideIcons({ lucidePrinter, lucideCircleCheck, lucideRepeat, lucideX })],
+  viewProviders: [provideIcons({ lucideCircleCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './print-history-page.html',
 })

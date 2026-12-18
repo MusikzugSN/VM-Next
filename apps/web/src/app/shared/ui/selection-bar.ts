@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 
 import { VmIconButton } from '@vm-web/ui';
 
@@ -16,7 +15,6 @@ import { FloatingBarStore } from '../../core/layout/floating-bar.store';
 @Component({
   selector: 'vm-selection-bar',
   imports: [NgIcon, TranslocoPipe, PluralPipe, VmIconButton],
-  viewProviders: [provideIcons({ lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './selection-bar.html',

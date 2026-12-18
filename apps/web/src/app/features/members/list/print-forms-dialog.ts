@@ -1,3 +1,4 @@
+import { NgIcon } from '@ng-icons/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -37,7 +38,7 @@ export function formRecipients(
 
 @Component({
   selector: "vm-print-forms-dialog",
-  imports: [TranslocoPipe, VmButton, FormDialog],
+  imports: [NgIcon, TranslocoPipe, VmButton, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: "display: contents" },
   templateUrl: "./print-forms-dialog.html",

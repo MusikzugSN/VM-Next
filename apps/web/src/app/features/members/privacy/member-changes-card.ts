@@ -9,10 +9,11 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { ChangeRequestActions } from './change-request-actions';
 import { ChangeRequestItem } from './change-request-item';
 import { RejectDialog } from './reject-dialog';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-member-changes-card',
-  imports: [TranslocoPipe, VmButton, VmCard, PageProblem, ChangeRequestItem, RejectDialog],
+  imports: [NgIcon, TranslocoPipe, VmButton, VmCard, PageProblem, ChangeRequestItem, RejectDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-changes-card.html',
 })

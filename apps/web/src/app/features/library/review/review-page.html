@@ -79,7 +79,7 @@
             }
           </ul>
           @if (queue.hasMore()) {
-            <button vm-button variant="text" type="button" class="m-2" (click)="queueList.expectMore(); queue.loadMore()">{{ 'common.loadMore' | transloco }}</button>
+            <button vm-button variant="text" type="button" class="m-2" (click)="queueList.expectMore(); queue.loadMore()">{{ 'common.actions.loadMore' | transloco }}</button>
           }
         } @else {
           <span class="py-2 text-label-medium text-muted-foreground tabular-nums">{{ position() ?? '–' }}/{{ total() }}</span>
@@ -129,7 +129,7 @@
               />
             </label>
           }
-          <button vm-button variant="text" type="button" (click)="resetCrop()">{{ 'library.review.resetCrop' | transloco }}</button>
+          <button vm-button variant="text" type="button" (click)="resetCrop()"><ng-icon name="lucideX" aria-hidden="true" />{{ 'library.review.resetCrop' | transloco }}</button>
           <p class="w-full text-body-small text-muted-foreground">{{ 'library.review.cropHint' | transloco }}</p>
         </fieldset>
       }
@@ -219,7 +219,7 @@
               } @else if (comparing() && (originalBytes.error() || convertedPage.error())) {
                 <p class="flex flex-wrap items-center gap-2 text-body-small text-destructive-ink" role="alert">
                   {{ 'library.review.imageMode.previewFailed' | transloco }}
-                  <button vm-button variant="text" size="sm" type="button" (click)="originalBytes.reload(); convertedPage.reload()">{{ 'common.retry' | transloco }}</button>
+                  <button vm-button variant="text" size="sm" type="button" (click)="originalBytes.reload(); convertedPage.reload()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
                 </p>
               }
             }
@@ -247,16 +247,16 @@
         @if (converting(); as c) {
           <div class="flex flex-wrap items-center gap-2 text-body-medium" role="status">
             <span class="min-w-0 flex-1">{{ (c.total ? 'library.review.imageMode.converting' : 'library.review.imageMode.checking') | transloco: c }}</span>
-            <button vm-button variant="text" type="button" (click)="cancelConversion()">{{ 'upload.imageMode.cancel' | transloco }}</button>
+            <button vm-button variant="text" type="button" (click)="cancelConversion()"><ng-icon name="lucideCircleStop" aria-hidden="true" />{{ 'upload.imageMode.cancel' | transloco }}</button>
           </div>
         }
 
         <div class="mt-auto flex gap-2 md:flex-col-reverse" [class.sticky]="viewport.isMobile()" [class.bottom-16]="viewport.isMobile()">
           <button vm-button variant="outlined" type="button" class="flex-1 border-destructive text-destructive-ink md:flex-none" [zDisabled]="busy()" aria-keyshortcuts="R" (click)="reject()">
-            {{ 'library.review.reject' | transloco }}
+            <ng-icon name="lucideBan" aria-hidden="true" />{{ 'common.actions.reject' | transloco }}
           </button>
           <button vm-button type="button" class="flex-[1.6] md:flex-none" [zLoading]="busy()" [zDisabled]="!canApprove()" aria-keyshortcuts="A" (click)="approve()">
-            {{ 'library.review.approve' | transloco }}
+            <ng-icon name="lucideCheck" aria-hidden="true" />{{ 'common.actions.accept' | transloco }}
           </button>
         </div>
       } @else if (details.isLoading()) {

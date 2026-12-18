@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronDown, lucideMusic2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES } from '@vm-web/shared';
 import { VmMenuImports } from '@vm-web/ui';
 
@@ -17,7 +16,6 @@ import { StandInDialog } from './stand-in-dialog';
 @Component({
   selector: 'vm-voice-switcher',
   imports: [NgIcon, RouterLink, TranslocoPipe, VmMenuImports, StandInDialog],
-  viewProviders: [provideIcons({ lucideMusic2, lucideChevronDown })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './voice-switcher.html',
 })

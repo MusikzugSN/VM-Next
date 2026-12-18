@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucidePlus, lucidePrinter, lucideTrash2, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -49,7 +48,6 @@ import { RequiredHint } from '../../../shared/ui/required-hint';
     SearchField,
     ScorePicker,
   ],
-  viewProviders: [provideIcons({ lucidePrinter, lucideChevronLeft, lucidePlus, lucideTrash2, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edit-folder-page.html',
 })

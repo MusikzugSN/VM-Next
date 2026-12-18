@@ -37,7 +37,7 @@
         <span class="text-body-medium">{{ 'members.account.inviteLink' | transloco }}</span>
         <div class="flex items-center gap-2">
           <input vm-input type="text" readonly [value]="link" class="flex-1" [attr.aria-label]="'members.account.inviteLink' | transloco" />
-          <button vm-icon-button type="button" (click)="copy(link)" [attr.aria-label]="'members.account.copy' | transloco"><ng-icon name="lucideCopy" aria-hidden="true" /></button>
+          <button vm-icon-button type="button" (click)="copy(link)" [attr.aria-label]="'common.actions.copy' | transloco"><ng-icon name="lucideCopy" aria-hidden="true" /></button>
         </div>
       </div>
     }
@@ -45,17 +45,17 @@
     @if (d.canWrite) {
       <div class="flex flex-wrap gap-2">
         @if (!d.permission.granted) {
-          <button vm-button variant="outlined" type="button" (click)="openPermission()">{{ 'members.account.recordPermission' | transloco }}</button>
+          <button vm-button variant="outlined" type="button" (click)="openPermission()"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.account.recordPermission' | transloco }}</button>
         }
         @if (d.state === 'none') {
-          <button vm-button variant="filled" type="button" [zDisabled]="!d.permission.granted" (click)="createOpen.set(true)">{{ 'members.account.create' | transloco }}</button>
-          <button vm-button variant="outlined" type="button" (click)="openLink()">{{ 'members.account.linkExisting' | transloco }}</button>
+          <button vm-button variant="filled" type="button" [zDisabled]="!d.permission.granted" (click)="createOpen.set(true)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.account.create' | transloco }}</button>
+          <button vm-button variant="outlined" type="button" (click)="openLink()"><ng-icon name="lucideLink" aria-hidden="true" />{{ 'members.account.linkExisting' | transloco }}</button>
         }
         @if (d.state === 'active') {
-          <button vm-button variant="danger" type="button" (click)="lock()">{{ 'members.account.lock' | transloco }}</button>
+          <button vm-button variant="danger" type="button" (click)="lock()"><ng-icon name="lucideLock" aria-hidden="true" />{{ 'members.account.lock' | transloco }}</button>
         }
         @if (d.state !== 'none') {
-          <button vm-button variant="outlined" type="button" (click)="unlink()">{{ 'members.account.unlink' | transloco }}</button>
+          <button vm-button variant="outlined" type="button" (click)="unlink()"><ng-icon name="lucideUnlink" aria-hidden="true" />{{ 'members.account.unlink' | transloco }}</button>
         }
       </div>
       @if (d.state === 'none' && !d.permission.granted) {

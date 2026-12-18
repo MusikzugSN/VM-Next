@@ -4,7 +4,7 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucidePrinter, lucideShare2, lucideX } from '@ng-icons/lucide';
+import { lucideCircleAlert } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   MAX_PRINT_COPIES,
@@ -46,7 +46,7 @@ import { PrintServiceGuide } from './print-service-guide';
 @Component({
   selector: 'vm-print-dialog',
   imports: [DecimalPipe, RouterLink, VmBadge, VmCheckbox, VmField, VmFieldLabel, VmInput, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
-  viewProviders: [provideIcons({ lucidePrinter, lucideCheck, lucideChevronUp, lucideCircleAlert, lucideExternalLink, lucidePlus, lucideShare2, lucideX })],
+  viewProviders: [provideIcons({ lucideCircleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './print-dialog.html',

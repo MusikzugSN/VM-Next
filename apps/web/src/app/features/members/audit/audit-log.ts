@@ -11,13 +11,14 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { FocusNewItems } from '../../../shared/ui/focus-new-items';
+import { DownloadMenu } from '../../../shared/ui/download-menu';
 
 type Kind = (typeof AUDIT_KINDS)[number];
 const PAGE = 50;
 
 @Component({
   selector: 'vm-audit-log',
-  imports: [FocusNewItems, TranslocoPipe, DatePipe, RouterLink, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem],
+  imports: [DownloadMenu, FocusNewItems, TranslocoPipe, DatePipe, RouterLink, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './audit-log.html',

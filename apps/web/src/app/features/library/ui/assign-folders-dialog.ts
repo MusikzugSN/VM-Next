@@ -20,6 +20,7 @@ import { pluralKey } from '../../../core/i18n/plural.pipe';
 import { FormDialog } from '../../../shared/ui/form-dialog';
 import { addScoresBody, entryErrors, previewFits, previewNumbers, startError, validStartNumber, type AssignScore, type NumberPreview } from './assign-folders-model';
 import { FolderChoice } from './folder-choice';
+import { NgIcon } from '@ng-icons/core';
 
 interface FolderPlan {
   folder: FolderListItem;
@@ -39,7 +40,7 @@ export interface AssignedFolders {
 
 @Component({
   selector: 'vm-assign-folders-dialog',
-  imports: [TranslocoPipe, VmButton, VmField, VmFieldError, VmFieldLabel, VmInput, FormDialog, FolderChoice],
+  imports: [NgIcon, TranslocoPipe, VmButton, VmField, VmFieldError, VmFieldLabel, VmInput, FormDialog, FolderChoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './assign-folders-dialog.html',

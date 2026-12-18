@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideTrash2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, HONOR_AWARDERS, HONOR_LIMITS, memberHonorsResponseSchema, type HonorAwarder, type MemberHonorsResponse } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
 
@@ -20,7 +19,6 @@ const OTHER = '';
 @Component({
   selector: 'vm-honors-card',
   imports: [RouterLink, TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem],
-  viewProviders: [provideIcons({ lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './honors-card.html',
 })

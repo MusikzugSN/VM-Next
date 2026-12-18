@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideSearch } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { VmInput } from '@vm-web/ui';
 
 
@@ -9,7 +8,6 @@ import { VmInput } from '@vm-web/ui';
 @Component({
   selector: 'vm-search-field',
   imports: [NgIcon, TranslocoPipe, VmInput],
-  viewProviders: [provideIcons({ lucideSearch })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-1 flex-col gap-1.5' },
   templateUrl: './search-field.html',

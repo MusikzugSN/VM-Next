@@ -39,7 +39,7 @@ describe('ActionRunner', () => {
     await runner.run(async () => 1, { success: { key: 'renamed', undo } });
     const [text, options] = sonner.success.mock.calls[0];
     expect(text).toBe('renamed');
-    expect(options.action.label).toBe('common.undo');
+    expect(options.action.label).toBe('common.actions.undo');
     options.action.onClick();
     expect(undo).toHaveBeenCalledOnce();
   });
@@ -105,7 +105,7 @@ describe('ActionRunner', () => {
       const [, options] = sonner.error.mock.calls[0];
       expect(options.duration).toBe(Number.POSITIVE_INFINITY);
       expect(options.important).toBe(true);
-      expect(options.action.label).toBe('common.retry');
+      expect(options.action.label).toBe('common.actions.retry');
       options.action.onClick();
       await expect(pending).resolves.toEqual({ value: 'ok' });
       expect(action).toHaveBeenCalledTimes(2);

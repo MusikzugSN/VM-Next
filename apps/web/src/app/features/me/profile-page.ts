@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideLogOut, lucideMusic2, lucidePencil } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { RouterLink } from '@angular/router';
 import { APP_ROUTES, apiUrl, profileResponseSchema } from '@vm-web/shared';
 
@@ -18,7 +17,6 @@ import { VoiceSelectionDialog } from './ui/voice-selection-dialog';
 @Component({
   selector: 'vm-me-profile-page',
   imports: [RouterLink, VmCard, NgIcon, TranslocoPipe, VmButton, PageProblem, VoiceSelectionDialog, MyMemberData],
-  viewProviders: [provideIcons({ lucidePencil, lucideMusic2, lucideLogOut })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
 })

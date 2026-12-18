@@ -1,0 +1,248 @@
+import { makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
+import { provideIcons } from '@ng-icons/core';
+import {
+  lucideArchive,
+  lucideArchiveRestore,
+  lucideArrowDown,
+  lucideArrowLeft,
+  lucideArrowUp,
+  lucideBan,
+  lucideCheck,
+  lucideChevronDown,
+  lucideChevronLeft,
+  lucideChevronRight,
+  lucideChevronsUpDown,
+  lucideChevronUp,
+  lucideCircleStop,
+  lucideColumns3,
+  lucideCopy,
+  lucideCrop,
+  lucideDoorOpen,
+  lucideDownload,
+  lucideEllipsisVertical,
+  lucideExternalLink,
+  lucideEye,
+  lucideFileSpreadsheet,
+  lucideGripVertical,
+  lucideLink,
+  lucideListPlus,
+  lucideLock,
+  lucideLockOpen,
+  lucideLogIn,
+  lucideLogOut,
+  lucideMenu,
+  lucideMusic2,
+  lucidePanelLeftClose,
+  lucidePanelLeftOpen,
+  lucidePaperclip,
+  lucidePencil,
+  lucidePlus,
+  lucidePrinter,
+  lucideRefreshCw,
+  lucideRotateCcw,
+  lucideRotateCw,
+  lucideScanLine,
+  lucideScissors,
+  lucideSearch,
+  lucideSend,
+  lucideShare2,
+  lucideSlidersHorizontal,
+  lucideTrash2,
+  lucideUndo2,
+  lucideUnlink,
+  lucideUpload,
+  lucideWandSparkles,
+  lucideX,
+  lucideZoomIn,
+  lucideZoomOut,
+} from '@ng-icons/lucide';
+
+export const ACTION_ICONS = {
+  create: 'lucidePlus',
+  add: 'lucideListPlus',
+  edit: 'lucidePencil',
+  close: 'lucideX',
+  delete: 'lucideTrash2',
+  remove: 'lucideX',
+  archive: 'lucideArchive',
+  restore: 'lucideArchiveRestore',
+  open: 'lucideChevronRight',
+  openExternal: 'lucideExternalLink',
+  view: 'lucideEye',
+  back: 'lucideArrowLeft',
+  previous: 'lucideChevronLeft',
+  next: 'lucideChevronRight',
+  upload: 'lucideUpload',
+  chooseFile: 'lucidePaperclip',
+  download: 'lucideDownload',
+  import: 'lucideFileSpreadsheet',
+  print: 'lucidePrinter',
+  share: 'lucideShare2',
+  copy: 'lucideCopy',
+  retry: 'lucideRefreshCw',
+  send: 'lucideSend',
+  stop: 'lucideCircleStop',
+  undo: 'lucideUndo2',
+  resetDefault: 'lucideRotateCcw',
+  filter: 'lucideSlidersHorizontal',
+  search: 'lucideSearch',
+  columns: 'lucideColumns3',
+  more: 'lucideEllipsisVertical',
+  moveUp: 'lucideArrowUp',
+  moveDown: 'lucideArrowDown',
+  drag: 'lucideGripVertical',
+  accept: 'lucideCheck',
+  reject: 'lucideBan',
+  withdraw: 'lucideUndo2',
+  lock: 'lucideLock',
+  unlock: 'lucideLockOpen',
+  link: 'lucideLink',
+  unlink: 'lucideUnlink',
+  login: 'lucideLogIn',
+  logout: 'lucideLogOut',
+} as const;
+
+export const SPECIAL_ACTION_ICONS = {
+  crop: 'lucideCrop',
+  rotate: 'lucideRotateCw',
+  zoomIn: 'lucideZoomIn',
+  zoomOut: 'lucideZoomOut',
+  split: 'lucideScissors',
+  applyLineup: 'lucideWandSparkles',
+  chooseVoices: 'lucideMusic2',
+  exit: 'lucideDoorOpen',
+  scan: 'lucideScanLine',
+} as const;
+
+export const CONTROL_ICONS = {
+  expand: 'lucideChevronDown',
+  collapse: 'lucideChevronUp',
+  select: 'lucideChevronsUpDown',
+  openPanel: 'lucidePanelLeftOpen',
+  closePanel: 'lucidePanelLeftClose',
+  openNavigation: 'lucideMenu',
+} as const;
+
+export type ActionIcon = (typeof ACTION_ICONS)[keyof typeof ACTION_ICONS];
+
+export const BUTTON_ICONS: ReadonlySet<string> = new Set([...Object.values(ACTION_ICONS), ...Object.values(SPECIAL_ACTION_ICONS), ...Object.values(CONTROL_ICONS)]);
+
+const NO_ICON = null;
+
+const ACTION_BY_LABEL: readonly (readonly [RegExp, ActionIcon | null])[] = [
+  [/^(speichern|abbrechen|mehr laden|weiter|später|filter zurücksetzen|als .+ speichern)$/, NO_ICON],
+  [/^auf standard zurücksetzen$|^alle auf standard zurücksetzen$/, ACTION_ICONS.resetDefault],
+  [/löschen$/, ACTION_ICONS.delete],
+  [/entfernen$/, ACTION_ICONS.remove],
+  [/anlegen$/, ACTION_ICONS.create],
+  [/hinzufügen$/, ACTION_ICONS.add],
+  [/bearbeiten$/, ACTION_ICONS.edit],
+  [/herunterladen$/, ACTION_ICONS.download],
+  [/hochladen$/, ACTION_ICONS.upload],
+  [/^datei wählen$/, ACTION_ICONS.chooseFile],
+  [/importieren$/, ACTION_ICONS.import],
+  [/drucken$/, ACTION_ICONS.print],
+  [/(^|\s)teilen$/, ACTION_ICONS.share],
+  [/kopieren$/, ACTION_ICONS.copy],
+  [/^erneut versuchen$/, ACTION_ICONS.retry],
+  [/(^|\s)senden$/, ACTION_ICONS.send],
+  [/^.+ abbrechen$/, ACTION_ICONS.stop],
+  [/^archivieren$/, ACTION_ICONS.archive],
+  [/^wiederherstellen$/, ACTION_ICONS.restore],
+  [/^annehmen$/, ACTION_ICONS.accept],
+  [/ablehnen$/, ACTION_ICONS.reject],
+  [/zurückziehen$/, ACTION_ICONS.withdraw],
+  [/ansehen$/, ACTION_ICONS.view],
+  [/entsperren$/, ACTION_ICONS.unlock],
+  [/sperren$/, ACTION_ICONS.lock],
+  [/verknüpfung lösen$/, ACTION_ICONS.unlink],
+  [/verknüpfen$/, ACTION_ICONS.link],
+  [/abmelden$/, ACTION_ICONS.logout],
+  [/anmelden$/, ACTION_ICONS.login],
+  [/nach oben$/, ACTION_ICONS.moveUp],
+  [/nach unten$/, ACTION_ICONS.moveDown],
+  [/ ziehen$/, ACTION_ICONS.drag],
+  [/^aktionen für /, ACTION_ICONS.more],
+  [/^rückgängig$/, ACTION_ICONS.undo],
+];
+
+const FORBIDDEN_NAMES = /(umbenennen|exportieren|eintragen|vermerken|(?<!austritt )erfassen|zustimmen|freigeben|^übernehmen|zurücknehmen|nicht jetzt|alle zurücksetzen|^zurücksetzen|zugang sperren|erneut prüfen|als (zip|pdf|json|excel)|^xlsx|& weiter|absenden|^anzeigen|details|details & aktionen)$/;
+
+export function forbiddenActionName(label: string): boolean {
+  return FORBIDDEN_NAMES.test(normalized(label));
+}
+
+function normalized(label: string): string {
+  return label
+    .replace(/\{\{[^}]*\}\}/g, 'x')
+    .replace(/[„“"…]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function expectedActionIcon(label: string): ActionIcon | null | undefined {
+  const text = normalized(label);
+  return ACTION_BY_LABEL.find(([pattern]) => pattern.test(text))?.[1];
+}
+
+export function provideActionIcons(): EnvironmentProviders {
+  return makeEnvironmentProviders(
+    provideIcons({
+      lucideArchive,
+      lucideArchiveRestore,
+      lucideArrowDown,
+      lucideArrowLeft,
+      lucideArrowUp,
+      lucideBan,
+      lucideCheck,
+      lucideChevronDown,
+      lucideChevronLeft,
+      lucideChevronRight,
+      lucideChevronsUpDown,
+      lucideChevronUp,
+      lucideCircleStop,
+      lucideColumns3,
+      lucideCopy,
+      lucideCrop,
+      lucideDoorOpen,
+      lucideDownload,
+      lucideEllipsisVertical,
+      lucideExternalLink,
+      lucideEye,
+      lucideFileSpreadsheet,
+      lucideGripVertical,
+      lucideLink,
+      lucideListPlus,
+      lucideLock,
+      lucideLockOpen,
+      lucideLogIn,
+      lucideLogOut,
+      lucideMenu,
+      lucideMusic2,
+      lucidePanelLeftClose,
+      lucidePanelLeftOpen,
+      lucidePaperclip,
+      lucidePencil,
+      lucidePlus,
+      lucidePrinter,
+      lucideRefreshCw,
+      lucideRotateCcw,
+      lucideRotateCw,
+      lucideScanLine,
+      lucideScissors,
+      lucideSearch,
+      lucideSend,
+      lucideShare2,
+      lucideSlidersHorizontal,
+      lucideTrash2,
+      lucideUndo2,
+      lucideUnlink,
+      lucideUpload,
+      lucideWandSparkles,
+      lucideX,
+      lucideZoomIn,
+      lucideZoomOut,
+    }),
+  );
+}

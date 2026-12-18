@@ -1,8 +1,7 @@
 import { SCORE_TITLE_MAX } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideSettings2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, createdResponseSchema, type FieldDefinition } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmCheckbox, VmDialogImports, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
@@ -18,7 +17,6 @@ import { RequiredHint } from '../../../shared/ui/required-hint';
 @Component({
   selector: 'vm-score-form',
   imports: [RequiredHint, VmCheckbox, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmSelect, VmDialogImports, FieldDialog, ScoreFields],
-  viewProviders: [provideIcons({ lucidePlus, lucideSettings2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   templateUrl: './score-form.html',

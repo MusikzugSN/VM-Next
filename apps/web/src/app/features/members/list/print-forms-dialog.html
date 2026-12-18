@@ -12,7 +12,7 @@
   @if (batch(); as b) {
   <p>{{ 'members.list.printForms.done' | transloco: { count: b.count } }}</p>
   <a vm-button class="self-start no-underline" [href]="batchUrl(b.id)" download
-    >{{ 'members.list.printForms.download' | transloco }}</a
+    ><ng-icon name="lucideDownload" aria-hidden="true" />{{ 'members.list.printForms.download' | transloco }}</a
   >
   } @else if (failed()) {
   <p class="text-error">{{ 'members.list.printForms.failed' | transloco }}</p>

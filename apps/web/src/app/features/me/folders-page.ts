@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight, lucideFileArchive } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, appPath, myFoldersResponseSchema, type MyFolderItem } from '@vm-web/shared';
 
 import { VmCard, VmIconButton, VmTable } from '@vm-web/ui';
@@ -19,7 +18,6 @@ import { ListState } from '../../shared/ui/list-state';
 @Component({
   selector: 'vm-me-folders-page',
   imports: [VmTable, VmCard, PluralPipe, RouterLink, NgIcon, TranslocoPipe, VmIconButton, ListState],
-  viewProviders: [provideIcons({ lucideChevronRight, lucideFileArchive })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './folders-page.html',
 })

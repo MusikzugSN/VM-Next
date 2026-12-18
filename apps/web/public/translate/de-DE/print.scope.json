@@ -18,8 +18,7 @@
     "actions": "Aktionen",
     "allVoices": "Alle Stimmen",
     "progress": "Druckt {{ printed }}/{{ pages }}",
-    "cancel": "Abbrechen",
-    "retry": "Erneut senden",
+    "cancel": "Druckauftrag abbrechen",
     "retried": "Auftrag erneut gesendet.",
     "cancelled": "Auftrag abgebrochen.",
     "kinds": {

@@ -30,7 +30,7 @@
               <span vm-field-error id="consent-code-error">{{ problem | transloco }}</span>
             }
           </label>
-          <button vm-button variant="filled" type="submit">{{ 'consent.open' | transloco }}</button>
+          <button vm-button variant="filled" type="submit">{{ 'common.actions.next' | transloco }}</button>
         </form>
       } @else if (resolved.error()) {
         <vm-page-problem [error]="resolved.error()" />
@@ -62,7 +62,7 @@
                 <span vm-field-error id="consent-birth-error">{{ 'errors.form-code-mismatch' | transloco }}</span>
               }
             </label>
-            <button vm-button variant="filled" type="submit" [zLoading]="busy()">{{ 'consent.verify' | transloco }}</button>
+            <button vm-button variant="filled" type="submit" [zLoading]="busy()">{{ 'common.actions.next' | transloco }}</button>
             <p class="text-body-small text-muted-foreground">{{ 'consent.verifyHint' | transloco }}</p>
           </form>
         } @else {
@@ -90,14 +90,14 @@
           <p class="text-body-small text-muted-foreground">
             {{ 'consent.voluntary' | transloco }} <a [routerLink]="privacyPath">{{ 'consent.privacyLink' | transloco }}</a>
           </p>
-          <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="canSubmit() ? submit() : decision.reveal()">{{ 'consent.submit' | transloco }}</button>
+          <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="canSubmit() ? submit() : decision.reveal()"><ng-icon name="lucideSend" aria-hidden="true" />{{ 'common.actions.send' | transloco }}</button>
         }
       } @else if (data(); as d) {
         @switch (d.state) {
           @case ('foreign') {
             <h1 class="text-headline-small">{{ 'consent.foreignTitle' | transloco }}</h1>
             <p class="text-muted-foreground">{{ 'consent.foreignText' | transloco }}</p>
-            <button vm-button variant="outlined" type="button" class="self-start" (click)="logout()">{{ 'common.logout' | transloco }}</button>
+            <button vm-button variant="outlined" type="button" class="self-start" (click)="logout()"><ng-icon name="lucideLogOut" aria-hidden="true" />{{ 'common.actions.logout' | transloco }}</button>
           }
           @case ('quick-entry') {
             <p class="text-muted-foreground" role="status">{{ 'common.loading' | transloco }}</p>

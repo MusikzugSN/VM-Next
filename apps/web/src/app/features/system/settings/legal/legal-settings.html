@@ -48,7 +48,7 @@
                 {{ (showNewTemplate()[doc] ? 'system.settings.legal.showCurrent' : 'system.settings.legal.showNew') | transloco }}
               </button>
               @if (!readonly()) {
-                <button vm-button type="button" (click)="accept(doc, state.template.availableVersion)">{{ 'system.settings.legal.accept' | transloco }}</button>
+                <button vm-button type="button" (click)="accept(doc, state.template.availableVersion)"><ng-icon name="lucideCheck" aria-hidden="true" />{{ 'common.actions.accept' | transloco }}</button>
               }
             </span>
           </div>
@@ -136,7 +136,7 @@
         @if (dirty()) {
           <span class="pl-3 text-body-medium text-muted-foreground" role="status">{{ 'system.settings.legal.unsaved' | transloco }}</span>
         }
-        <button vm-button type="submit" [zDisabled]="saving()">{{ 'common.save' | transloco }}</button>
+        <button vm-button type="submit" [zDisabled]="saving()">{{ 'common.actions.save' | transloco }}</button>
       </div>
     }
   </form>

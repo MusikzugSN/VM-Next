@@ -4,11 +4,13 @@
     <p class="mt-2 text-muted-foreground">{{ 'members.honors.intro' | transloco }}</p>
   </div>
   @if (canReport()) {
-    <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'members.honors.page.export' | transloco">
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('xlsx', 'all')" download>{{ 'members.honors.page.exportXlsx' | transloco }}</a>
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf', 'all')" download>{{ 'members.honors.page.exportPdf' | transloco }}</a>
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf', 'association')" download>{{ 'members.honors.page.exportAssociation' | transloco }}</a>
-    </div>
+    <vm-download-menu
+      [options]="[
+        { href: exportUrl('pdf', 'all'), format: 'pdf' },
+        { href: exportUrl('xlsx', 'all'), format: 'excel' },
+        { href: exportUrl('pdf', 'association'), format: 'pdf', labelKey: 'members.honors.page.exportAssociation' },
+      ]"
+    />
   }
 </div>
 
@@ -125,8 +127,8 @@
                     }
                     @if (item.canWrite) {
                       <span class="flex flex-wrap gap-2">
-                        <button vm-button variant="outlined" size="sm" type="button" (click)="startDecision(item, 'approve')">{{ 'members.honors.page.approve' | transloco }}</button>
-                        <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'later')">{{ 'members.honors.page.later' | transloco }}</button>
+                        <button vm-button variant="outlined" size="sm" type="button" (click)="startDecision(item, 'approve')"><ng-icon name="lucideCheck" aria-hidden="true" />{{ 'common.actions.accept' | transloco }}</button>
+                        <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'later')">{{ 'common.actions.later' | transloco }}</button>
                         @if (item.state !== 'agm') {
                           <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'agm')">{{ 'members.honors.page.agm' | transloco }}</button>
                         }

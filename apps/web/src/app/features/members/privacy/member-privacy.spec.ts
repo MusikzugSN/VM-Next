@@ -12,6 +12,7 @@ import members from '../../../../../public/translate/de-DE/members.scope.json';
 import { setViewportWidth } from '../../../../test-setup';
 import { ApiClient } from '../../../core/api/api-client';
 import { MemberPrivacy } from './member-privacy';
+import { downloadOptions } from '../../../shared/ui/download-menu.testing';
 
 registerLocaleData(localeDe);
 
@@ -92,7 +93,7 @@ async function render(options: { needsGuardian?: boolean; account?: MemberAccoun
   fixture.componentRef.setInput('name', 'Anna Daten');
   fixture.componentRef.setInput('canWrite', true);
   await fixture.whenStable();
-  return { el: fixture.nativeElement as HTMLElement, post };
+  return { fixture, el: fixture.nativeElement as HTMLElement, post };
 }
 
 const button = (el: HTMLElement, text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
@@ -114,7 +115,7 @@ describe('MemberPrivacy (V-22, V-24, V-27, V-28, V-30)', () => {
     expect(el.textContent).toContain('erst anlegen, wenn die Erlaubnis vorliegt');
     const create = button(el, 'Konto anlegen');
     expect(create?.disabled || create?.getAttribute('aria-disabled') === 'true').toBe(true);
-    expect(button(el, 'Erlaubnis erfassen')).toBeTruthy();
+    expect(button(el, 'Erlaubnis hinzufügen')).toBeTruthy();
   });
 
   it('offers lock and unlink for an active account', async () => {
@@ -126,7 +127,7 @@ describe('MemberPrivacy (V-22, V-24, V-27, V-28, V-30)', () => {
       }),
     });
     expect(el.textContent).toContain('Liegt vor seit 01.02.2026');
-    expect(button(el, 'Zugang sperren')).toBeTruthy();
+    expect(button(el, 'Konto sperren')).toBeTruthy();
     expect(button(el, 'Verknüpfung lösen')).toBeTruthy();
     expect(button(el, 'Konto anlegen')).toBeUndefined();
   });
@@ -135,13 +136,13 @@ describe('MemberPrivacy (V-22, V-24, V-27, V-28, V-30)', () => {
     const { el, post } = await render();
     expect(el.textContent).toContain('Altstadt');
     expect(el.textContent).toContain('Neustadt');
-    button(el, 'Übernehmen')?.click();
+    button(el, 'Annehmen')?.click();
     expect(post).toHaveBeenCalledWith(expect.stringContaining(`/requests/changes/${REQUEST}/apply`), {}, expect.anything());
   });
 
   it('links the data export as PDF and JSON', async () => {
-    const { el } = await render();
-    const links = [...el.querySelectorAll('a[download]')].map((a) => a.getAttribute('href'));
+    const { fixture } = await render();
+    const links = downloadOptions(fixture).map((option) => option.href);
     expect(links).toEqual([expect.stringMatching(new RegExp(`/members/${ID}/data-export\\?format=pdf$`)), expect.stringMatching(/format=json$/)]);
   });
 });

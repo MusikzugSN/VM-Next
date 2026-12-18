@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideFileSpreadsheet, lucideInfo, lucideTriangleAlert, lucideUpload } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideInfo, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
@@ -50,7 +50,7 @@ type RowFilter = 'all' | 'issues' | 'matches';
 @Component({
   selector: 'vm-score-import-page',
   imports: [VmCard, VmField, VmFieldLabel, RouterLink, NgIcon, TranslocoPipe, PluralPipe, TreeLabelPipe, VmButton, VmInput, VmSelect],
-  viewProviders: [provideIcons({ lucideUpload, lucideFileSpreadsheet, lucideInfo, lucideCircleAlert, lucideTriangleAlert })],
+  viewProviders: [provideIcons({ lucideInfo, lucideCircleAlert, lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-import-page.html',
 })

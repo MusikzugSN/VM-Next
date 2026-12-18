@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, printSetupEnsemblesResponseSchema } from '@vm-web/shared';
 
 import { ApiClient } from '../../core/api/api-client';
@@ -16,7 +15,6 @@ import { PrintRulesEditor } from './print-rules-editor';
 @Component({
   selector: 'vm-print-setup-ensemble-page',
   imports: [RouterLink, NgIcon, TranslocoPipe, PrintRulesEditor, LineupEditor],
-  viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './print-setup-ensemble-page.html',
 })

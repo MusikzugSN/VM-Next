@@ -26,12 +26,13 @@ import { ClubLogo } from '../../core/branding/club-logo';
 import { LegalLinks } from '../../core/legal/legal-links';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { FormProblems } from '../../shared/ui/form-problems';
+import { NgIcon } from '@ng-icons/core';
 
 type Decidable = Extract<ConsentCodeResponse, { state: 'anonymous' | 'self' }>;
 
 @Component({
   selector: 'vm-consent-code-page',
-  imports: [FormProblems, RouterLink, TranslocoPipe, VmButton, VmField, VmFieldError, VmFieldLabel, VmInput, VmSwitch, ClubLogo, LegalLinks, PageProblem],
+  imports: [NgIcon, FormProblems, RouterLink, TranslocoPipe, VmButton, VmField, VmFieldError, VmFieldLabel, VmInput, VmSwitch, ClubLogo, LegalLinks, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './consent-code-page.html',
 })

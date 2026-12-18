@@ -26,6 +26,7 @@ import { HonorRuleFields, type HonorRuleData } from './honor-rule-fields';
 import { draftFor, endsPreviousOn, newDraft, validPeriod, withMode, type RuleDraft, type RuleMode } from './rule-draft';
 import { RuleFields } from './rule-fields';
 import { isAlways, ruleName, ruleSummary } from './rule-format';
+import { NgIcon } from '@ng-icons/core';
 
 export interface RuleDialogTarget {
   kind: RuleKind;
@@ -37,7 +38,7 @@ const STATE_TONES: Record<RuleVersionState, VmBadgeTone> = { planned: 'warning',
 
 @Component({
   selector: 'vm-rule-dialog',
-  imports: [DatePipe, TranslocoPipe, VmBadge, VmButton, VmCheckbox, VmField, VmFieldLabel, VmInput, FormDialog, RuleFields, HonorRuleFields],
+  imports: [NgIcon, DatePipe, TranslocoPipe, VmBadge, VmButton, VmCheckbox, VmField, VmFieldLabel, VmInput, FormDialog, RuleFields, HonorRuleFields],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './rule-dialog.html',

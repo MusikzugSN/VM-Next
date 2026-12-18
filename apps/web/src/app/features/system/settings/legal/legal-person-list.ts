@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleCheck, lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideCircleCheck } from '@ng-icons/lucide';
 import { isCompleteContact, type LegalPerson } from '@vm-web/shared';
 
 import { VmButton, VmIconButton } from '@vm-web/ui';
@@ -16,7 +16,7 @@ import { emptyPerson, type FieldChange } from './legal-model';
 @Component({
   selector: 'vm-legal-person-list',
   imports: [TranslocoPipe, NgIcon, VmButton, VmIconButton, LegalField],
-  viewProviders: [provideIcons({ lucideCircleCheck, lucidePlus, lucideTrash2 })],
+  viewProviders: [provideIcons({ lucideCircleCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   templateUrl: './legal-person-list.html',

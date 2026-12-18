@@ -74,7 +74,6 @@
   "list": {
     "intro": "Alle Mitglieder, die du in deinen Ensembles sehen darfst – auch ohne Konto.",
     "create": "Mitglied anlegen",
-    "import": "Importieren",
     "search": "Mitglieder suchen",
     "searchPlaceholder": "Name, E-Mail oder Mitgliedsnummer",
     "allEnsembles": "Alle Ensembles",
@@ -395,7 +394,7 @@
     "proofNone": "Kein Nachweis erfasst.",
     "proofValid": "Nachweis vom {{ from }}, gilt bis {{ until }}",
     "proofExpired": "Nachweis abgelaufen am {{ until }}",
-    "recordProof": "Nachweis erfassen",
+    "recordProof": "Nachweis hinzufügen",
     "recordProofTitle": "Nachweis „in Ausbildung“ erfassen",
     "provedOn": "Nachweis vom",
     "proofUntil": "Gilt bis",
@@ -418,7 +417,6 @@
     "full": "Voll",
     "counts": "Erwachsene {{ adults }} von {{ maxAdults }} · Kinder {{ children }} von {{ maxChildren }}",
     "from": "Dabei ab",
-    "submit": "Hinzufügen",
     "choose": "Auswählen",
     "newInstead": "Stattdessen neue Mitgliedschaft",
     "none": "Keine passende Mitgliedschaft gefunden.",
@@ -515,7 +513,6 @@
       "member": "Mitglied",
       "what": "Was",
       "due": "Fällig",
-      "open": "Öffnen",
       "kinds": {
         "training-proof": "Ausbildungsnachweis",
         "qualification": "Qualifikation {{ label }}",
@@ -529,7 +526,7 @@
   },
   "qualifications": {
     "title": "Qualifikationen",
-    "add": "Qualifikation eintragen",
+    "add": "Qualifikation hinzufügen",
     "addTitle": "Qualifikation eintragen",
     "editTitle": "{{ name }} bearbeiten",
     "type": "Qualifikation",
@@ -547,15 +544,14 @@
     },
     "none": "Noch keine Qualifikationen eingetragen.",
     "saved": "Qualifikation gespeichert.",
-    "remove": "{{ name }} entfernen",
-    "removeTitle": "Qualifikation entfernen?",
-    "removeText": "{{ name }} wird aus der Liste des Mitglieds entfernt.",
+    "removeTitle": "Qualifikation löschen?",
+    "removeText": "„{{ name }}“ wird aus den Qualifikationen des Mitglieds gelöscht.",
     "removed": "Qualifikation entfernt."
   },
   "criminalRecord": {
     "title": "Erweitertes Führungszeugnis",
     "intro": "Vermerkt wird nur die Einsichtnahme, nicht das Dokument und nicht sein Inhalt.",
-    "add": "Einsicht vermerken",
+    "add": "Einsicht hinzufügen",
     "addTitle": "Einsicht ins Führungszeugnis vermerken",
     "inspectedOn": "Eingesehen am",
     "inspectedBy": "Eingesehen von",
@@ -570,7 +566,7 @@
   "offices": {
     "title": "Ämter",
     "hint": "Ämter werden nur dokumentiert. Rechte in VM-Web vergibt die Rolle.",
-    "add": "Amt eintragen",
+    "add": "Amt hinzufügen",
     "addTitle": "Amt eintragen",
     "name": "Amt",
     "namePlaceholder": "z. B. Vorsitz, Schriftführung, Jugendleitung",
@@ -590,7 +586,7 @@
     "title": "Ehrungen",
     "intro": "Berechnet aus Status-Historie, Ämtern und Qualifikationen nach den Ehrungsregeln. Pflicht-Ehrungen sind fällig, Vorschläge entscheidet der Vorstand.",
     "rulesLink": "Ehrungsregeln ansehen",
-    "add": "Ehrung eintragen",
+    "add": "Ehrung hinzufügen",
     "addTitle": "Ehrung eintragen",
     "rule": "Ehrung",
     "otherHonor": "Andere Ehrung",
@@ -616,9 +612,8 @@
     },
     "none": "Noch keine Ehrungen.",
     "saved": "Ehrung eingetragen.",
-    "remove": "{{ name }} entfernen",
-    "removeTitle": "Ehrung entfernen?",
-    "removeText": "{{ name }} wird aus den Ehrungen des Mitglieds entfernt.",
+    "removeTitle": "Ehrung löschen?",
+    "removeText": "„{{ name }}“ wird aus den Ehrungen des Mitglieds gelöscht.",
     "removed": "Ehrung entfernt.",
     "conditions": {
       "active-years": "{{ years }} aktive Jahre",
@@ -655,7 +650,7 @@
       "fromProposal": "aus Vorschlag",
       "select": "{{ name }} auswählen",
       "selectAll": "Alle auswählen",
-      "award": "Ausgewählte als vergeben eintragen",
+      "award": "Ausgewählte vergeben",
       "awardTitle": "{{ count }} Ehrungen als vergeben eintragen",
       "awarded": "Ehrungen eingetragen.",
       "consentHint": "Verbandsehrungen ohne Einwilligung zur Weitergabe erscheinen nicht im Export für den Verband.",
@@ -665,8 +660,6 @@
       "proposalTitle": "Vorschläge zur Entscheidung",
       "conditionsMet": "Erfüllte Bedingungen",
       "decision": "Entscheidung",
-      "approve": "Zustimmen",
-      "later": "Nicht jetzt",
       "agm": "Zur JHV vormerken",
       "decideTitle": "{{ name }}: {{ honor }}",
       "decisionLabels": {
@@ -678,9 +671,6 @@
       "reasonRequired": "Begründung (Pflicht)",
       "decided": "Entscheidung gespeichert.",
       "agmMarked": "Zur JHV {{ year }} vorgemerkt",
-      "export": "Export",
-      "exportXlsx": "XLSX",
-      "exportPdf": "PDF",
       "exportAssociation": "Für den Verband (PDF)",
       "occasion": "Anlass"
     }
@@ -713,7 +703,6 @@
     "validityMonths": "Gültig für (Monate)",
     "reminderMonths": "Erinnern (Monate vorher)",
     "expiresHint": "Ablaufende Qualifikationen erscheinen am Mitglied, in der Mitgliederliste und unter Prüfungen.",
-    "archive": "{{ name }} ausblenden",
     "archiveTitle": "Typ ausblenden?",
     "archiveText": "{{ name }} lässt sich nicht mehr neu eintragen. Vorhandene Einträge bleiben.",
     "saved": "Qualifikationstyp gespeichert.",
@@ -767,7 +756,7 @@
   },
   "consents": {
     "title": "Einwilligungen",
-    "record": "Einwilligung erfassen",
+    "record": "Einwilligung hinzufügen",
     "recordFor": "Einwilligung „{{ name }}“ ändern",
     "recordTitle": "Einwilligung erfassen",
     "saved": "Einwilligung gespeichert.",
@@ -810,7 +799,7 @@
     "permissionGranted": "Liegt vor seit {{ date }}",
     "permissionMissing": "Liegt nicht vor",
     "permissionFirst": "Ein Konto lässt sich erst anlegen, wenn die Erlaubnis vorliegt.",
-    "recordPermission": "Erlaubnis erfassen",
+    "recordPermission": "Erlaubnis hinzufügen",
     "permissionTitle": "Erlaubnis für ein Konto erfassen",
     "permissionText": "Halte fest, wann und wie das Mitglied erlaubt hat, dass es ein Konto in VM-Web bekommt.",
     "permissionSaved": "Erlaubnis gespeichert.",
@@ -829,7 +818,6 @@
     "openAdmin": "Verwaltung von {{ host }} öffnen",
     "copyFields": "Diese Angaben dort eintragen und die Einladung verschicken.",
     "markDone": "Hier als eingeladen markieren.",
-    "copy": "Kopieren",
     "copyField": "{{ field }} kopieren",
     "copied": "In die Zwischenablage kopiert.",
     "username": "Benutzername",
@@ -846,7 +834,7 @@
     "unlinkTitle": "Verknüpfung lösen?",
     "unlinkText": "Das Konto bleibt bestehen, gehört aber nicht mehr zu {{ name }}.",
     "unlinked": "Verknüpfung gelöst.",
-    "lock": "Zugang sperren",
+    "lock": "Konto sperren",
     "lockTitle": "Zugang sperren?",
     "lockText": "{{ name }} kann sich danach nicht mehr bei VM-Web anmelden.",
     "locked": "Zugang gesperrt.",
@@ -871,10 +859,8 @@
     "after": "Neu",
     "reasonShown": "Abgelehnt: {{ reason }}",
     "decidedBy": "Entschieden von {{ name }} am {{ date }}",
-    "apply": "Übernehmen",
     "applied": "Änderung übernommen.",
     "scheduled": "Änderung wird zum Stichtag übernommen.",
-    "reject": "Ablehnen",
     "rejectTitle": "Antrag von {{ name }} ablehnen",
     "rejectText": "Das Mitglied sieht den Grund in seinem Profil.",
     "reason": "Grund",
@@ -882,9 +868,7 @@
   },
   "dataExport": {
     "title": "Datenauskunft",
-    "text": "Alle gespeicherten Daten des Mitglieds als Datei, zum Beispiel für eine Anfrage nach Art. 15 DSGVO.",
-    "pdf": "Als PDF",
-    "json": "Als JSON"
+    "text": "Alle gespeicherten Daten des Mitglieds als Datei, zum Beispiel für eine Anfrage nach Art. 15 DSGVO."
   },
   "requests": {
     "intro": "Änderungen, die Mitglieder an ihren Daten beantragt haben.",
@@ -899,7 +883,6 @@
       "application": "Aufnahmeanträge",
       "change": "Änderungen"
     },
-    "open": "Ansehen",
     "detailTitle": "Antrag von {{ name }}",
     "noneOpen": "Keine offenen Anträge.",
     "noneDone": "Noch keine erledigten Anträge."
@@ -934,7 +917,6 @@
     "user": "Person",
     "from": "Von",
     "to": "Bis",
-    "export": "Als Excel",
     "retention": "Einträge werden nach {{ months }} Monaten gelöscht.",
     "at": "Zeitpunkt",
     "member": "Mitglied",
@@ -989,7 +971,6 @@
     "intro": "Ausgegebene Einwilligungen zurücknehmen und den Rücklauf verfolgen. Mitglieder können den Code auch selbst online einlösen.",
     "returnTitle": "Formular zurücknehmen",
     "code": "Formular-Code",
-    "openCode": "Öffnen",
     "scan": "Mit Kamera scannen",
     "scanTitle": "QR-Code scannen",
     "scanText": "Halte den QR-Code des Formulars vor die Kamera.",
@@ -1080,10 +1061,8 @@
     "preview": "Beim Annehmen wird {{ name }} als Mitglied angelegt.",
     "previewGuardian": "{{ name }} wird als erziehungsberechtigte Person verknüpft.",
     "previewAccount": "Die Erlaubnis „Zugang zu VM-Web“ liegt vor; danach kannst du ein Konto anlegen.",
-    "accept": "Annehmen",
     "accepted": "{{ name }} ist jetzt Mitglied.",
     "reason": "Grund bei Ablehnung",
-    "reject": "Ablehnen",
     "rejected": "Antrag abgelehnt. Die antragstellende Person bekommt eine E-Mail.",
     "reasonMissing": "Eine Ablehnung braucht einen Grund."
   },
@@ -1163,8 +1142,7 @@
         "more": "… und {{ count }} weitere",
         "hint": "Steht dort viel Text aus mehreren Zeilen, fehlt in der Datei vermutlich ein Anführungszeichen. Prüfe dann die Zeilenzahl oben."
       },
-      "hint": "Höchstens {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt).",
-      "submit": "Hochladen"
+      "hint": "Höchstens {{ rows }} Zeilen, erste Zeile mit Spaltennamen. Aus Excel: Speichern unter › CSV (Trennzeichen-getrennt)."
     },
     "fields": {
       "memberNumber": "Mitgliedsnummer",
@@ -1319,7 +1297,7 @@
       },
       "counts": "{{ created }} angelegt, {{ updated }} ergänzt",
       "continue": "Fortsetzen",
-      "rollback": "Zurücknehmen",
+      "rollback": "Import rückgängig machen",
       "until": "bis {{ date }}",
       "rollbackTitle": "Import zurücknehmen?",
       "rollbackText": "Alle Änderungen aus {{ file }} werden rückgängig gemacht; angelegte Mitglieder werden gelöscht.",
@@ -1374,8 +1352,6 @@
       "qualifications": "Stand am"
     },
     "year": "Jahr",
-    "xlsx": "XLSX",
-    "pdf": "PDF",
     "incomplete": "Unvollständig: Du siehst nur die Mitglieder der Ensembles, für die du Berichte erstellen darfst.",
     "honorsLink": "Ehrungsliste",
     "member": "Mitglied",
@@ -1490,8 +1466,7 @@
         "invalid-email": "ungültige E-Mail-Adresse"
       },
       "copy": "Adressen kopieren",
-      "copied": "{{ count }} Adressen kopiert.",
-      "xlsx": "XLSX"
+      "copied": "{{ count }} Adressen kopiert."
     },
     "lists": {
       "label": "Gespeicherte Liste",
@@ -1521,7 +1496,6 @@
       "test": "Testmail an mich",
       "testSent": "Testmail an {{ email }} geschickt.",
       "sendTo": "An {{ count }} senden",
-      "send": "Senden",
       "resolveFirst": "Ermittle zuerst die Empfänger:innen.",
       "confirmTitle": "E-Mail an {{ count }} Empfänger:innen senden?",
       "confirmText": "„{{ subject }}“ wird jetzt verschickt. Das lässt sich nicht zurücknehmen.",
@@ -1551,7 +1525,6 @@
   },
   "tasks": {
     "intro": "Alles, wofür du gerade etwas tun musst.",
-    "open": "Öffnen",
     "done": "Alles erledigt",
     "more": "{{ count }} weitere",
     "tiles": {

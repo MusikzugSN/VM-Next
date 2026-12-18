@@ -20,13 +20,15 @@ import { isApiProblem } from '../../../core/api/api-problem';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
+import { DownloadMenu } from '../../../shared/ui/download-menu';
+import { NgIcon } from '@ng-icons/core';
 
 type Consent = MyConsentsResponse['items'][number];
 type Draft = Record<ChangeField, string>;
 
 @Component({
   selector: 'vm-my-member-data',
-  imports: [TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTextarea, FormDialog, PageProblem],
+  imports: [NgIcon, DownloadMenu, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTextarea, FormDialog, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './my-member-data.html',
@@ -113,7 +115,7 @@ export class MyMemberData {
   }
 
   protected async withdraw(request: ChangeRequest): Promise<void> {
-    if (!(await this.confirm.confirm('me.memberData.changes.withdrawTitle', 'me.memberData.changes.withdrawText', {}, 'me.memberData.changes.withdraw'))) return;
+    if (!(await this.confirm.confirm('me.memberData.changes.withdrawTitle', 'me.memberData.changes.withdrawText', {}, 'common.actions.withdraw'))) return;
     const done = await this.actions.runOnce(() => this.api.post(apiUrl('me', 'withdrawChangeRequest', { requestId: request.id }), {}, changeRequestListSchema), {
       success: { key: 'me.memberData.changes.withdrawn' },
     });

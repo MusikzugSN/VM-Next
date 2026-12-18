@@ -7,7 +7,6 @@
   <h2 id="h-data-export" class="text-title-large">{{ 'members.dataExport.title' | transloco }}</h2>
   <p class="text-muted-foreground">{{ 'members.dataExport.text' | transloco }}</p>
   <div class="flex flex-wrap gap-2">
-    <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf')" download>{{ 'members.dataExport.pdf' | transloco }}</a>
-    <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('json')" download>{{ 'members.dataExport.json' | transloco }}</a>
+    <vm-download-menu [options]="[{ href: exportUrl('pdf'), format: 'pdf' }, { href: exportUrl('json'), format: 'json' }]" />
   </div>
 </section>

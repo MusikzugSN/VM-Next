@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideFileText, lucideInfo, lucideScissors, lucideTriangleAlert, lucideUpload, lucideX } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideFileText, lucideInfo, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   apiUrl,
   occupiedVoicesResponseSchema,
@@ -62,7 +62,7 @@ const chosenScore = ({ scoreId, scoreTitle }: Pick<UploadDefaults, 'scoreId' | '
 @Component({
   selector: 'vm-upload-dialog',
   imports: [NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, VmDialogImports, VmField, VmFieldLabel, VmSelect, ScoreSearchSelect, VoiceSelect, UploadSplit],
-  viewProviders: [provideIcons({ lucideUpload, lucideFileText, lucideX, lucideInfo, lucideCircleAlert, lucideScissors, lucideTriangleAlert })],
+  viewProviders: [provideIcons({ lucideFileText, lucideInfo, lucideCircleAlert, lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './upload-dialog.html',

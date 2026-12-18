@@ -7,8 +7,8 @@
       }
     </div>
     <div class="flex gap-2">
-      <a vm-button variant="text" [routerLink]="listPath" class="no-underline">{{ 'common.cancel' | transloco }}</a>
-      <button vm-button type="submit" [zLoading]="busy()" [zDisabled]="!form.hasValue()">{{ 'common.save' | transloco }}</button>
+      <a vm-button variant="text" [routerLink]="listPath" class="no-underline">{{ 'common.actions.cancel' | transloco }}</a>
+      <button vm-button type="submit" [zLoading]="busy()" [zDisabled]="!form.hasValue()">{{ 'common.actions.save' | transloco }}</button>
     </div>
   </div>
 
@@ -116,7 +116,7 @@
                 <span class="font-medium">{{ g.name }}</span>
                 <span class="block text-body-small text-muted-foreground">{{ (g.input.kind === 'member' ? 'members.guardians.isMember' : 'members.guardians.notMember') | transloco }}</span>
               </span>
-              <button vm-icon-button type="button" (click)="removeGuardian($index)" [attr.aria-label]="'common.removeItem' | transloco: { name: g.name }">
+              <button vm-icon-button type="button" (click)="removeGuardian($index)" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: g.name }">
                 <ng-icon name="lucideX" aria-hidden="true" />
               </button>
             </li>
@@ -126,7 +126,7 @@
           <span vm-field-error id="err-guardians">{{ 'members.guardians.required' | transloco }}</span>
         }
         <button vm-button variant="outlined" type="button" class="self-start" [attr.aria-invalid]="errors()['guardians'] ? 'true' : null" (click)="addingGuardian.set(true)">
-          {{ 'members.guardians.add' | transloco }}
+          <ng-icon name="lucideLink" aria-hidden="true" />{{ 'members.guardians.add' | transloco }}
         </button>
       </section>
     </div>

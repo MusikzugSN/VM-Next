@@ -1,5 +1,5 @@
 <a [routerLink]="eventsPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline md:hidden">
-  <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'nav.me.events' | transloco }}
+  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'nav.me.events' | transloco }}
 </a>
 
 @if (overview.error()) {
@@ -16,10 +16,10 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="print()">
-        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.print' | transloco }}
+        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.actions.print' | transloco }}
       </button>
       <a vm-button [href]="zip()" download class="grow md:grow-0">
-        <ng-icon name="lucideFileArchive" aria-hidden="true" />{{ 'me.common.zip' | transloco }}
+        <ng-icon name="lucideDownload" aria-hidden="true" />{{ 'common.actions.download' | transloco }}
       </a>
     </div>
   </div>

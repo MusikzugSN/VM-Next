@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideRotateCcw, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { APP_ROUTES, apiUrl, permissionCatalogResponseSchema, permissionScope, roleDetailsResponseSchema, withImpliedPermissions, type Permission } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmCheckbox, VmTable } from '@vm-web/ui';
@@ -22,7 +22,7 @@ import { valueOr } from '../../../core/util/resource-value';
 @Component({
   selector: 'vm-system-role-page',
   imports: [VmTable, VmCheckbox, VmCard, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, NameDialog, PageProblem],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideRotateCcw, lucideTrash2, lucideTriangleAlert })],
+  viewProviders: [provideIcons({ lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './role-page.html',
 })

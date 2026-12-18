@@ -45,7 +45,7 @@
           aria-controls="voice-instrument-choice"
           (click)="choosing.set(!choosing())"
         >
-          {{ (choosing() ? 'common.close' : 'library.voices.changeInstrument') | transloco }}
+          {{ (choosing() ? 'common.actions.close' : 'library.voices.changeInstrument') | transloco }}
         </button>
       </div>
       @if (errors()['instrumentName']; as code) {
@@ -83,13 +83,13 @@
             <li class="flex items-center gap-1 rounded-small border px-3 py-2">
               <span class="w-6 text-body-small text-muted-foreground tabular-nums">{{ i + 1 }}.</span>
               <span class="flex-1 font-medium">{{ s.name }}</span>
-              <button vm-icon-button type="button" [zDisabled]="first" (click)="move(i, -1)" [attr.aria-label]="'common.moveUp' | transloco: { name: s.name }">
+              <button vm-icon-button type="button" [zDisabled]="first" (click)="move(i, -1)" [attr.aria-label]="'common.actions.moveUp' | transloco: { name: s.name }">
                 <ng-icon name="lucideArrowUp" aria-hidden="true" />
               </button>
-              <button vm-icon-button type="button" [zDisabled]="last" (click)="move(i, 1)" [attr.aria-label]="'common.moveDown' | transloco: { name: s.name }">
+              <button vm-icon-button type="button" [zDisabled]="last" (click)="move(i, 1)" [attr.aria-label]="'common.actions.moveDown' | transloco: { name: s.name }">
                 <ng-icon name="lucideArrowDown" aria-hidden="true" />
               </button>
-              <button vm-icon-button type="button" (click)="removeSubstitute(i)" [attr.aria-label]="'common.removeItem' | transloco: { name: s.name }">
+              <button vm-icon-button type="button" (click)="removeSubstitute(i)" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: s.name }">
                 <ng-icon name="lucideX" aria-hidden="true" />
               </button>
             </li>
@@ -115,7 +115,7 @@
   </form>
 
   <vm-dialog-footer class="flex-col-reverse gap-2 md:flex-row">
-    <button vm-button variant="tonal" type="button" (click)="open.set(false)">{{ 'common.cancel' | transloco }}</button>
-    <button vm-button type="submit" form="voice-form" [zLoading]="saving()" [zDisabled]="saving()">{{ 'common.save' | transloco }}</button>
+    <button vm-button variant="tonal" type="button" (click)="open.set(false)">{{ 'common.actions.cancel' | transloco }}</button>
+    <button vm-button type="submit" form="voice-form" [zLoading]="saving()" [zDisabled]="saving()">{{ 'common.actions.save' | transloco }}</button>
   </vm-dialog-footer>
 </vm-dialog>

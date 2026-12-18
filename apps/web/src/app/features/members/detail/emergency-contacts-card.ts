@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, MEMBER_LIMITS, memberMasterDataResponseSchema, type EmergencyContact, type MemberMasterDataResponse } from '@vm-web/shared';
 import { VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput } from '@vm-web/ui';
 
@@ -20,7 +19,6 @@ const toDraft = (c: EmergencyContact): ContactDraft => ({ name: c.name, phone: c
 @Component({
   selector: 'vm-emergency-contacts-card',
   imports: [TranslocoPipe, NgIcon, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, FormDialog],
-  viewProviders: [provideIcons({ lucidePlus, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './emergency-contacts-card.html',
 })

@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, appPath, archivedEventsResponseSchema, upcomingEventsResponseSchema } from '@vm-web/shared';
 import { VmCard } from '@vm-web/ui';
 
@@ -19,7 +18,6 @@ export type EventsTab = 'upcoming' | 'archive';
 @Component({
   selector: 'vm-me-events-page',
   imports: [VmCard, PluralPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, EventDate, ListState],
-  viewProviders: [provideIcons({ lucideChevronRight })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events-page.html',
 })

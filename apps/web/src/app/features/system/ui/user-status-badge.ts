@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleCheck, lucideLock } from '@ng-icons/lucide';
+import { lucideCircleCheck } from '@ng-icons/lucide';
 import type { UserStatus } from '@vm-web/shared';
 import { VmBadge } from '@vm-web/ui';
 
@@ -9,7 +9,7 @@ import { VmBadge } from '@vm-web/ui';
 @Component({
   selector: 'vm-user-status-badge',
   imports: [VmBadge, NgIcon, TranslocoPipe],
-  viewProviders: [provideIcons({ lucideCircleCheck, lucideLock })],
+  viewProviders: [provideIcons({ lucideCircleCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex' },
   templateUrl: './user-status-badge.html',

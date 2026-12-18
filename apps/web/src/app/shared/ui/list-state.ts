@@ -5,6 +5,7 @@ import { VmButton } from '@vm-web/ui';
 
 import { focusFirstIn, listContainers } from '../../core/a11y/focus';
 import type { CursorList } from '../../core/api/cursor-list';
+import { NgIcon } from '@ng-icons/core';
 
 interface PendingFocus {
   list: HTMLElement;
@@ -13,7 +14,7 @@ interface PendingFocus {
 
 @Component({
   selector: 'vm-list-state',
-  imports: [TranslocoPipe, VmButton],
+  imports: [NgIcon, TranslocoPipe, VmButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3 empty:hidden' },
   templateUrl: './list-state.html',

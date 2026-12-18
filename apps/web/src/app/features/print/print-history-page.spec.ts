@@ -84,7 +84,7 @@ describe('PrintHistoryPage', () => {
     expect(text).toContain('Drucker nicht erreichbar');
     // Running jobs can be cancelled, finished or failed ones sent again.
     const buttons = [...el.querySelectorAll('tbody button')].map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(['Abbrechen', 'Abbrechen', 'Erneut senden', 'Erneut senden']);
+    expect(buttons).toEqual(['Druckauftrag abbrechen', 'Druckauftrag abbrechen', 'Erneut versuchen', 'Erneut versuchen']);
 
     const results = await axe.run(el, { rules: { region: { enabled: false } } });
     expect(results.violations.map((v) => v.id)).toEqual([]);

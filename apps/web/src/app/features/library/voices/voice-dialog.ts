@@ -1,8 +1,7 @@
 import { SHORT_NAME_MAX } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDown, lucideArrowUp, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   apiUrl,
   createVoiceResponseSchema,
@@ -32,7 +31,6 @@ export interface VoiceDialogTarget {
 @Component({
   selector: 'vm-voice-dialog',
   imports: [RequiredHint, VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus, VmChip],
-  viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './voice-dialog.html',

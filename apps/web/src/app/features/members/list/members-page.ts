@@ -9,12 +9,7 @@ import {
 import { rxResource } from "@angular/core/rxjs-interop";
 import { RouterLink } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { NgIcon, provideIcons } from "@ng-icons/core";
-import {
-  lucideFileSpreadsheet,
-  lucidePlus,
-  lucidePrinter,
-} from "@ng-icons/lucide";
+import { NgIcon } from "@ng-icons/core";
 import {
   APP_ROUTES,
   apiUrl,
@@ -72,9 +67,6 @@ export const SHOW_ALL_STATUSES = "all";
     TreeLabelPipe,
     SelectionBar,
     PrintFormsDialog,
-  ],
-  viewProviders: [
-    provideIcons({ lucidePlus, lucideFileSpreadsheet, lucidePrinter }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./members-page.html",

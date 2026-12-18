@@ -22,7 +22,7 @@
     </fieldset>
     <p aria-live="polite">{{ 'members.numbers.example' | transloco: { number: example() } }}</p>
     @if (!readonly()) {
-      <button vm-button type="submit" class="self-start" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+      <button vm-button type="submit" class="self-start" [zLoading]="busy()">{{ 'common.actions.save' | transloco }}</button>
     }
   </form>
 }

@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog } from '../../../shared/ui/form-dialog';
+import { NgIcon } from '@ng-icons/core';
 
 export function applicationTone(state: Application['state']): 'neutral' | 'success' | 'primary' | 'error' {
   return state === 'unconfirmed' ? 'neutral' : state === 'confirmed' ? 'success' : state === 'accepted' ? 'primary' : 'error';
@@ -16,7 +17,7 @@ export function applicationTone(state: Application['state']): 'neutral' | 'succe
 
 @Component({
   selector: 'vm-application-dialog',
-  imports: [TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, FormDialog],
+  imports: [NgIcon, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './application-dialog.html',
 })

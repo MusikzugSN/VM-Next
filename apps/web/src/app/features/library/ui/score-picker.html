@@ -30,7 +30,7 @@
               (click)="numbered() && !number().trim() ? numberArea.reveal() : pick(score)"
               [attr.aria-label]="'library.picker.addLabel' | transloco: { title: score.title }"
             >
-              <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.picker.add' | transloco }}
+              <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'common.actions.add' | transloco }}
             </button>
           }
         </li>

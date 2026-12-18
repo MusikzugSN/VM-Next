@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideScissors, lucideX } from '@ng-icons/lucide';
+import { lucideCircleAlert } from '@ng-icons/lucide';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 import { VmButton, VmCheckbox } from '@vm-web/ui';
@@ -61,7 +61,7 @@ const PAGE_WIDTH = 560;
 @Component({
   selector: 'vm-upload-split',
   imports: [VmCheckbox, NgIcon, TranslocoPipe, PluralPipe, VmButton, ScoreSearchSelect, VoiceSelect],
-  viewProviders: [provideIcons({ lucideScissors, lucideX, lucideCircleAlert })],
+  viewProviders: [provideIcons({ lucideCircleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-0 flex-1 flex-col gap-4' },
   templateUrl: './upload-split.html',

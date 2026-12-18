@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideRotateCcw, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { APP_ROUTES, apiUrl, appPath, createdResponseSchema, resetDefaultsResponseSchema, roleListResponseSchema, type RoleListItem } from '@vm-web/shared';
 
 import { VmBadge, VmButton, VmCard } from '@vm-web/ui';
@@ -19,7 +19,7 @@ import { NameDialog } from '../../../shared/ui/name-dialog';
 @Component({
   selector: 'vm-system-roles-page',
   imports: [VmBadge, VmCard, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, ListState, NameDialog],
-  viewProviders: [provideIcons({ lucidePlus, lucideRotateCcw, lucideTriangleAlert })],
+  viewProviders: [provideIcons({ lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './roles-page.html',
 })

@@ -4,8 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideFileArchive, lucidePrinter } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, myEventOverviewResponseSchema, myEventSetlistResponseSchema } from '@vm-web/shared';
 
 import { VmButton } from '@vm-web/ui';
@@ -25,7 +24,6 @@ import { selectOr } from '../../core/util/resource-value';
 @Component({
   selector: 'vm-me-event-page',
   imports: [PluralPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, VmButton, ListState, MemberScoreList, PageProblem],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideFileArchive, lucidePrinter })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './event-page.html',
 })

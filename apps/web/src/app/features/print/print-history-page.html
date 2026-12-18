@@ -103,11 +103,11 @@
 <ng-template #actions let-job>
   @if (isRunning(job.status)) {
     <button vm-button variant="text" type="button" (click)="cancel(job)" [attr.aria-label]="('print.history.cancel' | transloco) + ': ' + job.source.title">
-      <ng-icon name="lucideX" aria-hidden="true" />{{ 'print.history.cancel' | transloco }}
+      <ng-icon name="lucideCircleStop" aria-hidden="true" />{{ 'print.history.cancel' | transloco }}
     </button>
   } @else if (canRetry(job.status)) {
-    <button vm-button variant="text" type="button" (click)="retry(job)" [attr.aria-label]="('print.history.retry' | transloco) + ': ' + job.source.title">
-      <ng-icon name="lucideRepeat" aria-hidden="true" />{{ 'print.history.retry' | transloco }}
+    <button vm-button variant="text" type="button" (click)="retry(job)" [attr.aria-label]="('common.actions.retry' | transloco) + ': ' + job.source.title">
+      <ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}
     </button>
   }
 </ng-template>

@@ -35,7 +35,7 @@
       type="submit"
       [zDisabled]="!typedValid()"
     >
-      {{ 'members.forms.openCode' | transloco }}
+      {{ 'common.actions.open' | transloco }}
     </button>
     @if (canScan) {
     <button
@@ -89,7 +89,7 @@
               {{ 'members.forms.returned' | transloco }}
             </th>
             <th scope="col" class="px-3 py-2">
-              <span class="sr-only">{{ 'common.download' | transloco }}</span>
+              <span class="sr-only">{{ 'common.actions.download' | transloco }}</span>
             </th>
           </tr>
         </thead>

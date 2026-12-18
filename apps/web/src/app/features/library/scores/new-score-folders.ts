@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, FOLDER_NUMBER_MAX, folderNumberingResponseSchema, SCORE_CREATE_FOLDERS_MAX, type FolderListItem } from '@vm-web/shared';
 import { firstValueFrom } from 'rxjs';
 
@@ -19,7 +18,6 @@ export interface NewScoreFolder {
 @Component({
   selector: 'vm-new-score-folders',
   imports: [TranslocoPipe, NgIcon, VmButton, VmCard, VmFieldError, VmIconButton, VmInput, FormDialog, FolderChoice],
-  viewProviders: [provideIcons({ lucidePlus, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-score-folders.html',
 })

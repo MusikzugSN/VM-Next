@@ -13,7 +13,7 @@
 <vm-form-dialog
   [(open)]="creating"
   titleKey="system.ensembles.create"
-  submitKey="common.create"
+  submitKey="common.actions.create"
   [canSubmit]="!!newName().trim() && !!newParentId()"
   [busy]="busy()"
   (submitted)="create()"
@@ -61,11 +61,11 @@
       @if (canEdit() && !e.isRoot) {
         @if (e.archived) {
           <button vm-button variant="text" type="button" (click)="setArchived(e, false)" [attr.aria-label]="'system.ensembles.unarchiveLabel' | transloco: { name: e.name }">
-            <ng-icon name="lucideArchiveRestore" aria-hidden="true" /><span class="hidden md:inline">{{ 'system.ensembles.unarchive' | transloco }}</span>
+            <ng-icon name="lucideArchiveRestore" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.restore' | transloco }}</span>
           </button>
         } @else {
           <button vm-button variant="text" type="button" (click)="setArchived(e, true)" [attr.aria-label]="'system.ensembles.archiveLabel' | transloco: { name: e.name }">
-            <ng-icon name="lucideArchive" aria-hidden="true" /><span class="hidden md:inline">{{ 'system.ensembles.archive' | transloco }}</span>
+            <ng-icon name="lucideArchive" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.archive' | transloco }}</span>
           </button>
         }
       }

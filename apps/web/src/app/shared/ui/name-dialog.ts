@@ -29,7 +29,7 @@ export class NameDialog {
   readonly titleKey = input.required<string>();
   readonly titleParams = input<Record<string, unknown>>({});
   readonly labelKey = input.required<string>();
-  readonly submitKey = input('common.create');
+  readonly submitKey = input('common.actions.create');
   readonly initial = input('');
   readonly save = input.required<(name: string) => Promise<boolean>>();
 

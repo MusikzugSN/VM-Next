@@ -114,7 +114,7 @@
               <p class="text-body-medium text-destructive-ink">{{ 'me.memberData.changes.reason' | transloco: { reason: r.reason } }}</p>
             }
             @if (r.state === 'open') {
-              <button vm-button variant="text" size="sm" type="button" class="self-start" (click)="withdraw(r)">{{ 'me.memberData.changes.withdraw' | transloco }}</button>
+              <button vm-button variant="text" size="sm" type="button" class="self-start" (click)="withdraw(r)"><ng-icon name="lucideUndo2" aria-hidden="true" />{{ 'common.actions.withdraw' | transloco }}</button>
             }
           </li>
         } @empty {
@@ -128,8 +128,7 @@
     <h2 id="h-my-export" class="text-title-large">{{ 'me.memberData.export.title' | transloco }}</h2>
     <p class="text-muted-foreground">{{ 'me.memberData.export.text' | transloco }}</p>
     <div class="flex flex-wrap gap-2">
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf')" download>{{ 'me.memberData.export.pdf' | transloco }}</a>
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('json')" download>{{ 'me.memberData.export.json' | transloco }}</a>
+      <vm-download-menu [options]="[{ href: exportUrl('pdf'), format: 'pdf' }, { href: exportUrl('json'), format: 'json' }]" />
     </div>
   </section>
 

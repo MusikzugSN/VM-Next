@@ -1,4 +1,4 @@
-<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [titleParams]="titleParams()" [canSubmit]="valid()" [busy]="busy()" width="44rem" [submitKey]="readonly() ? null : 'common.save'" (submitted)="submit()">
+<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [titleParams]="titleParams()" [canSubmit]="valid()" [busy]="busy()" width="44rem" [submitKey]="readonly() ? null : 'common.actions.save'" (submitted)="submit()">
   @if (draft(); as d) { @if (item(); as it) {
   <section class="flex flex-col gap-2" [attr.aria-label]="'members.rules.dialog.versions' | transloco">
     <h3 class="text-label-large">{{ 'members.rules.dialog.versions' | transloco }}</h3>
@@ -91,7 +91,7 @@
     @if (canEnd()) {
     <button vm-button variant="text" type="button" (click)="end()">{{ 'members.rules.dialog.end' | transloco }}</button>
     } @if (canDelete()) {
-    <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove()">{{ 'members.rules.dialog.delete' | transloco }}</button>
+    <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'members.rules.dialog.delete' | transloco }}</button>
     }
   </div>
   } }

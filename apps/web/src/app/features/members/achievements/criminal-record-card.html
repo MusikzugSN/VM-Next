@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between gap-2">
       <h2 id="h-criminal" class="text-title-large">{{ 'members.criminalRecord.title' | transloco }}</h2>
       @if (canEdit()) {
-        <button vm-button variant="outlined" type="button" (click)="open.set(true)">{{ 'members.criminalRecord.add' | transloco }}</button>
+        <button vm-button variant="outlined" type="button" (click)="open.set(true)"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.criminalRecord.add' | transloco }}</button>
       }
     </div>
     <p class="text-body-medium text-muted-foreground">{{ 'members.criminalRecord.intro' | transloco }}</p>

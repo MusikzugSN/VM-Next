@@ -48,7 +48,7 @@ export class ActionRunner {
   /** Success toast for results that are only known after the action (e.g. counts). */
   notify(key: string, params: Record<string, unknown> = {}, undo?: () => void): void {
     const text = this.transloco.translate(key, params);
-    if (undo) this.sonner.success(text, { duration: UNDO_DURATION_MS, action: { label: this.transloco.translate('common.undo'), onClick: undo } });
+    if (undo) this.sonner.success(text, { duration: UNDO_DURATION_MS, action: { label: this.transloco.translate('common.actions.undo'), onClick: undo } });
     else this.sonner.success(text);
   }
 
@@ -88,7 +88,7 @@ export class ActionRunner {
     return new Promise((resolve) => {
       this.sonner.error(text, {
         ...PERSISTENT_ERROR,
-        action: { label: this.transloco.translate('common.retry'), onClick: () => resolve(retry()) },
+        action: { label: this.transloco.translate('common.actions.retry'), onClick: () => resolve(retry()) },
         onDismiss: () => resolve(undefined),
       });
     });
@@ -109,7 +109,7 @@ export class ConfirmService {
 
   /** Resolves `true` when the person confirms. */
   confirmDelete(titleKey: string, textKey: string, params: Record<string, unknown> = {}): Promise<boolean> {
-    return this.confirm(titleKey, textKey, params, 'common.delete');
+    return this.confirm(titleKey, textKey, params, 'common.actions.delete');
   }
 
   /** Asks first, then runs the deletion; `undefined` when cancelled or failed. */
@@ -132,7 +132,7 @@ export class ConfirmService {
         zTitle: this.transloco.translate(titleKey, params),
         zDescription: this.transloco.translate(textKey, params),
         zOkText: this.transloco.translate(okKey),
-        zCancelText: this.transloco.translate('common.cancel'),
+        zCancelText: this.transloco.translate('common.actions.cancel'),
         zOkDestructive: true,
         zOnOk: () => resolve(true),
         zOnCancel: () => resolve(false),

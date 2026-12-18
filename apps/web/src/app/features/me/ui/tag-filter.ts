@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideSlidersHorizontal, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, myTagsResponseSchema } from '@vm-web/shared';
 import { VmBadgeCount, VmMenuImports } from '@vm-web/ui';
 
@@ -29,7 +28,6 @@ export function decodeTagFilter(value: string | undefined): TagFilterValue {
 @Component({
   selector: 'vm-tag-filter',
   imports: [VmBadgeCount, NgIcon, TranslocoPipe, VmMenuImports],
-  viewProviders: [provideIcons({ lucideSlidersHorizontal, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   templateUrl: './tag-filter.html',

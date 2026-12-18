@@ -56,7 +56,7 @@ describe('PrintServiceGuide', () => {
 
   it('emits recheck when the button is clicked', async () => {
     const { el, host } = await render({ kind: 'offline' });
-    const button = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Erneut prüfen'));
+    const button = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Erneut versuchen'));
     button?.dispatchEvent(new Event('click'));
     expect(host.rechecked()).toBe(1);
   });

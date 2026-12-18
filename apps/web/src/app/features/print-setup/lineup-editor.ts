@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideWandSparkles } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { MAX_LINEUP_COPIES, apiUrl, applyLineupTemplateResponseSchema, ensembleLineupResponseSchema } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmCheckbox, VmInput } from '@vm-web/ui';
@@ -18,7 +17,6 @@ import { clampCopies, lineupBody, sameLineup, toggleVoices, totalCopies, type Li
 @Component({
   selector: 'vm-lineup-editor',
   imports: [VmCard, VmButton, VmCheckbox, VmInput, NgIcon, TranslocoPipe, PluralPipe, PageProblem],
-  viewProviders: [provideIcons({ lucideWandSparkles })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './lineup-editor.html',

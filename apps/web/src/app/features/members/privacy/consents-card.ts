@@ -9,6 +9,7 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
+import { NgIcon } from '@ng-icons/core';
 
 export const RECORD_FORMS = ['paper', 'online'] as const;
 type RecordForm = (typeof RECORD_FORMS)[number];
@@ -20,7 +21,7 @@ export function consentTone(state: MemberConsent['state']): 'success' | 'error' 
 
 @Component({
   selector: 'vm-consents-card',
-  imports: [TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog, PageProblem],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './consents-card.html',
 })

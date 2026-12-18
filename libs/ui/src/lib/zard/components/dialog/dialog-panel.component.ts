@@ -48,7 +48,7 @@ export const DIALOG_DURATION = 100;
       >
         <ng-icon name="lucideX" class="size-4!" />
         <!-- VM-Web: German label from i18n -->
-        <span class="sr-only">{{ 'common.close' | transloco }}</span>
+        <span class="sr-only">{{ 'common.actions.close' | transloco }}</span>
       </button>
     }
     <ng-content />

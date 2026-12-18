@@ -19,7 +19,7 @@ export class FormDialog {
   readonly titleKey = input.required<string>();
   readonly titleParams = input<Record<string, unknown>>({});
   readonly descriptionKey = input<string | null>(null);
-  readonly submitKey = input<string | null>('common.save');
+  readonly submitKey = input<string | null>('common.actions.save');
   readonly canSubmit = input(true);
   readonly problemKey = input('common.formIncomplete');
   readonly changed = input(true);

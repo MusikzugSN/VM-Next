@@ -10,10 +10,11 @@ import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-criminal-record-card',
-  imports: [TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, FormDialog],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './criminal-record-card.html',
 })

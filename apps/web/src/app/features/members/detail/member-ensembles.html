@@ -21,7 +21,7 @@
             </span>
           </span>
           @if (canWrite() && item.own && !item.validTo) {
-            <button vm-icon-button type="button" (click)="startRemove(item)" [attr.aria-label]="'common.removeItem' | transloco: { name: item.ensemble.name }">
+            <button vm-icon-button type="button" (click)="startRemove(item)" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: item.ensemble.name }">
               <ng-icon name="lucideX" aria-hidden="true" />
             </button>
           }

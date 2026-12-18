@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideCircleCheck, lucideCircleX, lucideClock, lucidePrinter, lucideReplace } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideCircleCheck, lucideCircleX, lucideClock, lucideReplace } from '@ng-icons/lucide';
 import { VmBadge, type VmBadgeTone } from '@vm-web/ui';
 
 /** States of the Design Guideline (Statusmuster); the text is the state, colour only the third level. */
@@ -34,7 +34,7 @@ const STYLES: Record<StatusKind, { tone: VmBadgeTone; icon: string }> = {
 @Component({
   selector: 'vm-status-badge',
   imports: [VmBadge, NgIcon, TranslocoPipe],
-  viewProviders: [provideIcons({ lucideReplace, lucideCircleAlert, lucideClock, lucideCircleCheck, lucideCircleX, lucidePrinter })],
+  viewProviders: [provideIcons({ lucideReplace, lucideCircleAlert, lucideClock, lucideCircleCheck, lucideCircleX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex' },
   templateUrl: './status-badge.html',

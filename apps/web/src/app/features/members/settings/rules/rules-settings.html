@@ -7,7 +7,7 @@
     <input vm-input type="date" [value]="date()" (input)="date.set($any($event.target).value || d.today)" />
   </label>
   @if (!readonly()) {
-  <button vm-button type="button" vm-menu-trigger [zDropdownMenu]="addMenu"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.rules.add' | transloco }}</button>
+  <button vm-button type="button" vm-menu-trigger [zDropdownMenu]="addMenu"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.rules.add' | transloco }}</button>
   <vm-menu-content #addMenu="zDropdownMenuContent" zAlign="end" class="w-64">
     @for (entry of menu; track entry.group; let last = $last) {
     <vm-menu-label>{{ 'members.rules.groups.' + entry.group | transloco }}</vm-menu-label>

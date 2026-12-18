@@ -5,7 +5,7 @@
       <p class="text-muted-foreground">{{ 'members.consentTypes.intro' | transloco }}</p>
     </div>
     @if (!readonly()) {
-      <button vm-button variant="outlined" type="button" (click)="edit(null)">{{ 'members.consentTypes.add' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="edit(null)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.consentTypes.add' | transloco }}</button>
     }
   </div>
   @if (resource.error()) {
@@ -27,7 +27,7 @@
             @if (!readonly()) {
               <span class="flex gap-1">
                 <button vm-button variant="text" size="sm" type="button" (click)="startText(t)">{{ 'members.consentTypes.newText' | transloco }}</button>
-                <button vm-button variant="text" size="sm" type="button" (click)="edit(t)">{{ 'common.edit' | transloco }}</button>
+                <button vm-button variant="text" size="sm" type="button" (click)="edit(t)"><ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}</button>
               </span>
             }
           </div>

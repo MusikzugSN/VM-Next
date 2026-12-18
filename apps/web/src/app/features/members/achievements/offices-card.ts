@@ -10,12 +10,13 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
+import { NgIcon } from '@ng-icons/core';
 
 type Office = MemberOfficesResponse['items'][number];
 
 @Component({
   selector: 'vm-offices-card',
-  imports: [TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, FormDialog, PageProblem],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, FormDialog, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './offices-card.html',
 })

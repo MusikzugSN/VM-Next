@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideFolderOpen, lucidePrinter, lucideTrash2, lucideUpload } from '@ng-icons/lucide';
+import { lucideFolderOpen } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
@@ -77,7 +77,7 @@ export function groupCompleteness(
     CompletenessBadge,
     ScoreForm,
   ],
-  viewProviders: [provideIcons({ lucidePrinter, lucideUpload, lucideEye, lucideTrash2, lucideFolderOpen })],
+  viewProviders: [provideIcons({ lucideFolderOpen })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-page.html',
 })

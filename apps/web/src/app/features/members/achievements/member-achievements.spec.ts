@@ -95,18 +95,18 @@ describe('MemberAchievements (V-16, V-17, V-19, V-20)', () => {
     const el = await render(true);
     expect(el.textContent).toContain('Erweitertes Führungszeugnis');
     expect(el.textContent).toContain('Sandra Kessler');
-    expect(el.textContent).toContain('Einsicht vermerken');
+    expect(el.textContent).toContain('Einsicht hinzufügen');
     TestBed.resetTestingModule();
     const readOnly = await render(true, true, false);
     expect(readOnly.textContent).toContain('Sandra Kessler');
-    expect(readOnly.textContent).not.toContain('Einsicht vermerken');
+    expect(readOnly.textContent).not.toContain('Einsicht hinzufügen');
   });
 
   it('hides all actions without member.write', async () => {
     const el = await render(false, false);
     const labels = [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
-    expect(labels).not.toContain('Qualifikation eintragen');
-    expect(labels).not.toContain('Amt eintragen');
-    expect(labels).not.toContain('Ehrung eintragen');
+    expect(labels).not.toContain('Qualifikation hinzufügen');
+    expect(labels).not.toContain('Amt hinzufügen');
+    expect(labels).not.toContain('Ehrung hinzufügen');
   });
 });

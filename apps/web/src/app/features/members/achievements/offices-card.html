@@ -2,7 +2,7 @@
   <div class="flex items-center justify-between gap-2">
     <h2 id="h-offices" class="text-title-large">{{ 'members.offices.title' | transloco }}</h2>
     @if (canWrite() && data()) {
-      <button vm-button variant="outlined" type="button" (click)="adding.set(true)">{{ 'members.offices.add' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="adding.set(true)"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.offices.add' | transloco }}</button>
     }
   </div>
   @if (resource.error()) {

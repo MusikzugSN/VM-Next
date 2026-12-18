@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideRotateCcw, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, ensemblePrintRulesResponseSchema, printRulesSchema, type PaperFormat, type PrintMode, type PrintRule } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
@@ -24,7 +23,6 @@ export function ruleEnd(rules: readonly PrintRule[], index: number): number | nu
 @Component({
   selector: 'vm-print-rules-editor',
   imports: [FormProblems, VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, PageProblem],
-  viewProviders: [provideIcons({ lucidePlus, lucideX, lucideRotateCcw })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './print-rules-editor.html',

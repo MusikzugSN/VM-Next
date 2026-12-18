@@ -1,5 +1,5 @@
 <a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'system.ensembles.all' | transloco }}
+  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.ensembles.all' | transloco }}
 </a>
 
 @if (details.error()) {
@@ -37,10 +37,10 @@
             <span class="font-medium">{{ e.name }}</span>
           </div>
           @if (canEdit()) {
-            <button vm-button variant="outlined" type="button" (click)="renaming.set(true)">{{ 'common.rename' | transloco }}</button>
+            <button vm-button variant="outlined" type="button" (click)="renaming.set(true)"><ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}</button>
           }
         </div>
-        <vm-name-dialog [(open)]="renaming" titleKey="common.rename" labelKey="system.common.name" submitKey="common.save" [initial]="e.name" [save]="rename" />
+        <vm-name-dialog [(open)]="renaming" titleKey="common.actions.edit" labelKey="system.common.name" submitKey="common.actions.save" [initial]="e.name" [save]="rename" />
         <div class="border-t pt-4">
           @if (e.isRoot) {
             <span class="text-muted-foreground">{{ 'system.ensemble.parent' | transloco }}</span>

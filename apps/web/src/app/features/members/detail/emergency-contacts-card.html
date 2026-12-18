@@ -2,7 +2,7 @@
   <div class="flex items-center justify-between gap-2">
     <h2 id="h-emergency" class="text-title-large">{{ 'members.emergency.title' | transloco }}</h2>
     @if (canWrite()) {
-      <button vm-button variant="outlined" type="button" (click)="edit()">{{ 'common.edit' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="edit()"><ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}</button>
     }
   </div>
   <p class="text-body-medium text-muted-foreground">{{ 'members.emergency.hint' | transloco }}</p>
@@ -34,7 +34,7 @@
         <span vm-field-label>{{ 'members.emergency.relation' | transloco }}</span>
         <input vm-input type="text" [maxLength]="limits.relation" [value]="d.relation" (input)="set(i, 'relation', $any($event.target).value)" />
       </label>
-      <button vm-icon-button type="button" (click)="removeRow(i)" [attr.aria-label]="'common.removeItem' | transloco: { name: d.name || ('members.emergency.contact' | transloco: { number: i + 1 }) }">
+      <button vm-icon-button type="button" (click)="removeRow(i)" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: d.name || ('members.emergency.contact' | transloco: { number: i + 1 }) }">
         <ng-icon name="lucideX" aria-hidden="true" />
       </button>
     </fieldset>
@@ -42,6 +42,6 @@
     <p class="text-muted-foreground">{{ 'members.emergency.none' | transloco }}</p>
   }
   @if (drafts().length < limits.emergencyContacts) {
-    <button vm-button variant="text" type="button" class="self-start" (click)="addRow()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.emergency.add' | transloco }}</button>
+    <button vm-button variant="text" type="button" class="self-start" (click)="addRow()"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.emergency.add' | transloco }}</button>
   }
 </vm-form-dialog>

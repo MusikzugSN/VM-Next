@@ -120,7 +120,7 @@
   } @else if (unassigned() > 0) {
     <p class="text-body-medium text-warning-ink md:me-auto">{{ 'upload.split.unassigned' | tPlural: unassigned() }}</p>
   }
-  <button vm-button variant="tonal" type="button" [zDisabled]="working()" (click)="cancelled.emit()">{{ 'common.back' | transloco }}</button>
+  <button vm-button variant="tonal" type="button" [zDisabled]="working()" (click)="cancelled.emit()">{{ 'common.actions.back' | transloco }}</button>
   <button vm-button type="button" [zLoading]="working()" [zDisabled]="working() || state() !== 'ready' || !partCount()" (click)="apply()">
     <ng-icon name="lucideScissors" aria-hidden="true" />{{ 'upload.split.apply' | tPlural: partCount() }}
   </button>

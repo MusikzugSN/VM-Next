@@ -166,7 +166,7 @@
               Website
               <input type="text" tabindex="-1" autocomplete="off" [value]="website()" (input)="website.set($any($event.target).value)" />
             </label>
-            <button vm-button variant="filled" type="submit" [zLoading]="busy()">{{ 'join.submit' | transloco }}</button>
+            <button vm-button variant="filled" type="submit" [zLoading]="busy()"><ng-icon name="lucideSend" aria-hidden="true" />{{ 'common.actions.send' | transloco }}</button>
           </section>
         </form>
       } @else if (!form.error()) {

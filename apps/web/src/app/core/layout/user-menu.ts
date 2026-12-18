@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideLogOut, lucideScale, lucideShieldCheck, lucideUser } from '@ng-icons/lucide';
+import { lucideScale, lucideShieldCheck, lucideUser } from '@ng-icons/lucide';
 import { APP_ROUTES } from '@vm-web/shared';
 import { VmMenuImports } from '@vm-web/ui';
 
@@ -15,7 +15,7 @@ import { BrandingStore, initials } from '../branding/branding.store';
 @Component({
   selector: 'vm-user-menu',
   imports: [NgIcon, NgTemplateOutlet, RouterLink, TranslocoPipe, VmMenuImports],
-  viewProviders: [provideIcons({ lucideUser, lucideLogOut, lucideScale, lucideShieldCheck })],
+  viewProviders: [provideIcons({ lucideUser, lucideScale, lucideShieldCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-menu.html',
 })

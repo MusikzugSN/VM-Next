@@ -29,8 +29,7 @@
     "publisher": "Verlag",
     "publisherNumber": "Verlagsnummer",
     "duration": "Dauer",
-    "completeness": "Vollständigkeit",
-    "openLink": "Öffnen"
+    "completeness": "Vollständigkeit"
   },
   "filter": {
     "intro": "Stücke im Notenarchiv eingrenzen.",
@@ -46,8 +45,6 @@
     "any": "Egal",
     "yes": "Ja",
     "no": "Nein",
-    "reset": "Zurücksetzen",
-    "apply": "Anzeigen",
     "remove": "Filter {{ name }} entfernen",
     "active": {
       "one": "1 Filter aktiv",
@@ -65,7 +62,6 @@
     "addField": "Feld hinzufügen",
     "manageFields": "Felder verwalten",
     "fieldCreated": "Feld „{{ name }}“ angelegt.",
-    "saveScore": "Stück speichern",
     "created": "„{{ title }}“ angelegt.",
     "saved": "Änderungen gespeichert.",
     "folders": "Mappen",
@@ -84,16 +80,12 @@
     },
     "completenessFor": "Vollständigkeit für {{ ensemble }}",
     "create": "Stück anlegen",
-    "export": "Exportieren",
     "search": "Stücke durchsuchen",
     "columns": "Spalten {{ shown }} von {{ total }}",
-    "actionsFor": "Aktionen für {{ title }}",
-    "open": "Öffnen",
     "empty": "Keine Stücke gefunden.",
     "deleteTitle": "„{{ title }}“ löschen?",
     "deleteText": "Das Stück wird mit allen Notenblättern gelöscht und aus Mappen und Setlists entfernt. Das lässt sich nicht rückgängig machen.",
-    "deleted": "„{{ title }}“ gelöscht.",
-    "import": "Importieren"
+    "deleted": "„{{ title }}“ gelöscht."
   },
   "score": {
     "inFolders": "In Mappen",
@@ -141,7 +133,6 @@
     "search": "Stimmen durchsuchen",
     "instrument": "Instrument",
     "instrumentName": "Name des Instruments",
-    "renameInstrument": "Instrument {{ name }} umbenennen",
     "name": "Stimme",
     "namePlaceholder": "z. B. Klarinette 3 in B",
     "substitutes": "Ersatzstimmen (in Reihenfolge)",
@@ -180,7 +171,6 @@
       "one": "1 Stück",
       "other": "{{ count }} Stücke"
     },
-    "renameLabel": "{{ name }} umbenennen",
     "deleteLabel": "{{ name }} löschen",
     "deleteTitle": "Tag „{{ name }}“ löschen?",
     "deleteText": "Der Tag wird von {{ count }} Stücken entfernt. Das lässt sich nicht rückgängig machen.",
@@ -196,7 +186,6 @@
     "number": "Nummer",
     "results": "Suchergebnisse",
     "contained": "Bereits enthalten",
-    "add": "Hinzufügen",
     "addLabel": "{{ title }} hinzufügen",
     "none": "Kein Stück gefunden.",
     "dialogHint": "Der Dialog bleibt offen, du kannst mehrere Stücke nacheinander hinzufügen."
@@ -262,7 +251,6 @@
     "setlist": "Setlist ({{ count }})",
     "orderHint": "Reihenfolge per Ziehen oder mit den Pfeil-Buttons ändern, dann speichern.",
     "discard": "Änderungen verwerfen",
-    "saveSetlist": "Setlist speichern",
     "setlistSaved": "Setlist gespeichert.",
     "unsaved": "Die Setlist hat ungespeicherte Änderungen.",
     "removeLabel": "{{ title }} aus der Setlist entfernen",
@@ -460,8 +448,6 @@
     "reason": "Grund bei Ablehnung",
     "reasonPlaceholder": "z. B. Falsches Stück zugeordnet",
     "reasonRequired": "Bitte gib einen Grund an – er wird der hochladenden Person angezeigt.",
-    "reject": "Ablehnen",
-    "approve": "Annehmen & weiter",
     "approved": "„{{ name }}“ freigegeben.",
     "rejected": "„{{ name }}“ abgelehnt.",
     "pages": "Seiten",

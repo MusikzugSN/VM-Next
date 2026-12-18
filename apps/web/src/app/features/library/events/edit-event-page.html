@@ -1,5 +1,5 @@
 <a [routerLink]="eventsPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'library.events.all' | transloco }}
+  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.events.all' | transloco }}
 </a>
 
 @if (details.error()) {
@@ -13,11 +13,11 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="print()">
-        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.print' | transloco }}
+        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.actions.print' | transloco }}
       </button>
       @if (canEdit()) {
         <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="adding.set(true)">
-          <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.common.addScore' | transloco }}
+          <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'library.common.addScore' | transloco }}
         </button>
       }
     </div>
@@ -42,7 +42,7 @@
         <span class="font-medium">{{ 'library.common.showInMyArea' | transloco }}</span>
       </span>
       @if (canEdit()) {
-        <button vm-button type="submit" [zDisabled]="!detailsDirty()">{{ 'common.save' | transloco }}</button>
+        <button vm-button type="submit" [zDisabled]="!detailsDirty()">{{ 'common.actions.save' | transloco }}</button>
       }
     </div>
   </form>
@@ -62,7 +62,7 @@
       @if (canEdit() && setlistDirty()) {
         <div class="flex flex-col gap-2 md:flex-row">
           <button vm-button variant="tonal" type="button" (click)="resetSetlist()">{{ 'library.event.discard' | transloco }}</button>
-          <button vm-button type="button" (click)="saveSetlist()">{{ 'library.event.saveSetlist' | transloco }}</button>
+          <button vm-button type="button" (click)="saveSetlist()">{{ 'common.actions.save' | transloco }}</button>
         </div>
       }
     </div>
@@ -81,7 +81,7 @@
                 cdkDragHandle
                 type="button"
                 class="flex size-control shrink-0 cursor-grab items-center justify-center rounded-full text-muted-foreground hover:bg-accent xl:size-control-compact"
-                [attr.aria-label]="'common.drag' | transloco: { name: item.title }"
+                [attr.aria-label]="'common.actions.drag' | transloco: { name: item.title }"
               >
                 <ng-icon name="lucideGripVertical" aria-hidden="true" />
               </button>
@@ -94,10 +94,10 @@
               }
             </span>
             @if (canEdit()) {
-              <button vm-icon-button type="button" [zDisabled]="first" (click)="move(i, -1)" [attr.aria-label]="'common.moveUp' | transloco: { name: item.title }">
+              <button vm-icon-button type="button" [zDisabled]="first" (click)="move(i, -1)" [attr.aria-label]="'common.actions.moveUp' | transloco: { name: item.title }">
                 <ng-icon name="lucideArrowUp" aria-hidden="true" />
               </button>
-              <button vm-icon-button type="button" [zDisabled]="last" (click)="move(i, 1)" [attr.aria-label]="'common.moveDown' | transloco: { name: item.title }">
+              <button vm-icon-button type="button" [zDisabled]="last" (click)="move(i, 1)" [attr.aria-label]="'common.actions.moveDown' | transloco: { name: item.title }">
                 <ng-icon name="lucideArrowDown" aria-hidden="true" />
               </button>
               <button vm-icon-button type="button" (click)="removeItem(i)" [attr.aria-label]="'library.event.removeLabel' | transloco: { title: item.title }">

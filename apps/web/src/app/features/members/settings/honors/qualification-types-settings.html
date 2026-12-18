@@ -3,7 +3,7 @@
   @if (!readonly()) {
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" [zLoading]="busy()" (click)="applyTemplate()">{{ 'members.qualificationTypes.template' | transloco }}</button>
-      <button vm-button type="button" (click)="edit(null)">{{ 'members.qualificationTypes.add' | transloco }}</button>
+      <button vm-button type="button" (click)="edit(null)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.qualificationTypes.add' | transloco }}</button>
     </div>
   }
 </div>
@@ -44,8 +44,8 @@
                       <ng-icon name="lucidePencil" aria-hidden="true" />
                     </button>
                     @if (!t.archived) {
-                      <button vm-icon-button type="button" (click)="archive(t)" [attr.aria-label]="'members.qualificationTypes.archive' | transloco: { name: t.name }">
-                        <ng-icon name="lucideEyeOff" aria-hidden="true" />
+                      <button vm-icon-button type="button" (click)="archive(t)" [attr.aria-label]="'common.actions.archiveNamed' | transloco: { name: t.name }">
+                        <ng-icon name="lucideArchive" aria-hidden="true" />
                       </button>
                     }
                   }

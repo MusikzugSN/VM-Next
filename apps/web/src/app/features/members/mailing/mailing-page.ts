@@ -28,10 +28,11 @@ import { saveBlob } from '../../../core/util/save-blob';
 import { NameDialog } from '../../../shared/ui/name-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { RecipientFilterForm } from './recipient-filter';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-mailing-page',
-  imports: [TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, NameDialog, PageProblem, RecipientFilterForm],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, NameDialog, PageProblem, RecipientFilterForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mailing-page.html',
 })
@@ -162,7 +163,7 @@ export class MailingPage {
 
   protected async send(): Promise<void> {
     const count = this.resolved()?.recipients.length ?? 0;
-    if (!count || !(await this.confirm.confirm('members.mailing.message.confirmTitle', 'members.mailing.message.confirmText', { count, subject: this.subject() }, 'members.mailing.message.send'))) return;
+    if (!count || !(await this.confirm.confirm('members.mailing.message.confirmTitle', 'members.mailing.message.confirmText', { count, subject: this.subject() }, 'common.actions.send'))) return;
     const result = await this.actions.runOnce(
       () => this.api.post(apiUrl('mailing', 'send'), { filter: this.filter(), listId: this.listId(), subject: this.subject(), body: this.body(), necessary: this.necessary() }, sendMailResponseSchema),
       { busy: this.sending },

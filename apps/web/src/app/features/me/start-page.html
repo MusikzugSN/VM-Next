@@ -43,7 +43,7 @@
   } @else if (events.error()) {
     <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
       <p>{{ 'me.start.notLoaded' | transloco }}</p>
-      <button vm-button variant="text" type="button" (click)="events.reload()">{{ 'common.retry' | transloco }}</button>
+      <button vm-button variant="text" type="button" (click)="events.reload()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
     </div>
   }
 </section>
@@ -75,7 +75,7 @@
   } @else if (folders.error()) {
     <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
       <p>{{ 'me.start.notLoaded' | transloco }}</p>
-      <button vm-button variant="text" type="button" (click)="folders.reload()">{{ 'common.retry' | transloco }}</button>
+      <button vm-button variant="text" type="button" (click)="folders.reload()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
     </div>
   }
 </section>
@@ -111,7 +111,7 @@
   } @else if (myUploads.error()) {
     <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
       <p>{{ 'me.start.notLoaded' | transloco }}</p>
-      <button vm-button variant="text" type="button" (click)="myUploads.reload()">{{ 'common.retry' | transloco }}</button>
+      <button vm-button variant="text" type="button" (click)="myUploads.reload()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
     </div>
   }
 </section>

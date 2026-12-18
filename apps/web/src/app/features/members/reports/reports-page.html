@@ -42,8 +42,7 @@
             <input vm-input type="date" [value]="selectedDate()" (change)="setDate($any($event.target).value)" />
           </label>
         }
-        <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('xlsx')" download>{{ 'members.reports.xlsx' | transloco }}</a>
-        <a vm-button class="no-underline" [href]="exportUrl('pdf')" download>{{ 'members.reports.pdf' | transloco }}</a>
+        <vm-download-menu [options]="[{ href: exportUrl('pdf'), format: 'pdf' }, { href: exportUrl('xlsx'), format: 'excel' }]" />
       </div>
     </div>
 

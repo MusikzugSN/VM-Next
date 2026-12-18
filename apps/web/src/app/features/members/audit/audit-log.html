@@ -1,4 +1,4 @@
-<div class="flex flex-wrap items-end gap-3" role="group" [attr.aria-label]="'common.filter' | transloco">
+<div class="flex flex-wrap items-end gap-3" role="group" [attr.aria-label]="'common.actions.filter' | transloco">
   <label vm-field class="w-40">
     <span vm-field-label>{{ 'members.audit.kind' | transloco }}</span>
     <select vm-select [value]="kind()" (change)="kind.set($any($event.target).value)">
@@ -25,9 +25,9 @@
     <span vm-field-label>{{ 'members.audit.to' | transloco }}</span>
     <input vm-input type="date" [value]="to()" (change)="to.set($any($event.target).value)" />
   </label>
-  <button vm-button variant="text" type="button" (click)="reset()">{{ 'common.resetFilters' | transloco }}</button>
+  <button vm-button variant="text" type="button" (click)="reset()">{{ 'common.actions.resetFilters' | transloco }}</button>
   @if (!memberId()) {
-    <a vm-button variant="outlined" class="no-underline md:ms-auto" [href]="exportUrl()" download>{{ 'members.audit.export' | transloco }}</a>
+    <span class="md:ms-auto"><vm-download-menu [options]="[{ href: exportUrl(), format: 'excel' }]" /></span>
   }
 </div>
 @if (retentionMonths(); as months) {
@@ -82,6 +82,6 @@
     </table>
   </div>
   @if (nextCursor()) {
-    <button vm-button variant="outlined" type="button" class="self-center" [zLoading]="loading()" (click)="entryRows.expectMore(); loadMore()">{{ 'common.loadMore' | transloco }}</button>
+    <button vm-button variant="outlined" type="button" class="self-center" [zLoading]="loading()" (click)="entryRows.expectMore(); loadMore()">{{ 'common.actions.loadMore' | transloco }}</button>
   }
 }

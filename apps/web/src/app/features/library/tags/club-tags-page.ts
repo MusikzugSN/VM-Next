@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideLock, lucidePencil, lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, clubTagListResponseSchema, createdResponseSchema, type ClubTagItem } from '@vm-web/shared';
 
 import { VmButton, VmCard } from '@vm-web/ui';
@@ -22,7 +21,6 @@ import { LibraryOptions } from '../library-options';
 @Component({
   selector: 'vm-library-club-tags-page',
   imports: [VmCard, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, ListState, NameDialog, SearchField],
-  viewProviders: [provideIcons({ lucidePlus, lucidePencil, lucideTrash2, lucideLock })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-tags-page.html',
 })

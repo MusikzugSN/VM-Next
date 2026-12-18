@@ -1,4 +1,4 @@
-<vm-form-dialog [(open)]="open" titleKey="members.membership.addPersonTitle" submitKey="members.join.submit" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+<vm-form-dialog [(open)]="open" titleKey="members.membership.addPersonTitle" submitKey="common.actions.add" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
   @if (breaches(); as b) {
     <div role="alert" class="flex flex-col gap-3 rounded-medium bg-error-container p-3 text-on-error-container">
       <p class="font-semibold">{{ 'members.membership.limitTitle' | transloco }}</p>
@@ -20,7 +20,7 @@
       <span id="own-hint" class="text-body-small text-muted-foreground">{{ 'members.membership.ownInsteadHint' | transloco }}</span>
     </label>
     <div class="flex flex-wrap gap-2">
-      <button vm-button type="button" [zDisabled]="!ownModelKey()" [zLoading]="busy()" (click)="createOwn()">{{ 'members.membership.ownInstead' | transloco }}</button>
+      <button vm-button type="button" [zDisabled]="!ownModelKey()" [zLoading]="busy()" (click)="createOwn()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.membership.ownInstead' | transloco }}</button>
       <button vm-button variant="outlined" type="button" (click)="chooseOther()">{{ 'members.membership.otherInstead' | transloco }}</button>
     </div>
   } @else {

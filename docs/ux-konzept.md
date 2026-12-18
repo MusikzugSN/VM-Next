@@ -140,6 +140,7 @@ Regeln:
 | Rückgängig | „Rückgängig“ | `undo-2` | text in der Snackbar | Macht die letzte Aktion rückgängig; auch „Import rückgängig machen“. | Zurücknehmen |
 | Zurücksetzen | „Auf Standard zurücksetzen“ | `rotate-ccw` | Menü/outlined | Stellt den Auslieferungs- oder geerbten Zustand her. | |
 | Filter | „Filter“ | `sliders-horizontal` | Icon-Button | Öffnet den Filter. | |
+| Anwenden | „Anwenden“ | – | filled | Übernimmt die Auswahl im Filterdialog in die Liste. | Anzeigen, Übernehmen |
 | Filter zurücksetzen | „Filter zurücksetzen“ | – | text | Entfernt alle aktiven Filter. | Alle zurücksetzen, Alle entfernen, Zurücksetzen |
 | Suchen | – (Feld) | `search` | Suchfeld | | |
 | Spalten | „Spalten“ | `columns-3` | outlined | Spaltenauswahl einer Tabelle. | |
@@ -166,6 +167,21 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | Fassungen | „Korrigieren“ (bestehende Fassung ändern) neben „Bearbeiten“ ist bewusst getrennt: Korrigieren ändert rückwirkend. | – |
 | Formulare | „Code ungültig machen“, „Mit Kamera scannen“ | –, `scan-line` |
 | Mitgliedschaft | „Modell wechseln“, „Status ändern“, „Grenze überschreiben“ | – |
+
+### Bedienelemente
+
+Icons, die keine Aktion auslösen, sondern ein Element bedienen. Sie stehen nie an einer Aktion.
+
+| Element | Icon |
+| --- | --- |
+| Aufklappen / Zuklappen | `chevron-down` / `chevron-up` |
+| Auswahlfeld | `chevrons-up-down` |
+| Seitenleiste öffnen / schließen | `panel-left-open` / `panel-left-close` |
+| Navigation öffnen (Handy) | `menu` |
+
+### Im Code
+
+Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts` (`ACTION_ICONS`, `SPECIAL_ACTION_ICONS`, `CONTROL_ICONS`) und wird mit `provideActionIcons()` einmal für die ganze App registriert. `action-icons.spec.ts` liest alle Templates und prüft: Icons an Buttons und Menüeinträgen kommen nur aus dem Katalog, jeder Name hat das Icon seiner Aktion (oder keins), `trash-2` steht nur am Löschen, und verbotene Namen aus der Spalte „Nicht verwenden“ kommen nicht vor. Menüeinträge, die nur zu einer Seite führen (Profil, Impressum), sind Navigation und dürfen ein Objekt-Icon tragen. Downloads mit mehreren Formaten nutzen `vm-download-menu`.
 
 ## 4. Meldungen: Information, Warnung, Fehler
 
