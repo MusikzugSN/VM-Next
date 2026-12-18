@@ -1,6 +1,6 @@
 # Regeln für KI-Agenten (Claude Code und andere)
 
-Diese Datei gilt für alle Agenten, die in diesem Repo arbeiten; `AGENTS.md` verweist hierher. Die fachlichen Festlegungen stehen in `docs/` (Frontend: `docs/frontend-plan.md`, API: `docs/api.md`). Bei Widerspruch gilt `docs/`; dann diese Datei mit anpassen.
+Diese Datei gilt für alle Agenten, die in diesem Repo arbeiten; `AGENTS.md` verweist hierher. Die fachlichen Festlegungen stehen in `docs/` (Frontend: `docs/frontend-plan.md`, Bedienung und Texte: `docs/ux-konzept.md`, API: `docs/api.md`). Bei Widerspruch gilt `docs/`; dann diese Datei mit anpassen.
 
 ## Frontend (`apps/web`)
 
@@ -27,13 +27,26 @@ Transloco, vorerst nur `de-DE`, Dateien unter `apps/web/public/translate/de-DE/`
 - Specs, die eine Komponente mit Scope-Texten rendern, laden den Scope mit: `langs: { 'de-DE': global, 'print/de-DE': print }`.
 - Vor dem Anlegen eines Schlüssels prüfen, ob es ihn schon gibt (`common.*`!), statt Texte zu doppeln.
 - Keine sichtbaren Texte fest im Template oder Code; immer über einen Schlüssel.
-- Texte auf Deutsch, Anrede „du“, kurz und ohne Fachjargon.
+- Texte auf Deutsch, Anrede „du“, kurz und ohne Fachjargon; Begriffe nach dem Glossar in `docs/ux-konzept.md`.
 - `apps/web/src/app/core/i18n/i18n.spec.ts` prüft, dass jeder verwendete Schlüssel existiert. Nach Änderungen ausführen: `pnpm nx test web`.
 
-### Fehlermeldungen: beschreibend und immer mit Weg weiter
+### Aktionen: gleicher Name, gleiches Icon
 
-- Eine Fehlermeldung sagt, **was** nicht stimmt und **was die Person tun soll** („Pflichtfeld, bitte ausfüllen“, nicht „Ungültiger Wert“).
-- **Jede Fehlermeldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
+Maßgeblich ist der Aktionskatalog in `docs/ux-konzept.md` (Abschnitt 3). Komponenten folgen Material Design 3.
+
+- Eine Aktion hat überall denselben Namen und dasselbe Icon (oder überall keins); ein Icon steht für genau eine Aktion.
+- **Löschen** (`trash-2`, mit Rückfrage) vernichtet Daten, **Entfernen** (`x`, ohne Rückfrage, „Rückgängig“) löst nur eine Zuordnung. **Anlegen** (`plus`) erzeugt ein eigenständiges Objekt, **Hinzufügen** (`list-plus`) einen Eintrag am aktuellen Objekt.
+- Neue Aktion → erst in den Katalog, dann in den Code. Kein zusammengesetztes Icon (`folder-plus`, `calendar-cog`).
+- Höchstens ein Filled Button je Ansicht; `danger` nur als Bestätigung im Dialog. Bestätigt wird nur Unumkehrbares; Buttons heißen wie die Aktion, nie „Ja“ oder „OK“.
+
+### Meldungen: ganze Sätze, ohne Füllwörter, immer mit Weg weiter
+
+Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 4).
+
+- Jede Information, Warnung und jeder Fehler ist **ein ganzer Satz** (Subjekt, Verb, Punkt) – auch Feldfehler, Snackbars, Leerzustände und Hilfetexte. Titel, Buttons und Statuswörter sind keine Meldungen.
+- **Ohne Füllwörter:** kein „bitte“, „leider“, „einfach“, „eigentlich“, „gerade“, „erfolgreich“; Handlungen im Imperativ („Melde dich erneut an.“).
+- **Ist der Fehler klar, wird nichts erklärt** („Dieses Feld ist ein Pflichtfeld.“, „Dieser Name ist schon vergeben.“). **Ist er nicht klar, folgt im zweiten Satz, was zu tun ist** („Der Druckservice ist zu alt für diese VM-Web-Version. Aktualisiere den Druckservice.“).
+- **Jede blockierende Meldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
 - Fehler eines Felds stehen am Feld (`vm-field-error` mit `aria-describedby`), nicht nur als Toast.
 - Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, ohne Suche, Tabelle oder zweite Meldung.
 - Lädt nur ein Abschnitt einer Seite nicht, zeigt er dieselbe Infobox wie ohne Einträge, mit Hinweis und „Erneut versuchen“ (Vorbild: `features/me/start-page.html`).
@@ -119,6 +132,7 @@ Conventional Commits mit deutschem Betreff: `feat(api): …`, `fix(print-service
 
 Die Regeln oben gelten ab sofort für neuen Code. Diese Stellen erfüllen sie noch nicht und werden in eigenen Folge-PRs nachgezogen; wer eine davon ohnehin anfasst, zieht sie gleich mit. Erledigte Zeile hier löschen.
 
+- **Aktionen und Meldungen:** Die Bestandsaufnahme in `docs/ux-konzept.md` (Abschnitt 8) listet Icons, Aktionsnamen und Texte, die dem Konzept noch nicht folgen; Umsetzung in U-01 bis U-09.
 - **Kommentare:** 405 von 551 Dateien enthalten Doc- oder Zeilenkommentare (~3200 Zeilen). Entfernen, Inhalt wo nötig nach `docs/`.
 
 ## Prüfen vor dem Abschluss

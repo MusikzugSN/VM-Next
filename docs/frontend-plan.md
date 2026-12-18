@@ -7,8 +7,9 @@ Stufenplan für das Angular-Frontend von VM-Web.
 - [Anforderungen](requirements.md), Abschnitt „Seiten & Unterseiten“
 - [API-Katalog](api.md)
 - Mockups: <https://claude.ai/artifact/1WwdmV83YPmcuAconCEUAr>. 36 Screens, jeweils für Desktop, Tablet und Mobil, gegliedert in die fünf Bereiche.
-- Design Guideline: <https://claude.ai/artifact/LDi95rWoEnHsFZeFaobAWS>. Enthält Glossar, Statusmuster und eigene Komponenten. Ihre Token-Namen stehen noch im shadcn-Schema.
+- Design Guideline: <https://claude.ai/artifact/LDi95rWoEnHsFZeFaobAWS>. Glossar, Ikonografie und Statusmuster sind ins [UI/UX-Konzept](ux-konzept.md) übernommen; ihre Token-Namen stehen noch im shadcn-Schema.
 - [Design-System](design-system.md): maßgeblich für Tokens (`--mat-sys-*`) und `vm-*`-Bausteine im Code.
+- [UI/UX-Konzept](ux-konzept.md): maßgeblich für Komponentenmuster, Aktionen (Name + Icon), Meldungstexte und Glossar.
 
 **Arbeitsweise wie bei der API:**
 
