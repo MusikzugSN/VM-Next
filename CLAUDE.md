@@ -51,6 +51,18 @@ Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 4).
 - Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, ohne Suche, Tabelle oder zweite Meldung.
 - Lädt nur ein Abschnitt einer Seite nicht, zeigt er dieselbe Infobox wie ohne Einträge, mit Hinweis und „Erneut versuchen“ (Vorbild: `features/me/start-page.html`).
 
+### Barrierefreiheit: WCAG 2.2 AA
+
+Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 6).
+
+- Fokus geht nach dem Schließen eines Dialogs zum Auslöser, nach Löschen einer Zeile zur nächsten, nach „Mehr laden“ zum ersten neuen Element, nach Speichern mit Fehlern zum ersten fehlerhaften Feld.
+- Meldungen ohne Fokuswechsel werden angesagt: Erfolg `role="status"`, Fehler `role="alert"`; Feldfehler über `aria-invalid` und `aria-describedby`.
+- Pflichtfelder mit `*` und `required`; „Speichern“ ist nur ohne Änderung gesperrt, nie wegen ungültiger Eingaben.
+- `autocomplete`-Token nur bei eigenen Daten der Person am Bildschirm; Felder über andere Personen `autocomplete="off"`.
+- Tastenkürzel aus einer Taste gelten nur im Bereich mit Fokus, nie am `document`.
+- Kein `aria-label`, das den sichtbaren Text eines Buttons ersetzt; Icons neben Text `aria-hidden="true"`.
+- Bewegung nur, wenn `prefers-reduced-motion` sie erlaubt; Bedienelemente haben auch in `forced-colors` einen Rahmen.
+
 ## API (`apps/api`)
 
 ### Vertrag: Pfade und Schemas liegen in `libs/shared`
@@ -132,7 +144,7 @@ Conventional Commits mit deutschem Betreff: `feat(api): …`, `fix(print-service
 
 Die Regeln oben gelten ab sofort für neuen Code. Diese Stellen erfüllen sie noch nicht und werden in eigenen Folge-PRs nachgezogen; wer eine davon ohnehin anfasst, zieht sie gleich mit. Erledigte Zeile hier löschen.
 
-- **Aktionen und Meldungen:** Die Bestandsaufnahme in `docs/ux-konzept.md` (Abschnitt 8) listet Icons, Aktionsnamen und Texte, die dem Konzept noch nicht folgen; Umsetzung in U-01 bis U-09.
+- **Aktionen und Meldungen:** Die Bestandsaufnahme in `docs/ux-konzept.md` (Abschnitt 9) listet Icons, Aktionsnamen, Texte und Lücken der Barrierefreiheit, die dem Konzept noch nicht folgen; Umsetzung in U-01 bis U-11.
 - **Kommentare:** 405 von 551 Dateien enthalten Doc- oder Zeilenkommentare (~3200 Zeilen). Entfernen, Inhalt wo nötig nach `docs/`.
 
 ## Prüfen vor dem Abschluss

@@ -4,7 +4,7 @@ Verbindliche Regeln dafür, wie sich VM-Web bedient und wie es spricht. Für Kom
 
 | Dokument | Inhalt |
 | --- | --- |
-| dieses Dokument | Grundsätze, Komponentenmuster, Aktionskatalog (Name + Icon), Meldungen, Leerzustände, Glossar |
+| dieses Dokument | Grundsätze, Komponentenmuster, Aktionskatalog (Name + Icon), Meldungen, Leerzustände, Barrierefreiheit, Glossar |
 | [`design-system.md`](design-system.md) | Tokens (`--mat-sys-*`), Typrollen, `vm-*`-Bausteine |
 | [`design-findings.md`](design-findings.md) | Umbau auf M3-Tokens (D-01 bis D-22), erledigt |
 | [`frontend-plan.md`](frontend-plan.md) | Routen, Stufen, Einzelentscheidungen je Bereich |
@@ -19,9 +19,10 @@ Bei Widerspruch gilt dieses Dokument für Bedienung und Sprache, `design-system.
 3. [Aktionen: gleicher Name, gleiches Icon](#3-aktionen-gleicher-name-gleiches-icon)
 4. [Meldungen: Information, Warnung, Fehler](#4-meldungen-information-warnung-fehler)
 5. [Zustände: Laden, leer, Fehler](#5-zustände-laden-leer-fehler)
-6. [Sprache und Glossar](#6-sprache-und-glossar)
-7. [Objekt- und Status-Icons](#7-objekt--und-status-icons)
-8. [Bestandsaufnahme: Abweichungen im Code](#8-bestandsaufnahme-abweichungen-im-code)
+6. [Barrierefreiheit](#6-barrierefreiheit)
+7. [Sprache und Glossar](#7-sprache-und-glossar)
+8. [Objekt- und Status-Icons](#8-objekt--und-status-icons)
+9. [Bestandsaufnahme: Abweichungen im Code](#9-bestandsaufnahme-abweichungen-im-code)
 
 ## 1. Grundsätze
 
@@ -100,7 +101,7 @@ Bestätigt wird nur, was sich nicht rückgängig machen lässt (Löschen, Senden
 
 Regeln:
 
-1. **Eine Aktion hat genau einen Namen und genau ein Icon.** Umgekehrt steht ein Icon für genau eine Aktion. Objekt-Icons ([Abschnitt 7](#7-objekt--und-status-icons)) sind nie Aktions-Icons.
+1. **Eine Aktion hat genau einen Namen und genau ein Icon.** Umgekehrt steht ein Icon für genau eine Aktion. Objekt-Icons ([Abschnitt 8](#8-objekt--und-status-icons)) sind nie Aktions-Icons.
 2. **Der Name ist ein Verb im Infinitiv**, im Button ohne Objekt, wenn der Zusammenhang klar ist („Löschen“ im Dialog), sonst mit Objekt vorn („Mappe anlegen“). Das `aria-label` eines Icon-Buttons nennt immer das konkrete Objekt: „„{{name}}“ löschen“.
 3. **Icon oder kein Icon ist Teil der Aktion.** Steht im Katalog ein Icon, trägt die Aktion es überall: im Button, im Icon-Button, im Menü. Steht dort „–“, hat sie nirgends eins.
 4. Icons kommen aus Lucide (`@ng-icons/lucide`), Größe aus `--mat-sys-icon-size-*`, nie zusammengesetzte Icons wie `folder-plus` oder `calendar-cog`.
@@ -187,8 +188,8 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | --- | --- | --- | --- | --- |
 | Feldfehler | Eingabe ungültig | `vm-field-error` unter dem Feld, `aria-describedby` | `circle-alert`, `error` | das Feld |
 | Formularfehler ohne Feld | API lehnt ab, kein Pointer | Infobox über der Fußzeile des Dialogs bzw. über dem Formular | `circle-alert`, `error-container` | „Erneut versuchen“ oder Weg aus Satz 2 |
-| Snackbar Erfolg | Aktion ist erledigt | `VmToastService`, 4 s | ohne Icon | optional „Rückgängig“ / „Öffnen“ (dann 8 s) |
-| Snackbar Fehler | Aktion aus einer Liste schlägt fehl | `VmToastService`, bleibt bis zum Schließen | `circle-alert` | „Erneut versuchen“ |
+| Snackbar Erfolg | Aktion ist erledigt | `VmToastService`, 4 s, `role="status"` | ohne Icon | optional „Rückgängig“ / „Öffnen“ (dann 10 s, siehe [Zeit und Bewegung](#zeit-und-bewegung)) |
+| Snackbar Fehler | Aktion aus einer Liste schlägt fehl | `VmToastService`, bleibt bis zum Schließen, `role="alert"` | `circle-alert` | „Erneut versuchen“ |
 | Infobox Information | Wissen für den Abschnitt | im Abschnitt, `vm-card variant="filled"` | `info`, `surface-container` | optional |
 | Infobox Warnung | Etwas fehlt oder hat Folgen, blockiert aber nicht | im Abschnitt | `triangle-alert`, `warning-container` | Pflicht: Weg zur Behebung |
 | Infobox Fehler | Abschnitt lädt nicht | im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
@@ -233,7 +234,101 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | Laden fehlgeschlagen | `vm-page-problem` mit „Erneut versuchen“ | dieselbe Infobox wie leer, Satz + „Erneut versuchen“ (Vorbild `features/me/start-page.html`) |
 | Ungespeichert | „Speichern“ aktiv, Hinweis „Es gibt ungespeicherte Änderungen.“ | |
 
-## 6. Sprache und Glossar
+## 6. Barrierefreiheit
+
+Maßstab ist WCAG 2.2, Stufe AA (`requirements.md` › Nicht-funktionale Anforderungen). Was Tokens und Bausteine schon sichern – Kontraste, Fokusring, Zielgrößen, Status nicht nur über Farbe, Ziehen mit Pfeil-Alternative –, steht in [`design-system.md`](design-system.md) und [`design-findings.md`](design-findings.md). Dieser Abschnitt regelt, was jede Seite und jeder Baustein selbst erfüllen muss. In Klammern steht das Erfolgskriterium.
+
+### Seitenaufbau und Darstellung
+
+1. **Struktur:** `header`, `nav`, `main` und `footer` als Landmarks; genau ein `h1` je Seite, Überschriften ohne übersprungene Ebene (1.3.1, 2.4.6). Der erste Tab-Stopp ist „Zum Inhalt springen“ (2.4.1).
+2. **Seitentitel:** `<title>` ist „{{Seitentitel}} – {{Vereinsname}}“, Detailseiten mit dem Namen des Elements (2.4.2).
+3. **Sprache:** `lang="de"` am Dokument (3.1.1). Stücktitel und Namen sind Eigennamen und brauchen kein eigenes `lang`.
+4. **Umbruch:** Jede Seite funktioniert bei 320 CSS-Pixeln Breite und 400 % Zoom ohne waagrechtes Scrollen (1.4.10). Ausgenommen sind Datentabellen: Sie scrollen in ihrem eigenen Container, Kopf und Aktionen der Seite bleiben stehen.
+5. **Text vergrößern und Abstände:** Bei 200 % Schriftgröße und erhöhtem Zeilen-, Wort- und Buchstabenabstand wird nichts abgeschnitten (1.4.4, 1.4.12). Keine festen Höhen an Elementen mit Text; `line-clamp` nur mit vollem Text im Tooltip oder auf der Detailseite.
+6. **Zoom:** Der Viewport sperrt den Zoom nie (kein `maximum-scale`, kein `user-scalable=no`). Die Ausrichtung ist frei, hoch und quer (1.3.4).
+7. **Fokus nicht verdeckt:** Fester Kopf und schwebende `vm-selection-bar` verdecken kein fokussiertes Element (2.4.11). Die Seite setzt `scroll-padding-top` auf die Höhe des Kopfs und `scroll-padding-bottom` auf die Höhe der Selection Bar, solange diese sichtbar ist.
+8. **Hoher Kontrast:** Im Modus `forced-colors` bleiben Bedienelemente erkennbar. Icons nutzen `currentColor`; Buttons, Felder, gewählte Chips und Karten haben einen Rahmen (auch transparent), nicht nur Hintergrund oder Schatten; der Fokusring ist eine `outline`.
+9. **Bilder:** Das Logo trägt den Vereinsnamen als `alt`; dekorative Bilder und alle Icons neben Text haben `alt=""` bzw. `aria-hidden="true"`. Die Notenvorschau nennt Stück, Stimme und Seite („Marsch, Klarinette 2 in B, Seite 2 von 5“) (1.1.1).
+
+### Tastatur und Fokus
+
+1. **Alles geht per Tastatur**, in der Reihenfolge, in der es zu sehen ist; keine Tastenfalle außer dem Fokus im offenen Dialog (2.1.1, 2.1.2, 2.4.3).
+2. **Tastenkürzel aus einer Taste** (wie A, R, ← und → in der Prüfansicht) wirken nur, solange der Fokus im Bereich liegt, für den sie gelten, nie auf der ganzen Seite (2.1.4). Jedes Kürzel steht auch als Button mit Name da; die Kürzel stehen im `aria-keyshortcuts` des Buttons.
+3. **Wohin der Fokus geht:**
+
+| Ereignis | Fokus |
+| --- | --- |
+| Seitenwechsel | `h1` der neuen Seite |
+| Dialog öffnet | erstes Eingabefeld, ohne Feld der Dialogtitel; Bestätigungsdialog: „Abbrechen“ |
+| Dialog oder Menü schließt | das Element, das ihn geöffnet hat; gibt es das nicht mehr, wie „Zeile verschwindet“ |
+| Zeile verschwindet (Löschen, Entfernen, Archivieren) | nächste Zeile, sonst vorherige, sonst Überschrift der Liste |
+| „Mehr laden“ | erstes neu geladenes Element |
+| Speichern mit Feldfehlern | erstes Feld mit Fehler |
+| Speichern mit Fehler ohne Feld | Infobox mit dem Fehler (`tabindex="-1"`) |
+| Schritt im Ablauf wechselt (Import, Antrag) | Überschrift des Schritts |
+| Rückgängig in der Snackbar | das wiederhergestellte Element |
+
+### Statusmeldungen
+
+Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-Region steht schon im DOM, bevor der Text hineinkommt.
+
+| Meldung | Ansage |
+| --- | --- |
+| Snackbar Erfolg | `role="status"` |
+| Snackbar Fehler | `role="alert"` |
+| Infobox, die nach einer Aktion erscheint | Fehler `role="alert"`, Warnung und Information `role="status"` |
+| Infobox, die beim Laden der Seite schon da ist | keine Live-Rolle |
+| Feldfehler | keine Live-Rolle; `aria-invalid="true"` am Feld, Text über `aria-describedby`, Fokus nach der Tabelle oben |
+| Ergebnis von Suche und Filter | `role="status"` mit Satz: „14 Stücke passen zur Suche.“ |
+| Laden eines Abschnitts | `aria-busy="true"` am Abschnitt; nach mehr als 1 s ein Fortschrittsanzeiger mit Name |
+| Ende eines langen Vorgangs (ZIP, Import, Umwandeln) | `role="status"` mit Ergebnis als Satz |
+
+### Zeit und Bewegung
+
+1. **Snackbars mit Aktion** („Rückgängig“, „Öffnen“) stehen 10 s, halten bei Hover und Fokus an und sind per Tastenkürzel erreichbar (2.2.1). Was die Aktion bietet, geht immer auch ohne Snackbar: Archiviertes lässt sich wiederherstellen, Entferntes wieder hinzufügen, Geöffnetes über die Liste öffnen.
+2. **Fehler-Snackbars** bleiben, bis sie geschlossen werden.
+3. **Keine Zeitgrenze in Formularen.** Läuft die Sitzung ab, gehen Eingaben nicht stillschweigend verloren: Das Speichern scheitert mit „Deine Sitzung ist abgelaufen. Melde dich erneut an.“, das Formular bleibt offen.
+4. **Nichts bewegt sich von selbst** länger als 5 s, nichts blinkt öfter als dreimal je Sekunde (2.2.2, 2.3.1). Fortschrittsanzeiger sind ausgenommen.
+5. **`prefers-reduced-motion: reduce`** schaltet alle Übergänge und Animationen ab, nicht nur das Ziehen; Zustände wechseln dann sofort.
+6. **Keine Weiterleitung nach Zeit.** Bestätigungsseiten (Aufnahmeantrag, Abmelden von Rundmails) leiten nicht automatisch weiter, sondern bieten einen Link.
+
+### Formulare
+
+1. **Jedes Feld hat ein sichtbares Label** (`label[vm-field]`, Gruppen als `fieldset` mit `legend`); ein Platzhalter ersetzt nie das Label (1.3.1, 3.3.2).
+2. **Pflichtfelder** tragen `*` hinter dem Label und `required` am Feld. Über dem ersten Feld steht einmal der Satz „Felder mit * sind Pflichtfelder.“; sind alle Felder Pflicht, entfällt beides.
+3. **Hilfetext** steht unter dem Feld und ist mit `aria-describedby` verbunden, zusammen mit einem Feldfehler (erst Fehler, dann Hilfe).
+4. **Wann geprüft wird:** beim Speichern bzw. „Weiter“; danach prüft ein Feld mit Fehler bei jeder Änderung neu, damit der Fehler verschwindet, sobald er behoben ist. Während der ersten Eingabe erscheint kein Fehler (3.3.1).
+5. **„Speichern“ ist nur ohne Änderung gesperrt.** Bei ungültigen Eingaben bleibt es klickbar und zeigt die Fehler; ein gesperrter Button erklärt nicht, was fehlt.
+6. **Zweck der Eingabe (1.3.5):** Felder mit eigenen Daten der Person am Bildschirm tragen ein `autocomplete`-Token – im Aufnahmeantrag, in Meine Mitgliedsdaten und im Impressum der Konfiguration:
+
+| Feld | `autocomplete` |
+| --- | --- |
+| Vorname, Nachname | `given-name`, `family-name` |
+| E-Mail, Telefon | `email`, `tel` |
+| Straße und Hausnummer, PLZ, Ort | `street-address`, `postal-code`, `address-level2` |
+| Geburtsdatum | `bday` (bzw. `bday-day`, `bday-month`, `bday-year` bei getrennten Feldern) |
+| Verein, Organisation | `organization` |
+
+   Felder über andere Personen – Mitglied anlegen und bearbeiten, Erziehungsberechtigte, Notfallkontakte – bekommen `autocomplete="off"`, damit der Browser dort nicht die eigenen Daten einträgt.
+7. **Nichts doppelt eingeben (3.3.7):** Was im selben Ablauf schon erfasst ist, steht vorausgefüllt oder zur Auswahl da (z. B. Anschrift der erziehungsberechtigten Person „wie beim Mitglied“, gemerkte Spaltenzuordnung im Import).
+8. **Verbindliches prüfen lassen (3.3.4):** Was rechtlich bindet oder Personendaten an viele schickt (Aufnahmeantrag, Einwilligung, Rundmail), zeigt vor dem Senden eine Zusammenfassung oder lässt sich danach zurücknehmen (Bestätigungsmail, Zurückziehen, Widerruf).
+9. **Anmeldung (3.3.8):** VM-Web fragt selbst keine Passwörter ab; der Identity-Server ist dafür zuständig. Codes (Formular-Code auf `/einwilligung`) lassen sich einfügen und per Kamera scannen; Einfügen ist nie gesperrt.
+
+### Namen und Rollen
+
+1. **Icon-Buttons** haben ein `aria-label` nach dem [Aktionskatalog](#3-aktionen-gleicher-name-gleiches-icon), das Icon selbst `aria-hidden="true"` (4.1.2).
+2. **Sichtbarer Text ist Teil des Namens (2.5.3).** Ein Button mit sichtbarem Text bekommt kein `aria-label`, das den Text ersetzt oder umstellt; der Name beginnt mit dem sichtbaren Text. Zusätzlicher Zusammenhang kommt über `aria-describedby` oder unsichtbaren Text dahinter („Löschen“ + „„Marsch““).
+3. **Link oder Button:** Was zu einer anderen Adresse führt, ist ein `a`; was etwas tut, ein `button`. Kein `div` mit Klick-Handler.
+4. **Zustände** stehen im Code, nicht nur im Aussehen: `aria-pressed` (Umschalter), `aria-expanded` (Aufklappen, Menü), `aria-checked` (Chips als Radio), `aria-current="page"` (Navigation), `aria-selected` (Tabs), `aria-sort` (sortierte Tabellenspalte).
+5. **Tabellen:** Kopfzellen als `th` mit `scope`, Tabelle über `aria-labelledby` mit der Überschrift des Abschnitts verbunden. Ist die ganze Zeile klickbar, steht der Link auf dem Namen in der ersten Spalte; die Zeile selbst bekommt keine Rolle `link`.
+6. **Tooltips** (`vm-tooltip`, U-09) erscheinen bei Hover und Fokus, bleiben stehen, solange der Zeiger darauf liegt, und schließen mit Escape (1.4.13). Sie wiederholen nur den Namen; Wissen, das man braucht, steht nie allein im Tooltip.
+
+### Prüfen
+
+- Jede Route hat einen E2E-Test mit `axe-core`; Befunde der Stufen `serious` und `critical` lassen den Test scheitern.
+- Neue Seiten und neue `vm-*`-Bausteine werden vor dem Merge von Hand geprüft: nur mit Tastatur, bei 320 px Breite bzw. 400 % Zoom und mit einem Screenreader (NVDA mit Firefox oder VoiceOver mit Safari).
+
+## 7. Sprache und Glossar
 
 - Deutsch, Anrede „du“, kurz, ohne Fachjargon. Gendern mit Doppelpunkt: Musiker:in, Notenwart:in.
 - Alle Texte über Transloco-Schlüssel; vor einem neuen Schlüssel `common.*` prüfen. Aktionsnamen ohne Objekt stehen einmal in `common.actions.*` (siehe [U-02](#umsetzung)).
@@ -258,7 +353,7 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | Prüfung / ungeprüft | Warteschlange für Uploads | Verifizierung |
 | Druckservice | lokales Programm, das druckt | Druckdienst, Druckclient |
 
-## 7. Objekt- und Status-Icons
+## 8. Objekt- und Status-Icons
 
 Objekt-Icons kennzeichnen Navigation, Überschriften und Leerzustände; sie stehen nie auf einem Aktions-Button (Ausnahme: „Stimmen wählen“).
 
@@ -283,7 +378,7 @@ Objekt-Icons kennzeichnen Navigation, Überschriften und Leerzustände; sie steh
 | Abgebrochen | `circle-x` | neutral |
 | Gesperrt | `lock` | neutral |
 
-## 8. Bestandsaufnahme: Abweichungen im Code
+## 9. Bestandsaufnahme: Abweichungen im Code
 
 Stand 18.12.2026. Gescannt wurden 487 Buttons und Links in 173 Templates sowie rund 400 Meldungstexte in `apps/web/public/translate/de-DE/`.
 
@@ -325,6 +420,19 @@ Stand 18.12.2026. Gescannt wurden 487 Buttons und Links in 173 Templates sowie r
 | Füllwort „gerade“ | `me.events.empty`, `join.closedText`, `legal.page.unavailable`, `members.tasks.intro`, `errors.print-busy` | 4.2 |
 | Konkrete Grenze fehlt | `errors.payload-too-large` („zu groß“) | 4.6 |
 
+### Barrierefreiheit
+
+| Befund | Stellen | Regel |
+| --- | --- | --- |
+| Fehler-Snackbars schließen sich nach 4 s und bieten kein „Erneut versuchen“ | `core/actions/action-runner.ts` | [Zeit und Bewegung](#zeit-und-bewegung) 2, Abschnitt 4 › Art und Ort |
+| Tastenkürzel A, R, ←, → hängen am `document` und wirken auf der ganzen Seite | `library/review/review-page.ts` | [Tastatur und Fokus](#tastatur-und-fokus) 2 (2.1.4) |
+| `prefers-reduced-motion` schaltet nur die Übergänge beim Ziehen ab | `apps/web/src/styles.css` | [Zeit und Bewegung](#zeit-und-bewegung) 5 |
+| Kein `scroll-padding` für Kopf und Selection Bar | global | [Seitenaufbau](#seitenaufbau-und-darstellung) 7 (2.4.11) |
+| Keine Regeln für `forced-colors` | global, `libs/ui` | [Seitenaufbau](#seitenaufbau-und-darstellung) 8 |
+| Pflichtfelder: `*` nur bei eigenen Feldern, feste Pflichtfelder ohne Kennzeichen, Hinweissatz fehlt | `score-form.html`, `member-custom-fields.html`, `member-fields.html` | [Formulare](#formulare) 2 |
+| Fokusführung nach Löschen, „Mehr laden“ und Formularfehlern nicht umgesetzt bzw. nicht geprüft | Listen und Formulare | [Tastatur und Fokus](#tastatur-und-fokus) 3 |
+| `axe-core` nur in zwei Unit-Tests, kein E2E-Test je Route | `member-score-list.spec.ts`, `print-history-page.spec.ts` | [Prüfen](#prüfen) |
+
 ### Umsetzung
 
 Je Punkt ein PR; Schlüssel ändern, nicht doppeln, `pnpm nx test web` (prüft die Schlüssel) grün.
@@ -340,3 +448,5 @@ Je Punkt ein PR; Schlüssel ändern, nicht doppeln, `pnpm nx test web` (prüft d
 | U-07 | Leerzustände und Erfolgs-Snackbars als Sätze. |
 | U-08 | Füllwörter in allen Scopes entfernen; Test, der „bitte“, „leider“, „einfach“, „erfolgreich“ in Meldungsschlüsseln findet. |
 | U-09 | `vm-tooltip` für Icon-Buttons (M3 Plain Tooltip). |
+| U-10 | Barrierefreiheit nach [Abschnitt 6](#6-barrierefreiheit): Snackbars (Rollen, Dauer, Fehler bleibt), Kürzel der Prüfansicht auf den Bereich begrenzen, `scroll-padding`, `prefers-reduced-motion` global, `forced-colors`, Pflichtfeld-Kennzeichen, Fokusführung. |
+| U-11 | E2E-Test mit `axe-core` je Route. |
