@@ -24,11 +24,11 @@
       <legend class="sr-only">{{ 'members.emergency.contact' | transloco: { number: i + 1 } }}</legend>
       <label vm-field>
         <span vm-field-label>{{ 'members.emergency.name' | transloco }} *</span>
-        <input vm-input type="text" [maxLength]="limits.name * 2" [value]="d.name" (input)="set(i, 'name', $any($event.target).value)" />
+        <input aria-required="true" vm-input type="text" [maxLength]="limits.name * 2" [value]="d.name" (input)="set(i, 'name', $any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.fields.phone' | transloco }} *</span>
-        <input vm-input type="tel" [maxLength]="limits.phone" [value]="d.phone" (input)="set(i, 'phone', $any($event.target).value)" />
+        <input aria-required="true" vm-input type="tel" [maxLength]="limits.phone" [value]="d.phone" (input)="set(i, 'phone', $any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.emergency.relation' | transloco }}</span>

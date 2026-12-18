@@ -31,13 +31,14 @@ import { moveItem } from '../../../core/util/move-item';
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
+import { RequiredHint } from '../../../shared/ui/required-hint';
 
 
 type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
 
 @Component({
   selector: 'vm-library-edit-event-page',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, 
+  imports: [RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, 
     FormDialog,
     KeepFocus,
     CdkDropList,

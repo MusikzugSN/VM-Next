@@ -46,7 +46,7 @@
   @if (!removing()) {
     <label vm-field>
       <span vm-field-label>{{ 'terms.ensemble' | transloco }} *</span>
-      <select vm-select cdkFocusInitial [value]="ensembleId()" (change)="ensembleId.set($any($event.target).value)">
+      <select aria-required="true" vm-select cdkFocusInitial [value]="ensembleId()" (change)="ensembleId.set($any($event.target).value)">
         <option value="">{{ 'members.ensembles.choose' | transloco }}</option>
         @for (e of addable(); track e.id) {
           <option [value]="e.id" [selected]="e.id === ensembleId()">{{ e | treeLabel }}</option>
@@ -56,6 +56,6 @@
   }
   <label vm-field>
     <span vm-field-label>{{ (removing() ? 'members.ensembles.removeFrom' : 'members.ensembles.addFrom') | transloco }} *</span>
-    <input vm-input type="date" [value]="date()" (change)="date.set($any($event.target).value)" />
+    <input aria-required="true" vm-input type="date" [value]="date()" (change)="date.set($any($event.target).value)" />
   </label>
 </vm-form-dialog>

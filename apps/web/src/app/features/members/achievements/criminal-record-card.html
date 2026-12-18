@@ -36,19 +36,19 @@
     <div class="grid gap-3 sm:grid-cols-2">
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.inspectedOn' | transloco }} *</span>
-        <input vm-input type="date" cdkFocusInitial [value]="inspectedOn()" (change)="inspectedOn.set($any($event.target).value)" />
+        <input aria-required="true" vm-input type="date" cdkFocusInitial [value]="inspectedOn()" (change)="inspectedOn.set($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.inspectedBy' | transloco }} *</span>
-        <input vm-input type="text" [maxLength]="max" [value]="inspectedBy()" (input)="inspectedBy.set($any($event.target).value)" />
+        <input aria-required="true" vm-input type="text" [maxLength]="max" [value]="inspectedBy()" (input)="inspectedBy.set($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.issuedOn' | transloco }} *</span>
-        <input vm-input type="date" [max]="inspectedOn()" [value]="issuedOn()" (change)="setIssued($any($event.target).value)" />
+        <input aria-required="true" vm-input type="date" [max]="inspectedOn()" [value]="issuedOn()" (change)="setIssued($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.resubmitOn' | transloco }} *</span>
-        <input vm-input type="date" [value]="resubmitOn()" (change)="resubmitOn.set($any($event.target).value)" aria-describedby="resubmit-hint" />
+        <input aria-required="true" vm-input type="date" [value]="resubmitOn()" (change)="resubmitOn.set($any($event.target).value)" aria-describedby="resubmit-hint" />
         <span id="resubmit-hint" class="text-body-small text-muted-foreground">{{ 'members.criminalRecord.resubmitHint' | transloco: { years: years } }}</span>
       </label>
     </div>

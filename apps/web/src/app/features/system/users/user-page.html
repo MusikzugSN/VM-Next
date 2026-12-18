@@ -66,7 +66,7 @@
       >
         <label vm-field>
           <span vm-field-label>{{ 'terms.ensemble' | transloco }} *</span>
-          <select vm-select cdkFocusInitial [value]="newEnsembleId()" (change)="newEnsembleId.set($any($event.target).value)">
+          <select aria-required="true" vm-select cdkFocusInitial [value]="newEnsembleId()" (change)="newEnsembleId.set($any($event.target).value)">
             <option value="">{{ 'system.common.choose' | transloco }}</option>
             @for (e of freeEnsembles(); track e.id) {
               <option [value]="e.id" [selected]="e.id === newEnsembleId()">{{ e | treeLabel }}</option>
@@ -75,7 +75,7 @@
         </label>
         <label vm-field>
           <span vm-field-label>{{ 'terms.role' | transloco }} *</span>
-          <select vm-select [value]="newRoleId()" (change)="newRoleId.set($any($event.target).value)">
+          <select aria-required="true" vm-select [value]="newRoleId()" (change)="newRoleId.set($any($event.target).value)">
             <option value="">{{ 'system.common.choose' | transloco }}</option>
             @for (r of options.value().roles; track r.id) {
               <option [value]="r.id" [selected]="r.id === newRoleId()">{{ r.name }}</option>

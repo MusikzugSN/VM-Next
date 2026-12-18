@@ -55,7 +55,7 @@
         }
         <label vm-field>
           <span vm-field-label>{{ 'members.forms.entry.receivedOn' | transloco }} *</span>
-          <input vm-input type="date" [max]="f.today" [value]="receivedOn()" (change)="receivedOn.set($any($event.target).value)" />
+          <input aria-required="true" vm-input type="date" [max]="f.today" [value]="receivedOn()" (change)="receivedOn.set($any($event.target).value)" />
         </label>
       </div>
     }

@@ -33,6 +33,7 @@
     }
 
     <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <vm-required-hint />
       <vm-member-fields [(draft)]="draft" [errors]="errors()" idPrefix="new" />
       <vm-member-custom-fields [fields]="form.value().customFields" [(values)]="custom" [errors]="errors()" idPrefix="new-cf" />
 
@@ -40,7 +41,7 @@
         <h2 id="h-assignment" class="text-title-large">{{ 'members.create.assignment' | transloco }}</h2>
         <label vm-field>
           <span vm-field-label>{{ 'members.status.label' | transloco }} *</span>
-          <select vm-select [value]="statusKey()" (change)="statusKey.set($any($event.target).value)" [attr.aria-invalid]="errors()['statusKey'] ? 'true' : null">
+          <select aria-required="true" vm-select [value]="statusKey()" (change)="statusKey.set($any($event.target).value)" [attr.aria-invalid]="errors()['statusKey'] ? 'true' : null">
             @for (s of form.value().statuses; track s.key) {
               <option [value]="s.key" [selected]="s.key === statusKey()">{{ s.name }}</option>
             }

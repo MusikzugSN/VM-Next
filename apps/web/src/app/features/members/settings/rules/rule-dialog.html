@@ -47,12 +47,12 @@
       @if (isAlways(d.validFrom)) {
       <label vm-field>
         <span vm-field-label>{{ 'members.rules.dialog.validFrom' | transloco }} *</span>
-        <input vm-input type="text" readonly [value]="'members.rules.always' | transloco" />
+        <input aria-required="true" vm-input type="text" readonly [value]="'members.rules.always' | transloco" />
       </label>
       } @else {
       <label vm-field>
         <span vm-field-label>{{ 'members.rules.dialog.validFrom' | transloco }} *</span>
-        <input vm-input type="date" [value]="d.validFrom" (input)="patch({ validFrom: $any($event.target).value })" />
+        <input aria-required="true" vm-input type="date" [value]="d.validFrom" (input)="patch({ validFrom: $any($event.target).value })" />
       </label>
       } @if (!readonly() && (d.mode === 'correct' || !item())) {
       <label class="flex min-h-target items-center gap-2 text-body-medium">

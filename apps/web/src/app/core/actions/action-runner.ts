@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom, type Observable } from 'rxjs';
@@ -7,6 +8,9 @@ import { VmConfirmDialogService, VmToastService } from '@vm-web/ui';
 import { isApiProblem } from '../api/api-problem';
 
 const UNDO_DURATION_MS = 10_000;
+const TOASTER_SELECTOR = 'vm-toaster, z-sonner';
+const FORM_SELECTOR = 'form, [role="dialog"]';
+const PERSISTENT_ERROR = { duration: Number.POSITIVE_INFINITY, important: true };
 
 export interface RunOptions {
   /** Toast after success (i18n key + params). */
@@ -27,6 +31,7 @@ export interface RunOptions {
 export class ActionRunner {
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
+  private readonly document = inject(DOCUMENT);
 
   /** Success toast for results that are only known after the action (e.g. counts). */
   notify(key: string, params: Record<string, unknown> = {}, undo?: () => void): void {
@@ -36,18 +41,43 @@ export class ActionRunner {
   }
 
   async run<T>(action: () => Promise<T>, options: RunOptions = {}): Promise<{ value: T } | undefined> {
+    const fromForm = this.startedInForm();
     options.busy?.set(true);
+    let failure: unknown;
     try {
       const value = await action();
       if (options.success) this.notify(options.success.key, options.success.params, options.success.undo);
       return { value };
     } catch (error) {
       if (options.onProblem?.(error) === true) return undefined;
-      this.sonner.error(this.transloco.translate(isApiProblem(error) ? error.messageKey : (options.fallbackKey ?? 'errors.unknown')));
-      return undefined;
+      failure = error;
     } finally {
       options.busy?.set(false);
     }
+    const text = this.transloco.translate(isApiProblem(failure) ? failure.messageKey : (options.fallbackKey ?? 'errors.unknown'));
+    if (fromForm) {
+      this.sonner.error(text, PERSISTENT_ERROR);
+      return undefined;
+    }
+    return this.offerRetry(text, () => this.run(action, options));
+  }
+
+  private startedInForm(): boolean {
+    return !!this.document.activeElement?.closest(FORM_SELECTOR);
+  }
+
+  private offerRetry<T>(text: string, retry: () => Promise<T | undefined>): Promise<T | undefined> {
+    if (!this.document.querySelector(TOASTER_SELECTOR)) {
+      this.sonner.error(text, PERSISTENT_ERROR);
+      return Promise.resolve(undefined);
+    }
+    return new Promise((resolve) => {
+      this.sonner.error(text, {
+        ...PERSISTENT_ERROR,
+        action: { label: this.transloco.translate('common.retry'), onClick: () => resolve(retry()) },
+        onDismiss: () => resolve(undefined),
+      });
+    });
   }
 
   /** `run` for a single API request; the request is only built inside the error handling. */

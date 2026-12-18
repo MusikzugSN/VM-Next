@@ -52,7 +52,7 @@
     </ul>
     <label vm-field class="sm:w-48">
       <span vm-field-label>{{ 'members.join.from' | transloco }} *</span>
-      <input vm-input type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+      <input aria-required="true" vm-input type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
     </label>
   }
 </vm-form-dialog>

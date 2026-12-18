@@ -59,7 +59,7 @@
           @if (needsGuardian()) {
             <label vm-field>
               <span vm-field-label>{{ 'consent.guardian' | transloco }} *</span>
-              <input vm-input type="text" [maxLength]="maxGuardian" [value]="grantedBy()" (input)="grantedBy.set($any($event.target).value)" />
+              <input aria-required="true" vm-input type="text" [maxLength]="maxGuardian" [value]="grantedBy()" (input)="grantedBy.set($any($event.target).value)" />
               <span class="text-body-small text-muted-foreground">{{ 'consent.guardianHint' | transloco }}</span>
             </label>
           }

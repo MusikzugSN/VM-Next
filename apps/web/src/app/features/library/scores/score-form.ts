@@ -13,10 +13,11 @@ import { LibraryOptions } from '../library-options';
 import { FieldDialog, type FieldDialogValue } from '../ui/field-dialog';
 import { ScoreFields } from '../ui/score-fields';
 import type { ScoreFormErrors, ScoreFormInput } from './score-form-model';
+import { RequiredHint } from '../../../shared/ui/required-hint';
 
 @Component({
   selector: 'vm-score-form',
-  imports: [VmCheckbox, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmSelect, VmDialogImports, FieldDialog, ScoreFields],
+  imports: [RequiredHint, VmCheckbox, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmSelect, VmDialogImports, FieldDialog, ScoreFields],
   viewProviders: [provideIcons({ lucidePlus, lucideSettings2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },

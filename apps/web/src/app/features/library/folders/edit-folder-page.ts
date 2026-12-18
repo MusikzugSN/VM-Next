@@ -32,10 +32,11 @@ import { ScorePicker, type CandidatePage, type PickedScore } from '../ui/score-p
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
+import { RequiredHint } from '../../../shared/ui/required-hint';
 
 @Component({
   selector: 'vm-library-edit-folder-page',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, 
+  imports: [RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, 
     FormDialog,
     RouterLink,
     NgIcon,

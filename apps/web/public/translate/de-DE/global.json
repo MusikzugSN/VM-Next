@@ -60,6 +60,7 @@
     "create": "Anlegen",
     "rename": "Umbenennen",
     "retry": "Erneut versuchen",
+    "requiredHint": "Felder mit * sind Pflichtfelder.",
     "search": "Suchen",
     "filter": "Filter",
     "resetFilters": "Alle zurücksetzen",
@@ -218,6 +219,7 @@
     "pendingUploads": "ungeprüfte Uploads",
     "openTasks": "offene Aufgaben",
     "userMenu": "Benutzermenü {{ name }}",
+    "userMenuName": "Benutzermenü",
     "voice": {
       "label": "Aktive Stimme: {{ voices }}. Stimme wechseln",
       "menuTitle": "Noten anzeigen für",

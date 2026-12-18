@@ -71,11 +71,11 @@
 >
   <label vm-field>
     <span vm-field-label>{{ 'members.qualificationTypes.name' | transloco }} *</span>
-    <input vm-input type="text" cdkFocusInitial [maxLength]="limits.name" [value]="name()" (input)="name.set($any($event.target).value)" />
+    <input aria-required="true" vm-input type="text" cdkFocusInitial [maxLength]="limits.name" [value]="name()" (input)="name.set($any($event.target).value)" />
   </label>
   <label vm-field>
     <span vm-field-label>{{ 'members.qualificationTypes.category' | transloco }} *</span>
-    <input vm-input type="text" list="qualification-categories" [maxLength]="limits.category" [value]="category()" (input)="category.set($any($event.target).value)" />
+    <input aria-required="true" vm-input type="text" list="qualification-categories" [maxLength]="limits.category" [value]="category()" (input)="category.set($any($event.target).value)" />
     <datalist id="qualification-categories">
       @for (c of categories(); track c) {
         <option [value]="c"></option>
@@ -89,7 +89,7 @@
     <div class="grid gap-3 sm:grid-cols-2">
       <label vm-field>
         <span vm-field-label>{{ 'members.qualificationTypes.validityMonths' | transloco }} *</span>
-        <input vm-input type="number" min="1" [max]="limits.months" inputmode="numeric" [value]="validityMonths()" (input)="validityMonths.set($any($event.target).value)" />
+        <input aria-required="true" vm-input type="number" min="1" [max]="limits.months" inputmode="numeric" [value]="validityMonths()" (input)="validityMonths.set($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.qualificationTypes.reminderMonths' | transloco }}</span>

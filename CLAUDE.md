@@ -144,7 +144,7 @@ Conventional Commits mit deutschem Betreff: `feat(api): …`, `fix(print-service
 
 Die Regeln oben gelten ab sofort für neuen Code. Diese Stellen erfüllen sie noch nicht und werden in eigenen Folge-PRs nachgezogen; wer eine davon ohnehin anfasst, zieht sie gleich mit. Erledigte Zeile hier löschen.
 
-- **Aktionen und Meldungen:** Die Bestandsaufnahme in `docs/ux-konzept.md` (Abschnitt 9) listet Icons, Aktionsnamen, Texte und Lücken der Barrierefreiheit, die dem Konzept noch nicht folgen; Umsetzung in U-01 bis U-11.
+- **Aktionen und Meldungen:** Die Bestandsaufnahme in `docs/ux-konzept.md` (Abschnitt 9) listet Icons, Aktionsnamen, Texte und Lücken der Barrierefreiheit, die dem Konzept noch nicht folgen; Umsetzung in U-01 bis U-10.
 - **Kommentare:** 405 von 551 Dateien enthalten Doc- oder Zeilenkommentare (~3200 Zeilen). Entfernen, Inhalt wo nötig nach `docs/`.
 
 ## Prüfen vor dem Abschluss

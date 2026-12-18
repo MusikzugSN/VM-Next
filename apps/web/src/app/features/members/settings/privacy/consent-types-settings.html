@@ -56,7 +56,7 @@
   <vm-form-dialog [(open)]="editOpen" [titleKey]="selectedType() ? 'members.consentTypes.editTitle' : 'members.consentTypes.addTitle'" [canSubmit]="editValid()" [busy]="busy()" (submitted)="save()">
     <label vm-field>
       <span vm-field-label>{{ 'members.consentTypes.name' | transloco }} *</span>
-      <input vm-input type="text" cdkFocusInitial maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" />
+      <input aria-required="true" vm-input type="text" cdkFocusInitial maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" />
     </label>
     <fieldset class="flex flex-col gap-2">
       <legend class="mb-1 text-label-large">{{ 'members.consentTypes.effectsLabel' | transloco }}</legend>
@@ -75,7 +75,7 @@
     } @else {
       <label vm-field>
         <span vm-field-label>{{ 'members.consentTypes.text' | transloco }} *</span>
-        <textarea vm-textarea rows="5" [maxLength]="maxText" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
+        <textarea aria-required="true" vm-textarea rows="5" [maxLength]="maxText" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
       </label>
     }
   </vm-form-dialog>
@@ -91,11 +91,11 @@
   >
     <label vm-field class="sm:w-56">
       <span vm-field-label>{{ 'members.consentTypes.validFrom' | transloco }} *</span>
-      <input vm-input type="date" cdkFocusInitial [min]="data()?.today ?? ''" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
+      <input aria-required="true" vm-input type="date" cdkFocusInitial [min]="data()?.today ?? ''" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
     </label>
     <label vm-field>
       <span vm-field-label>{{ 'members.consentTypes.text' | transloco }} *</span>
-      <textarea vm-textarea rows="6" [maxLength]="maxText" [value]="newText()" (input)="newText.set($any($event.target).value)"></textarea>
+      <textarea aria-required="true" vm-textarea rows="6" [maxLength]="maxText" [value]="newText()" (input)="newText.set($any($event.target).value)"></textarea>
     </label>
   </vm-form-dialog>
 </section>

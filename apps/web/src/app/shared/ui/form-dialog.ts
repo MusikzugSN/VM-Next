@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, model, output } from '@angul
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { VmButton, VmDialogImports } from '@vm-web/ui';
+import { RequiredHint } from './required-hint';
 
 let nextId = 0;
 
@@ -12,7 +13,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'vm-form-dialog',
-  imports: [TranslocoPipe, VmButton, VmDialogImports],
+  imports: [RequiredHint, TranslocoPipe, VmButton, VmDialogImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // The dialog renders in an overlay; its host must not take up space (or a gap) in the page.
   host: { style: 'display: contents' },

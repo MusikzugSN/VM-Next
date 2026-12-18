@@ -47,18 +47,18 @@ describe('ActionRunner', () => {
   it('shows the text of an API problem and returns undefined', async () => {
     const result = await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')));
     expect(result).toBeUndefined();
-    expect(sonner.error).toHaveBeenCalledWith('errors.name-taken');
+    expect(sonner.error).toHaveBeenCalledWith('errors.name-taken', { duration: Number.POSITIVE_INFINITY, important: true });
   });
 
   it('falls back to errors.unknown or the given key for other failures', async () => {
     await runner.run(() => Promise.reject(new Error('boom')));
     await runner.run(() => Promise.reject(new Error('boom')), { fallbackKey: 'zip.failed' });
-    expect(sonner.error.mock.calls).toEqual([['errors.unknown'], ['zip.failed']]);
+    expect(sonner.error.mock.calls.map(([text]) => text)).toEqual(['errors.unknown', 'zip.failed']);
   });
 
   it('keeps the API problem text when a fallback key is given', async () => {
     await runner.run(() => Promise.reject(new ApiProblem(403, 'forbidden')), { fallbackKey: 'zip.failed' });
-    expect(sonner.error).toHaveBeenCalledWith('errors.forbidden');
+    expect(sonner.error).toHaveBeenCalledWith('errors.forbidden', expect.anything());
   });
 
   it('skips the toast only when onProblem returns true', async () => {
@@ -66,5 +66,45 @@ describe('ActionRunner', () => {
     expect(sonner.error).not.toHaveBeenCalled();
     await runner.run(() => Promise.reject(new Error('b')), { onProblem: () => false });
     expect(sonner.error).toHaveBeenCalledOnce();
+  });
+
+  describe('with a toaster on the page', () => {
+    let toaster: HTMLElement;
+
+    beforeEach(() => {
+      toaster = document.body.appendChild(document.createElement('vm-toaster'));
+    });
+
+    afterEach(() => toaster.remove());
+
+    it('keeps the error toast open and runs the action again on „Erneut versuchen“', async () => {
+      const action = vi.fn().mockRejectedValueOnce(new ApiProblem(500, 'unknown')).mockResolvedValueOnce('ok');
+      const pending = runner.run(action, { success: { key: 'done' } });
+      await vi.waitFor(() => expect(sonner.error).toHaveBeenCalledOnce());
+      const [, options] = sonner.error.mock.calls[0];
+      expect(options.duration).toBe(Number.POSITIVE_INFINITY);
+      expect(options.important).toBe(true);
+      expect(options.action.label).toBe('common.retry');
+      options.action.onClick();
+      await expect(pending).resolves.toEqual({ value: 'ok' });
+      expect(action).toHaveBeenCalledTimes(2);
+      expect(sonner.success).toHaveBeenCalledWith('done');
+    });
+
+    it('returns at once without „Erneut versuchen“ when the action starts in a form', async () => {
+      const form = document.body.appendChild(document.createElement('form'));
+      const button = form.appendChild(document.createElement('button'));
+      button.focus();
+      await expect(runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')))).resolves.toBeUndefined();
+      expect(sonner.error).toHaveBeenCalledWith('errors.name-taken', { duration: Number.POSITIVE_INFINITY, important: true });
+      form.remove();
+    });
+
+    it('resolves undefined when the error toast is closed', async () => {
+      const pending = runner.run(() => Promise.reject(new Error('boom')));
+      await vi.waitFor(() => expect(sonner.error).toHaveBeenCalledOnce());
+      sonner.error.mock.calls[0][1].onDismiss();
+      await expect(pending).resolves.toBeUndefined();
+    });
   });
 });

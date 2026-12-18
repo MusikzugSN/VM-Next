@@ -41,7 +41,7 @@
     </div>
   }
 
-  <div class="flex min-h-[70dvh] flex-col overflow-hidden rounded-medium border md:flex-row">
+  <div #workspace data-review-workspace tabindex="-1" class="flex min-h-[70dvh] flex-col overflow-hidden rounded-medium border md:flex-row" [attr.aria-label]="'library.review.workspace' | transloco" role="region" (keydown)="onKey($event)">
     @if (!viewport.isMobile()) {
       <section [attr.aria-label]="'library.review.queue' | transloco" class="flex shrink-0 flex-col border-e bg-sidebar" [class]="queueOpen() ? 'w-64' : 'w-14 items-center'">
         <div class="flex items-center gap-2 border-b p-2">
@@ -252,10 +252,10 @@
         }
 
         <div class="mt-auto flex gap-2 md:flex-col-reverse" [class.sticky]="viewport.isMobile()" [class.bottom-16]="viewport.isMobile()">
-          <button vm-button variant="outlined" type="button" class="flex-1 border-destructive text-destructive-ink md:flex-none" [zDisabled]="busy()" (click)="reject()">
+          <button vm-button variant="outlined" type="button" class="flex-1 border-destructive text-destructive-ink md:flex-none" [zDisabled]="busy()" aria-keyshortcuts="R" (click)="reject()">
             {{ 'library.review.reject' | transloco }}
           </button>
-          <button vm-button type="button" class="flex-[1.6] md:flex-none" [zLoading]="busy()" [zDisabled]="!canApprove()" (click)="approve()">
+          <button vm-button type="button" class="flex-[1.6] md:flex-none" [zLoading]="busy()" [zDisabled]="!canApprove()" aria-keyshortcuts="A" (click)="approve()">
             {{ 'library.review.approve' | transloco }}
           </button>
         </div>

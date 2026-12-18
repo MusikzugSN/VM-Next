@@ -3,6 +3,7 @@
 } @else if (data(); as d) {
   <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()" novalidate>
     <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <vm-required-hint />
       <vm-member-fields [(draft)]="draft" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md" />
       <vm-member-custom-fields [fields]="d.customFieldDefinitions" [(values)]="custom" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md-cf" />
     </div>

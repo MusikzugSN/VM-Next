@@ -4,10 +4,12 @@
   </vm-dialog-header>
 
   <form id="voice-form" class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto md:max-h-[65dvh] md:flex-none" novalidate (submit)="$event.preventDefault(); save()">
+    <vm-required-hint />
     <div class="flex flex-col gap-2">
       <label vm-field>
         <span vm-field-label>{{ 'library.voices.name' | transloco }} *</span>
         <input
+          aria-required="true"
           vm-input
           cdkFocusInitial
           type="text"

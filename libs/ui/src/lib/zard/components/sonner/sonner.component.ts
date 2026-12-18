@@ -90,6 +90,8 @@ const DEFAULT_TOAST_OPTIONS: ToasterProps['toastOptions'] = {
   viewProviders: [provideIcons({ lucideCircleCheck, lucideInfo, lucideLoader2, lucideOctagonX, lucideTriangleAlert })],
   host: {
     'data-slot': 'sonner',
+    '(focusin)': 'holdWhileFocused()',
+    '(focusout)': 'releaseOnBlur($event)',
   },
   exportAs: 'zSonner',
 })
@@ -172,6 +174,19 @@ export class ZardSonnerComponent {
       this.promote();
     }
   };
+
+  protected holdWhileFocused(): void {
+    this.toastList()?.dispatchEvent(new MouseEvent('mouseenter'));
+  }
+
+  protected releaseOnBlur(event: FocusEvent): void {
+    if (event.relatedTarget instanceof Node && this.host.contains(event.relatedTarget)) return;
+    this.toastList()?.dispatchEvent(new MouseEvent('mouseleave'));
+  }
+
+  private toastList(): HTMLElement | null {
+    return this.host.querySelector<HTMLElement>('[data-sonner-toaster]');
+  }
 
   private promote(): void {
     this.host.setAttribute('popover', 'manual');

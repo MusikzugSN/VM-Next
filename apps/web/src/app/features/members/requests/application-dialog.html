@@ -92,7 +92,7 @@
       <div class="grid gap-3 sm:grid-cols-2">
         <label vm-field>
           <span vm-field-label>{{ 'members.applications.startStatus' | transloco }} *</span>
-          <select vm-select [value]="statusKey()" (change)="statusKey.set($any($event.target).value)">
+          <select aria-required="true" vm-select [value]="statusKey()" (change)="statusKey.set($any($event.target).value)">
             @for (s of a.statuses; track s.key) {
               <option [value]="s.key" [selected]="s.key === statusKey()">{{ s.name }}</option>
             }

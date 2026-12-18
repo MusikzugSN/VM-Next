@@ -144,7 +144,7 @@
     </div>
     <label vm-field class="sm:w-56">
       <span vm-field-label>{{ 'me.memberData.changes.validFrom' | transloco }} *</span>
-      <input vm-input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
+      <input aria-required="true" vm-input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
     </label>
     <label vm-field>
       <span vm-field-label>{{ 'me.memberData.changes.message' | transloco }}</span>

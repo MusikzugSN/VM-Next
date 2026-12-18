@@ -24,7 +24,7 @@
   </label>
   <label vm-field>
     <span vm-field-label>{{ 'system.ensembles.parent' | transloco }} *</span>
-    <select vm-select [value]="newParentId()" (change)="newParentId.set($any($event.target).value)">
+    <select aria-required="true" vm-select [value]="newParentId()" (change)="newParentId.set($any($event.target).value)">
       @for (e of parents(); track e.id) {
         <option [value]="e.id" [selected]="e.id === newParentId()">{{ e | treeLabel }}</option>
       }

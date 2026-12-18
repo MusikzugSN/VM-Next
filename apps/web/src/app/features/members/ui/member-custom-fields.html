@@ -40,7 +40,7 @@
             <div class="flex flex-col gap-1.5">
               <label class="font-medium" [for]="id">{{ field.name }}{{ field.required ? ' *' : '' }}</label>
               @if (field.type === 'select') {
-                <select [id]="id" vm-select [value]="text(field)" (change)="set(field, $any($event.target).value)" [attr.aria-invalid]="error(field) ? 'true' : null" [attr.aria-describedby]="id + '-purpose'">
+                <select [id]="id" vm-select [attr.aria-required]="field.required || null" [value]="text(field)" (change)="set(field, $any($event.target).value)" [attr.aria-invalid]="error(field) ? 'true' : null" [attr.aria-describedby]="id + '-purpose'">
                   <option value="">–</option>
                   @for (option of field.options; track option.id) {
                     <option [value]="option.id" [selected]="option.id === text(field)">{{ option.label }}</option>
@@ -50,6 +50,7 @@
                 <input
                   vm-input
                   [id]="id"
+                  [attr.aria-required]="field.required || null"
                   [type]="field.type === 'date' ? 'date' : field.type === 'link' ? 'url' : 'text'"
                   [attr.inputmode]="field.type === 'number' ? 'decimal' : null"
                   [placeholder]="field.type === 'link' ? 'https://' : ''"

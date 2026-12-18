@@ -20,6 +20,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { instrumentFromVoiceName } from './voice-name';
 import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { moveItem } from '../../../core/util/move-item';
+import { RequiredHint } from '../../../shared/ui/required-hint';
 
 type Voice = VoiceListResponse['groups'][number]['voices'][number];
 
@@ -30,7 +31,7 @@ export interface VoiceDialogTarget {
 
 @Component({
   selector: 'vm-voice-dialog',
-  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus, VmChip],
+  imports: [RequiredHint, VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus, VmChip],
   viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },

@@ -219,9 +219,61 @@ body:has(> .cdk-drag-preview) * {
   cursor: grabbing;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cdk-drag-animating,
-  .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
-    transition: none;
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html {
+  scroll-padding-top: calc(var(--mat-sys-header-height) + var(--mat-sys-spacing-md));
+  scroll-padding-bottom: var(--mat-sys-spacing-md);
+}
+html:has([data-bottom-nav]) {
+  scroll-padding-bottom: calc(4rem + var(--mat-sys-spacing-md));
+}
+html:has([data-selection-bar]) {
+  scroll-padding-bottom: 7rem;
+}
+html:has([data-bottom-nav]):has([data-selection-bar]) {
+  scroll-padding-bottom: 10rem;
+}
+
+@media (forced-colors: active) {
+  button[vm-button],
+  a[vm-button],
+  button[vm-icon-button],
+  a[vm-icon-button],
+  [vm-badge],
+  [data-sonner-toast] {
+    border: 1px solid ButtonText;
+  }
+  [aria-current]:not([aria-current='false']) {
+    color: Highlight;
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+  input[type='checkbox'][vm-checkbox] {
+    appearance: auto;
+  }
+  [data-switch-track] {
+    border-color: ButtonText;
+  }
+  [data-switch-thumb] {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  [role='switch'][aria-checked='true'] [data-switch-track] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+  }
+  [role='switch'][aria-checked='true'] [data-switch-thumb] {
+    background: HighlightText;
   }
 }
 

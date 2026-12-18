@@ -21,11 +21,11 @@
     <div class="grid gap-3 sm:grid-cols-2">
       <label vm-field>
         <span vm-field-label>{{ 'members.fields.firstName' | transloco }} *</span>
-        <input vm-input type="text" [maxLength]="limits.name" [value]="firstName()" (input)="firstName.set($any($event.target).value)" />
+        <input aria-required="true" vm-input type="text" [maxLength]="limits.name" [value]="firstName()" (input)="firstName.set($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.fields.lastName' | transloco }} *</span>
-        <input vm-input type="text" [maxLength]="limits.name" [value]="lastName()" (input)="lastName.set($any($event.target).value)" />
+        <input aria-required="true" vm-input type="text" [maxLength]="limits.name" [value]="lastName()" (input)="lastName.set($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.fields.phone' | transloco }}</span>

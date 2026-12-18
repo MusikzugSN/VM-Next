@@ -27,7 +27,7 @@ describe('ActionRunner.runOnce', () => {
 
   it('turns a failed request into a toast', async () => {
     await expect(runner.runOnce(() => throwError(() => new Error('boom')))).resolves.toBeUndefined();
-    expect(sonner.error).toHaveBeenCalledWith('errors.unknown');
+    expect(sonner.error).toHaveBeenCalledWith('errors.unknown', expect.anything());
   });
 
   it('also catches errors while the request is built, e.g. a missing path parameter', async () => {
@@ -35,6 +35,6 @@ describe('ActionRunner.runOnce', () => {
       throw new Error('Missing path parameter');
     });
     expect(result).toBeUndefined();
-    expect(sonner.error).toHaveBeenCalledWith('errors.unknown');
+    expect(sonner.error).toHaveBeenCalledWith('errors.unknown', expect.anything());
   });
 });

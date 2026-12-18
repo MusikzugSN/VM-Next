@@ -51,6 +51,6 @@ describe('ConfirmService.confirmedDelete', () => {
     confirm.mockImplementation((config) => config.zOnOk());
 
     await expect(service.confirmedDelete('title', 'text', {}, () => throwError(() => new Error('boom')))).resolves.toBeUndefined();
-    expect(sonner.error).toHaveBeenCalledWith('errors.unknown');
+    expect(sonner.error).toHaveBeenCalledWith('errors.unknown', expect.anything());
   });
 });

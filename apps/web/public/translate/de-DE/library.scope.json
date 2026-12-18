@@ -418,7 +418,8 @@
       "one": "1 Notenblatt wartet auf Freigabe",
       "other": "{{ count }} Notenblätter warten auf Freigabe"
     },
-    "shortcuts": "Tastenkürzel:",
+    "shortcuts": "Tastenkürzel im Prüfbereich:",
+    "workspace": "Prüfbereich",
     "keyApprove": "annehmen",
     "keyReject": "ablehnen",
     "keyBrowse": "vorheriger/nächster Upload",

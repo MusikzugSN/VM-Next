@@ -10,6 +10,6 @@
 >
   <label vm-field>
     <span vm-field-label>{{ 'members.changes.reason' | transloco }} *</span>
-    <textarea vm-textarea cdkFocusInitial rows="3" [maxLength]="max" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+    <textarea aria-required="true" vm-textarea cdkFocusInitial rows="3" [maxLength]="max" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
   </label>
 </vm-form-dialog>

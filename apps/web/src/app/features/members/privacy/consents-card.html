@@ -71,7 +71,7 @@
       <vm-form-dialog [(open)]="open" titleKey="members.consents.recordTitle" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
         <label vm-field>
           <span vm-field-label>{{ 'members.consents.type' | transloco }} *</span>
-          <select vm-select cdkFocusInitial [value]="typeId()" (change)="typeId.set($any($event.target).value)">
+          <select aria-required="true" vm-select cdkFocusInitial [value]="typeId()" (change)="typeId.set($any($event.target).value)">
             @for (c of d.items; track c.type.id) {
               <option [value]="c.type.id" [selected]="c.type.id === typeId()">{{ c.type.name }}</option>
             }
@@ -80,14 +80,14 @@
         <div class="grid gap-3 sm:grid-cols-3">
           <label vm-field>
             <span vm-field-label>{{ 'members.consents.decision' | transloco }} *</span>
-            <select vm-select [value]="decision()" (change)="decision.set($any($event.target).value)">
+            <select aria-required="true" vm-select [value]="decision()" (change)="decision.set($any($event.target).value)">
               <option value="granted" [selected]="decision() === 'granted'">{{ 'members.consents.states.granted' | transloco }}</option>
               <option value="revoked" [selected]="decision() === 'revoked'">{{ 'members.consents.states.revoked' | transloco }}</option>
             </select>
           </label>
           <label vm-field>
             <span vm-field-label>{{ 'members.consents.form' | transloco }} *</span>
-            <select vm-select [value]="form()" (change)="form.set($any($event.target).value)">
+            <select aria-required="true" vm-select [value]="form()" (change)="form.set($any($event.target).value)">
               @for (f of forms; track f) {
                 <option [value]="f" [selected]="f === form()">{{ 'members.consents.forms.' + f | transloco }}</option>
               }
@@ -95,13 +95,13 @@
           </label>
           <label vm-field>
             <span vm-field-label>{{ 'members.consents.decidedOn' | transloco }} *</span>
-            <input vm-input type="date" [value]="decidedOn()" (change)="decidedOn.set($any($event.target).value)" />
+            <input aria-required="true" vm-input type="date" [value]="decidedOn()" (change)="decidedOn.set($any($event.target).value)" />
           </label>
         </div>
         @if (d.needsGuardian) {
           <label vm-field>
             <span vm-field-label>{{ 'members.consents.guardian' | transloco }} *</span>
-            <input vm-input type="text" [maxLength]="maxGuardian" [value]="grantedBy()" (input)="grantedBy.set($any($event.target).value)" />
+            <input aria-required="true" vm-input type="text" [maxLength]="maxGuardian" [value]="grantedBy()" (input)="grantedBy.set($any($event.target).value)" />
           </label>
         }
       </vm-form-dialog>

@@ -30,10 +30,12 @@
 
   <section aria-labelledby="h-folder" vm-card class="flex flex-col gap-4 p-4 md:p-6">
     <h2 id="h-folder" class="text-title-large">{{ 'terms.folder' | transloco }}</h2>
+    <vm-required-hint />
     <div class="grid gap-4 md:grid-cols-2">
       <label vm-field>
         <span vm-field-label>{{ 'library.common.name' | transloco }} *</span>
         <input
+          aria-required="true"
           vm-input
           type="text"
           [maxLength]="nameMax"

@@ -1,3 +1,4 @@
+<vm-required-hint />
 <fieldset vm-card class="flex flex-col gap-4 p-4 md:p-6" [disabled]="readonly()">
   <legend class="sr-only">{{ 'library.form.fixed' | transloco }}</legend>
   <h2 class="text-title-large">{{ 'library.form.fixed' | transloco }}</h2>
@@ -104,6 +105,7 @@
               <select
                 [id]="'cf-' + field.id"
                 vm-select
+                [attr.aria-required]="field.required || null"
                 [value]="current ?? ''"
                 (change)="setCustom(field, $any($event.target).value)"
                 [attr.aria-invalid]="error(key) ? 'true' : null"
@@ -117,6 +119,7 @@
               <input
                 vm-input
                 [id]="'cf-' + field.id"
+                [attr.aria-required]="field.required || null"
                 [type]="field.type === 'number' ? 'text' : field.type === 'date' ? 'date' : field.type === 'link' ? 'url' : 'text'"
                 [attr.inputmode]="field.type === 'number' ? 'decimal' : null"
                 [placeholder]="field.type === 'link' ? 'https://' : ''"

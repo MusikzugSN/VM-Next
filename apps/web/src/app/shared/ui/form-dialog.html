@@ -12,6 +12,7 @@
     novalidate
     (submit)="$event.preventDefault(); submitted.emit()"
   >
+    <vm-required-hint />
     <ng-content />
   </form>
 

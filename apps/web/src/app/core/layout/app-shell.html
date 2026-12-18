@@ -86,6 +86,7 @@
 
     @if (viewport.isMobile()) {
       <nav
+        data-bottom-nav
         [attr.aria-label]="'shell.mobileNavigation' | transloco"
         class="fixed inset-x-0 bottom-0 z-20 grid h-16 bg-surface-container-low shadow-level2"
         [style.grid-template-columns]="'repeat(' + mobileNav().length + ', minmax(0, 1fr))'"

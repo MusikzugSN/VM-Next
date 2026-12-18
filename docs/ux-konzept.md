@@ -189,7 +189,7 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | Feldfehler | Eingabe ungültig | `vm-field-error` unter dem Feld, `aria-describedby` | `circle-alert`, `error` | das Feld |
 | Formularfehler ohne Feld | API lehnt ab, kein Pointer | Infobox über der Fußzeile des Dialogs bzw. über dem Formular | `circle-alert`, `error-container` | „Erneut versuchen“ oder Weg aus Satz 2 |
 | Snackbar Erfolg | Aktion ist erledigt | `VmToastService`, 4 s, `role="status"` | ohne Icon | optional „Rückgängig“ / „Öffnen“ (dann 10 s, siehe [Zeit und Bewegung](#zeit-und-bewegung)) |
-| Snackbar Fehler | Aktion aus einer Liste schlägt fehl | `VmToastService`, bleibt bis zum Schließen, `role="alert"` | `circle-alert` | „Erneut versuchen“ |
+| Snackbar Fehler | Aktion aus einer Liste schlägt fehl | `ActionRunner`, bleibt bis zum Schließen, `aria-live="assertive"` | `circle-alert` | „Erneut versuchen“; startet die Aktion in einem Formular oder Dialog, ohne Aktion – der Fokus geht zurück auf den Absende-Button |
 | Infobox Information | Wissen für den Abschnitt | im Abschnitt, `vm-card variant="filled"` | `info`, `surface-container` | optional |
 | Infobox Warnung | Etwas fehlt oder hat Folgen, blockiert aber nicht | im Abschnitt | `triangle-alert`, `warning-container` | Pflicht: Weg zur Behebung |
 | Infobox Fehler | Abschnitt lädt nicht | im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
@@ -275,7 +275,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 | Meldung | Ansage |
 | --- | --- |
 | Snackbar Erfolg | `role="status"` |
-| Snackbar Fehler | `role="alert"` |
+| Snackbar Fehler | `aria-live="assertive"` (ngx-sonner `important`) |
 | Infobox, die nach einer Aktion erscheint | Fehler `role="alert"`, Warnung und Information `role="status"` |
 | Infobox, die beim Laden der Seite schon da ist | keine Live-Rolle |
 | Feldfehler | keine Live-Rolle; `aria-invalid="true"` am Feld, Text über `aria-describedby`, Fokus nach der Tabelle oben |
@@ -286,7 +286,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 ### Zeit und Bewegung
 
 1. **Snackbars mit Aktion** („Rückgängig“, „Öffnen“) stehen 10 s, halten bei Hover und Fokus an und sind per Tastenkürzel erreichbar (2.2.1). Was die Aktion bietet, geht immer auch ohne Snackbar: Archiviertes lässt sich wiederherstellen, Entferntes wieder hinzufügen, Geöffnetes über die Liste öffnen.
-2. **Fehler-Snackbars** bleiben, bis sie geschlossen werden.
+2. **Fehler-Snackbars** bleiben, bis sie geschlossen werden. Solange eine Snackbar den Fokus hat, läuft auch bei Erfolgsmeldungen keine Zeit ab.
 3. **Keine Zeitgrenze in Formularen.** Läuft die Sitzung ab, gehen Eingaben nicht stillschweigend verloren: Das Speichern scheitert mit „Deine Sitzung ist abgelaufen. Melde dich erneut an.“, das Formular bleibt offen.
 4. **Nichts bewegt sich von selbst** länger als 5 s, nichts blinkt öfter als dreimal je Sekunde (2.2.2, 2.3.1). Fortschrittsanzeiger sind ausgenommen.
 5. **`prefers-reduced-motion: reduce`** schaltet alle Übergänge und Animationen ab, nicht nur das Ziehen; Zustände wechseln dann sofort.
@@ -295,7 +295,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 ### Formulare
 
 1. **Jedes Feld hat ein sichtbares Label** (`label[vm-field]`, Gruppen als `fieldset` mit `legend`); ein Platzhalter ersetzt nie das Label (1.3.1, 3.3.2).
-2. **Pflichtfelder** tragen `*` hinter dem Label und `required` am Feld. Über dem ersten Feld steht einmal der Satz „Felder mit * sind Pflichtfelder.“; sind alle Felder Pflicht, entfällt beides.
+2. **Pflichtfelder** tragen `*` hinter dem Label und `required` am Feld (bei Feldern, die Angular selbst prüft, `aria-required="true"`, damit der Browser nicht eigene Meldungen zeigt). Den Hinweissatz setzt `vm-required-hint`; er erscheint nur, wenn ein Teil der Felder Pflicht ist. Über dem ersten Feld steht einmal der Satz „Felder mit * sind Pflichtfelder.“; sind alle Felder Pflicht, entfällt beides.
 3. **Hilfetext** steht unter dem Feld und ist mit `aria-describedby` verbunden, zusammen mit einem Feldfehler (erst Fehler, dann Hilfe).
 4. **Wann geprüft wird:** beim Speichern bzw. „Weiter“; danach prüft ein Feld mit Fehler bei jeder Änderung neu, damit der Fehler verschwindet, sobald er behoben ist. Während der ersten Eingabe erscheint kein Fehler (3.3.1).
 5. **„Speichern“ ist nur ohne Änderung gesperrt.** Bei ungültigen Eingaben bleibt es klickbar und zeigt die Fehler; ein gesperrter Button erklärt nicht, was fehlt.
@@ -325,7 +325,8 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 
 ### Prüfen
 
-- Jede Route hat einen E2E-Test mit `axe-core`; Befunde der Stufen `serious` und `critical` lassen den Test scheitern.
+- Jede Route hat einen E2E-Test mit `axe-core` (`apps/web-e2e/src/a11y.spec.ts`); Befunde der Stufen `serious` und `critical` lassen den Test scheitern. Der Test läuft gegen eine laufende Instanz: `E2E_BASE_URL=… E2E_USERNAME=… E2E_PASSWORD=… pnpm nx e2e web-e2e`. Ohne `E2E_BASE_URL` überspringt er sich. Routen mit Parameter nimmt er aus Links, die er auf vorherigen Seiten gefunden hat; fehlen Daten, prüft er die Seite „nicht gefunden“.
+- Die Fokusführung nach der Tabelle in [Tastatur und Fokus](#tastatur-und-fokus) übernimmt zentral `core/a11y/focus-guide.ts` (Zeile verschwindet, Fehler nach dem Absenden) und `vm-list-state` („Mehr laden“).
 - Neue Seiten und neue `vm-*`-Bausteine werden vor dem Merge von Hand geprüft: nur mit Tastatur, bei 320 px Breite bzw. 400 % Zoom und mit einem Screenreader (NVDA mit Firefox oder VoiceOver mit Safari).
 
 ## 7. Sprache und Glossar
@@ -424,14 +425,10 @@ Stand 18.12.2026. Gescannt wurden 487 Buttons und Links in 173 Templates sowie r
 
 | Befund | Stellen | Regel |
 | --- | --- | --- |
-| Fehler-Snackbars schließen sich nach 4 s und bieten kein „Erneut versuchen“ | `core/actions/action-runner.ts` | [Zeit und Bewegung](#zeit-und-bewegung) 2, Abschnitt 4 › Art und Ort |
-| Tastenkürzel A, R, ←, → hängen am `document` und wirken auf der ganzen Seite | `library/review/review-page.ts` | [Tastatur und Fokus](#tastatur-und-fokus) 2 (2.1.4) |
-| `prefers-reduced-motion` schaltet nur die Übergänge beim Ziehen ab | `apps/web/src/styles.css` | [Zeit und Bewegung](#zeit-und-bewegung) 5 |
-| Kein `scroll-padding` für Kopf und Selection Bar | global | [Seitenaufbau](#seitenaufbau-und-darstellung) 7 (2.4.11) |
-| Keine Regeln für `forced-colors` | global, `libs/ui` | [Seitenaufbau](#seitenaufbau-und-darstellung) 8 |
-| Pflichtfelder: `*` nur bei eigenen Feldern, feste Pflichtfelder ohne Kennzeichen, Hinweissatz fehlt | `score-form.html`, `member-custom-fields.html`, `member-fields.html` | [Formulare](#formulare) 2 |
-| Fokusführung nach Löschen, „Mehr laden“ und Formularfehlern nicht umgesetzt bzw. nicht geprüft | Listen und Formulare | [Tastatur und Fokus](#tastatur-und-fokus) 3 |
-| `axe-core` nur in zwei Unit-Tests, kein E2E-Test je Route | `member-score-list.spec.ts`, `print-history-page.spec.ts` | [Prüfen](#prüfen) |
+| Name vergeben wird im Namensdialog als Snackbar gemeldet statt am Feld | `shared/ui/form-dialog`, Aufrufer mit `errors.name-taken` | Abschnitt 4 › Art und Ort, [Formulare](#formulare) |
+| Viele Dialoge sperren „Speichern“, solange Eingaben ungültig sind (`canSubmit`) | Dialoge mit `canSubmit` | [Formulare](#formulare) 5 |
+| „Mehr laden“ ohne `vm-list-state`: Fokus geht nicht zum ersten neuen Element | Prüfwarteschlange, Protokoll | [Tastatur und Fokus](#tastatur-und-fokus) 3 |
+| Name der Snackbar-Region ist englisch („Notifications alt+T“) und kommt aus ngx-sonner | `libs/ui` › `sonner` | [Namen und Rollen](#namen-und-rollen) |
 
 ### Umsetzung
 
@@ -448,5 +445,4 @@ Je Punkt ein PR; Schlüssel ändern, nicht doppeln, `pnpm nx test web` (prüft d
 | U-07 | Leerzustände und Erfolgs-Snackbars als Sätze. |
 | U-08 | Füllwörter in allen Scopes entfernen; Test, der „bitte“, „leider“, „einfach“, „erfolgreich“ in Meldungsschlüsseln findet. |
 | U-09 | `vm-tooltip` für Icon-Buttons (M3 Plain Tooltip). |
-| U-10 | Barrierefreiheit nach [Abschnitt 6](#6-barrierefreiheit): Snackbars (Rollen, Dauer, Fehler bleibt), Kürzel der Prüfansicht auf den Bereich begrenzen, `scroll-padding`, `prefers-reduced-motion` global, `forced-colors`, Pflichtfeld-Kennzeichen, Fokusführung. |
-| U-11 | E2E-Test mit `axe-core` je Route. |
+| U-10 | Restliche Befunde aus [Barrierefreiheit](#barrierefreiheit): Feldfehler statt Snackbar im Namensdialog, `canSubmit` nur noch für „ohne Änderung“, „Mehr laden“ in Prüfwarteschlange und Protokoll, deutscher Name der Snackbar-Region. |
