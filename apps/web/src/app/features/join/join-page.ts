@@ -13,13 +13,14 @@ import { BrandingStore } from '../../core/branding/branding.store';
 import { ClubLogo } from '../../core/branding/club-logo';
 import { LegalLinks } from '../../core/legal/legal-links';
 import { RequiredHint } from '../../shared/ui/required-hint';
+import { FormProblems } from '../../shared/ui/form-problems';
 
 type Person = Record<'firstName' | 'lastName' | 'birthDate' | 'email' | 'phone' | 'street' | 'postalCode' | 'city' | 'instrument' | 'gender', string>;
 type Guardian = Record<'firstName' | 'lastName' | 'phone' | 'email', string>;
 
 @Component({
   selector: 'vm-join-page',
-  imports: [RequiredHint, RouterLink, TranslocoPipe, DecimalPipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, ClubLogo, LegalLinks],
+  imports: [FormProblems, RequiredHint, RouterLink, TranslocoPipe, DecimalPipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, ClubLogo, LegalLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './join-page.html',
 })

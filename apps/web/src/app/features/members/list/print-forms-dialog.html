@@ -5,6 +5,7 @@
   [titleParams]="{ count: memberIds().length }"
   [submitKey]="batch() ? null : 'members.list.printForms.submit'"
   [canSubmit]="recipients().length > 0"
+  problemKey="members.list.printForms.noRecipients"
   [busy]="busy()"
   (submitted)="submit()"
 >

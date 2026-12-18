@@ -1,7 +1,7 @@
 @if (resource.error()) {
   <vm-page-problem [error]="resource.error()" />
 } @else if (resource.hasValue()) {
-  <form vm-card class="flex flex-col gap-4 p-4 md:p-6" (submit)="$event.preventDefault(); save()" novalidate>
+  <form vm-card class="flex flex-col gap-4 p-4 md:p-6" [vmFormProblems]="valid()" (submit)="$event.preventDefault(); save()" novalidate>
     <p class="text-muted-foreground">{{ 'members.numbers.intro' | transloco }}</p>
     <fieldset class="contents" [disabled]="readonly()">
       <div class="grid gap-3 sm:grid-cols-3">
@@ -22,7 +22,7 @@
     </fieldset>
     <p aria-live="polite">{{ 'members.numbers.example' | transloco: { number: example() } }}</p>
     @if (!readonly()) {
-      <button vm-button type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+      <button vm-button type="submit" class="self-start" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
     }
   </form>
 }

@@ -53,12 +53,13 @@ import { clampCrop, initialPages, isTypingTarget, NO_CROP, rotate, toTransforms,
 import { ReviewPreview } from './review-preview';
 import { selectOr, valueOr } from '../../../core/util/resource-value';
 import { isAbort, ScanConverter } from '../../uploads/scan-convert/scan-converter';
+import { FocusNewItems } from '../../../shared/ui/focus-new-items';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 @Component({
   selector: 'vm-library-review-page',
-  imports: [VmCheckbox, VmField, VmFieldLabel, VmFieldError, VmSelect,
+  imports: [FocusNewItems, VmCheckbox, VmField, VmFieldLabel, VmFieldError, VmSelect,
     DatePipe,
     RouterLink,
     NgIcon,

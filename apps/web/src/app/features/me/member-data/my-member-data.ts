@@ -71,7 +71,17 @@ export class MyMemberData {
     }
     return out;
   });
-  protected readonly valid = computed(() => Object.keys(this.changes()).length > 0 && !!this.validFrom() && (this.changes().lastName === undefined || !!this.changes().lastName));
+  protected readonly hasChanges = computed(() => Object.keys(this.changes()).length > 0);
+  protected readonly valid = computed(() => !!this.validFrom() && (this.changes().lastName === undefined || !!this.changes().lastName));
+  protected readonly autocomplete: Record<ChangeField, string> = {
+    lastName: 'family-name',
+    email: 'email',
+    phone: 'tel',
+    mobile: 'tel',
+    street: 'street-address',
+    postalCode: 'postal-code',
+    city: 'address-level2',
+  };
 
   protected exportUrl(format: 'pdf' | 'json'): string {
     return `${apiUrl('me', 'dataExport')}?format=${format}`;

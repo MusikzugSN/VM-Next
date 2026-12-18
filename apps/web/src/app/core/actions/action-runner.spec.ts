@@ -68,6 +68,27 @@ describe('ActionRunner', () => {
     expect(sonner.error).toHaveBeenCalledOnce();
   });
 
+  it('hands problems to the field handler of the form that started the action instead of a snackbar', async () => {
+    const handler = vi.fn((problem: unknown) => problem instanceof ApiProblem && problem.code === 'name-taken');
+    const result = await runner.withFieldProblems(handler, () => runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken'))));
+    expect(result).toBeUndefined();
+    expect(handler).toHaveBeenCalledOnce();
+    expect(sonner.error).not.toHaveBeenCalled();
+  });
+
+  it('shows the snackbar when the field handler does not take the problem', async () => {
+    await runner.withFieldProblems(() => false, () => runner.run(() => Promise.reject(new ApiProblem(500, 'internal-error'))));
+    expect(sonner.error).toHaveBeenCalledOnce();
+  });
+
+  it('does not keep the field handler for later actions', async () => {
+    const handler = vi.fn(() => true);
+    await runner.withFieldProblems(handler, () => Promise.resolve());
+    await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')));
+    expect(handler).not.toHaveBeenCalled();
+    expect(sonner.error).toHaveBeenCalledOnce();
+  });
+
   describe('with a toaster on the page', () => {
     let toaster: HTMLElement;
 

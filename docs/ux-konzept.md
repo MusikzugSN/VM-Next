@@ -188,8 +188,8 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | --- | --- | --- | --- | --- |
 | Feldfehler | Eingabe ungültig | `vm-field-error` unter dem Feld, `aria-describedby` | `circle-alert`, `error` | das Feld |
 | Formularfehler ohne Feld | API lehnt ab, kein Pointer | Infobox über der Fußzeile des Dialogs bzw. über dem Formular | `circle-alert`, `error-container` | „Erneut versuchen“ oder Weg aus Satz 2 |
-| Snackbar Erfolg | Aktion ist erledigt | `VmToastService`, 4 s, `role="status"` | ohne Icon | optional „Rückgängig“ / „Öffnen“ (dann 10 s, siehe [Zeit und Bewegung](#zeit-und-bewegung)) |
-| Snackbar Fehler | Aktion aus einer Liste schlägt fehl | `ActionRunner`, bleibt bis zum Schließen, `aria-live="assertive"` | `circle-alert` | „Erneut versuchen“; startet die Aktion in einem Formular oder Dialog, ohne Aktion – der Fokus geht zurück auf den Absende-Button |
+| Snackbar Erfolg | Aktion ist erledigt | `VmToastService`, 4 s, angesagt über `role="status"` | ohne Icon | optional „Rückgängig“ / „Öffnen“ (dann 10 s, siehe [Zeit und Bewegung](#zeit-und-bewegung)) |
+| Snackbar Fehler | Aktion schlägt fehl, ohne dass ein Feld schuld ist | `ActionRunner`, bleibt bis zum Schließen, angesagt über `role="alert"` | `circle-alert` | „Erneut versuchen“; startet die Aktion in einem Formular oder Dialog, ohne Aktion – der Fokus geht zurück auf den Absende-Button |
 | Infobox Information | Wissen für den Abschnitt | im Abschnitt, `vm-card variant="filled"` | `info`, `surface-container` | optional |
 | Infobox Warnung | Etwas fehlt oder hat Folgen, blockiert aber nicht | im Abschnitt | `triangle-alert`, `warning-container` | Pflicht: Weg zur Behebung |
 | Infobox Fehler | Abschnitt lädt nicht | im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
@@ -270,12 +270,12 @@ Maßstab ist WCAG 2.2, Stufe AA (`requirements.md` › Nicht-funktionale Anforde
 
 ### Statusmeldungen
 
-Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-Region steht schon im DOM, bevor der Text hineinkommt.
+Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-Region steht schon im DOM, bevor der Text hineinkommt. Für Snackbars legt `vm-toaster` beim Start zwei unsichtbare Regionen an (`role="status"` und `role="alert"`) und schreibt jede neue Meldung einmal hinein; die Snackbar selbst trägt `aria-live="off"`, damit nichts doppelt angesagt wird.
 
 | Meldung | Ansage |
 | --- | --- |
 | Snackbar Erfolg | `role="status"` |
-| Snackbar Fehler | `aria-live="assertive"` (ngx-sonner `important`) |
+| Snackbar Fehler | `role="alert"` |
 | Infobox, die nach einer Aktion erscheint | Fehler `role="alert"`, Warnung und Information `role="status"` |
 | Infobox, die beim Laden der Seite schon da ist | keine Live-Rolle |
 | Feldfehler | keine Live-Rolle; `aria-invalid="true"` am Feld, Text über `aria-describedby`, Fokus nach der Tabelle oben |
@@ -298,7 +298,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 2. **Pflichtfelder** tragen `*` hinter dem Label und `required` am Feld (bei Feldern, die Angular selbst prüft, `aria-required="true"`, damit der Browser nicht eigene Meldungen zeigt). Den Hinweissatz setzt `vm-required-hint`; er erscheint nur, wenn ein Teil der Felder Pflicht ist. Über dem ersten Feld steht einmal der Satz „Felder mit * sind Pflichtfelder.“; sind alle Felder Pflicht, entfällt beides.
 3. **Hilfetext** steht unter dem Feld und ist mit `aria-describedby` verbunden, zusammen mit einem Feldfehler (erst Fehler, dann Hilfe).
 4. **Wann geprüft wird:** beim Speichern bzw. „Weiter“; danach prüft ein Feld mit Fehler bei jeder Änderung neu, damit der Fehler verschwindet, sobald er behoben ist. Während der ersten Eingabe erscheint kein Fehler (3.3.1).
-5. **„Speichern“ ist nur ohne Änderung gesperrt.** Bei ungültigen Eingaben bleibt es klickbar und zeigt die Fehler; ein gesperrter Button erklärt nicht, was fehlt.
+5. **„Speichern“ ist nur ohne Änderung gesperrt.** Bei ungültigen Eingaben bleibt es klickbar und zeigt die Fehler; ein gesperrter Button erklärt nicht, was fehlt. Umgesetzt mit der Direktive `vmFormProblems` (`shared/ui/form-problems.ts`): Sie bekommt, ob die Eingaben gültig sind, und zeigt beim Absenden an jedem leeren Pflichtfeld und an jedem Feld außerhalb von `min`, `max`, `pattern` oder `type` einen Feldfehler, setzt `aria-invalid` und `aria-describedby` und fokussiert das erste Feld. Erklärt kein Feld das Problem, fokussiert sie eine vorhandene Infobox `role="alert"` oder zeigt den Satz aus `vmFormProblemsKey` (Standard: `common.formIncomplete`). In `vm-form-dialog` heißen die Eingänge `canSubmit` (gültig) und `problemKey`; `changed` sperrt „Speichern“, solange nichts geändert ist.
 6. **Zweck der Eingabe (1.3.5):** Felder mit eigenen Daten der Person am Bildschirm tragen ein `autocomplete`-Token – im Aufnahmeantrag, in Meine Mitgliedsdaten und im Impressum der Konfiguration:
 
 | Feld | `autocomplete` |
@@ -326,7 +326,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 ### Prüfen
 
 - Jede Route hat einen E2E-Test mit `axe-core` (`apps/web-e2e/src/a11y.spec.ts`); Befunde der Stufen `serious` und `critical` lassen den Test scheitern. Der Test läuft gegen eine laufende Instanz: `E2E_BASE_URL=… E2E_USERNAME=… E2E_PASSWORD=… pnpm nx e2e web-e2e`. Ohne `E2E_BASE_URL` überspringt er sich. Routen mit Parameter nimmt er aus Links, die er auf vorherigen Seiten gefunden hat; fehlen Daten, prüft er die Seite „nicht gefunden“.
-- Die Fokusführung nach der Tabelle in [Tastatur und Fokus](#tastatur-und-fokus) übernimmt zentral `core/a11y/focus-guide.ts` (Zeile verschwindet, Fehler nach dem Absenden) und `vm-list-state` („Mehr laden“).
+- Die Fokusführung nach der Tabelle in [Tastatur und Fokus](#tastatur-und-fokus) übernimmt zentral `core/a11y/focus-guide.ts` (Zeile verschwindet, Fehler nach dem Absenden) und `vm-list-state` bzw. die Direktive `vmFocusNewItems` („Mehr laden“ ohne `vm-list-state`). Fehler einer Aktion, die zu einem Feld gehören, gibt eine Komponente mit `ActionRunner.withFieldProblems` an das Feld statt an die Snackbar (Vorbild: `shared/ui/name-dialog.ts`).
 - Neue Seiten und neue `vm-*`-Bausteine werden vor dem Merge von Hand geprüft: nur mit Tastatur, bei 320 px Breite bzw. 400 % Zoom und mit einem Screenreader (NVDA mit Firefox oder VoiceOver mit Safari).
 
 ## 7. Sprache und Glossar
@@ -412,7 +412,6 @@ Stand 18.12.2026. Gescannt wurden 487 Buttons und Links in 173 Templates sowie r
 | Befund | Anzahl / Stellen | Regel |
 | --- | --- | --- |
 | Füllwort „bitte“ | 43 Texte, davon 18 in `errors.*` und `validation.*` | 4.2 |
-| Pflichtfeld nicht als Satz, mit Füllwort | `validation.required` | 4.1, 4.3 |
 | „Ungültiger Wert/Format“ ohne Satz und ohne Weg | `validation.invalid_*` (6 Schlüssel) | 4.1, 4.4 |
 | Leerzustände ohne Verb | `common.empty`, `*.empty`, `*.none` (über 40 Schlüssel, z. B. „Keine Stücke gefunden.“) | Satzmuster „Leer“ |
 | Erfolgs-Snackbars ohne Verb | alle `*.saved`, `*.deleted` (über 40 Schlüssel), teils ohne Punkt (`system.settings.memberFields.*`) | Satzmuster „Erfolg“ |
@@ -423,12 +422,7 @@ Stand 18.12.2026. Gescannt wurden 487 Buttons und Links in 173 Templates sowie r
 
 ### Barrierefreiheit
 
-| Befund | Stellen | Regel |
-| --- | --- | --- |
-| Name vergeben wird im Namensdialog als Snackbar gemeldet statt am Feld | `shared/ui/form-dialog`, Aufrufer mit `errors.name-taken` | Abschnitt 4 › Art und Ort, [Formulare](#formulare) |
-| Viele Dialoge sperren „Speichern“, solange Eingaben ungültig sind (`canSubmit`) | Dialoge mit `canSubmit` | [Formulare](#formulare) 5 |
-| „Mehr laden“ ohne `vm-list-state`: Fokus geht nicht zum ersten neuen Element | Prüfwarteschlange, Protokoll | [Tastatur und Fokus](#tastatur-und-fokus) 3 |
-| Name der Snackbar-Region ist englisch („Notifications alt+T“) und kommt aus ngx-sonner | `libs/ui` › `sonner` | [Namen und Rollen](#namen-und-rollen) |
+Keine offenen Befunde; die Befunde aus U-10 und U-11 sind umgesetzt.
 
 ### Umsetzung
 
@@ -445,4 +439,3 @@ Je Punkt ein PR; Schlüssel ändern, nicht doppeln, `pnpm nx test web` (prüft d
 | U-07 | Leerzustände und Erfolgs-Snackbars als Sätze. |
 | U-08 | Füllwörter in allen Scopes entfernen; Test, der „bitte“, „leider“, „einfach“, „erfolgreich“ in Meldungsschlüsseln findet. |
 | U-09 | `vm-tooltip` für Icon-Buttons (M3 Plain Tooltip). |
-| U-10 | Restliche Befunde aus [Barrierefreiheit](#barrierefreiheit): Feldfehler statt Snackbar im Namensdialog, `canSubmit` nur noch für „ohne Änderung“, „Mehr laden“ in Prüfwarteschlange und Protokoll, deutscher Name der Snackbar-Region. |

@@ -12,6 +12,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { pluralKey } from '../../core/i18n/plural.pipe';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { selectOr } from '../../core/util/resource-value';
+import { FormProblems } from '../../shared/ui/form-problems';
 export function sheetsFor(pages: number, mode: PrintMode): number {
   return mode === 'duplex' ? Math.ceil(pages / 2) : pages;
 }
@@ -22,7 +23,7 @@ export function ruleEnd(rules: readonly PrintRule[], index: number): number | nu
 
 @Component({
   selector: 'vm-print-rules-editor',
-  imports: [VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, PageProblem],
+  imports: [FormProblems, VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, PageProblem],
   viewProviders: [provideIcons({ lucidePlus, lucideX, lucideRotateCcw })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },

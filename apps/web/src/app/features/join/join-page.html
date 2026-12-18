@@ -21,7 +21,7 @@
           <h1 class="text-headline-medium">{{ 'join.title' | transloco }}</h1>
           <p class="mt-2 text-muted-foreground">{{ 'join.intro' | transloco }}</p>
         </div>
-        <form class="flex flex-col gap-5" novalidate (submit)="$event.preventDefault(); submit(f)">
+        <form class="flex flex-col gap-5" novalidate [vmFormProblems]="canSubmit()" (submit)="$event.preventDefault(); submit(f)">
           <vm-required-hint />
           <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="h-you">
             <h2 id="h-you" class="text-title-large">{{ 'join.aboutYou' | transloco }}</h2>
@@ -166,7 +166,7 @@
               Website
               <input type="text" tabindex="-1" autocomplete="off" [value]="website()" (input)="website.set($any($event.target).value)" />
             </label>
-            <button vm-button variant="filled" type="submit" [zDisabled]="!canSubmit()" [zLoading]="busy()">{{ 'join.submit' | transloco }}</button>
+            <button vm-button variant="filled" type="submit" [zLoading]="busy()">{{ 'join.submit' | transloco }}</button>
           </section>
         </form>
       } @else if (!form.error()) {

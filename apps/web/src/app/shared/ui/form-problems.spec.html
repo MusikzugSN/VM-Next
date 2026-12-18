@@ -1,0 +1,8 @@
+<form novalidate [vmFormProblems]="valid()">
+  <label vm-field>
+    <span>Name *</span>
+    <input id="name" required aria-describedby="name-hint" />
+    <span id="name-hint">Hinweis</span>
+  </label>
+  <input id="note" />
+</form>

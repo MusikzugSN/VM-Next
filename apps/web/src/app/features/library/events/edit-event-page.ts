@@ -32,13 +32,14 @@ import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
 import { RequiredHint } from '../../../shared/ui/required-hint';
+import { FormProblems } from '../../../shared/ui/form-problems';
 
 
 type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
 
 @Component({
   selector: 'vm-library-edit-event-page',
-  imports: [RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, 
+  imports: [FormProblems, RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, 
     FormDialog,
     KeepFocus,
     CdkDropList,

@@ -12,6 +12,8 @@ const TOASTER_SELECTOR = 'vm-toaster, z-sonner';
 const FORM_SELECTOR = 'form, [role="dialog"]';
 const PERSISTENT_ERROR = { duration: Number.POSITIVE_INFINITY, important: true };
 
+export type FieldProblemHandler = (problem: unknown) => boolean;
+
 export interface RunOptions {
   /** Toast after success (i18n key + params). */
   success?: { key: string; params?: Record<string, unknown>; undo?: () => void };
@@ -32,6 +34,16 @@ export class ActionRunner {
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
   private readonly document = inject(DOCUMENT);
+  private readonly fieldProblemHandlers: FieldProblemHandler[] = [];
+
+  withFieldProblems<T>(handler: FieldProblemHandler, start: () => Promise<T>): Promise<T> {
+    this.fieldProblemHandlers.push(handler);
+    try {
+      return start();
+    } finally {
+      this.fieldProblemHandlers.pop();
+    }
+  }
 
   /** Success toast for results that are only known after the action (e.g. counts). */
   notify(key: string, params: Record<string, unknown> = {}, undo?: () => void): void {
@@ -42,6 +54,7 @@ export class ActionRunner {
 
   async run<T>(action: () => Promise<T>, options: RunOptions = {}): Promise<{ value: T } | undefined> {
     const fromForm = this.startedInForm();
+    const fieldProblems = this.fieldProblemHandlers.at(-1);
     options.busy?.set(true);
     let failure: unknown;
     try {
@@ -50,6 +63,7 @@ export class ActionRunner {
       return { value };
     } catch (error) {
       if (options.onProblem?.(error) === true) return undefined;
+      if (fieldProblems?.(error) === true) return undefined;
       failure = error;
     } finally {
       options.busy?.set(false);

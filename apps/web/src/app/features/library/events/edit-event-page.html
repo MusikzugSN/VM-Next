@@ -23,7 +23,7 @@
     </div>
   </div>
 
-  <form aria-labelledby="h-event" vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate (submit)="$event.preventDefault(); saveDetails()">
+  <form aria-labelledby="h-event" vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate [vmFormProblems]="!!name().trim() && !!date()" (submit)="$event.preventDefault(); saveDetails()">
     <vm-required-hint />
     <h2 id="h-event" class="text-title-large">{{ 'terms.event' | transloco }}</h2>
     <fieldset class="grid gap-4 md:grid-cols-2" [disabled]="!canEdit()">
@@ -42,7 +42,7 @@
         <span class="font-medium">{{ 'library.common.showInMyArea' | transloco }}</span>
       </span>
       @if (canEdit()) {
-        <button vm-button type="submit" [zDisabled]="!detailsDirty() || !name().trim() || !date()">{{ 'common.save' | transloco }}</button>
+        <button vm-button type="submit" [zDisabled]="!detailsDirty()">{{ 'common.save' | transloco }}</button>
       }
     </div>
   </form>

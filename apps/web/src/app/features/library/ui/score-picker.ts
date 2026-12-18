@@ -12,6 +12,7 @@ import { VmButton, VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
 import { debounced } from '../../../core/util/debounced';
 import { SearchField } from '../../../shared/ui/search-field';
 import { selectOr } from '../../../core/util/resource-value';
+import { FormProblems } from '../../../shared/ui/form-problems';
 
 export interface CandidatePage {
   items: ScoreCandidate[];
@@ -25,7 +26,7 @@ export interface PickedScore {
 
 @Component({
   selector: 'vm-score-picker',
-  imports: [VmField, VmFieldLabel, NgIcon, TranslocoPipe, VmButton, VmInput, SearchField],
+  imports: [FormProblems, VmField, VmFieldLabel, NgIcon, TranslocoPipe, VmButton, VmInput, SearchField],
   viewProviders: [provideIcons({ lucidePlus })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },

@@ -1,21 +1,16 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, model, output, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { VmButton, VmDialogImports } from '@vm-web/ui';
+import { FormProblems } from './form-problems';
 import { RequiredHint } from './required-hint';
 
 let nextId = 0;
 
-/**
- * Frame of every create/add/edit dialog: title, scrolling form body, footer with „Abbrechen“ and
- * the submit button. Full screen on phones, centered panel from md on (see `dialogVariants`).
- * Mark the first field with `cdkFocusInitial`, so the focus starts there instead of on „Schließen“.
- */
 @Component({
   selector: 'vm-form-dialog',
-  imports: [RequiredHint, TranslocoPipe, VmButton, VmDialogImports],
+  imports: [FormProblems, RequiredHint, TranslocoPipe, VmButton, VmDialogImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The dialog renders in an overlay; its host must not take up space (or a gap) in the page.
   host: { style: 'display: contents' },
   templateUrl: './form-dialog.html',
 })
@@ -24,21 +19,34 @@ export class FormDialog {
   readonly titleKey = input.required<string>();
   readonly titleParams = input<Record<string, unknown>>({});
   readonly descriptionKey = input<string | null>(null);
-  /** Text of the submit button; `null` hides it (e.g. pickers that act on every click). */
   readonly submitKey = input<string | null>('common.save');
   readonly canSubmit = input(true);
+  readonly problemKey = input('common.formIncomplete');
+  readonly changed = input(true);
   readonly busy = input(false);
-  /** Width from md on, e.g. `'32rem'`. */
   readonly width = input<string | undefined>(undefined);
   readonly submitted = output<void>();
 
   protected readonly formId = `vm-form-dialog-${++nextId}`;
+  private readonly problems = viewChild(FormProblems);
+
+  constructor() {
+    effect(() => {
+      this.open();
+      this.problems()?.clear();
+    });
+  }
+
+  revealProblems(): void {
+    this.problems()?.reveal();
+  }
+
+  protected submit(event: Event): void {
+    event.preventDefault();
+    if (this.canSubmit() && !this.busy()) this.submitted.emit();
+  }
 }
 
-/**
- * Runs the save callback of a dialog: busy while running, closes the dialog on success.
- * Failures stay in the dialog (the callback shows the toast via `ActionRunner`).
- */
 export async function runDialogSave(state: { busy: { set(v: boolean): void }; open: { set(v: boolean): void } }, save: () => Promise<boolean>): Promise<void> {
   state.busy.set(true);
   try {

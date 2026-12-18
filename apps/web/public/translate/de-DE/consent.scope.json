@@ -36,5 +36,6 @@
       "title": "Code unbekannt",
       "text": "Diesen Code gibt es nicht oder nicht mehr. Prüfe die Eingabe."
     }
-  }
+  },
+  "codeInvalid": "Dieser Code ist ungültig. Ein Code steht auf dem Formular und sieht so aus: EW-1234-ABCD."
 }

@@ -1,9 +1,9 @@
-<div class="flex flex-col gap-3 md:flex-row md:items-end">
+<div class="flex flex-col gap-3 md:flex-row md:items-end" #numberArea="vmFormProblems" [vmFormProblems]="!numbered() || !!number().trim()">
   <vm-search-field [(value)]="search" labelKey="library.picker.search" [hideLabel]="false" [focusInDialog]="true" />
   @if (numbered()) {
     <label vm-field class="md:w-32">
-      <span vm-field-label>{{ 'library.picker.number' | transloco }}</span>
-      <input vm-input type="text" [maxLength]="numberMax" [value]="number()" (input)="number.set($any($event.target).value)" />
+      <span vm-field-label>{{ 'library.picker.number' | transloco }} *</span>
+      <input vm-input type="text" required autocomplete="off" [maxLength]="numberMax" [value]="number()" (input)="number.set($any($event.target).value)" />
     </label>
   }
 </div>
@@ -26,8 +26,8 @@
               vm-button
               variant="outlined"
               type="button"
-              [zDisabled]="busy() || (numbered() && !number().trim())"
-              (click)="pick(score)"
+              [zDisabled]="busy()"
+              (click)="numbered() && !number().trim() ? numberArea.reveal() : pick(score)"
               [attr.aria-label]="'library.picker.addLabel' | transloco: { title: score.title }"
             >
               <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.picker.add' | transloco }}

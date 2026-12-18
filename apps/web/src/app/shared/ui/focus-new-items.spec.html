@@ -1,0 +1,5 @@
+<ul vmFocusNewItems>
+  @for (item of items(); track item) {
+    <li><a [id]="'item-' + item" href="#">{{ item }}</a></li>
+  }
+</ul>

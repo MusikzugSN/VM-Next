@@ -51,7 +51,7 @@
           <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.change' | transloco }}</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody #entryRows="vmFocusNewItems" vmFocusNewItems>
         @for (e of entries(); track e.id) {
           <tr>
             <td class="px-3 py-2 whitespace-nowrap tabular-nums">{{ e.at | date: 'dd.MM.yyyy HH:mm' }}</td>
@@ -82,6 +82,6 @@
     </table>
   </div>
   @if (nextCursor()) {
-    <button vm-button variant="outlined" type="button" class="self-center" [zLoading]="loading()" (click)="loadMore()">{{ 'common.loadMore' | transloco }}</button>
+    <button vm-button variant="outlined" type="button" class="self-center" [zLoading]="loading()" (click)="entryRows.expectMore(); loadMore()">{{ 'common.loadMore' | transloco }}</button>
   }
 }

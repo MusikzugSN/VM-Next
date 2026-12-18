@@ -133,12 +133,19 @@
     </div>
   </section>
 
-  <vm-form-dialog [(open)]="open" titleKey="me.memberData.changes.dialogTitle" descriptionKey="me.memberData.changes.dialogText" submitKey="me.memberData.changes.send" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+  <vm-form-dialog [(open)]="open" titleKey="me.memberData.changes.dialogTitle" descriptionKey="me.memberData.changes.dialogText" submitKey="me.memberData.changes.send" [changed]="hasChanges()" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
     <div class="grid gap-3 sm:grid-cols-2">
       @for (f of fields; track f) {
         <label vm-field>
-          <span vm-field-label>{{ 'me.memberData.fields.' + f | transloco }}</span>
-          <input vm-input [type]="f === 'email' ? 'email' : 'text'" [value]="draft()[f]" (input)="setDraft(f, $any($event.target).value)" />
+          <span vm-field-label>{{ 'me.memberData.fields.' + f | transloco }}{{ f === 'lastName' ? ' *' : '' }}</span>
+          <input
+            vm-input
+            [type]="f === 'email' ? 'email' : 'text'"
+            [attr.autocomplete]="autocomplete[f]"
+            [attr.aria-required]="f === 'lastName' || null"
+            [value]="draft()[f]"
+            (input)="setDraft(f, $any($event.target).value)"
+          />
         </label>
       }
     </div>

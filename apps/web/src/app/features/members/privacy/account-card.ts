@@ -66,6 +66,7 @@ export class AccountCard {
   protected readonly username = signal('');
   protected readonly invite = signal<IdpInvite>('email');
   protected readonly usernameValid = computed(() => USERNAME.test(this.username()));
+  protected readonly usernamePattern = USERNAME.source.slice(1, -1);
 
   protected readonly linkOpen = signal(false);
   protected readonly linkable = signal<LinkableAccountsResponse['items']>([]);

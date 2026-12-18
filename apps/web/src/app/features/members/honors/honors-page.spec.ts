@@ -132,7 +132,11 @@ describe('HonorsPage (V-19)', () => {
     [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Zustimmen')?.click();
     await settle();
     const submit = document.querySelector<HTMLButtonElement>('button[type="submit"][form]');
-    expect(submit?.disabled).toBe(true);
+    expect(submit?.disabled).toBe(false);
+    submit?.click();
+    await settle();
+    expect(posts).toHaveLength(0);
+    expect(document.querySelector('[role="dialog"] :is([aria-invalid="true"], [role="alert"])')).not.toBeNull();
     const reason = document.querySelector<HTMLTextAreaElement>('textarea') as HTMLTextAreaElement;
     reason.value = 'Langjähriger Vorsitz';
     reason.dispatchEvent(new Event('input'));

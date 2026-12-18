@@ -124,9 +124,22 @@
       <div class="flex flex-wrap items-end gap-2 border-t pt-3">
         <label vm-field class="flex-1">
           <span vm-field-label>{{ 'members.applications.reason' | transloco }}</span>
-          <input vm-input type="text" [maxLength]="maxReason" [value]="reason()" (input)="reason.set($any($event.target).value)" />
+          <input
+            #reasonInput
+            vm-input
+            type="text"
+            autocomplete="off"
+            [maxLength]="maxReason"
+            [value]="reason()"
+            (input)="reason.set($any($event.target).value); reasonMissing.set(false)"
+            [attr.aria-invalid]="reasonMissing() ? 'true' : null"
+            [attr.aria-describedby]="reasonMissing() ? 'application-reason-error' : null"
+          />
+          @if (reasonMissing()) {
+            <span vm-field-error id="application-reason-error">{{ 'members.applications.reasonMissing' | transloco }}</span>
+          }
         </label>
-        <button vm-button variant="danger" type="button" [zDisabled]="!reason().trim() || busy()" (click)="reject()">{{ 'members.applications.reject' | transloco }}</button>
+        <button vm-button variant="danger" type="button" [zDisabled]="busy()" (click)="reject()">{{ 'members.applications.reject' | transloco }}</button>
       </div>
     }
   } @else {

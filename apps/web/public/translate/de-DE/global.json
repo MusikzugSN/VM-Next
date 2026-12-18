@@ -92,7 +92,8 @@
       "label": "Stimme suchen",
       "placeholder": "z. B. Trompete oder Horn",
       "noMatch": "Keine Stimme gefunden."
-    }
+    },
+    "formIncomplete": "Ein Teil der Angaben fehlt oder passt nicht zusammen. Prüfe die Angaben im Formular."
   },
   "terms": {
     "ensemble": "Ensemble",
@@ -185,11 +186,11 @@
     "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
   },
   "validation": {
-    "required": "Pflichtfeld, bitte ausfüllen",
+    "required": "Dieses Feld ist ein Pflichtfeld.",
     "date_in_future": "Das Datum liegt in der Zukunft. Bitte höchstens heute angeben.",
     "after_entry_date": "Das Geburtsdatum liegt nach dem Eintritt. Bitte prüfe beide Angaben.",
     "after_exit_date": "Die Kündigung muss vor dem Austritt eingegangen sein. Bitte prüfe beide Angaben.",
-    "name_taken": "Dieser Name ist schon vergeben. Bitte wähle einen anderen.",
+    "name_taken": "Dieser Name ist schon vergeben.",
     "taken": "Diese Nummer ist schon vergeben. Bitte wähle eine andere.",
     "duplicate": "Doppelt ausgewählt. Bitte nur einmal angeben.",
     "number_too_long": "Die Nummer wird länger als {{ max }} Zeichen. Bitte wähle eine kleinere Startnummer oder gib die Nummern selbst ein.",
@@ -210,7 +211,14 @@
     "too_many_pages": "Die PDF hat zu viele Seiten.",
     "not_eea": "Nur Standorte in der EU oder im EWR sind möglich.",
     "invalid_option": "Diesen Wert gibt es nicht mehr.",
-    "unknown_option": "Diesen Wert gibt es nicht mehr."
+    "unknown_option": "Diesen Wert gibt es nicht mehr.",
+    "date_min": "Das Datum darf nicht vor dem {{ min }} liegen.",
+    "date_max": "Das Datum darf nicht nach dem {{ max }} liegen.",
+    "number_min": "Der Wert muss mindestens {{ min }} sein.",
+    "number_max": "Der Wert darf höchstens {{ max }} sein.",
+    "not_a_number": "Dieser Wert ist keine Zahl.",
+    "email": "Diese E-Mail-Adresse ist ungültig.",
+    "format": "Das Format dieses Werts stimmt nicht."
   },
   "shell": {
     "breadcrumbs": "Brotkrumen",
@@ -230,7 +238,8 @@
       "standInTitle": "Andere Stimme anzeigen",
       "standInText": "Zum Aushelfen: Mein Bereich zeigt dann die Noten dieser Stimme. Deine Stimmen im Profil bleiben unverändert.",
       "editProfile": "Eigene Stimmen im Profil ändern"
-    }
+    },
+    "notifications": "Meldungen (Alt+T)"
   },
   "pages": {
     "login": "Anmeldung",

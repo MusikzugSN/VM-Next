@@ -62,7 +62,7 @@
           }
         </div>
         @if (queueOpen()) {
-          <ul class="min-h-0 flex-1 overflow-y-auto">
+          <ul class="min-h-0 flex-1 overflow-y-auto" #queueList="vmFocusNewItems" vmFocusNewItems>
             @for (item of queue.items(); track item.uploadId) {
               <li>
                 <a
@@ -79,7 +79,7 @@
             }
           </ul>
           @if (queue.hasMore()) {
-            <button vm-button variant="text" type="button" class="m-2" (click)="queue.loadMore()">{{ 'common.loadMore' | transloco }}</button>
+            <button vm-button variant="text" type="button" class="m-2" (click)="queueList.expectMore(); queue.loadMore()">{{ 'common.loadMore' | transloco }}</button>
           }
         } @else {
           <span class="py-2 text-label-medium text-muted-foreground tabular-nums">{{ position() ?? '–' }}/{{ total() }}</span>

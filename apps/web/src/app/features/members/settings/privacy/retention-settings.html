@@ -6,7 +6,7 @@
   @if (resource.error()) {
     <vm-page-problem [error]="resource.error()" />
   } @else if (resource.hasValue()) {
-    <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()">
+    <form class="flex flex-col gap-4" novalidate [vmFormProblems]="valid()" (submit)="$event.preventDefault(); save()">
       <fieldset class="contents" [disabled]="readonly()">
         <div class="grid gap-4 sm:grid-cols-2">
           <label vm-field>
@@ -31,7 +31,7 @@
         </label>
       </fieldset>
       @if (!readonly()) {
-        <button vm-button variant="filled" type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+        <button vm-button variant="filled" type="submit" class="self-start" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
       }
     </form>
   }

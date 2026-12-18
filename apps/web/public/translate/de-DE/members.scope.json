@@ -123,7 +123,8 @@
       "done": "Erzeugte Formulare: {{ count }}",
       "download": "Serien-PDF herunterladen",
       "failed": "Die Auswahl ließ sich nicht prüfen. Versuch es noch einmal.",
-      "selected": "Ausgewählt: {{ count }}"
+      "selected": "Ausgewählt: {{ count }}",
+      "noRecipients": "Für diese Auswahl entsteht kein Formular. Wähle „Neu ausstellen“ oder andere Mitglieder."
     }
   },
   "fields": {
@@ -266,7 +267,8 @@
     "title": "{{ name }} endgültig löschen?",
     "text": "Alle Daten des Mitglieds werden gelöscht. Das lässt sich nicht rückgängig machen. Im Protokoll bleibt vermerkt, dass gelöscht wurde. Für ausgetretene Mitglieder nutze besser den Austritt.",
     "confirm": "Zum Bestätigen „{{ name }}“ eingeben",
-    "done": "{{ name }} ist gelöscht."
+    "done": "{{ name }} ist gelöscht.",
+    "mismatch": "Der eingegebene Name stimmt nicht mit dem Namen des Mitglieds überein."
   },
   "detail": {
     "all": "Alle Mitglieder",
@@ -401,7 +403,8 @@
     "proofSaved": "Nachweis gespeichert.",
     "hints": "Hinweise zum Jahreswechsel",
     "single": "Einzelmitgliedschaft",
-    "chooseModel": "Modell wählen"
+    "chooseModel": "Modell wählen",
+    "sameModel": "Das Mitglied hat dieses Modell schon. Wähle ein anderes Modell."
   },
   "join": {
     "title": "{{ name }} zu bestehender Mitgliedschaft hinzufügen",
@@ -1081,7 +1084,8 @@
     "accepted": "{{ name }} ist jetzt Mitglied.",
     "reason": "Grund bei Ablehnung",
     "reject": "Ablehnen",
-    "rejected": "Antrag abgelehnt. Die antragstellende Person bekommt eine E-Mail."
+    "rejected": "Antrag abgelehnt. Die antragstellende Person bekommt eine E-Mail.",
+    "reasonMissing": "Eine Ablehnung braucht einen Grund."
   },
   "joinSettings": {
     "title": "Online-Aufnahmeantrag",
