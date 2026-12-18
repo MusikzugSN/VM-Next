@@ -2,7 +2,7 @@
   "common": {
     "name": "Name",
     "allEnsembles": "Alle Ensembles",
-    "choose": "Bitte wählen"
+    "choose": "Auswählen"
   },
   "permissions": {
     "cell": "{{ area }} – {{ action }}",
@@ -53,7 +53,7 @@
     "lastLogin": "Letzte Anmeldung",
     "admin": "Admin",
     "none": "–",
-    "empty": "Keine Benutzer gefunden.",
+    "empty": "Es wurden keine Benutzer gefunden.",
     "all": "Alle Benutzer"
   },
   "user": {
@@ -63,7 +63,7 @@
     "removeFrom": "Aus {{ ensemble }} entfernen",
     "noMemberships": "Noch in keinem Ensemble.",
     "addMembership": "Ensemble hinzufügen",
-    "roleSaved": "Rolle gespeichert.",
+    "roleSaved": "Die Rolle ist gespeichert.",
     "membershipRemoved": "Aus „{{ name }}“ entfernt.",
     "admin": "Administrator:in",
     "adminHint": "Hat alle Rechte im ganzen Verein, unabhängig von den Rollen.",
@@ -72,7 +72,7 @@
     "adminOff": "Ist nicht mehr Administrator:in.",
     "voices": "Stimmen vorbelegen",
     "voicesHint": "Diese Stimmen sieht {{ name }} in Mein Bereich, bis die Person sie selbst ändert.",
-    "voicesSaved": "Stimmen gespeichert.",
+    "voicesSaved": "Die Stimmen sind gespeichert.",
     "account": "Konto",
     "created": "Angelegt am",
     "danger": "Konto sperren oder löschen",
@@ -93,7 +93,7 @@
     "create": "Ensemble anlegen",
     "parent": "Übergeordnetes Ensemble",
     "applyTemplate": "Besetzung aus der Vorlage übernehmen",
-    "created": "„{{ name }}“ angelegt.",
+    "created": "„{{ name }}“ ist angelegt.",
     "showArchived": "Archivierte anzeigen",
     "root": "Hauptensemble",
     "default": "Standard für neue Konten",
@@ -110,7 +110,7 @@
       "one": "{{ count }} Stimme in der Besetzung",
       "other": "{{ count }} Stimmen in der Besetzung"
     },
-    "empty": "Keine Ensembles.",
+    "empty": "Es gibt keine Ensembles.",
     "all": "Alle Ensembles",
     "applyTemplateHint": "Füllt die Besetzung mit der mitgelieferten Vorlage; später änderbar."
   },
@@ -125,7 +125,7 @@
     "rootHint": "Das Hauptensemble steht an der Spitze des Baums.",
     "moved": "Übergeordnetes Ensemble geändert.",
     "searchMembers": "Mitglied suchen",
-    "noMembers": "Keine Mitglieder.",
+    "noMembers": "Das Ensemble hat keine Mitglieder.",
     "membersHint": "Mitglieder fügst du über die Benutzer-Seite hinzu.",
     "tabPrint": "Druck"
   },
@@ -146,7 +146,7 @@
     "resetAllText": "Die Rechte aller Standardrollen werden auf den Auslieferungszustand gesetzt, gelöschte Standardrollen neu angelegt. Eigene Rollen bleiben unverändert.",
     "resetOk": "Zurücksetzen",
     "resetAllDone": "{{ reset }} Rollen zurückgesetzt, {{ recreated }} neu angelegt.",
-    "empty": "Keine Rollen.",
+    "empty": "Es gibt keine Rollen.",
     "all": "Alle Rollen"
   },
   "role": {
@@ -155,7 +155,7 @@
     "clubWarning": "Diese Rolle enthält Vereinsrechte. Wer sie in irgendeinem Ensemble hat, darf das im ganzen Verein.",
     "matrix": "Rechte nach Bereich",
     "area": "Bereich",
-    "saved": "Rechte gespeichert.",
+    "saved": "Die Rechte sind gespeichert.",
     "renamed": "Umbenannt in „{{ name }}“.",
     "resetTitle": "{{ name }} zurücksetzen?",
     "resetText": "Die Rechte werden auf den Auslieferungszustand gesetzt.",
@@ -169,7 +169,7 @@
   "settings": {
     "intro": "Einstellungen für den ganzen Verein.",
     "sections": "Bereiche der Konfiguration",
-    "saved": "Einstellungen gespeichert.",
+    "saved": "Die Einstellungen sind gespeichert.",
     "tabs": {
       "club": "Verein & Anmeldung",
       "legal": "Rechtliches",
@@ -189,14 +189,14 @@
       "logoPreview": "Aktuelles Vereinslogo",
       "uploadLogo": "Logo hochladen",
       "removeLogo": "Logo entfernen",
-      "logoInvalid": "Bitte eine PNG-, JPEG-, SVG- oder WebP-Datei bis 2 MB wählen.",
-      "logoNotSquare": "Das Logo muss quadratisch sein (Seitenverhältnis 1:1). Bitte das Bild zuschneiden und erneut hochladen.",
+      "logoInvalid": "Wähle eine PNG-, JPEG-, SVG- oder WebP-Datei bis 2 MB.",
+      "logoNotSquare": "Das Logo muss quadratisch sein (Seitenverhältnis 1:1). Schneide das Bild zu und lade es erneut hoch.",
       "logoUploaded": "Logo hochgeladen.",
       "logoRemoved": "Logo entfernt."
     },
     "defaults": {
       "title": "Standardwerte für neue Konten",
-      "hint": "Wer sich zum ersten Mal anmeldet, wird diesem Ensemble mit dieser Rolle zugeordnet.",
+      "hint": "Neue Personen werden bei ihrer ersten Anmeldung diesem Ensemble mit dieser Rolle zugeordnet.",
       "ensemble": "Ensemble",
       "role": "Rolle",
       "none": "Keine Zuordnung",
@@ -222,7 +222,7 @@
         "generated": "Aus Vereinsdaten erzeugen",
         "generatedHint": "VM-Web erstellt das Dokument aus einer Vorlage und den Angaben unten."
       },
-      "chooseMode": "Bitte wähle, wie das Dokument bereitgestellt wird.",
+      "chooseMode": "Wähle, wie das Dokument bereitgestellt wird.",
       "linkMissing": "Ohne Link wird kein Verweis angezeigt.",
       "groups": {
         "club": "Angaben zum Verein",
@@ -341,7 +341,7 @@
           "serverLogRetentionDays": "Speicherdauer der Server-Logs",
           "backupRetentionDays": "Speicherdauer der Backups",
           "state": "Bundesland des Vereinssitzes",
-          "supervisoryAuthority": "Aufsichtsbehörde: Anschrift in VM-Web noch nicht geprüft (bitte VM-Web aktualisieren)",
+          "supervisoryAuthority": "Aufsichtsbehörde (Anschrift in dieser VM-Web-Version ungeprüft)",
           "additionalText": "Ergänzungen"
         }
       },
@@ -369,7 +369,7 @@
       "previewNeedsEdit": "Die Live-Vorschau gibt es nur mit dem Recht, die Konfiguration zu bearbeiten.",
       "missingTitle": "Noch nicht veröffentlicht. Es fehlen:",
       "complete": "Alle Pflichtangaben sind vorhanden.",
-      "newTemplate": "Neue Vorlage verfügbar – bitte prüfen",
+      "newTemplate": "Neue Vorlage verfügbar",
       "newTemplateText": "Veröffentlicht ist Version {{ accepted }}. Version {{ available }} vom {{ date }} gilt erst, wenn du sie übernimmst.",
       "showNew": "Neue Vorlage ansehen",
       "showCurrent": "Aktuelle Vorlage ansehen",
@@ -378,7 +378,7 @@
       "accepted": "Neue Vorlage übernommen.",
       "unsaved": "Ungespeicherte Änderungen",
       "warnings": {
-        "hosting-without-dpa": "Ohne Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) darf ein Hoster in der Regel keine personenbezogenen Daten für den Verein verarbeiten. Die Datenschutzerklärung wird trotzdem veröffentlicht – bitte den Vertrag abschließen."
+        "hosting-without-dpa": "Ohne Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) darf ein Hoster in der Regel keine personenbezogenen Daten für den Verein verarbeiten. Die Datenschutzerklärung wird trotzdem veröffentlicht. Schließe den Vertrag ab."
       },
       "isDepartment": "Wir sind eine Abteilung eines anderen Vereins",
       "addPerson": "Person hinzufügen",
@@ -396,9 +396,9 @@
       "deleteTitle": "Feld „{{ name }}“ löschen?",
       "deleteText": "Das Feld verschwindet aus allen Formularen.",
       "deleteTextValues": "Das Feld verschwindet aus allen Formularen. Die Werte bei {{ count }} Mitgliedern werden gelöscht.",
-      "created": "Feld angelegt",
-      "saved": "Feld gespeichert",
-      "deleted": "Feld gelöscht"
+      "created": "Das Feld ist angelegt.",
+      "saved": "Das Feld ist gespeichert.",
+      "deleted": "Das Feld ist gelöscht."
     },
     "uploads": {
       "title": "Uploads",

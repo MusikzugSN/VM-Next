@@ -72,7 +72,7 @@
     }
   },
   "list": {
-    "intro": "Alle Mitglieder, die du in deinen Ensembles sehen darfst – auch ohne Konto.",
+    "intro": "Hier stehen alle Mitglieder, die du in deinen Ensembles sehen darfst, auch ohne Konto.",
     "create": "Mitglied anlegen",
     "search": "Mitglieder suchen",
     "searchPlaceholder": "Name, E-Mail oder Mitgliedsnummer",
@@ -88,7 +88,7 @@
     "ensembles": "Ensembles",
     "since": "Mitglied seit",
     "age": "{{ age }} Jahre",
-    "empty": "Keine Mitglieder gefunden.",
+    "empty": "Es wurden keine Mitglieder gefunden.",
     "model": "Modell",
     "allModels": "Alle Modelle",
     "hint": "Hinweis",
@@ -119,7 +119,7 @@
       "result": "Formulare, die erzeugt werden: {{ count }}",
       "submit": "Formulare erzeugen",
       "issued": "Formulare erzeugt.",
-      "done": "Erzeugte Formulare: {{ count }}",
+      "done": "Die Formulare sind erzeugt: {{ count }}.",
       "download": "Serien-PDF herunterladen",
       "failed": "Die Auswahl ließ sich nicht prüfen. Versuch es noch einmal.",
       "selected": "Ausgewählt: {{ count }}",
@@ -176,13 +176,13 @@
     "existingMember": "Bestehendes Mitglied",
     "search": "Mitglied suchen",
     "results": "Gefundene Mitglieder",
-    "noMatch": "Kein Mitglied gefunden.",
+    "noMatch": "Es wurde kein Mitglied gefunden.",
     "isMember": "Mitglied",
     "notMember": "Kein Mitglied",
     "minorHint": "Bei Minderjährigen ist mindestens eine erziehungsberechtigte Person Pflicht.",
-    "required": "Bitte mindestens eine erziehungsberechtigte Person verknüpfen.",
+    "required": "Verknüpfe mindestens eine erziehungsberechtigte Person.",
     "missing": "Pflichtangabe fehlt: Bei Minderjährigen gehört mindestens eine erziehungsberechtigte Person dazu.",
-    "none": "Keine erziehungsberechtigte Person hinterlegt.",
+    "none": "Es ist keine erziehungsberechtigte Person hinterlegt.",
     "wards": "Erziehungsberechtigt für",
     "added": "{{ name }} ist verknüpft.",
     "removed": "Verknüpfung mit {{ name }} gelöst.",
@@ -195,8 +195,8 @@
     "name": "Name",
     "relation": "Beziehung",
     "add": "Notfallkontakt hinzufügen",
-    "none": "Keine Notfallkontakte hinterlegt.",
-    "saved": "Notfallkontakte gespeichert."
+    "none": "Es sind keine Notfallkontakte hinterlegt.",
+    "saved": "Die Notfallkontakte sind gespeichert."
   },
   "ensembles": {
     "add": "Ensemble zuordnen",
@@ -208,10 +208,10 @@
     "choose": "Ensemble wählen",
     "since": "seit {{ date }}",
     "until": "bis {{ date }}",
-    "none": "Keinem Ensemble zugeordnet.",
+    "none": "Das Mitglied ist keinem Ensemble zugeordnet.",
     "hint": "Du kannst nur Ensembles ändern, in denen du Mitglieder schreiben darfst. Andere Zuordnungen bleiben erhalten.",
-    "added": "Ensemble zugeordnet.",
-    "removed": "Zuordnung beendet."
+    "added": "Das Ensemble ist zugeordnet.",
+    "removed": "Die Zuordnung ist beendet."
   },
   "status": {
     "title": "Status",
@@ -259,7 +259,7 @@
     "lockAccount": "Konto „{{ name }}“ in VM-Web sperren",
     "lockAccountHint": "Die Person kann sich danach nicht mehr anmelden.",
     "keepsEnsembles": "Die Ensemble-Zuordnungen bleiben, damit das Mitglied im Archiv sichtbar bleibt.",
-    "done": "Austritt von {{ name }} erfasst."
+    "done": "Der Austritt von {{ name }} ist erfasst."
   },
   "delete": {
     "open": "Endgültig löschen",
@@ -280,7 +280,7 @@
       "active": "Zugang aktiv",
       "blocked": "Zugang gesperrt"
     },
-    "saved": "Stammdaten gespeichert.",
+    "saved": "Die Stammdaten sind gespeichert.",
     "tabs": {
       "label": "Bereiche des Mitglieds",
       "master-data": "Stammdaten",
@@ -298,20 +298,20 @@
     "digits": "Stellen",
     "next": "Nächste Nummer",
     "example": "Nächste Mitgliedsnummer: {{ number }}",
-    "saved": "Mitgliedsnummern gespeichert."
+    "saved": "Die Mitgliedsnummern sind gespeichert."
   },
   "checkSettings": {
     "intro": "Ab wann die Satzungsverstöße zum nächsten Stichtag unter Aufgaben rechnen, jedes Jahr vor dem Stichtag.",
     "yearEndFrom": "Jahreswechsel prüfen ab (TT.MM.)",
     "yearEndFromHint": "Standard ist der 01.10.",
-    "saved": "Einstellung gespeichert."
+    "saved": "Die Einstellung ist gespeichert."
   },
   "membership": {
     "none": "Keine Mitgliedschaft",
     "noneText": "Für diese Person ist noch keine Mitgliedschaft erfasst.",
     "create": "Mitgliedschaft anlegen",
     "createTitle": "Mitgliedschaft anlegen",
-    "created": "Mitgliedschaft angelegt.",
+    "created": "Die Mitgliedschaft ist angelegt.",
     "join": "Zu bestehender Mitgliedschaft hinzufügen",
     "model": "Mitgliedschaftsmodell",
     "currentModel": "Aktuelles Modell",
@@ -326,7 +326,7 @@
     "setPayer": "Beitragszahlende Person ändern",
     "payerLabel": "Beitrag zahlt",
     "payerGuardian": "{{ name }} (erziehungsberechtigt, kein Mitglied)",
-    "payerSaved": "Beitragszahlende Person gespeichert.",
+    "payerSaved": "Die beitragszahlende Person ist gespeichert.",
     "open": "Mitgliedschaft öffnen",
     "changeModel": "Modell wechseln",
     "changeModelTitle": "Modell wechseln",
@@ -336,7 +336,7 @@
     "addPersonTitle": "Person zur Mitgliedschaft hinzufügen",
     "personAdded": "{{ name }} ist hinzugefügt.",
     "searchMember": "Mitglied suchen",
-    "noMatch": "Kein Mitglied gefunden.",
+    "noMatch": "Es wurde kein Mitglied gefunden.",
     "remove": "Austragen",
     "removeTitle": "{{ name }} austragen",
     "removeTo": "Letzter Tag in der Mitgliedschaft",
@@ -391,7 +391,7 @@
     "ownInsteadHint": "Die Person bekommt eine eigene Mitgliedschaft mit dem gewählten Modell.",
     "otherInstead": "Andere Mitgliedschaft wählen",
     "proof": "Nachweis „in Ausbildung“",
-    "proofNone": "Kein Nachweis erfasst.",
+    "proofNone": "Es ist kein Nachweis hinterlegt.",
     "proofValid": "Nachweis vom {{ from }}, gilt bis {{ until }}",
     "proofExpired": "Nachweis abgelaufen am {{ until }}",
     "recordProof": "Nachweis hinzufügen",
@@ -399,7 +399,7 @@
     "provedOn": "Nachweis vom",
     "proofUntil": "Gilt bis",
     "proofHint": "Vorschlag: Nachweisdatum plus {{ months }} Monate laut Satzung.",
-    "proofSaved": "Nachweis gespeichert.",
+    "proofSaved": "Der Nachweis ist gespeichert.",
     "hints": "Hinweise zum Jahreswechsel",
     "single": "Einzelmitgliedschaft",
     "chooseModel": "Modell wählen",
@@ -419,7 +419,7 @@
     "from": "Dabei ab",
     "choose": "Auswählen",
     "newInstead": "Stattdessen neue Mitgliedschaft",
-    "none": "Keine passende Mitgliedschaft gefunden.",
+    "none": "Es wurde keine passende Mitgliedschaft gefunden.",
     "added": "Zur Mitgliedschaft hinzugefügt."
   },
   "checks": {
@@ -454,7 +454,7 @@
       "suggestion": "Vorschlag",
       "feeChange": "{{ before }} → {{ after }}",
       "feeOwn": "{{ fee }} bei eigener Mitgliedschaft",
-      "done": "Vorschlag ausgeführt.",
+      "done": "Der Vorschlag ist ausgeführt.",
       "kinds": {
         "limit-exceeded": "Grenze überschritten",
         "proof-expiring": "Nachweis fällig",
@@ -487,7 +487,7 @@
       }
     },
     "quality": {
-      "empty": "Keine Auffälligkeiten.",
+      "empty": "Es gibt keine Auffälligkeiten.",
       "member": "Mitglied",
       "issue": "Was fehlt",
       "open": "Beheben",
@@ -508,7 +508,7 @@
       "consentsLater": "Offene Einwilligungen kommen mit dem Bereich Datenschutz dazu."
     },
     "deadlines": {
-      "empty": "Keine Fristen in den nächsten {{ days }} Tagen.",
+      "empty": "In den nächsten {{ days }} Tagen enden keine Fristen.",
       "intro": "Abgelaufene und bald ablaufende Nachweise, Qualifikationen und Wiedervorlagen.",
       "member": "Mitglied",
       "what": "Was",
@@ -543,10 +543,10 @@
       "expired": "Abgelaufen"
     },
     "none": "Noch keine Qualifikationen eingetragen.",
-    "saved": "Qualifikation gespeichert.",
+    "saved": "Die Qualifikation ist gespeichert.",
     "removeTitle": "Qualifikation löschen?",
     "removeText": "„{{ name }}“ wird aus den Qualifikationen des Mitglieds gelöscht.",
-    "removed": "Qualifikation entfernt."
+    "removed": "Die Qualifikation ist gelöscht."
   },
   "criminalRecord": {
     "title": "Erweitertes Führungszeugnis",
@@ -561,7 +561,7 @@
     "recordedBy": "erfasst von {{ name }}",
     "none": "Noch keine Einsicht vermerkt.",
     "due": "Wiedervorlage fällig",
-    "saved": "Einsicht vermerkt."
+    "saved": "Die Einsicht ist gespeichert."
   },
   "offices": {
     "title": "Ämter",
@@ -579,8 +579,8 @@
     "end": "Amtszeit beenden",
     "endTitle": "Amtszeit von {{ name }} beenden",
     "endOn": "Letzter Tag im Amt",
-    "none": "Keine Ämter eingetragen.",
-    "saved": "Amt gespeichert."
+    "none": "Es sind keine Ämter hinterlegt.",
+    "saved": "Das Amt ist gespeichert."
   },
   "honors": {
     "title": "Ehrungen",
@@ -611,10 +611,10 @@
       "approved": "Zugestimmt"
     },
     "none": "Noch keine Ehrungen.",
-    "saved": "Ehrung eingetragen.",
+    "saved": "Die Ehrung ist gespeichert.",
     "removeTitle": "Ehrung löschen?",
     "removeText": "„{{ name }}“ wird aus den Ehrungen des Mitglieds gelöscht.",
-    "removed": "Ehrung entfernt.",
+    "removed": "Die Ehrung ist gelöscht.",
     "conditions": {
       "active-years": "{{ years }} aktive Jahre",
       "member-years": "{{ years }} Jahre Mitglied",
@@ -654,8 +654,8 @@
       "awardTitle": "{{ count }} Ehrungen als vergeben eintragen",
       "awarded": "Ehrungen eingetragen.",
       "consentHint": "Verbandsehrungen ohne Einwilligung zur Weitergabe erscheinen nicht im Export für den Verband.",
-      "emptyDue": "Keine fälligen Ehrungen in diesem Jahr.",
-      "emptyProposals": "Keine offenen Vorschläge.",
+      "emptyDue": "In diesem Jahr sind keine Ehrungen fällig.",
+      "emptyProposals": "Es gibt keine offenen Vorschläge.",
       "emptyAwarded": "In diesem Jahr wurden keine Ehrungen eingetragen.",
       "proposalTitle": "Vorschläge zur Entscheidung",
       "conditionsMet": "Erfüllte Bedingungen",
@@ -669,7 +669,7 @@
       },
       "reason": "Begründung",
       "reasonRequired": "Begründung (Pflicht)",
-      "decided": "Entscheidung gespeichert.",
+      "decided": "Die Entscheidung ist gespeichert.",
       "agmMarked": "Zur JHV {{ year }} vorgemerkt",
       "exportAssociation": "Für den Verband (PDF)",
       "occasion": "Anlass"
@@ -694,7 +694,7 @@
       "one": "1 Monat vorher",
       "other": "{{ count }} Monate vorher"
     },
-    "archived": "ausgeblendet",
+    "archived": "Archiviert",
     "editTitle": "{{ name }} bearbeiten",
     "addTitle": "Qualifikationstyp anlegen",
     "name": "Name",
@@ -705,7 +705,7 @@
     "expiresHint": "Ablaufende Qualifikationen erscheinen am Mitglied, in der Mitgliederliste und unter Prüfungen.",
     "archiveTitle": "Typ ausblenden?",
     "archiveText": "{{ name }} lässt sich nicht mehr neu eintragen. Vorhandene Einträge bleiben.",
-    "saved": "Qualifikationstyp gespeichert.",
+    "saved": "Der Qualifikationstyp ist gespeichert.",
     "archiveOk": "Ausblenden"
   },
   "honorRules": {
@@ -759,7 +759,7 @@
     "record": "Einwilligung hinzufügen",
     "recordFor": "Einwilligung „{{ name }}“ ändern",
     "recordTitle": "Einwilligung erfassen",
-    "saved": "Einwilligung gespeichert.",
+    "saved": "Die Einwilligung ist gespeichert.",
     "none": "Es gibt noch keine Einwilligungsarten. Lege sie in den Einstellungen an.",
     "states": {
       "granted": "Erteilt",
@@ -802,7 +802,7 @@
     "recordPermission": "Erlaubnis hinzufügen",
     "permissionTitle": "Erlaubnis für ein Konto erfassen",
     "permissionText": "Halte fest, wann und wie das Mitglied erlaubt hat, dass es ein Konto in VM-Web bekommt.",
-    "permissionSaved": "Erlaubnis gespeichert.",
+    "permissionSaved": "Die Erlaubnis ist gespeichert.",
     "user": "Konto",
     "lastLogin": "Letzte Anmeldung",
     "invited": "Einladung",
@@ -813,13 +813,13 @@
     "createManual": "Lege das Konto selbst in der Verwaltung des Identity-Servers an. VM-Web verknüpft es bei der ersten Anmeldung.",
     "createSubmit": "Konto anlegen",
     "markSubmit": "Als eingeladen markieren",
-    "created": "Konto angelegt.",
+    "created": "Das Konto ist angelegt.",
     "marked": "Als eingeladen markiert.",
     "openAdmin": "Verwaltung von {{ host }} öffnen",
     "copyFields": "Diese Angaben dort eintragen und die Einladung verschicken.",
     "markDone": "Hier als eingeladen markieren.",
     "copyField": "{{ field }} kopieren",
-    "copied": "In die Zwischenablage kopiert.",
+    "copied": "Der Text ist in die Zwischenablage kopiert.",
     "username": "Benutzername",
     "usernameHint": "Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
     "inviteEmail": "Die Einladung geht per E-Mail an {{ email }}.",
@@ -845,7 +845,7 @@
   },
   "changes": {
     "title": "Änderungsanträge",
-    "none": "Keine Änderungsanträge.",
+    "none": "Es gibt keine Änderungsanträge.",
     "meta": "Gestellt am {{ created }}, gültig ab {{ validFrom }}",
     "states": {
       "open": "Offen",
@@ -884,7 +884,7 @@
       "change": "Änderungen"
     },
     "detailTitle": "Antrag von {{ name }}",
-    "noneOpen": "Keine offenen Anträge.",
+    "noneOpen": "Es gibt keine offenen Anträge.",
     "noneDone": "Noch keine erledigten Anträge."
   },
   "archive": {
@@ -902,7 +902,7 @@
     "reduceTitle": "Daten jetzt reduzieren?",
     "reduceText": "Von {{ name }} bleiben nur Name, Ein- und Austritt. Das lässt sich nicht rückgängig machen.",
     "reduced": "Daten von {{ name }} reduziert.",
-    "none": "Keine ausgetretenen Mitglieder."
+    "none": "Es gibt keine ausgetretenen Mitglieder."
   },
   "audit": {
     "intro": "Wer wann welche Mitgliederdaten gelesen, geändert oder exportiert hat.",
@@ -923,7 +923,7 @@
     "block": "Bereich",
     "change": "Änderung",
     "deleted": "Gelöschtes Mitglied",
-    "none": "Keine Einträge."
+    "none": "Es gibt keine Einträge."
   },
   "consentTypes": {
     "title": "Einwilligungen",
@@ -943,7 +943,7 @@
     },
     "archive": "Nicht mehr verwenden",
     "archived": "Nicht mehr verwendet",
-    "saved": "Einwilligung gespeichert.",
+    "saved": "Die Einwilligung ist gespeichert.",
     "counts": "{{ granted }} erteilt, {{ revoked }} widerrufen, {{ open }} offen",
     "olderText": "{{ count }} mit älterem Text",
     "currentText": "Text seit {{ date }}",
@@ -952,7 +952,7 @@
     "newTextTitle": "Neuer Text für „{{ name }}“",
     "newTextHint": "Bisherige Zustimmungen gelten für den alten Text weiter. Mitglieder sehen, dass es einen neuen gibt.",
     "validFrom": "Gültig ab",
-    "textSaved": "Neuer Text gespeichert.",
+    "textSaved": "Der neue Text ist gespeichert.",
     "none": "Noch keine Einwilligungen."
   },
   "retention": {
@@ -963,7 +963,7 @@
     "auditMonths": "Monate im Protokoll",
     "auditHint": "Ältere Einträge werden gelöscht.",
     "keepOffices": "Ämter nach der Reduzierung behalten (Vereinschronik)",
-    "saved": "Aufbewahrung gespeichert.",
+    "saved": "Die Aufbewahrung ist gespeichert.",
     "importRollbackDays": "Tage für die Rücknahme eines Imports",
     "importHint": "So lange lässt sich ein Import als Ganzes zurücknehmen."
   },
@@ -1075,7 +1075,7 @@
     "switchOff": "Ausschalten",
     "switchedOn": "Online-Aufnahmeantrag eingeschaltet.",
     "switchedOff": "Online-Aufnahmeantrag ausgeschaltet.",
-    "saved": "Einstellungen gespeichert.",
+    "saved": "Die Einstellungen sind gespeichert.",
     "fields": "Felder",
     "field": "Feld",
     "inForm": "Im Antrag",
@@ -1261,7 +1261,7 @@
       "include": "Trotzdem anlegen",
       "skip": "Überspringen",
       "unskip": "Doch übernehmen",
-      "none": "Keine Zeilen.",
+      "none": "Die Datei enthält keine Zeilen.",
       "back": "Zuordnung ändern",
       "blocked": "Erst alle Fehler und Doppelten klären.",
       "commitCreate": "{{ count }} Mitglieder anlegen",
@@ -1305,7 +1305,7 @@
       "none": "Noch keine Importe."
     },
     "createFields": {
-      "created": "{{ count }} Felder angelegt",
+      "created": "Die Felder sind angelegt: {{ count }}.",
       "errors": {
         "required": "Gib einen Namen an.",
         "name_taken": "Ein Feld mit diesem Namen gibt es schon.",
@@ -1359,7 +1359,7 @@
     "ageGroup": "Altersgruppe",
     "noBirthDate": "ohne Geburtsdatum",
     "withoutBirthDate": "{{ count }} ohne Geburtsdatum.",
-    "empty": "Keine Einträge.",
+    "empty": "Es gibt keine Einträge.",
     "genders": {
       "female": "w",
       "male": "m",
@@ -1466,15 +1466,15 @@
         "invalid-email": "ungültige E-Mail-Adresse"
       },
       "copy": "Adressen kopieren",
-      "copied": "{{ count }} Adressen kopiert."
+      "copied": "{{ count }} Adressen sind kopiert."
     },
     "lists": {
       "label": "Gespeicherte Liste",
-      "none": "Keine – eigener Filter",
+      "none": "Keine Liste, eigener Filter",
       "save": "Als Liste speichern",
       "saveTitle": "Liste speichern",
       "name": "Name der Liste",
-      "saved": "Liste gespeichert.",
+      "saved": "Die Liste ist gespeichert.",
       "deleteTitle": "Liste „{{ name }}“ löschen?",
       "deleteText": "Der Filter wird gelöscht. Gesendete E-Mails bleiben im Verlauf."
     },
@@ -1484,7 +1484,7 @@
       "save": "Als Vorlage speichern",
       "saveTitle": "Vorlage speichern",
       "name": "Name der Vorlage",
-      "saved": "Vorlage gespeichert.",
+      "saved": "Die Vorlage ist gespeichert.",
       "deleteTitle": "Vorlage „{{ name }}“ löschen?",
       "deleteText": "Die Vorlage wird gelöscht."
     },
@@ -1524,8 +1524,8 @@
     "hint": "Eigene Felder eures Vereins. Unter jedem Feld steht, wofür ihr die Angabe braucht."
   },
   "tasks": {
-    "intro": "Alles, wofür du gerade etwas tun musst.",
-    "done": "Alles erledigt",
+    "intro": "Hier steht alles, wofür du etwas tun musst.",
+    "done": "Du hast alles erledigt.",
     "more": "{{ count }} weitere",
     "tiles": {
       "requests": "Anträge",
@@ -1577,8 +1577,8 @@
     "from": "ab {{ date }}",
     "since": "seit {{ date }}",
     "until": "bis {{ date }}",
-    "saved": "Regel gespeichert.",
-    "deleted": "Fassung gelöscht.",
+    "saved": "Die Regel ist gespeichert.",
+    "deleted": "Die Fassung ist gelöscht.",
     "groups": {
       "membership": "Mitgliedschaft & Beiträge",
       "rights": "Stimmrecht, Verband & Links",

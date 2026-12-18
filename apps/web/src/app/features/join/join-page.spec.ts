@@ -101,6 +101,6 @@ describe('JoinPage (V-31, V-33)', () => {
 
   it('says when the online application is switched off', async () => {
     const { el } = await render(() => throwError(() => new ApiProblem(404, 'not-found')));
-    expect(el.textContent).toContain('nimmt gerade keine Anträge online an');
+    expect(el.textContent).toContain('nimmt keine Anträge online an');
   });
 });

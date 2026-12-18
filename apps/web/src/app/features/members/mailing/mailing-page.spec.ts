@@ -68,7 +68,7 @@ describe('MailingPage (V-44, V-45)', () => {
     const youth = [...el.querySelectorAll('label')].find((l) => l.textContent?.includes('Jugendorchester'))?.querySelector('input') as HTMLInputElement;
     youth.click();
     const target = el.querySelector('select') as HTMLSelectElement;
-    expect([...target.options].map((o) => o.textContent?.trim())).toContain('Keine – eigener Filter');
+    expect([...target.options].map((o) => o.textContent?.trim())).toContain('Keine Liste, eigener Filter');
     click(el, 'Empfänger ermitteln');
     await fixture.whenStable();
     expect(posts[0]).toEqual({ url: '/internal/v1/mailing/recipients/resolve', body: { filter: { ...EMPTY_RECIPIENT_FILTER, ensembleIds: [YOUTH] }, necessary: false } });

@@ -29,7 +29,7 @@
     "uploadVoice": "Stimme hochladen",
     "events": "Kommende Events",
     "allEvents": "Alle Events",
-    "noEvents": "Gerade stehen keine Events an.",
+    "noEvents": "Es stehen keine Events an.",
     "folders": "Deine Mappen",
     "allFolders": "Alle Mappen",
     "noFolders": "Für deine Ensembles sind noch keine Mappen freigegeben.",
@@ -48,13 +48,13 @@
     "saved": "Deine Stimmen sind gespeichert."
   },
   "folders": {
-    "intro": "Alle Mappen, in denen du spielst – mit deiner Stimme {{ voices }}.",
+    "intro": "Hier stehen alle Mappen, in denen du spielst, mit deiner Stimme {{ voices }}.",
     "empty": "Für deine Ensembles sind noch keine Mappen freigegeben."
   },
   "folder": {
     "search": "In dieser Mappe suchen",
     "searchPlaceholder": "Stücke durchsuchen",
-    "empty": "Keine Stücke gefunden."
+    "empty": "Es wurden keine Stücke gefunden."
   },
   "filter": {
     "none": "Kein Filter",
@@ -66,7 +66,7 @@
     "view": "Events-Ansicht",
     "upcoming": "Kommende",
     "archive": "Archiv",
-    "empty": "Gerade stehen keine Events an.",
+    "empty": "Es stehen keine Events an.",
     "emptyArchive": "Noch keine vergangenen Events."
   },
   "event": {
@@ -87,7 +87,7 @@
     "noClubTags": "Der Verein hat noch keine Tags angelegt.",
     "noPersonalTags": "Du hast noch keine eigenen Tags.",
     "scoresWith": "Stücke mit Tag „{{ name }}“",
-    "empty": "Keine Stücke mit diesem Tag.",
+    "empty": "Es gibt keine Stücke mit diesem Tag.",
     "deleteTitle": "Tag „{{ name }}“ löschen?",
     "deleteText": "Der Tag wird von allen Stücken entfernt. Das lässt sich nicht rückgängig machen.",
     "deleted": "Tag „{{ name }}“ gelöscht."
@@ -115,7 +115,7 @@
     "status": "Status",
     "reason": "Grund: {{ reason }}",
     "uploadedAt": "Hochgeladen am {{ date }}",
-    "empty": "Keine Uploads gefunden."
+    "empty": "Es wurden keine Uploads gefunden."
   },
   "profile": {
     "account": "Konto",
@@ -181,7 +181,7 @@
       "dialogTitle": "Änderung beantragen",
       "dialogText": "Der Verein prüft deine Angaben und übernimmt sie.",
       "send": "Antrag senden",
-      "sent": "Antrag gesendet.",
+      "sent": "Dein Antrag ist gesendet.",
       "validFrom": "Gültig ab",
       "message": "Nachricht an den Verein",
       "meta": "Gestellt am {{ created }}, gültig ab {{ validFrom }}",
@@ -196,7 +196,7 @@
       "withdrawTitle": "Antrag zurückziehen?",
       "withdrawText": "Der Verein bearbeitet den Antrag dann nicht mehr.",
       "withdrawn": "Antrag zurückgezogen.",
-      "none": "Keine Anträge."
+      "none": "Du hast keine Anträge gestellt."
     },
     "export": {
       "title": "Datenauskunft",
