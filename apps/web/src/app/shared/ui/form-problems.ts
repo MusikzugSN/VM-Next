@@ -31,6 +31,7 @@ function isControl(field: Element): field is Control {
 export function isMissing(field: Element): boolean {
   if (field.matches('[role="radiogroup"]')) return !field.querySelector('input:checked, [aria-checked="true"]');
   if (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio')) return !field.checked;
+  if (field instanceof HTMLInputElement && field.validity.badInput) return false;
   if (isControl(field)) return !field.value.trim();
   return false;
 }
@@ -47,10 +48,10 @@ function boundProblem(field: HTMLInputElement, kind: 'min' | 'max'): FieldProble
 }
 
 export function fieldProblem(field: Element): FieldProblem | null {
+  if (field instanceof HTMLInputElement && field.validity.badInput) return { key: field.type === 'number' ? 'validation.not_a_number' : 'validation.format' };
   if (field.matches(REQUIRED_SELECTOR) && isMissing(field)) return { key: 'validation.required' };
   if (!(field instanceof HTMLInputElement) || !field.value) return null;
   const { validity } = field;
-  if (validity.badInput) return { key: 'validation.not_a_number' };
   if (validity.rangeUnderflow) return boundProblem(field, 'min');
   if (validity.rangeOverflow) return boundProblem(field, 'max');
   if (validity.typeMismatch && field.type === 'email') return { key: 'validation.email' };
@@ -67,7 +68,7 @@ export function fieldsWithProblems(scope: Element): HTMLElement[] {
 @Directive({
   selector: '[vmFormProblems]',
   exportAs: 'vmFormProblems',
-  host: { '(submit)': 'onSubmit()', '(input)': 'scheduleRefresh()', '(change)': 'scheduleRefresh()' },
+  host: { '(submit)': 'onSubmit($event)', '(input)': 'scheduleRefresh()', '(change)': 'scheduleRefresh()' },
 })
 export class FormProblems {
   readonly vmFormProblems = input(true);
@@ -84,7 +85,8 @@ export class FormProblems {
     inject(DestroyRef).onDestroy(() => this.removeAlert());
   }
 
-  protected onSubmit(): void {
+  protected onSubmit(event: Event): void {
+    if (event.target !== this.host) return;
     if (!this.vmFormProblems()) this.reveal();
   }
 

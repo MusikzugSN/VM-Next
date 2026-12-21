@@ -14,6 +14,11 @@ const PERSISTENT_ERROR = { duration: Number.POSITIVE_INFINITY, important: true }
 
 const pathOf = (url: string): string => url.split(/[?#]/)[0];
 
+interface PersistentError {
+  retryable: boolean;
+  close: () => void;
+}
+
 export type FieldProblemHandler = (problem: unknown) => boolean;
 
 export interface RunOptions {
@@ -28,7 +33,7 @@ export class ActionRunner {
   private readonly transloco = inject(TranslocoService);
   private readonly document = inject(DOCUMENT);
   private readonly fieldProblemHandlers: FieldProblemHandler[] = [];
-  private readonly persistentErrors = new Set<string | number>();
+  private readonly persistentErrors = new Map<string | number, PersistentError>();
 
   constructor() {
     const router = inject(Router);
@@ -44,8 +49,16 @@ export class ActionRunner {
   }
 
   dismissPersistentErrors(): void {
-    for (const id of this.persistentErrors) this.sonner.dismiss(id);
-    this.persistentErrors.clear();
+    this.dismissErrors(() => true);
+  }
+
+  private dismissErrors(matches: (error: PersistentError) => boolean): void {
+    for (const [id, error] of [...this.persistentErrors]) {
+      if (!matches(error)) continue;
+      this.persistentErrors.delete(id);
+      this.sonner.dismiss(id);
+      error.close();
+    }
   }
 
   withFieldProblems<T>(handler: FieldProblemHandler, start: () => Promise<T>): Promise<T> {
@@ -69,6 +82,7 @@ export class ActionRunner {
     let failure: unknown;
     try {
       const value = await action();
+      this.dismissErrors((error) => !error.retryable);
       if (options.success) this.notify(options.success.key, options.success.params, options.success.undo);
       return { value };
     } catch (error) {
@@ -96,23 +110,26 @@ export class ActionRunner {
       return Promise.resolve(undefined);
     }
     return new Promise((resolve) => {
-      this.showPersistentError(text, {
-        action: { label: this.transloco.translate('common.actions.retry'), onClick: () => resolve(retry()) },
-        onDismiss: () => resolve(undefined),
-      });
+      this.showPersistentError(text, () => resolve(retry()), () => resolve(undefined));
     });
   }
 
-  private showPersistentError(text: string, extra: { action?: { label: string; onClick: () => void }; onDismiss?: () => void } = {}): void {
+  private showPersistentError(text: string, retry?: () => void, close: () => void = () => undefined): void {
+    const action = retry && {
+      label: this.transloco.translate('common.actions.retry'),
+      onClick: () => {
+        this.persistentErrors.delete(id);
+        retry();
+      },
+    };
     const id = this.sonner.error(text, {
       ...PERSISTENT_ERROR,
-      ...extra,
+      ...(action ? { action } : {}),
       onDismiss: () => {
-        this.persistentErrors.delete(id);
-        extra.onDismiss?.();
+        if (this.persistentErrors.delete(id)) close();
       },
     });
-    this.persistentErrors.add(id);
+    this.persistentErrors.set(id, { retryable: !!retry, close });
   }
   runOnce<T>(request: () => Observable<T>, options: RunOptions = {}): Promise<{ value: T } | undefined> {
     return this.run(() => firstValueFrom(request()), options);
@@ -121,7 +138,6 @@ export class ActionRunner {
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {
   private readonly alerts = inject(VmConfirmDialogService);
-  private readonly toasts = inject(VmToastService);
   private readonly actions = inject(ActionRunner);
   private readonly transloco = inject(TranslocoService);
   confirmDelete(titleKey: string, textKey: string, params: Record<string, unknown> = {}): Promise<boolean> {
@@ -138,7 +154,7 @@ export class ConfirmService {
     return this.actions.runOnce(request, options);
   }
   confirm(titleKey: string, textKey: string, params: Record<string, unknown>, okKey: string): Promise<boolean> {
-    this.toasts.dismiss();
+    this.actions.dismissPersistentErrors();
     return new Promise((resolve) => {
       this.alerts.confirm({
         zTitle: this.transloco.translate(titleKey, params),

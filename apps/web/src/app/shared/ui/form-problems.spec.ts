@@ -39,6 +39,17 @@ describe('fieldProblem (N-13)', () => {
     expect(fieldProblem(input('<input pattern="[a-z]+" value="ABC">'))).toEqual({ key: 'validation.format' });
     expect(fieldProblem(input('<input pattern="[a-z]+" value="abc">'))).toBeNull();
   });
+
+  it('reports unreadable input as such, also in required fields', () => {
+    const unreadable = (html: string) => {
+      const field = input(html);
+      Object.defineProperty(field, 'validity', { value: { ...field.validity, badInput: true, valid: false } });
+      return field;
+    };
+    expect(fieldProblem(unreadable('<input type="number" required>'))).toEqual({ key: 'validation.not_a_number' });
+    expect(fieldProblem(unreadable('<input type="number">'))).toEqual({ key: 'validation.not_a_number' });
+    expect(fieldProblem(unreadable('<input type="date" required>'))).toEqual({ key: 'validation.format' });
+  });
 });
 
 @Component({
@@ -115,6 +126,13 @@ describe('FormProblems (N-13, N-16)', () => {
     await fixture.whenStable();
     submit();
     expect(name.hasAttribute('aria-invalid')).toBe(false);
+    fixture.nativeElement.remove();
+  });
+
+  it('ignores the submit of a form nested in the marked area', async () => {
+    const { fixture, element } = await setup();
+    element.querySelector('#inner')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(element.querySelector('#outer [role="alert"]')).toBeNull();
     fixture.nativeElement.remove();
   });
 });

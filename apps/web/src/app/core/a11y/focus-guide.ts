@@ -14,7 +14,12 @@ interface RowMemory {
 
 interface SubmitMemory {
   scope: HTMLElement;
-  submitter: HTMLElement | null;
+  at: number;
+}
+
+interface SubmitterMemory {
+  submitter: HTMLElement;
+  wasDisabled: boolean;
   at: number;
 }
 
@@ -24,6 +29,7 @@ export class FocusGuide {
   private readonly destroyRef = inject(DestroyRef);
   private row: RowMemory | null = null;
   private submit: SubmitMemory | null = null;
+  private submitter: SubmitterMemory | null = null;
 
   start(): void {
     const doc = this.document;
@@ -70,13 +76,26 @@ export class FocusGuide {
 
   private rememberSubmit(target: EventTarget | null, submitter: HTMLElement | null): void {
     if (!(target instanceof HTMLFormElement)) return;
-    this.submit = { scope: target.closest<HTMLElement>('[role="dialog"]') ?? target, submitter, at: Date.now() };
+    const at = Date.now();
+    this.submit = { scope: target.closest<HTMLElement>('[role="dialog"]') ?? target, at };
+    const hadFocus = submitter !== null && (this.document.activeElement === submitter || this.focusLost());
+    this.submitter = hadFocus ? { submitter, wasDisabled: false, at } : null;
   }
 
   private returnToSubmitter(): void {
-    const submitter = this.submit?.submitter;
-    if (!submitter?.isConnected || submitter.matches(':disabled') || !this.focusLost()) return;
-    submitter.focus();
+    const memory = this.submitter;
+    if (!memory) return;
+    if (!memory.submitter.isConnected || Date.now() - memory.at > SUBMIT_WINDOW_MS) {
+      this.submitter = null;
+      return;
+    }
+    if (memory.submitter.matches(':disabled')) {
+      memory.wasDisabled = true;
+      return;
+    }
+    if (!memory.wasDisabled) return;
+    this.submitter = null;
+    if (this.focusLost()) memory.submitter.focus();
   }
 
   private followProblem(): void {

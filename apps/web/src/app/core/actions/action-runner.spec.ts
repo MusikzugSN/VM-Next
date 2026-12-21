@@ -144,6 +144,31 @@ describe('ActionRunner', () => {
       form.remove();
     });
 
+    it('resolves undefined when the error toast is closed by moving to another page', async () => {
+      const pending = runner.run(() => Promise.reject(new Error('boom')));
+      await vi.waitFor(() => expect(sonner.error).toHaveBeenCalledOnce());
+      routerEvents.next(new NavigationEnd(2, '/b', '/b'));
+      expect(sonner.dismiss).toHaveBeenCalledWith('toast-1');
+      await expect(pending).resolves.toBeUndefined();
+    });
+
+    it('closes the error of a form once a later action succeeds', async () => {
+      const form = document.body.appendChild(document.createElement('form'));
+      form.appendChild(document.createElement('button')).focus();
+      await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')));
+      expect(sonner.dismiss).not.toHaveBeenCalled();
+      await runner.run(async () => 1, { success: { key: 'saved' } });
+      expect(sonner.dismiss).toHaveBeenCalledWith('toast-1');
+      form.remove();
+    });
+
+    it('keeps an error with „Erneut versuchen“ open when another action succeeds', async () => {
+      void runner.run(() => Promise.reject(new Error('boom')));
+      await vi.waitFor(() => expect(sonner.error).toHaveBeenCalledOnce());
+      await runner.run(async () => 1);
+      expect(sonner.dismiss).not.toHaveBeenCalled();
+    });
+
     it('resolves undefined when the error toast is closed', async () => {
       const pending = runner.run(() => Promise.reject(new Error('boom')));
       await vi.waitFor(() => expect(sonner.error).toHaveBeenCalledOnce());

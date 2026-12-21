@@ -85,4 +85,35 @@ describe('FocusGuide (N-16)', () => {
     await flush();
     expect(document.activeElement).toBe(save);
   });
+
+  it('returns focus to the submit button only once after it was disabled', async () => {
+    main.innerHTML = '<form><input id="name"><button id="save">Speichern</button></form>';
+    const form = main.querySelector('form') as HTMLFormElement;
+    const save = document.getElementById('save') as HTMLButtonElement;
+    form.addEventListener('submit', (event) => event.preventDefault());
+    save.focus();
+    save.click();
+    save.blur();
+    save.disabled = true;
+    await flush();
+    save.disabled = false;
+    await flush();
+    save.blur();
+    main.appendChild(document.createElement('p'));
+    await flush();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves focus alone when the submit button was never disabled', async () => {
+    main.innerHTML = '<form><input id="name"><button id="save">Speichern</button></form>';
+    const form = main.querySelector('form') as HTMLFormElement;
+    const save = document.getElementById('save') as HTMLButtonElement;
+    form.addEventListener('submit', (event) => event.preventDefault());
+    save.focus();
+    save.click();
+    save.blur();
+    main.appendChild(document.createElement('p'));
+    await flush();
+    expect(document.activeElement).toBe(document.body);
+  });
 });
