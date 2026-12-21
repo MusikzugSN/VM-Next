@@ -20,7 +20,21 @@
 >
   <label vm-field>
     <span vm-field-label>{{ 'system.common.name' | transloco }} *</span>
-    <input vm-input cdkFocusInitial type="text" [maxLength]="nameMax" [value]="newName()" (input)="newName.set($any($event.target).value)" required />
+    <input
+      vm-input
+      cdkFocusInitial
+      type="text"
+      autocomplete="off"
+      [maxLength]="nameMax"
+      [value]="newName()"
+      (input)="editName($any($event.target).value)"
+      required
+      [attr.aria-invalid]="nameProblem() ? 'true' : null"
+      [attr.aria-describedby]="nameProblem() ? 'ensemble-name-error' : null"
+    />
+    @if (nameProblem(); as code) {
+      <span vm-field-error id="ensemble-name-error">{{ 'validation.' + code | transloco }}</span>
+    }
   </label>
   <label vm-field>
     <span vm-field-label>{{ 'system.ensembles.parent' | transloco }} *</span>

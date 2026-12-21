@@ -162,6 +162,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
   });
 
   let posts: string[];
+  let withoutPages = false;
   let queries: Record<string, unknown>[];
   let submitted: unknown[];
   let tabs: { location: { href: string }; close: () => void }[];
@@ -183,6 +184,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
       get: (_url: string, _schema: unknown, query?: { layout?: string; voiceSet?: string; copies?: string[] }) => {
         queries.push({ ...query });
         if (query?.voiceSet === 'lineup') return of(lineupPlan(route, Number(query.copies?.[0]?.split(':')[1] ?? 2)));
+        if (withoutPages) return of({ ...plan(route), totalPages: 0, documents: [] });
         return of(query?.layout === 'march' ? marchPlan(route) : plan(route, canEditSetup));
       },
       post: (url: string, body?: { layout?: string }) => (posts.push(url), of(body?.layout === 'march' ? marchJob : job)),
@@ -232,6 +234,18 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
     setViewportWidth(1280);
+    withoutPages = false;
+  });
+
+  it('explains a selection without uploaded sheets instead of starting an empty print job', async () => {
+    withoutPages = true;
+    const fixture = await openWith('browser', 390);
+    expect(text()).toContain('Für diese Auswahl sind keine Noten hochgeladen. Wähle andere Stimmen oder lade die Noten hoch.');
+    const main = button('Drucken');
+    expect(main?.disabled || main?.getAttribute('aria-disabled') === 'true').toBe(true);
+    main?.click();
+    await settle(fixture);
+    expect(posts).toEqual([]);
   });
 
   it('opens every piece on its own on phones and closes the print job afterwards', async () => {

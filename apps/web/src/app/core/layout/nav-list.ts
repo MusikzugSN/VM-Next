@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../i18n/plural.pipe';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCalendar, lucideAward, lucideChartColumn, lucideMail, lucideClipboardCheck, lucideContact, lucideClock, lucideFolderOpen, lucideHouse, lucideMusic, lucideNetwork, lucideRuler, lucideFileText, lucideInbox, lucideScrollText, lucideSettings, lucideShieldCheck, lucideTag, lucideTags, lucideUser, lucideUsers } from '@ng-icons/lucide';
+import { lucideCalendar, lucideAward, lucideBookMarked, lucideChartColumn, lucideMail, lucideClipboardCheck, lucideContact, lucideClock, lucideFolderOpen, lucideHouse, lucideMusic, lucideNetwork, lucideRuler, lucideFileText, lucideInbox, lucideScrollText, lucideSettings, lucideShieldCheck, lucideTag, lucideTags, lucideUser, lucideUsers } from '@ng-icons/lucide';
 
 import { SessionStore } from '../auth/session.store';
 import { MemberTasksCountStore } from '../members/member-tasks-count.store';
@@ -17,7 +17,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
   selector: 'vm-nav-list',
   imports: [RouterLink, NgIcon, TranslocoPipe, PluralPipe],
   viewProviders: [
-    provideIcons({ lucideHouse, lucideRuler, lucideContact, lucideChartColumn, lucideMail, lucideFileText, lucideInbox, lucideScrollText, lucideFolderOpen, lucideCalendar, lucideTag, lucideMusic, lucideClock, lucideTags, lucideUser, lucideUsers, lucideNetwork, lucideShieldCheck, lucideSettings, lucideClipboardCheck, lucideAward }),
+    provideIcons({ lucideBookMarked, lucideHouse, lucideRuler, lucideContact, lucideChartColumn, lucideMail, lucideFileText, lucideInbox, lucideScrollText, lucideFolderOpen, lucideCalendar, lucideTag, lucideMusic, lucideClock, lucideTags, lucideUser, lucideUsers, lucideNetwork, lucideShieldCheck, lucideSettings, lucideClipboardCheck, lucideAward }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './nav-list.html',

@@ -1,6 +1,6 @@
 @if (data()?.allowed) {
   <section vm-card aria-labelledby="h-criminal" class="flex flex-col gap-4 p-4 md:p-6">
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="h-criminal" class="text-title-large">{{ 'members.criminalRecord.title' | transloco }}</h2>
       @if (canEdit()) {
         <button vm-button variant="outlined" type="button" (click)="open.set(true)"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.criminalRecord.add' | transloco }}</button>

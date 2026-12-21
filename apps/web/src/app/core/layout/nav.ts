@@ -106,7 +106,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { labelKey: 'nav.members.mailing', path: APP_ROUTES.members.mailing, icon: 'lucideMail', access: anyOf('member.reports') },
       { labelKey: 'nav.members.archive', path: APP_ROUTES.members.archive, icon: 'lucideArchive', access: anyOf('member.read') },
       { labelKey: 'nav.members.audit', path: APP_ROUTES.members.audit, icon: 'lucideScrollText', access: { admin: true } },
-      { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideSettings', access: anyOf('member.settings-read') },
+      { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideBookMarked', access: anyOf('member.settings-read') },
     ],
   },
   {

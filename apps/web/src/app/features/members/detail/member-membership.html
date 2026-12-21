@@ -20,7 +20,7 @@
   }
 
   <section vm-card aria-labelledby="h-proof" class="flex flex-col gap-3 p-4 md:p-6">
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="h-proof" class="text-title-large">{{ 'members.membership.proof' | transloco }}</h2>
       @if (d.canWrite) {
         <button vm-button variant="outlined" type="button" (click)="recording.set(true)"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.membership.recordProof' | transloco }}</button>

@@ -325,7 +325,12 @@
           }
         </section>
 
-        @if (current(); as p) {
+        @if (noPages()) {
+          <p role="status" class="flex items-start gap-2 rounded-small bg-warning-soft p-4 text-warning-ink">
+            <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{{ 'print.noPages' | transloco }}</span>
+          </p>
+        } @else if (current(); as p) {
           @switch (action()) {
             @case ('browser') {
               <p role="note" class="flex items-start gap-2 rounded-small bg-primary-soft p-4 text-primary">

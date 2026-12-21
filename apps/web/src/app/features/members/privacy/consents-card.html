@@ -1,5 +1,5 @@
 <section vm-card aria-labelledby="h-consents" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-consents" class="text-title-large">{{ 'members.consents.title' | transloco }}</h2>
     @if (canWrite() && data()?.items?.length) {
       <span class="flex flex-wrap justify-end gap-2">

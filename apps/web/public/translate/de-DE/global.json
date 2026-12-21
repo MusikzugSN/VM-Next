@@ -480,6 +480,7 @@
     "voiceLimit": "Höchstens {{ max }} Stimmen pro Druckauftrag.",
     "noVoice": "Wähle mindestens eine Stimme.",
     "noScore": "Wähle mindestens ein Stück.",
+    "noPages": "Für diese Auswahl sind keine Noten hochgeladen. Wähle andere Stimmen oder lade die Noten hoch.",
     "substitutes": "Ersatzstimmen verwenden",
     "substitutesHint": "Fehlt eine Stimme, wird die hinterlegte Ersatzstimme gedruckt.",
     "how": "So wird gedruckt",

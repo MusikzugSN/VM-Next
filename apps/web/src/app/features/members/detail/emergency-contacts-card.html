@@ -1,5 +1,5 @@
 <section vm-card aria-labelledby="h-emergency" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-emergency" class="text-title-large">{{ 'members.emergency.title' | transloco }}</h2>
     @if (canWrite()) {
       @if (contacts().length) {

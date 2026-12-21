@@ -1,5 +1,5 @@
 <section vm-card aria-labelledby="h-qualifications" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-qualifications" class="text-title-large">{{ 'members.qualifications.title' | transloco }}</h2>
     @if (canWrite() && data()) {
       <button vm-button variant="outlined" type="button" (click)="add()"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.qualifications.add' | transloco }}</button>

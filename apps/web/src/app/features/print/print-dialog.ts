@@ -4,7 +4,7 @@ import { DecimalPipe, DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   MAX_PRINT_COPIES,
@@ -46,7 +46,7 @@ import { PrintServiceGuide } from './print-service-guide';
 @Component({
   selector: 'vm-print-dialog',
   imports: [DecimalPipe, RouterLink, VmBadge, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
-  viewProviders: [provideIcons({ lucideCircleAlert })],
+  viewProviders: [provideIcons({ lucideCircleAlert, lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './print-dialog.html',
@@ -162,9 +162,10 @@ export class PrintDialog {
     if (!state) return 'unknown';
     return state.kind === 'ready' ? 'ready' : 'unavailable';
   });
+  protected readonly noPages = computed(() => this.current()?.totalPages === 0);
   protected readonly action = computed(() => {
     const plan = this.current();
-    if (!plan) return null;
+    if (!plan || plan.totalPages === 0) return null;
     return chooseRoute({ route: plan.route, desktop: this.viewport.isDesktop(), service: this.serviceAvailability(), browserChosen: this.browserChosen() });
   });
   protected readonly canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';

@@ -163,6 +163,10 @@ export class ScoresPage {
       const q = this.searchDebounced();
       if (q !== untracked(this.state).q) this.navigate({ ...untracked(this.state), q }, true);
     });
+    effect(() => {
+      const q = this.state().q;
+      if (q !== untracked(this.searchDebounced)) this.search.set(q);
+    });
     onUploadCompleted(() => this.list.reload());
   }
 
@@ -235,7 +239,8 @@ export class ScoresPage {
   }
 
   protected resetFilters(): void {
-    this.navigate({ ...this.state(), tagId: null, folderId: null, filters: [] });
+    this.search.set('');
+    this.navigate({ ...this.state(), q: '', tagId: null, folderId: null, filters: [] });
   }
 
   protected toggleColumn(id: string, visible: boolean): void {
