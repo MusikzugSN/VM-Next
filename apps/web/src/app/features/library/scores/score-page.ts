@@ -145,12 +145,17 @@ export class LibraryScorePage {
   protected readonly form = signal<ScoreFormInput | null>(null);
   private filledFrom: ScoreDetailsResponse | null = null;
   protected readonly errors = signal<ScoreFormErrors>({});
+  private readonly submitted = signal(false);
   private readonly focusInvalid = focusFirstInvalid();
   protected readonly saving = signal(false);
   protected readonly preview = signal<{ sheetId: string; title: string } | null>(null);
   protected readonly previewOpen = signal(false);
 
   constructor() {
+    effect(() => {
+      const input = this.form();
+      if (input && untracked(this.submitted)) this.errors.set(buildScoreBody(input, untracked(this.options.fields)).errors);
+    });
     onUploadCompleted(() => {
       this.completeness.reload();
       this.sheets.reload();
@@ -208,6 +213,7 @@ export class LibraryScorePage {
     const input = this.form();
     if (!input) return;
     const { body, errors } = buildScoreBody(input, this.options.fields());
+    this.submitted.set(true);
     this.errors.set(errors);
     if (!body) {
       this.focusInvalid();
@@ -221,7 +227,9 @@ export class LibraryScorePage {
         onProblem: fieldProblemHandler(this.errors, this.focusInvalid),
       },
     );
-    if (done) this.details.reload();
+    if (!done) return;
+    this.submitted.set(false);
+    this.details.reload();
   }
 
   protected async remove(): Promise<void> {

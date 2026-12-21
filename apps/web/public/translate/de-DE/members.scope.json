@@ -529,6 +529,7 @@
     "addTitle": "Qualifikation hinzufügen",
     "type": "Qualifikation",
     "chooseType": "Qualifikation wählen",
+    "noTypes": "Es sind noch keine Qualifikationen angelegt. Lege sie unter „Satzung & Regeln“ an.",
     "category": "Kategorie",
     "acquiredOn": "Erworben",
     "validUntil": "Gültig bis",

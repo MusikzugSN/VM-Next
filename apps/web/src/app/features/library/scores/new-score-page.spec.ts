@@ -76,4 +76,18 @@ describe('NewScorePage (N-1, N-5)', () => {
     expect(page.errors()).toEqual({ 'folders/0/number': 'taken' });
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  it('checks a field with an error again on every change', async () => {
+    const page = open();
+    page.form.set({ ...emptyScoreForm(), title: '' });
+    await page.save();
+    expect(page.errors()['title']).toBe('required');
+    page.form.set({ ...emptyScoreForm(), title: 'F' });
+    TestBed.tick();
+    expect(page.errors()['title']).toBeUndefined();
+    page.form.set({ ...emptyScoreForm(), title: '' });
+    TestBed.tick();
+    expect(page.errors()['title']).toBe('required');
+    expect(post).not.toHaveBeenCalled();
+  });
 });

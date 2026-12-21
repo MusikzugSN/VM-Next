@@ -6,7 +6,14 @@
   [busy]="busy()"
   (submitted)="submit()"
 >
-  @if (!editing()) {
+  @if (noTypes()) {
+    <div role="status" class="flex flex-col items-start gap-2 rounded-small bg-primary-soft p-4 text-primary">
+      <p>{{ 'members.qualifications.noTypes' | transloco }}</p>
+      @if (canOpenSettings()) {
+        <a [routerLink]="settingsPath" class="inline-flex min-h-target items-center font-medium" (click)="open.set(false)">{{ 'nav.members.settings' | transloco }}</a>
+      }
+    </div>
+  } @else if (!editing()) {
     <label vm-field>
       <span vm-field-label>{{ 'members.qualifications.type' | transloco }} *</span>
       <select aria-required="true" vm-select cdkFocusInitial [value]="typeId()" (change)="chooseType($any($event.target).value)">

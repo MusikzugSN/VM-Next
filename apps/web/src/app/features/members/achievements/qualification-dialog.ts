@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { addDays, addMonths, apiUrl, memberQualificationsResponseSchema, type MemberQualification, type MemberQualificationsResponse } from '@vm-web/shared';
+import { APP_ROUTES, addDays, addMonths, apiUrl, memberQualificationsResponseSchema, type MemberQualification, type MemberQualificationsResponse } from '@vm-web/shared';
 import { VmField, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { SessionStore } from '../../../core/auth/session.store';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 
 @Component({
   selector: 'vm-qualification-dialog',
-  imports: [TranslocoPipe, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog],
+  imports: [RouterLink, TranslocoPipe, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './qualification-dialog.html',
@@ -17,6 +19,7 @@ import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 export class QualificationDialog {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
+  private readonly session = inject(SessionStore);
 
   readonly open = model(false);
   readonly memberId = input.required<string>();
@@ -24,6 +27,9 @@ export class QualificationDialog {
   readonly editing = input<MemberQualification | null>(null);
   readonly saved = output<MemberQualificationsResponse>();
 
+  protected readonly settingsPath = APP_ROUTES.members.settings;
+  protected readonly canOpenSettings = computed(() => this.session.can('member.settings-read'));
+  protected readonly noTypes = computed(() => !this.editing() && this.data().types.length === 0);
   protected readonly typeId = signal('');
   protected readonly acquiredOn = signal('');
   protected readonly validUntil = signal('');

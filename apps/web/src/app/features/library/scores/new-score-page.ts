@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -36,10 +36,19 @@ export class NewScorePage {
   protected readonly canAssignFolders = () => this.session.can('folder.edit');
   private readonly focusInvalid = focusFirstInvalid();
   protected readonly saving = signal(false);
+  private readonly submitted = signal(false);
   protected readonly hasErrors = () => Object.keys(this.errors()).length > 0;
+
+  constructor() {
+    effect(() => {
+      const input = this.form();
+      if (untracked(this.submitted)) this.errors.set(buildScoreBody(input, untracked(this.options.fields)).errors);
+    });
+  }
 
   protected async save(): Promise<void> {
     const { body, errors } = buildScoreBody(this.form(), this.options.fields());
+    this.submitted.set(true);
     this.errors.set(errors);
     if (!body) {
       this.focusInvalid();
