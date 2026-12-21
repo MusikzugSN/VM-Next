@@ -196,6 +196,19 @@ describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_
       expect(ended.body.items[0]).toMatchObject({ current: false, validTo: addDays(today, -1) });
       expect(ended.body.suggestions).toContain('Vorsitz');
     });
+
+    it('deletes a wrongly recorded office, only with the right to write the member', async () => {
+      const added = await api('oskar', `members/${m.anna}/add-office`, { name: 'Testamt', validFrom: today, validTo: null });
+      const id = added.body.items.find((o: { name: string }) => o.name === 'Testamt').id;
+      expect((await api('ina', `members/${m.anna}/offices/${id}/remove`, {})).status).toBe(403);
+      expect((await api('yuna', `members/${m.anna}/offices/${id}/remove`, {})).status).toBe(404);
+      const removed = await api('oskar', `members/${m.anna}/offices/${id}/remove`, {});
+      expect(removed.status).toBe(200);
+      expect(removed.body.items.some((o: { name: string }) => o.name === 'Testamt')).toBe(false);
+      expect((await api('oskar', `members/${m.anna}/offices/${id}/remove`, {})).status).toBe(404);
+      const log = await testDb.db.select().from(auditEntries).where(and(eq(auditEntries.memberId, m.anna), eq(auditEntries.block, 'offices')));
+      expect(log.some((e) => e.field === 'office.Testamt.validFrom' && e.newValue === null)).toBe(true);
+    });
   });
 
   describe('honors (V-18, V-19)', () => {

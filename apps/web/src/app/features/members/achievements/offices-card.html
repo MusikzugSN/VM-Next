@@ -23,8 +23,15 @@
           </span>
           <span class="flex flex-col items-end gap-1">
             <span vm-badge [tone]="o.current ? 'primary' : 'neutral'">{{ (o.current ? 'members.offices.current' : 'members.offices.ended') | transloco }}</span>
-            @if (canWrite() && o.current) {
-              <button vm-button variant="text" size="sm" type="button" (click)="startEnd(o)">{{ 'members.offices.end' | transloco }}</button>
+            @if (canWrite()) {
+              <span class="flex items-center gap-1">
+                @if (o.current) {
+                  <button vm-button variant="text" size="sm" type="button" (click)="startEnd(o)">{{ 'members.offices.end' | transloco }}</button>
+                }
+                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(o)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: o.name }">
+                  <ng-icon name="lucideTrash2" aria-hidden="true" />
+                </button>
+              </span>
             }
           </span>
         </li>

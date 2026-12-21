@@ -121,6 +121,7 @@ export class ActionRunner {
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {
   private readonly alerts = inject(VmConfirmDialogService);
+  private readonly toasts = inject(VmToastService);
   private readonly actions = inject(ActionRunner);
   private readonly transloco = inject(TranslocoService);
   confirmDelete(titleKey: string, textKey: string, params: Record<string, unknown> = {}): Promise<boolean> {
@@ -137,6 +138,7 @@ export class ConfirmService {
     return this.actions.runOnce(request, options);
   }
   confirm(titleKey: string, textKey: string, params: Record<string, unknown>, okKey: string): Promise<boolean> {
+    this.toasts.dismiss();
     return new Promise((resolve) => {
       this.alerts.confirm({
         zTitle: this.transloco.translate(titleKey, params),

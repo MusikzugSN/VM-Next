@@ -95,4 +95,17 @@ export class MemberAchievementsRepository {
       return before;
     });
   }
+
+  removeOffice(memberId: string, id: string): Promise<OfficeRow | null> {
+    return this.db.transaction(async (tx) => {
+      const [before] = await tx
+        .select()
+        .from(memberOffices)
+        .where(and(eq(memberOffices.id, id), eq(memberOffices.memberId, memberId)))
+        .for('update');
+      if (!before) return null;
+      await tx.delete(memberOffices).where(eq(memberOffices.id, id));
+      return before;
+    });
+  }
 }

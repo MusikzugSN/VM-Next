@@ -10,6 +10,7 @@ import { of } from 'rxjs';
 import global from '../../../../../public/translate/de-DE/global.json';
 import members from '../../../../../public/translate/de-DE/members.scope.json';
 import { setViewportWidth } from '../../../../test-setup';
+import { ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { MemberAchievements } from './member-achievements';
@@ -102,11 +103,22 @@ describe('MemberAchievements (V-16, V-17, V-19, V-20)', () => {
     expect(readOnly.textContent).not.toContain('Einsicht hinzufügen');
   });
 
+  it('deletes an office only after confirmation (V-20)', async () => {
+    const el = await render(false);
+    const confirm = TestBed.inject(ConfirmService);
+    const spy = vi.spyOn(confirm, 'confirmedDelete').mockResolvedValue(undefined);
+    const button = el.querySelector<HTMLButtonElement>('button[aria-label="„Schriftführung“ löschen"]');
+    expect(button).toBeTruthy();
+    button?.click();
+    expect(spy).toHaveBeenCalledWith('members.offices.removeTitle', 'members.offices.removeText', { name: 'Schriftführung' }, expect.any(Function), { success: { key: 'members.offices.removed' } });
+  });
+
   it('hides all actions without member.write', async () => {
     const el = await render(false, false);
     const labels = [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
     expect(labels).not.toContain('Qualifikation hinzufügen');
     expect(labels).not.toContain('Amt hinzufügen');
+    expect(el.querySelector('button[aria-label="„Schriftführung“ löschen"]')).toBeNull();
     expect(labels).not.toContain('Ehrung hinzufügen');
   });
 });

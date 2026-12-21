@@ -118,6 +118,7 @@ export class PrintDialog {
   protected readonly hasVoices = computed(() => this.lineupMode() || this.voiceIds().length > 0);
   protected readonly ready = computed(() => this.hasVoices() && (this.mode() === 'all' || this.selectedScores().size > 0));
   protected readonly triedWithoutChoice = signal(false);
+  protected readonly missingVoice = computed(() => this.triedWithoutChoice() && !this.hasVoices());
   protected readonly missingScore = computed(() => this.triedWithoutChoice() && this.hasVoices() && this.mode() === 'selection' && this.selectedScores().size === 0);
   protected readonly withCopies = computed(() => this.current()?.documents.some((d) => d.copies > 1) ?? false);
 

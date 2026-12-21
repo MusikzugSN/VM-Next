@@ -13,7 +13,7 @@ interface ConfirmConfig {
 }
 
 describe('ConfirmService.confirmedDelete', () => {
-  const sonner = { success: vi.fn(), error: vi.fn() };
+  const sonner = { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() };
   const confirm = vi.fn<(config: ConfirmConfig) => void>();
   let service: ConfirmService;
 
@@ -27,6 +27,12 @@ describe('ConfirmService.confirmedDelete', () => {
       ],
     });
     service = TestBed.inject(ConfirmService);
+  });
+
+  it('closes open snackbars so they do not cover the question', async () => {
+    confirm.mockImplementation((config) => config.zOnCancel());
+    await service.confirmDelete('title', 'text');
+    expect(sonner.dismiss).toHaveBeenCalledWith();
   });
 
   it('does not run the action when cancelled', async () => {

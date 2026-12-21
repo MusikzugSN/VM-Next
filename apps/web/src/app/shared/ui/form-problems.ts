@@ -7,6 +7,12 @@ const FIELD_SELECTOR = 'input, select, textarea, [role="radiogroup"]';
 const REQUIRED_SELECTOR = '[required], [aria-required="true"]';
 const MARK_ATTR = 'data-problem';
 const ERROR_CLASSES = 'inline-flex items-start gap-spacing-xs text-body-small text-error';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ALERT_ICON: ReadonlyArray<[string, Record<string, string>]> = [
+  ['circle', { cx: '12', cy: '12', r: '10' }],
+  ['line', { x1: '12', x2: '12', y1: '8', y2: '12' }],
+  ['line', { x1: '12', x2: '12.01', y1: '16', y2: '16' }],
+];
 const ALERT_CLASSES = 'rounded-small bg-destructive-soft p-3 text-destructive-ink';
 
 let nextId = 0;
@@ -108,7 +114,7 @@ export class FormProblems {
       const problem = fieldProblem(field);
       const error = this.host.ownerDocument.getElementById(field.getAttribute(MARK_ATTR) ?? '');
       if (!problem) this.unmark(field);
-      else if (error) error.textContent = this.text(problem);
+      else if (error) this.setErrorText(error, this.text(problem));
     }
   }
 
@@ -126,13 +132,32 @@ export class FormProblems {
     const error = this.host.ownerDocument.createElement('span');
     error.id = `vm-field-problem-${++nextId}`;
     error.className = ERROR_CLASSES;
-    error.textContent = this.text(problem);
+    error.append(this.alertIcon(), this.host.ownerDocument.createElement('span'));
+    this.setErrorText(error, this.text(problem));
     const container = field.closest('label[vm-field]');
     if (container) container.appendChild(error);
     else field.after(error);
     field.setAttribute(MARK_ATTR, error.id);
     field.setAttribute('aria-invalid', 'true');
     field.setAttribute('aria-describedby', [error.id, field.getAttribute('aria-describedby')].filter(Boolean).join(' '));
+  }
+
+  private setErrorText(error: HTMLElement, text: string): void {
+    const label = error.lastElementChild;
+    if (label) label.textContent = text;
+  }
+
+  private alertIcon(): SVGSVGElement {
+    const doc = this.host.ownerDocument;
+    const svg = doc.createElementNS(SVG_NS, 'svg');
+    const attrs = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'mt-px size-icon-xs shrink-0' };
+    for (const [name, value] of Object.entries(attrs)) svg.setAttribute(name, value);
+    for (const [tag, shape] of ALERT_ICON) {
+      const part = doc.createElementNS(SVG_NS, tag);
+      for (const [name, value] of Object.entries(shape)) part.setAttribute(name, value);
+      svg.append(part);
+    }
+    return svg;
   }
 
   private unmark(field: HTMLElement): void {

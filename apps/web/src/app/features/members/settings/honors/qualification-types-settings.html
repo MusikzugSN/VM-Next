@@ -40,7 +40,7 @@
                 <td class="px-4 py-3 text-end tabular-nums">{{ t.memberCount }}</td>
                 <td class="px-4 py-3 text-end whitespace-nowrap">
                   @if (!readonly()) {
-                    <button vm-icon-button type="button" (click)="edit(t)" [attr.aria-label]="'members.qualificationTypes.editTitle' | transloco: { name: t.name }">
+                    <button vm-icon-button type="button" (click)="edit(t)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: t.name }">
                       <ng-icon name="lucidePencil" aria-hidden="true" />
                     </button>
                     @if (!t.archived) {
@@ -63,7 +63,7 @@
 
 <vm-form-dialog
   [(open)]="open"
-  [titleKey]="editing() ? 'members.qualificationTypes.editTitle' : 'members.qualificationTypes.addTitle'"
+  [titleKey]="editing() ? 'common.actions.editNamed' : 'members.qualificationTypes.addTitle'"
   [titleParams]="{ name: editing()?.name }"
   [canSubmit]="valid()"
   [busy]="busy()"

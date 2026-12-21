@@ -37,7 +37,7 @@
             </button>
           }
           @if (canDelete()) {
-            <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(tag)" [attr.aria-label]="'library.tags.deleteLabel' | transloco: { name: tag.name }">
+            <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(tag)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: tag.name }">
               <ng-icon name="lucideTrash2" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.delete' | transloco }}</span>
             </button>
           }

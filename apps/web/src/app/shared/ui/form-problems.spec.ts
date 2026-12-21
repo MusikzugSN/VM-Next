@@ -77,6 +77,7 @@ describe('FormProblems (N-13, N-16)', () => {
     const errorId = name.getAttribute('aria-describedby')?.split(' ')[0] ?? '';
     expect(name.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(errorId)?.textContent).toBe('Dieses Feld ist ein Pflichtfeld.');
+    expect(document.getElementById(errorId)?.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     expect(name.getAttribute('aria-describedby')).toContain('name-hint');
     expect(document.activeElement).toBe(name);
     fixture.nativeElement.remove();

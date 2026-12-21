@@ -73,7 +73,7 @@ describe('PrintDialog preselection (M-2, M-7, D-1)', () => {
       ['Trompete 1 in B', 'false'],
       ['Flügelhorn 1 in B', 'false'],
     ]);
-    expect(text()).toContain('Wähle mindestens eine Stimme.');
+    expect(document.getElementById('print-no-voice')).toBeNull();
     [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Auswahl')?.click();
     fixture.detectChanges();
     const list = document.body.querySelector('ul[aria-label]');
@@ -86,6 +86,7 @@ describe('PrintDialog preselection (M-2, M-7, D-1)', () => {
     expect(print?.textContent?.trim()).toBe('Drucken');
     expect(print?.disabled).toBe(false);
     expect(print?.getAttribute('aria-disabled')).not.toBe('true');
+    expect(document.getElementById('print-no-voice')).toBeNull();
     print?.click();
     fixture.detectChanges();
     await fixture.whenStable();

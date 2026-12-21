@@ -32,11 +32,11 @@
             <button vm-icon-button type="button" [zDisabled]="last" (click)="move(i, 1)" [attr.aria-label]="'common.actions.moveDown' | transloco: { name: field.name }">
               <ng-icon name="lucideArrowDown" aria-hidden="true" />
             </button>
-            <button vm-button variant="text" type="button" (click)="openDialog(field)" [attr.aria-label]="'fields.editLabel' | transloco: { name: field.name }">
+            <button vm-button variant="text" type="button" (click)="openDialog(field)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: field.name }">
               <ng-icon name="lucidePencil" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.edit' | transloco }}</span>
             </button>
             @if (canDelete()) {
-              <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(field)" [attr.aria-label]="'fields.deleteLabel' | transloco: { name: field.name }">
+              <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(field)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: field.name }">
                 <ng-icon name="lucideTrash2" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.delete' | transloco }}</span>
               </button>
             }

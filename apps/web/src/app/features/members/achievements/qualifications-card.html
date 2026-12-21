@@ -33,7 +33,7 @@
                 <td class="px-3 py-2"><span vm-badge [tone]="tone(q)">{{ 'members.qualifications.states.' + q.state | transloco }}</span></td>
                 @if (canWrite()) {
                   <td class="px-3 py-2 text-end whitespace-nowrap">
-                    <button vm-icon-button type="button" (click)="edit(q)" [attr.aria-label]="'members.qualifications.editTitle' | transloco: { name: q.type.name }">
+                    <button vm-icon-button type="button" (click)="edit(q)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: q.type.name }">
                       <ng-icon name="lucidePencil" aria-hidden="true" />
                     </button>
                     <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(q)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: q.type.name }">

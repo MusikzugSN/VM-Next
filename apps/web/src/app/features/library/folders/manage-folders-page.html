@@ -72,7 +72,7 @@
             </td>
             <td class="px-4 py-2 text-end">
               @if (canDelete(folder)) {
-                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(folder)" [attr.aria-label]="'library.folders.deleteLabel' | transloco: { name: folder.name }">
+                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(folder)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: folder.name }">
                   <ng-icon name="lucideTrash2" aria-hidden="true" />
                 </button>
               }

@@ -527,7 +527,6 @@
     "title": "Qualifikationen",
     "add": "Qualifikation hinzufügen",
     "addTitle": "Qualifikation hinzufügen",
-    "editTitle": "{{ name }} bearbeiten",
     "type": "Qualifikation",
     "chooseType": "Qualifikation wählen",
     "category": "Kategorie",
@@ -579,7 +578,10 @@
     "endTitle": "Amtszeit von {{ name }} beenden",
     "endOn": "Letzter Tag im Amt",
     "none": "Es sind keine Ämter hinterlegt.",
-    "saved": "Das Amt ist gespeichert."
+    "saved": "Das Amt ist gespeichert.",
+    "removeTitle": "Amt löschen?",
+    "removeText": "„{{ name }}“ wird aus den Ämtern des Mitglieds gelöscht. Endet das Amt nur, nutze „Amtszeit beenden“.",
+    "removed": "Das Amt ist gelöscht."
   },
   "honors": {
     "title": "Ehrungen",
@@ -694,7 +696,6 @@
       "other": "{{ count }} Monate vorher"
     },
     "archived": "Archiviert",
-    "editTitle": "{{ name }} bearbeiten",
     "addTitle": "Qualifikationstyp anlegen",
     "name": "Name",
     "category": "Kategorie",
@@ -1537,33 +1538,84 @@
     },
     "parts": {
       "requests": {
-        "applications": "{{ count }} Aufnahmeanträge",
-        "changes": "{{ count }} Änderungsanträge"
+        "applications": {
+          "one": "1 Aufnahmeantrag",
+          "other": "{{ count }} Aufnahmeanträge"
+        },
+        "changes": {
+          "one": "1 Änderungsantrag",
+          "other": "{{ count }} Änderungsanträge"
+        }
       },
       "violations": {
-        "limit": "{{ count }} Grenze überschritten",
-        "model": "{{ count }} Modell passt nicht",
-        "proof": "{{ count }} Nachweis fällig"
+        "limit": {
+          "one": "1 Grenze überschritten",
+          "other": "{{ count }} Grenzen überschritten"
+        },
+        "model": {
+          "one": "1 Modell passt nicht",
+          "other": "{{ count }} Modelle passen nicht"
+        },
+        "proof": {
+          "one": "1 Nachweis fällig",
+          "other": "{{ count }} Nachweise fällig"
+        }
       },
       "data-quality": {
-        "missing-fields": "{{ count }} fehlende Pflichtangaben",
-        "invalid-email": "{{ count }} ungültige E-Mail",
-        "minor-without-guardian": "{{ count }} Minderjährige ohne Erziehungsberechtigte",
-        "no-membership": "{{ count }} ohne Mitgliedschaft",
-        "open-consents": "{{ count }} Einwilligungen offen"
+        "missing-fields": {
+          "one": "1 fehlende Pflichtangabe",
+          "other": "{{ count }} fehlende Pflichtangaben"
+        },
+        "invalid-email": {
+          "one": "1 ungültige E-Mail",
+          "other": "{{ count }} ungültige E-Mails"
+        },
+        "minor-without-guardian": {
+          "one": "1 Minderjährige:r ohne Erziehungsberechtigte",
+          "other": "{{ count }} Minderjährige ohne Erziehungsberechtigte"
+        },
+        "no-membership": {
+          "one": "1 ohne Mitgliedschaft",
+          "other": "{{ count }} ohne Mitgliedschaft"
+        },
+        "open-consents": {
+          "one": "1 Einwilligung offen",
+          "other": "{{ count }} Einwilligungen offen"
+        }
       },
       "deadlines": {
-        "expired": "{{ count }} abgelaufen",
-        "expiring": "{{ count }} laufen bald ab"
+        "expired": {
+          "one": "1 abgelaufen",
+          "other": "{{ count }} abgelaufen"
+        },
+        "expiring": {
+          "one": "1 läuft bald ab",
+          "other": "{{ count }} laufen bald ab"
+        }
       },
       "honors": {
-        "due": "{{ count }} fällig",
-        "withoutConsent": "{{ count }} ohne Einwilligung",
-        "proposals": "{{ count }} Vorschläge offen"
+        "due": {
+          "one": "1 fällig",
+          "other": "{{ count }} fällig"
+        },
+        "withoutConsent": {
+          "one": "1 ohne Einwilligung",
+          "other": "{{ count }} ohne Einwilligung"
+        },
+        "proposals": {
+          "one": "1 Vorschlag offen",
+          "other": "{{ count }} Vorschläge offen"
+        }
       },
       "forms": {
-        "open": "{{ count }} ohne Rücklauf",
-        "expired": "{{ count }} abgelaufen"
+        "open": {
+          "one": "1 ohne Rücklauf",
+          "other": "{{ count }} ohne Rücklauf"
+        },
+        "expired": {
+          "one": "1 abgelaufen",
+          "other": "{{ count }} abgelaufen"
+        }
       }
     }
   },

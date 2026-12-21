@@ -89,12 +89,12 @@
                 </button>
               }
               @if (canEdit()) {
-                <button vm-icon-button type="button" (click)="edit(group, voice)" [attr.aria-label]="'library.voices.editLabel' | transloco: { name: voice.name }">
+                <button vm-icon-button type="button" (click)="edit(group, voice)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: voice.name }">
                   <ng-icon name="lucidePencil" aria-hidden="true" />
                 </button>
               }
               @if (canDelete()) {
-                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(voice)" [attr.aria-label]="'library.voices.deleteLabel' | transloco: { name: voice.name }">
+                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(voice)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: voice.name }">
                   <ng-icon name="lucideTrash2" aria-hidden="true" />
                 </button>
               }

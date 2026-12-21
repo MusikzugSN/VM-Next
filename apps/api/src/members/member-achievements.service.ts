@@ -104,4 +104,11 @@ export class MemberAchievementsService {
     this.audit.change({ field: `office.${before.name}.validTo`, oldValue: before.validTo, newValue: validTo });
     return this.offices(memberId);
   }
+
+  async removeOffice(memberId: string, officeId: string): Promise<MemberOfficesResponse> {
+    const before = await this.repo.removeOffice(memberId, officeId);
+    if (!before) throw ProblemException.notFound();
+    this.audit.diff({ validFrom: before.validFrom, validTo: before.validTo }, null, { prefix: `office.${before.name}` });
+    return this.offices(memberId);
+  }
 }

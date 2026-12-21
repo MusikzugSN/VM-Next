@@ -1,6 +1,6 @@
 <vm-form-dialog
   [(open)]="open"
-  [titleKey]="editing() ? 'members.qualifications.editTitle' : 'members.qualifications.addTitle'"
+  [titleKey]="editing() ? 'common.actions.editNamed' : 'members.qualifications.addTitle'"
   [titleParams]="{ name: editing()?.type?.name }"
   [canSubmit]="valid()"
   [busy]="busy()"

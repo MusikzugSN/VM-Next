@@ -436,8 +436,6 @@
     "saved": "Das Feld ist gespeichert.",
     "scoreHint": "Eigene Felder ergänzen die Stammdaten aller Stücke, z. B. „Schwierigkeit“. Der Typ lässt sich später nicht mehr ändern.",
     "empty": "Es gibt noch keine eigenen Felder.",
-    "editLabel": "{{ name }} bearbeiten",
-    "deleteLabel": "{{ name }} löschen",
     "deleteTitle": "Feld „{{ name }}“ löschen?",
     "deleteUnused": "Das Feld verschwindet bei allen Stücken. Bisher hat kein Stück einen Wert darin.",
     "deleteUsed": {
