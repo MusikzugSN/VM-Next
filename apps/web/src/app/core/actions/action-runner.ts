@@ -1,9 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
-import { firstValueFrom, type Observable } from 'rxjs';
+import { distinctUntilChanged, filter, firstValueFrom, map, skip, startWith, type Observable } from 'rxjs';
 import { VmConfirmDialogService, VmToastService } from '@vm-web/ui';
-
 
 import { isApiProblem } from '../api/api-problem';
 
@@ -12,29 +12,41 @@ const TOASTER_SELECTOR = 'vm-toaster, z-sonner';
 const FORM_SELECTOR = 'form, [role="dialog"]';
 const PERSISTENT_ERROR = { duration: Number.POSITIVE_INFINITY, important: true };
 
+const pathOf = (url: string): string => url.split(/[?#]/)[0];
+
 export type FieldProblemHandler = (problem: unknown) => boolean;
 
 export interface RunOptions {
-  /** Toast after success (i18n key + params). */
   success?: { key: string; params?: Record<string, unknown>; undo?: () => void };
-  /** Called with the problem instead of the toast, e.g. to show field errors in a form. */
   onProblem?: (problem: unknown) => boolean | void;
-  /** Flag that is `true` while the action runs, e.g. to disable the save button. */
   busy?: { set(value: boolean): void };
-  /** i18n key of the toast for failures that are not API problems (default `errors.unknown`). */
   fallbackKey?: string;
 }
-
-/**
- * Runs user actions against the API: shows a success toast if wanted and turns failures into a
- * toast with the text of the problem code (`errors.<code>`). Returns `undefined` on failure.
- */
 @Injectable({ providedIn: 'root' })
 export class ActionRunner {
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
   private readonly document = inject(DOCUMENT);
   private readonly fieldProblemHandlers: FieldProblemHandler[] = [];
+  private readonly persistentErrors = new Set<string | number>();
+
+  constructor() {
+    const router = inject(Router);
+    router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        map((event) => pathOf(event.urlAfterRedirects)),
+        startWith(pathOf(router.url ?? '')),
+        distinctUntilChanged(),
+        skip(1),
+      )
+      .subscribe(() => this.dismissPersistentErrors());
+  }
+
+  dismissPersistentErrors(): void {
+    for (const id of this.persistentErrors) this.sonner.dismiss(id);
+    this.persistentErrors.clear();
+  }
 
   withFieldProblems<T>(handler: FieldProblemHandler, start: () => Promise<T>): Promise<T> {
     this.fieldProblemHandlers.push(handler);
@@ -44,8 +56,6 @@ export class ActionRunner {
       this.fieldProblemHandlers.pop();
     }
   }
-
-  /** Success toast for results that are only known after the action (e.g. counts). */
   notify(key: string, params: Record<string, unknown> = {}, undo?: () => void): void {
     const text = this.transloco.translate(key, params);
     if (undo) this.sonner.success(text, { duration: UNDO_DURATION_MS, action: { label: this.transloco.translate('common.actions.undo'), onClick: undo } });
@@ -70,7 +80,7 @@ export class ActionRunner {
     }
     const text = this.transloco.translate(isApiProblem(failure) ? failure.messageKey : (options.fallbackKey ?? 'errors.unknown'));
     if (fromForm) {
-      this.sonner.error(text, PERSISTENT_ERROR);
+      this.showPersistentError(text);
       return undefined;
     }
     return this.offerRetry(text, () => this.run(action, options));
@@ -82,37 +92,40 @@ export class ActionRunner {
 
   private offerRetry<T>(text: string, retry: () => Promise<T | undefined>): Promise<T | undefined> {
     if (!this.document.querySelector(TOASTER_SELECTOR)) {
-      this.sonner.error(text, PERSISTENT_ERROR);
+      this.showPersistentError(text);
       return Promise.resolve(undefined);
     }
     return new Promise((resolve) => {
-      this.sonner.error(text, {
-        ...PERSISTENT_ERROR,
+      this.showPersistentError(text, {
         action: { label: this.transloco.translate('common.actions.retry'), onClick: () => resolve(retry()) },
         onDismiss: () => resolve(undefined),
       });
     });
   }
 
-  /** `run` for a single API request; the request is only built inside the error handling. */
+  private showPersistentError(text: string, extra: { action?: { label: string; onClick: () => void }; onDismiss?: () => void } = {}): void {
+    const id = this.sonner.error(text, {
+      ...PERSISTENT_ERROR,
+      ...extra,
+      onDismiss: () => {
+        this.persistentErrors.delete(id);
+        extra.onDismiss?.();
+      },
+    });
+    this.persistentErrors.add(id);
+  }
   runOnce<T>(request: () => Observable<T>, options: RunOptions = {}): Promise<{ value: T } | undefined> {
     return this.run(() => firstValueFrom(request()), options);
   }
 }
-
-/** Confirmation for actions that cannot be undone (Design Guideline: only those get a dialog). */
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {
   private readonly alerts = inject(VmConfirmDialogService);
   private readonly actions = inject(ActionRunner);
   private readonly transloco = inject(TranslocoService);
-
-  /** Resolves `true` when the person confirms. */
   confirmDelete(titleKey: string, textKey: string, params: Record<string, unknown> = {}): Promise<boolean> {
     return this.confirm(titleKey, textKey, params, 'common.actions.delete');
   }
-
-  /** Asks first, then runs the deletion; `undefined` when cancelled or failed. */
   async confirmedDelete<T>(
     titleKey: string,
     textKey: string,
@@ -123,11 +136,8 @@ export class ConfirmService {
     if (!(await this.confirmDelete(titleKey, textKey, params))) return undefined;
     return this.actions.runOnce(request, options);
   }
-
-  /** Like `confirmDelete`, with an own button text (e.g. „Zurücksetzen“, „Übernehmen“). */
   confirm(titleKey: string, textKey: string, params: Record<string, unknown>, okKey: string): Promise<boolean> {
     return new Promise((resolve) => {
-      // Escape and a click on the mask go through the cancel path of the overlay as well.
       this.alerts.confirm({
         zTitle: this.transloco.translate(titleKey, params),
         zDescription: this.transloco.translate(textKey, params),

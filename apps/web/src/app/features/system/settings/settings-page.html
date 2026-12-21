@@ -8,7 +8,7 @@
 }
 
 @if (tabs().length > 1) {
-  <nav [attr.aria-label]="'system.settings.sections' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+  <nav [attr.aria-label]="'system.settings.sections' | transloco" class="flex flex-wrap gap-x-1 border-b">
     @for (t of tabs(); track t) {
       <a
         [routerLink]="path"

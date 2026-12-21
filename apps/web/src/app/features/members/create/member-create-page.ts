@@ -25,10 +25,11 @@ import { MemberFields } from '../ui/member-fields';
 import { MemberCustomFields } from '../ui/member-custom-fields';
 import { customValuesOf, type CustomFieldInput } from '../ui/custom-field-input';
 import { RequiredHint } from '../../../shared/ui/required-hint';
+import { BackLink } from '../../../shared/ui/back-link';
 
 @Component({
   selector: 'vm-member-create-page',
-  imports: [RequiredHint, RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, MemberCustomFields, GuardianDialog, JoinMembershipDialog, ModelFee],
+  imports: [BackLink, RequiredHint, RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, MemberCustomFields, GuardianDialog, JoinMembershipDialog, ModelFee],
   viewProviders: [provideIcons({ lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-create-page.html',

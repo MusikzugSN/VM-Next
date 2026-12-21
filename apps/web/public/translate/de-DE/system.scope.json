@@ -64,7 +64,7 @@
     "noMemberships": "Noch in keinem Ensemble.",
     "addMembership": "Ensemble hinzufügen",
     "roleSaved": "Die Rolle ist gespeichert.",
-    "membershipRemoved": "Aus „{{ name }}“ entfernt.",
+    "membershipRemoved": "Die Zuordnung zu „{{ name }}“ ist entfernt.",
     "admin": "Administrator:in",
     "adminHint": "Hat alle Rechte im ganzen Verein, unabhängig von den Rollen.",
     "lastAdmin": "Einzige:r aktive:r Administrator:in – kann nicht entzogen werden.",
@@ -85,7 +85,7 @@
     "delete": "Konto löschen",
     "deleteTitle": "Konto von {{ name }} löschen?",
     "deleteText": "Das Konto wird endgültig gelöscht. Meldet sich die Person erneut an, entsteht ein neues, leeres Konto.",
-    "deleted": "Konto von {{ name }} gelöscht.",
+    "deleted": "Das Konto von {{ name }} ist gelöscht.",
     "addMembershipTitle": "{{ name }} einem Ensemble zuordnen"
   },
   "ensembles": {
@@ -100,7 +100,7 @@
     "archived": "Archiviert",
     "archiveLabel": "{{ name }} archivieren",
     "unarchiveLabel": "{{ name }} wiederherstellen",
-    "archivedDone": "„{{ name }}“ archiviert.",
+    "archivedDone": "„{{ name }}“ ist archiviert.",
     "unarchivedDone": "„{{ name }}“ wiederhergestellt.",
     "memberCount": {
       "one": "{{ count }} Mitglied",
@@ -133,7 +133,7 @@
     "intro": "Eine Rolle bündelt Rechte. Sie wird je Ensemble vergeben.",
     "create": "Rolle anlegen",
     "newRole": "Name der neuen Rolle",
-    "created": "Rolle „{{ name }}“ angelegt.",
+    "created": "Die Rolle „{{ name }}“ ist angelegt.",
     "default": "Standardrolle",
     "modified": "Angepasst",
     "clubPermissions": "Vereinsrechte",
@@ -145,7 +145,7 @@
     "resetAllTitle": "Alle Standardrollen zurücksetzen?",
     "resetAllText": "Die Rechte aller Standardrollen werden auf den Auslieferungszustand gesetzt, gelöschte Standardrollen neu angelegt. Eigene Rollen bleiben unverändert.",
     "resetOk": "Zurücksetzen",
-    "resetAllDone": "{{ reset }} Rollen zurückgesetzt, {{ recreated }} neu angelegt.",
+    "resetAllDone": "{{ reset }} Rollen sind zurückgesetzt, {{ recreated }} sind neu angelegt.",
     "empty": "Es gibt keine Rollen.",
     "all": "Alle Rollen"
   },
@@ -159,11 +159,11 @@
     "renamed": "Umbenannt in „{{ name }}“.",
     "resetTitle": "{{ name }} zurücksetzen?",
     "resetText": "Die Rechte werden auf den Auslieferungszustand gesetzt.",
-    "resetDone": "„{{ name }}“ zurückgesetzt.",
+    "resetDone": "„{{ name }}“ ist zurückgesetzt.",
     "delete": "Rolle löschen",
     "deleteTitle": "Rolle {{ name }} löschen?",
     "deleteText": "Die Rolle wird endgültig gelöscht.",
-    "deleted": "Rolle „{{ name }}“ gelöscht.",
+    "deleted": "Die Rolle „{{ name }}“ ist gelöscht.",
     "inUseHint": "Eine Rolle lässt sich erst löschen, wenn sie niemandem mehr zugewiesen ist."
   },
   "settings": {
@@ -192,7 +192,7 @@
       "logoInvalid": "Wähle eine PNG-, JPEG-, SVG- oder WebP-Datei bis 2 MB.",
       "logoNotSquare": "Das Logo muss quadratisch sein (Seitenverhältnis 1:1). Schneide das Bild zu und lade es erneut hoch.",
       "logoUploaded": "Logo hochgeladen.",
-      "logoRemoved": "Logo entfernt."
+      "logoRemoved": "Das Logo ist entfernt."
     },
     "defaults": {
       "title": "Standardwerte für neue Konten",
@@ -375,7 +375,7 @@
       "showCurrent": "Aktuelle Vorlage ansehen",
       "acceptTitle": "Vorlage Version {{ version }} übernehmen?",
       "acceptText": "Der veröffentlichte Text ändert sich sofort. Prüfe die Vorschau vorher.",
-      "accepted": "Neue Vorlage übernommen.",
+      "accepted": "Die neue Vorlage ist übernommen.",
       "unsaved": "Ungespeicherte Änderungen",
       "warnings": {
         "hosting-without-dpa": "Ohne Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) darf ein Hoster in der Regel keine personenbezogenen Daten für den Verein verarbeiten. Die Datenschutzerklärung wird trotzdem veröffentlicht. Schließe den Vertrag ab."

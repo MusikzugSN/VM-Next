@@ -31,6 +31,7 @@ import { readCsvFile, type CsvTable } from '../../../shared/csv/csv';
 import { importFileProblem, importUploadBody, withoutLongCells, type IgnoredCell, type ImportFileProblem } from './import-file';
 import { ImportMapping } from './import-mapping';
 import { ImportPreview } from './import-preview';
+import { BackLink } from '../../../shared/ui/back-link';
 
 type Step = 'start' | 'mapping' | 'preview' | 'done';
 
@@ -40,7 +41,7 @@ export function targetNamesOf(targets: ImportMappingResponse['targets']): Record
 
 @Component({
   selector: 'vm-import-page',
-  imports: [TranslocoPipe, DatePipe, RouterLink, NgIcon, VmBadge, VmButton, VmCard, VmTable, ImportMapping, ImportPreview],
+  imports: [BackLink, TranslocoPipe, DatePipe, RouterLink, NgIcon, VmBadge, VmButton, VmCard, VmTable, ImportMapping, ImportPreview],
   viewProviders: [provideIcons({ lucideCircleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-page.html',

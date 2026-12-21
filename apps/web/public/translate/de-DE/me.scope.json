@@ -90,7 +90,7 @@
     "empty": "Es gibt keine Stücke mit diesem Tag.",
     "deleteTitle": "Tag „{{ name }}“ löschen?",
     "deleteText": "Der Tag wird von allen Stücken entfernt. Das lässt sich nicht rückgängig machen.",
-    "deleted": "Tag „{{ name }}“ gelöscht."
+    "deleted": "Der Tag „{{ name }}“ ist gelöscht."
   },
   "score": {
     "back": "Zurück: {{ target }}",

@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subject } from 'rxjs';
 import { TranslocoService } from '@jsverse/transloco';
 import { VmToastService } from '@vm-web/ui';
 
@@ -6,15 +8,25 @@ import { VmToastService } from '@vm-web/ui';
 import { ApiProblem } from '../api/api-problem';
 import { ActionRunner } from './action-runner';
 
+interface ErrorToastOptions {
+  duration: number;
+  important: boolean;
+  action: { label: string; onClick: () => void };
+  onDismiss: () => void;
+}
+
 describe('ActionRunner', () => {
-  const sonner = { success: vi.fn(), error: vi.fn() };
+  const sonner = { success: vi.fn(), error: vi.fn<(text: string, options: ErrorToastOptions) => string>(() => 'toast-1'), dismiss: vi.fn() };
   const translate = vi.fn((key: string) => key);
   let runner: ActionRunner;
+  let routerEvents: Subject<unknown>;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    routerEvents = new Subject();
     TestBed.configureTestingModule({
       providers: [
+        { provide: Router, useValue: { events: routerEvents, url: '/a' } },
         { provide: VmToastService, useValue: sonner },
         { provide: TranslocoService, useValue: { translate } },
       ],
@@ -47,7 +59,7 @@ describe('ActionRunner', () => {
   it('shows the text of an API problem and returns undefined', async () => {
     const result = await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')));
     expect(result).toBeUndefined();
-    expect(sonner.error).toHaveBeenCalledWith('errors.name-taken', { duration: Number.POSITIVE_INFINITY, important: true });
+    expect(sonner.error).toHaveBeenCalledWith('errors.name-taken', expect.objectContaining({ duration: Number.POSITIVE_INFINITY, important: true }));
   });
 
   it('falls back to errors.unknown or the given key for other failures', async () => {
@@ -117,7 +129,18 @@ describe('ActionRunner', () => {
       const button = form.appendChild(document.createElement('button'));
       button.focus();
       await expect(runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')))).resolves.toBeUndefined();
-      expect(sonner.error).toHaveBeenCalledWith('errors.name-taken', { duration: Number.POSITIVE_INFINITY, important: true });
+      expect(sonner.error).toHaveBeenCalledWith('errors.name-taken', expect.objectContaining({ duration: Number.POSITIVE_INFINITY, important: true }));
+      form.remove();
+    });
+
+    it('closes the error when the person moves to another page, not when only the query changes', async () => {
+      const form = document.body.appendChild(document.createElement('form'));
+      form.appendChild(document.createElement('button')).focus();
+      await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')));
+      routerEvents.next(new NavigationEnd(2, '/a?q=x', '/a?q=x'));
+      expect(sonner.dismiss).not.toHaveBeenCalled();
+      routerEvents.next(new NavigationEnd(3, '/b', '/b'));
+      expect(sonner.dismiss).toHaveBeenCalledWith('toast-1');
       form.remove();
     });
 

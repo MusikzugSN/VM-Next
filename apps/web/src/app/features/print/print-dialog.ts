@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, inject, Injector, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -25,7 +25,7 @@ import {
 } from '@vm-web/shared';
 import { catchError, firstValueFrom, from, of } from 'rxjs';
 
-import { VmBadge, VmButton, VmCheckbox, VmChip, VmDialogImports, VmField, VmFieldLabel, VmInput, VmSelect, VmToastService } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCheckbox, VmChip, VmDialogImports, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, VmToastService } from '@vm-web/ui';
 
 import { PrintLauncher, type PrintRequest } from '../../core/actions/pending-features';
 import { ApiClient } from '../../core/api/api-client';
@@ -45,7 +45,7 @@ import { PrintServiceGuide } from './print-service-guide';
 
 @Component({
   selector: 'vm-print-dialog',
-  imports: [DecimalPipe, RouterLink, VmBadge, VmCheckbox, VmField, VmFieldLabel, VmInput, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
+  imports: [DecimalPipe, RouterLink, VmBadge, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmDialogImports, VmSelect, ToggleField, VmChip, VoiceChipPicker, PrintServiceGuide],
   viewProviders: [provideIcons({ lucideCircleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
@@ -55,6 +55,8 @@ export class PrintDialog {
   private readonly api = inject(ApiClient);
   private readonly launcher = inject(PrintLauncher);
   private readonly service = inject(PRINT_SERVICE);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly sonner = inject(VmToastService);
   private readonly transloco = inject(TranslocoService);
   private readonly voices = inject(VoiceContextStore);
@@ -115,6 +117,8 @@ export class PrintDialog {
   }));
   protected readonly hasVoices = computed(() => this.lineupMode() || this.voiceIds().length > 0);
   protected readonly ready = computed(() => this.hasVoices() && (this.mode() === 'all' || this.selectedScores().size > 0));
+  protected readonly triedWithoutChoice = signal(false);
+  protected readonly missingScore = computed(() => this.triedWithoutChoice() && this.hasVoices() && this.mode() === 'selection' && this.selectedScores().size === 0);
   protected readonly withCopies = computed(() => this.current()?.documents.some((d) => d.copies > 1) ?? false);
 
   private readonly fullPlan = rxResource({
@@ -214,6 +218,7 @@ export class PrintDialog {
     for (const id of preselected) if (!known.has(id)) known.set(id, this.voiceRef(id));
     this.request.set(request);
     this.mode.set('all');
+    this.triedWithoutChoice.set(false);
     this.selectedScores.set(new Set());
     this.voiceChoices.set([...known.values()]);
     this.voiceIds.set(preselected);
@@ -293,6 +298,7 @@ export class PrintDialog {
   }
 
   protected async run(): Promise<void> {
+    if (!this.ready()) return this.showMissingChoice();
     const action = this.action();
     if (!action || this.busy()) return;
     if (action === 'device') return this.openOnDevice();
@@ -468,5 +474,11 @@ export class PrintDialog {
 
   private toastError(key: string): void {
     this.sonner.error(this.transloco.translate(key));
+  }
+
+  private showMissingChoice(): void {
+    this.triedWithoutChoice.set(true);
+    const target = this.hasVoices() ? 'print-score-list' : 'print-voice-add';
+    afterNextRender(() => this.document.getElementById(target)?.focus(), { injector: this.injector });
   }
 }

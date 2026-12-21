@@ -89,7 +89,13 @@
               }
             </div>
             @if (mode() === 'selection') {
-              <ul class="flex max-h-56 flex-col overflow-y-auto rounded-small border" [attr.aria-label]="'print.selectScores' | transloco">
+              <ul
+                id="print-score-list"
+                tabindex="-1"
+                class="flex max-h-56 flex-col overflow-y-auto rounded-small border"
+                [attr.aria-label]="'print.selectScores' | transloco"
+                [attr.aria-describedby]="missingScore() ? 'print-no-score' : null"
+              >
                 @for (s of selectableScores(); track s.scoreId; let first = $first) {
                   <li [class.border-t]="!first">
                     <label class="flex min-h-target items-center gap-3 px-4 py-2 xl:min-h-9">
@@ -104,6 +110,9 @@
                   <li class="px-4 py-3 text-muted-foreground">{{ (hasVoices() ? 'common.loading' : 'print.noVoice') | transloco }}</li>
                 }
               </ul>
+              @if (missingScore()) {
+                <span vm-field-error id="print-no-score" role="alert">{{ 'print.noScore' | transloco }}</span>
+              }
             }
           </fieldset>
         }
@@ -189,7 +198,9 @@
               vm-button
               variant="text"
               type="button"
+              id="print-voice-add"
               class="self-start"
+              [attr.aria-describedby]="voiceIds().length ? null : 'print-no-voice'"
               [attr.aria-expanded]="voicePickerOpen()"
               aria-controls="print-voice-picker"
               (click)="voicePickerOpen.set(!voicePickerOpen())"
@@ -211,7 +222,7 @@
               <p class="text-body-medium text-muted-foreground">{{ 'print.voiceLimit' | transloco: { max: maxVoices } }}</p>
             }
             @if (!voiceIds().length) {
-              <p class="text-body-medium text-destructive-ink">{{ 'print.noVoice' | transloco }}</p>
+              <span vm-field-error id="print-no-voice" [attr.role]="triedWithoutChoice() ? 'alert' : null">{{ 'print.noVoice' | transloco }}</span>
             }
           }
         </fieldset>
@@ -390,7 +401,7 @@
         @if (action() === 'service') {
           <button vm-button variant="outlined" type="button" [zDisabled]="busy()" (click)="printInBrowserInstead()"><ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'print.actions.fallback' | transloco }}</button>
         }
-        <button vm-button type="button" [zLoading]="busy()" [zDisabled]="busy() || !action()" (click)="run()">
+        <button vm-button type="button" [zLoading]="busy()" [zDisabled]="busy() || (ready() && !action())" (click)="run()">
           <ng-icon [name]="action() === 'device' ? 'lucideExternalLink' : 'lucidePrinter'" aria-hidden="true" />
           {{ (action() ? 'print.actions.' + action() : 'common.actions.print') | transloco }}
         </button>

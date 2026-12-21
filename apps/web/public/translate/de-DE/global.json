@@ -168,7 +168,7 @@
     "not-found": "Das gesuchte Element gibt es nicht oder nicht mehr.",
     "folder-not-found": "Die Mappe gibt es nicht mehr oder das Stück gehört nicht mehr dazu.",
     "conflict": "Das Element wurde inzwischen geändert. Lade die Seite neu und versuche es erneut.",
-    "name-taken": "Dieser Name ist bereits vergeben.",
+    "name-taken": "Dieser Name ist schon vergeben.",
     "in-use": "Das Element wird noch verwendet und kann nicht gelöscht werden.",
     "sheet-exists": "Für dieses Stück und diese Stimme gibt es bereits ein Notenblatt.",
     "last-admin": "Es muss mindestens eine Administrator:in geben.",
@@ -255,8 +255,14 @@
     "breadcrumbs": "Brotkrumen",
     "openNavigation": "Navigation öffnen",
     "mobileNavigation": "Hauptziele",
-    "pendingUploads": "ungeprüfte Uploads",
-    "openTasks": "offene Aufgaben",
+    "pendingUploads": {
+      "one": "1 ungeprüfter Upload",
+      "other": "{{ count }} ungeprüfte Uploads"
+    },
+    "openTasks": {
+      "one": "1 offene Aufgabe",
+      "other": "{{ count }} offene Aufgaben"
+    },
     "userMenu": "Benutzermenü {{ name }}",
     "userMenuName": "Benutzermenü",
     "voice": {
@@ -379,7 +385,7 @@
       "other": "{{ count }} Dateien hochgeladen, {{ approved }} davon sofort freigegeben. Der Rest wartet auf die Prüfung."
     },
     "createScore": "„{{ title }}“ als neues Stück anlegen",
-    "scoreCreated": "Stück „{{ title }}“ angelegt.",
+    "scoreCreated": "Das Stück „{{ title }}“ ist angelegt.",
     "split": {
       "button": "Aufteilen …",
       "file": "PDF aufteilen",
@@ -426,10 +432,10 @@
   },
   "fields": {
     "create": "Eigenes Feld anlegen",
-    "created": "Feld „{{ name }}“ angelegt.",
+    "created": "Das Feld „{{ name }}“ ist angelegt.",
     "saved": "Das Feld ist gespeichert.",
     "scoreHint": "Eigene Felder ergänzen die Stammdaten aller Stücke, z. B. „Schwierigkeit“. Der Typ lässt sich später nicht mehr ändern.",
-    "empty": "Noch keine eigenen Felder angelegt.",
+    "empty": "Es gibt noch keine eigenen Felder.",
     "editLabel": "{{ name }} bearbeiten",
     "deleteLabel": "{{ name }} löschen",
     "deleteTitle": "Feld „{{ name }}“ löschen?",
@@ -438,7 +444,7 @@
       "one": "Das Feld verschwindet bei allen Stücken. In 1 Stück ist ein Wert eingetragen, er geht endgültig verloren.",
       "other": "Das Feld verschwindet bei allen Stücken. In {{ count }} Stücken ist ein Wert eingetragen, diese Werte gehen endgültig verloren."
     },
-    "deleted": "Feld „{{ name }}“ gelöscht.",
+    "deleted": "Das Feld „{{ name }}“ ist gelöscht.",
     "edit": "Feld „{{ name }}“ bearbeiten",
     "name": "Name",
     "type": "Typ",
@@ -475,6 +481,7 @@
     "addVoice": "Weitere Stimme hinzufügen",
     "voiceLimit": "Höchstens {{ max }} Stimmen pro Druckauftrag.",
     "noVoice": "Wähle mindestens eine Stimme.",
+    "noScore": "Wähle mindestens ein Stück.",
     "substitutes": "Ersatzstimmen verwenden",
     "substitutesHint": "Fehlt eine Stimme, wird die hinterlegte Ersatzstimme gedruckt.",
     "how": "So wird gedruckt",
@@ -500,7 +507,7 @@
       "fallback": "Im Browser drucken",
       "device": "PDF öffnen"
     },
-    "sent": "Auftrag an den Druckservice gesendet.",
+    "sent": "Der Auftrag ist an den Druckservice gesendet.",
     "sentHint": "Den Stand siehst du im Druckverlauf.",
     "browserFailed": "Der Druckdialog des Browsers ließ sich nicht öffnen.",
     "shareUnsupported": "Dieser Browser kann keine Dateien teilen. Öffne das PDF stattdessen.",

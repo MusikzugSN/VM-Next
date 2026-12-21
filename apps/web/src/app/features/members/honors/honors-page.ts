@@ -27,6 +27,7 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { HonorConditions } from '../ui/honor-conditions';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 import { NgIcon } from '@ng-icons/core';
+import { BackLink } from '../../../shared/ui/back-link';
 
 export const HONOR_TABS = ['due', 'proposals', 'awarded'] as const;
 export type HonorTab = (typeof HONOR_TABS)[number];
@@ -34,11 +35,12 @@ type Decision = 'approve' | 'later' | 'agm';
 
 @Component({
   selector: 'vm-honors-page',
-  imports: [NgIcon, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, FormDialog, PageProblem, HonorConditions],
+  imports: [BackLink, NgIcon, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, FormDialog, PageProblem, HonorConditions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './honors-page.html',
 })
 export class HonorsPage {
+  protected readonly tasksPath = APP_ROUTES.members.tasks;
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly session = inject(SessionStore);

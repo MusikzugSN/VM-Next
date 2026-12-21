@@ -1,6 +1,6 @@
 <vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [titleParams]="titleParams()" [submitKey]="submitKey()" [changed]="changed()" [busy]="busy()" (submitted)="submit()">
   <label vm-field>
-    <span vm-field-label>{{ labelKey() | transloco }}</span>
+    <span vm-field-label>{{ labelKey() | transloco }} *</span>
     <input
       vm-input
       cdkFocusInitial

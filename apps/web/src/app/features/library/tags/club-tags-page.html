@@ -10,10 +10,11 @@
   }
 </div>
 
-<vm-name-dialog [(open)]="creating" titleKey="library.tags.create" labelKey="library.tags.newTag" [save]="create" />
+<vm-name-dialog [(open)]="creating" titleKey="library.tags.create" labelKey="library.tags.name" [save]="create" />
 <vm-name-dialog
   [(open)]="renameOpen"
-  titleKey="common.actions.edit"
+  titleKey="common.actions.editNamed"
+  [titleParams]="{ name: renaming()?.name ?? '' }"
   labelKey="library.tags.name"
   submitKey="common.actions.save"
   [initial]="renaming()?.name ?? ''"

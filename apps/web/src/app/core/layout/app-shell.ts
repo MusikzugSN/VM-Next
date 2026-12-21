@@ -3,6 +3,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PluralPipe } from '../i18n/plural.pipe';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCalendar, lucideClock, lucideFolderOpen, lucideHouse, lucideMusic, lucideUser } from '@ng-icons/lucide';
 import { filter } from 'rxjs';
@@ -32,6 +33,7 @@ import { VoiceSwitcher } from './voice-switcher';
     RouterLink,
     NgIcon,
     TranslocoPipe,
+    PluralPipe,
     VmSheetImports,
     ClubLogo,
     NavList,

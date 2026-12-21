@@ -242,6 +242,21 @@ html:has([data-selection-bar]) {
 html:has([data-bottom-nav]):has([data-selection-bar]) {
   scroll-padding-bottom: 10rem;
 }
+html:has([data-bottom-nav]) [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(4rem + var(--mat-sys-spacing-md) + env(safe-area-inset-bottom));
+}
+html:has([data-bottom-nav]):has([data-selection-bar]) [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(9rem + var(--mat-sys-spacing-md) + env(safe-area-inset-bottom));
+}
+[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-close-button]::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem;
+}
 
 @media (forced-colors: active) {
   button[vm-button],
@@ -311,6 +326,11 @@ html:has([data-bottom-nav]):has([data-selection-bar]) {
   html {
     font-size: 16px;
   }
+  a:not([class]) {
+    color: var(--mat-sys-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     font: var(--mat-sys-body-medium);
@@ -349,7 +369,8 @@ html:has([data-bottom-nav]):has([data-selection-bar]) {
     #main > router-outlet {
       display: none;
     }
-    #main > router-outlet + * > a:first-child {
+    #main > router-outlet + * > a:first-child,
+    #main > router-outlet + * > vm-back-link:first-child > a {
       margin-bottom: calc(-1 * var(--mat-sys-spacing-xl));
     }
   }

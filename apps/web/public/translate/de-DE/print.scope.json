@@ -19,7 +19,7 @@
     "allVoices": "Alle Stimmen",
     "progress": "Druckt {{ printed }}/{{ pages }}",
     "cancel": "Druckauftrag abbrechen",
-    "retried": "Auftrag erneut gesendet.",
+    "retried": "Der Auftrag ist erneut gesendet.",
     "cancelled": "Auftrag abgebrochen.",
     "kinds": {
       "score": "Stück",
@@ -107,7 +107,7 @@
       "templateTitle": "Besetzung von {{ name }} ersetzen?",
       "templateText": "Die Besetzung wird durch die mitgelieferte Vorlage ersetzt. Fehlende Instrumente und Stimmen werden angelegt.",
       "templateOk": "Vorlage übernehmen",
-      "templateDone": "Vorlage übernommen: {{ lineupSize }} Stimmen, {{ createdVoices }} neu angelegt."
+      "templateDone": "Die Vorlage ist übernommen. Die Besetzung hat {{ lineupSize }} Stimmen, {{ createdVoices }} davon sind neu angelegt."
     }
   }
 }

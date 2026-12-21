@@ -34,7 +34,7 @@
       <button vm-button variant="outlined" type="button" (click)="exit.emit()"><ng-icon name="lucideDoorOpen" aria-hidden="true" />{{ 'members.exit.open' | transloco }}</button>
     }
     @if (member().canDelete) {
-      <button vm-button variant="danger" type="button" (click)="remove.emit()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'members.delete.open' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="remove.emit()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}</button>
     }
   </div>
 }

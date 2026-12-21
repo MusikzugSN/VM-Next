@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PluralPipe } from '../i18n/plural.pipe';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCalendar, lucideAward, lucideChartColumn, lucideMail, lucideClipboardCheck, lucideContact, lucideClock, lucideFolderOpen, lucideHouse, lucideMusic, lucideNetwork, lucideRuler, lucideFileText, lucideInbox, lucideScrollText, lucideSettings, lucideShieldCheck, lucideTag, lucideTags, lucideUser, lucideUsers } from '@ng-icons/lucide';
 
@@ -14,7 +15,7 @@ import { canSee, isActive, NAV_SECTIONS } from './nav';
 
 @Component({
   selector: 'vm-nav-list',
-  imports: [RouterLink, NgIcon, TranslocoPipe],
+  imports: [RouterLink, NgIcon, TranslocoPipe, PluralPipe],
   viewProviders: [
     provideIcons({ lucideHouse, lucideRuler, lucideContact, lucideChartColumn, lucideMail, lucideFileText, lucideInbox, lucideScrollText, lucideFolderOpen, lucideCalendar, lucideTag, lucideMusic, lucideClock, lucideTags, lucideUser, lucideUsers, lucideNetwork, lucideShieldCheck, lucideSettings, lucideClipboardCheck, lucideAward }),
   ],

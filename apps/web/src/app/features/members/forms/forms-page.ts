@@ -33,10 +33,12 @@ import { ApiClient } from "../../../core/api/api-client";
 import { PageProblem } from "../../../shared/ui/page-problem";
 import { barcodeDetector, CodeScanner } from "./code-scanner";
 import { QuickEntryDialog } from "./quick-entry-dialog";
+import { BackLink } from '../../../shared/ui/back-link';
 
 @Component({
   selector: "vm-forms-page",
   imports: [
+    BackLink,
     TranslocoPipe,
     DatePipe,
     RouterLink,
@@ -55,6 +57,7 @@ import { QuickEntryDialog } from "./quick-entry-dialog";
   templateUrl: "./forms-page.html",
 })
 export class FormsPage {
+  protected readonly tasksPath = APP_ROUTES.members.tasks;
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
 

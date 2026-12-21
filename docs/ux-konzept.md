@@ -58,8 +58,9 @@ Bei Widerspruch gilt dieses Dokument für Bedienung und Sprache, `design-system.
 | Aktiver Filter | Input Chip | `button[vm-chip]` mit `x` | Name „Filter {{name}} entfernen“ |
 | Ein/Aus-Einstellung | Switch | `vm-switch`, `vm-toggle-field` | wirkt sofort bzw. beim Speichern des Dialogs; Sichtbarkeit („In Mein Bereich anzeigen“) ist immer ein Schalter, kein Button |
 | Mehrfachauswahl in Listen | Checkbox | `vm-checkbox` | |
-| Ansichten einer Seite | Tabs | `?tab=` in der URL | |
+| Ansichten einer Seite | Tabs | `?tab=` in der URL | brechen auf schmalen Bildschirmen um, statt abgeschnitten zu scrollen |
 | Listen | Data Table, mobil Card List | `vm-table`, `vm-card` | „Mehr laden“ statt Endlos-Scrollen |
+| Link im Fließtext | – | `<a>` ohne Klasse | in `primary` und unterstrichen; ein Link, der allein steht, ist ein Text Button oder hat `min-h-target` |
 | Status | Badge / Assist Chip | `vm-status-badge`, `vm-badge` | Icon + Wort |
 | Laden | Progress Indicator | `vm-list-state`, `loader-circle` | |
 
@@ -73,7 +74,7 @@ Bei Widerspruch gilt dieses Dokument für Bedienung und Sprache, `design-system.
 
 ### Seitenaufbau
 
-1. Zurück-Link (nur Detailseiten): `arrow-left` + Name der Liste, z. B. „Alle Mappen“.
+1. Zurück-Link (nur Detailseiten, auch Anlegen-Seiten und Unterseiten von „Aufgaben“): `arrow-left` + Name der Liste, z. B. „Alle Mappen“; im Code `vm-back-link`.
 2. Kopf: `h1` (`headline-small`), rechts davon die Hauptaktion; weitere Aktionen als outlined oder im Menü.
 3. Suche und Filter: Suchfeld, daneben Icon-Button `sliders-horizontal` mit Zähler-Badge; aktive Filter als Input Chips mit „Filter zurücksetzen“. Filter öffnen sich als Dialog (480 px), mobil als Bottom Sheet; Fußzeile „Filter zurücksetzen“ (text) und „{{count}} Ergebnisse anzeigen“ (filled). Der Filterzustand steht in der URL.
 4. Inhalt: Tabelle bzw. Karten, Abschnitte mit `title-large`.
@@ -301,7 +302,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 ### Zeit und Bewegung
 
 1. **Snackbars mit Aktion** („Rückgängig“, „Öffnen“) stehen 10 s, halten bei Hover und Fokus an und sind per Tastenkürzel erreichbar (2.2.1). Was die Aktion bietet, geht immer auch ohne Snackbar: Archiviertes lässt sich wiederherstellen, Entferntes wieder hinzufügen, Geöffnetes über die Liste öffnen.
-2. **Fehler-Snackbars** bleiben, bis sie geschlossen werden. Solange eine Snackbar den Fokus hat, läuft auch bei Erfolgsmeldungen keine Zeit ab.
+2. **Fehler-Snackbars** bleiben, bis sie geschlossen werden oder die Person auf eine andere Seite wechselt. Solange eine Snackbar den Fokus hat, läuft auch bei Erfolgsmeldungen keine Zeit ab. Auf dem Telefon stehen Snackbars über der unteren Navigation und der Auswahlleiste, nie darauf; ihr Schließen-Button ist mindestens 24 px groß.
 3. **Keine Zeitgrenze in Formularen.** Läuft die Sitzung ab, gehen Eingaben nicht stillschweigend verloren: Das Speichern scheitert mit „Deine Sitzung ist abgelaufen. Melde dich erneut an.“, das Formular bleibt offen.
 4. **Nichts bewegt sich von selbst** länger als 5 s, nichts blinkt öfter als dreimal je Sekunde (2.2.2, 2.3.1). Fortschrittsanzeiger sind ausgenommen.
 5. **`prefers-reduced-motion: reduce`** schaltet alle Übergänge und Animationen ab, nicht nur das Ziehen; Zustände wechseln dann sofort.

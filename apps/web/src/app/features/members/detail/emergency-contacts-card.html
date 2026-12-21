@@ -2,7 +2,11 @@
   <div class="flex items-center justify-between gap-2">
     <h2 id="h-emergency" class="text-title-large">{{ 'members.emergency.title' | transloco }}</h2>
     @if (canWrite()) {
-      <button vm-button variant="outlined" type="button" (click)="edit()"><ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}</button>
+      @if (contacts().length) {
+        <button vm-button variant="outlined" type="button" (click)="edit()"><ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}</button>
+      } @else {
+        <button vm-button variant="outlined" type="button" (click)="edit()"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.emergency.add' | transloco }}</button>
+      }
     }
   </div>
   <p class="text-body-medium text-muted-foreground">{{ 'members.emergency.hint' | transloco }}</p>

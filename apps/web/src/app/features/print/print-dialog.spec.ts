@@ -80,6 +80,21 @@ describe('PrintDialog preselection (M-2, M-7, D-1)', () => {
     expect(list?.textContent).toContain('Wähle mindestens eine Stimme.');
   });
 
+  it('keeps „Drucken“ enabled without a voice and leads to the voice choice on click', async () => {
+    const fixture = await open({ scope: 'folder', id: 'f1', title: 'Marschmappe', preselect: 'none' });
+    const print = [...document.body.querySelectorAll<HTMLButtonElement>('vm-dialog-footer button')].at(-1);
+    expect(print?.textContent?.trim()).toBe('Drucken');
+    expect(print?.disabled).toBe(false);
+    expect(print?.getAttribute('aria-disabled')).not.toBe('true');
+    print?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const error = document.getElementById('print-no-voice');
+    expect(error?.getAttribute('role')).toBe('alert');
+    expect(document.activeElement?.id).toBe('print-voice-add');
+    expect(document.activeElement?.getAttribute('aria-describedby')).toBe('print-no-voice');
+  });
+
   it('preselects the active voices from Mein Bereich', async () => {
     await open({ scope: 'folder', id: 'f1', title: 'Marschmappe' });
     expect(chips()).toEqual([

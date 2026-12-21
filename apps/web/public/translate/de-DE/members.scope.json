@@ -147,7 +147,7 @@
     "street": "Straße und Hausnummer",
     "postalCode": "PLZ",
     "city": "Ort",
-    "missing": "Pflichtangabe fehlt",
+    "missing": "Diese Pflichtangabe fehlt.",
     "voluntary": "Geburtsdatum, Eintritt und Anschrift sind Pflichtangaben; fehlende Werte sind markiert."
   },
   "create": {
@@ -181,7 +181,7 @@
     "notMember": "Kein Mitglied",
     "minorHint": "Bei Minderjährigen ist mindestens eine erziehungsberechtigte Person Pflicht.",
     "required": "Verknüpfe mindestens eine erziehungsberechtigte Person.",
-    "missing": "Pflichtangabe fehlt: Bei Minderjährigen gehört mindestens eine erziehungsberechtigte Person dazu.",
+    "missing": "Es fehlt eine erziehungsberechtigte Person. Verknüpfe bei Minderjährigen mindestens eine.",
     "none": "Es ist keine erziehungsberechtigte Person hinterlegt.",
     "wards": "Erziehungsberechtigt für",
     "added": "{{ name }} ist verknüpft.",
@@ -262,7 +262,6 @@
     "done": "Der Austritt von {{ name }} ist erfasst."
   },
   "delete": {
-    "open": "Endgültig löschen",
     "title": "{{ name }} endgültig löschen?",
     "text": "Alle Daten des Mitglieds werden gelöscht. Das lässt sich nicht rückgängig machen. Im Protokoll bleibt vermerkt, dass gelöscht wurde. Für ausgetretene Mitglieder nutze besser den Austritt.",
     "confirm": "Zum Bestätigen „{{ name }}“ eingeben",
@@ -420,7 +419,7 @@
     "choose": "Auswählen",
     "newInstead": "Stattdessen neue Mitgliedschaft",
     "none": "Es wurde keine passende Mitgliedschaft gefunden.",
-    "added": "Zur Mitgliedschaft hinzugefügt."
+    "added": "Die Person ist zur Mitgliedschaft hinzugefügt."
   },
   "checks": {
     "titles": {
@@ -527,7 +526,7 @@
   "qualifications": {
     "title": "Qualifikationen",
     "add": "Qualifikation hinzufügen",
-    "addTitle": "Qualifikation eintragen",
+    "addTitle": "Qualifikation hinzufügen",
     "editTitle": "{{ name }} bearbeiten",
     "type": "Qualifikation",
     "chooseType": "Qualifikation wählen",
@@ -552,7 +551,7 @@
     "title": "Erweitertes Führungszeugnis",
     "intro": "Vermerkt wird nur die Einsichtnahme, nicht das Dokument und nicht sein Inhalt.",
     "add": "Einsicht hinzufügen",
-    "addTitle": "Einsicht ins Führungszeugnis vermerken",
+    "addTitle": "Einsicht hinzufügen",
     "inspectedOn": "Eingesehen am",
     "inspectedBy": "Eingesehen von",
     "issuedOn": "Ausgestellt am",
@@ -567,7 +566,7 @@
     "title": "Ämter",
     "hint": "Ämter werden nur dokumentiert. Rechte in VM-Web vergibt die Rolle.",
     "add": "Amt hinzufügen",
-    "addTitle": "Amt eintragen",
+    "addTitle": "Amt hinzufügen",
     "name": "Amt",
     "namePlaceholder": "z. B. Vorsitz, Schriftführung, Jugendleitung",
     "validFrom": "Von",
@@ -587,7 +586,7 @@
     "intro": "Berechnet aus Status-Historie, Ämtern und Qualifikationen nach den Ehrungsregeln. Pflicht-Ehrungen sind fällig, Vorschläge entscheidet der Vorstand.",
     "rulesLink": "Ehrungsregeln ansehen",
     "add": "Ehrung hinzufügen",
-    "addTitle": "Ehrung eintragen",
+    "addTitle": "Ehrung hinzufügen",
     "rule": "Ehrung",
     "otherHonor": "Andere Ehrung",
     "name": "Bezeichnung",
@@ -679,7 +678,7 @@
     "intro": "Was dein Verein an Abzeichen, Lehrgängen und Nachweisen erfasst. Ohne Fassungen; Änderungen stehen im Protokoll.",
     "add": "Typ anlegen",
     "template": "Vorlage übernehmen",
-    "templateDone": "Vorlage übernommen.",
+    "templateDone": "Die Vorlage ist übernommen.",
     "empty": "Noch keine Qualifikationstypen. Übernimm die Vorlage oder lege eigene an.",
     "type": "Typ",
     "validity": "Gültigkeit",
@@ -859,7 +858,7 @@
     "after": "Neu",
     "reasonShown": "Abgelehnt: {{ reason }}",
     "decidedBy": "Entschieden von {{ name }} am {{ date }}",
-    "applied": "Änderung übernommen.",
+    "applied": "Die Änderung ist übernommen.",
     "scheduled": "Änderung wird zum Stichtag übernommen.",
     "rejectTitle": "Antrag von {{ name }} ablehnen",
     "rejectText": "Das Mitglied sieht den Grund in seinem Profil.",
@@ -1054,7 +1053,7 @@
     "statute": "Satzung und Beitragsordnung bestätigt (Fassung vom {{ date }})",
     "unconfirmedHint": "Die E-Mail-Adresse ist noch nicht bestätigt. Erst danach lässt sich der Antrag annehmen.",
     "resend": "Bestätigung erneut senden",
-    "resent": "Bestätigung erneut gesendet.",
+    "resent": "Die Bestätigung ist erneut gesendet.",
     "startStatus": "Start-Status",
     "ensembles": "Ensembles",
     "noEnsembles": "Du darfst keinem Ensemble Mitglieder zuordnen. Das Mitglied wird ohne Ensemble angelegt.",
@@ -1275,7 +1274,7 @@
     },
     "done": {
       "title": "Import übernommen",
-      "summary": "{{ created }} angelegt, {{ updated }} ergänzt, {{ skipped }} nicht übernommen.",
+      "summary": "Der Import ist fertig: angelegt {{ created }}, ergänzt {{ updated }}, nicht übernommen {{ skipped }}.",
       "rollbackUntil": "Rücknahme möglich bis {{ date }}, solange niemand die Mitglieder bearbeitet.",
       "formsHint": "Gib den neuen Mitgliedern die Einwilligungserklärung mit QR-Code und die Datenschutzhinweise. So sind Information und Einwilligung ein Schritt.",
       "forms": "Serien-PDF für {{ count }} Mitglieder erzeugen",
@@ -1524,6 +1523,7 @@
     "hint": "Eigene Felder eures Vereins. Unter jedem Feld steht, wofür ihr die Angabe braucht."
   },
   "tasks": {
+    "all": "Alle Aufgaben",
     "intro": "Hier steht alles, wofür du etwas tun musst.",
     "done": "Du hast alles erledigt.",
     "more": "{{ count }} weitere",

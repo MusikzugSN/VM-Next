@@ -21,6 +21,13 @@ const FILLER = /\b(bitte|leider|einfach|eigentlich|erfolgreich\w*|gerade|schiefg
 const LABELS = new Set(['members.audit.deleted', 'members.forms.entry.choices.empty']);
 const MESSAGE = /(^errors\.(?!.*title$)|^validation\.|\.(saved|deleted|copied|empty)$)/;
 
+const PARTICIPLE_END = /(?<=\s|^)(angelegt|gelöscht|gespeichert|entfernt|archiviert|hinzugefügt|kopiert|umbenannt|gesendet|verschickt|übernommen|zurückgesetzt)\.$/;
+const FINITE_VERB = /\b(ist|sind|wurde|wurden|hat|haben|wird|werden|bleibt|bleiben)\b/;
+
+export function hasFiniteVerb(text: string): boolean {
+  return !PARTICIPLE_END.test(text) || FINITE_VERB.test(text);
+}
+
 export function isSentence(text: string): boolean {
   const plain = text.replace(/\{\{[^}]+\}\}/g, 'X').trim();
   return /[.!?]$/.test(plain) && plain.split(/\s+/).length >= 3 && !plain.includes(' – ');
@@ -33,6 +40,18 @@ describe('messages de-DE (U-06, U-07, U-08)', () => {
 
   it('writes errors, field errors, success messages and empty states as whole sentences', () => {
     expect(texts.filter(([key, text]) => MESSAGE.test(key) && !LABELS.has(key) && !isSentence(text)).map(([key, text]) => `${key}: ${text}`)).toEqual([]);
+  });
+
+  it('writes confirmations with a finite verb, not as „Tag „X“ angelegt.“', () => {
+    expect(texts.filter(([, text]) => !hasFiniteVerb(text)).map(([key, text]) => `${key}: ${text}`)).toEqual([]);
+  });
+});
+
+describe('hasFiniteVerb', () => {
+  it('rejects a noun and a participle without auxiliary', () => {
+    expect(hasFiniteVerb('Tag „{{ name }}“ angelegt.')).toBe(false);
+    expect(hasFiniteVerb('Der Tag „{{ name }}“ ist angelegt.')).toBe(true);
+    expect(hasFiniteVerb('Name des Tags')).toBe(true);
   });
 });
 

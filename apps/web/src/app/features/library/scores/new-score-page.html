@@ -1,8 +1,8 @@
+<a [routerLink]="scoresPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.scores.all' | transloco }}
+</a>
 <form class="flex flex-col gap-6" novalidate (submit)="$event.preventDefault(); save()">
-  <div>
-    <h1 class="text-headline-small">{{ 'pages.newScore' | transloco }}</h1>
-    <p class="mt-2 text-muted-foreground">{{ 'library.form.requiredHint' | transloco }}</p>
-  </div>
+  <h1 class="text-headline-small">{{ 'pages.newScore' | transloco }}</h1>
 
   @if (hasErrors()) {
     <p role="alert" class="rounded-small bg-destructive-soft p-4 text-destructive-ink">{{ 'errors.validation-failed' | transloco }}</p>

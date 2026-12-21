@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_QUERY, APP_ROUTES, apiUrl, appPath, createdResponseSchema, splitFolderNumber } from '@vm-web/shared';
 
@@ -17,7 +18,7 @@ import { buildScoreBody, emptyScoreForm, type ScoreFormErrors, type ScoreFormInp
 
 @Component({
   selector: 'vm-library-new-score-page',
-  imports: [RouterLink, TranslocoPipe, VmButton, ScoreForm, NewScoreFolders],
+  imports: [RouterLink, NgIcon, TranslocoPipe, VmButton, ScoreForm, NewScoreFolders],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-score-page.html',
 })

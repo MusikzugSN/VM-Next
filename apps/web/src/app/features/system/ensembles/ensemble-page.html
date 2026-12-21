@@ -15,7 +15,7 @@
     </p>
   </div>
 
-  <nav [attr.aria-label]="'system.ensemble.sections' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+  <nav [attr.aria-label]="'system.ensemble.sections' | transloco" class="flex flex-wrap gap-x-1 border-b">
     @for (t of tabs(); track t.id) {
       <a
         [routerLink]="selfPath()"
@@ -40,7 +40,7 @@
             <button vm-button variant="outlined" type="button" (click)="renaming.set(true)"><ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}</button>
           }
         </div>
-        <vm-name-dialog [(open)]="renaming" titleKey="common.actions.edit" labelKey="system.common.name" submitKey="common.actions.save" [initial]="e.name" [save]="rename" />
+        <vm-name-dialog [(open)]="renaming" titleKey="common.actions.editNamed" [titleParams]="{ name: e.name }" labelKey="system.common.name" submitKey="common.actions.save" [initial]="e.name" [save]="rename" />
         <div class="border-t pt-4">
           @if (e.isRoot) {
             <span class="text-muted-foreground">{{ 'system.ensemble.parent' | transloco }}</span>

@@ -76,7 +76,8 @@
 
     <vm-name-dialog
       [(open)]="renaming"
-      titleKey="common.actions.edit"
+      titleKey="common.actions.editNamed"
+      [titleParams]="{ name: current.tag.name }"
       labelKey="me.tags.name"
       submitKey="common.actions.save"
       [initial]="current.tag.name"

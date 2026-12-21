@@ -17,17 +17,19 @@ import { ChangeRequestItem, changeTone } from '../privacy/change-request-item';
 import { RejectDialog } from '../privacy/reject-dialog';
 import { ApplicationDialog, applicationTone } from './application-dialog';
 import { NgIcon } from '@ng-icons/core';
+import { BackLink } from '../../../shared/ui/back-link';
 
 type RequestState = (typeof REQUEST_STATES)[number];
 type RequestType = (typeof REQUEST_TYPES)[number];
 
 @Component({
   selector: 'vm-requests-page',
-  imports: [NgIcon, TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
+  imports: [BackLink, NgIcon, TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-page.html',
 })
 export class RequestsPage {
+  protected readonly tasksPath = APP_ROUTES.members.tasks;
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly decisions = inject(ChangeRequestActions);

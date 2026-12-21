@@ -38,7 +38,7 @@ export class NameDialog {
   protected readonly name = signal('');
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
-  protected readonly changed = computed(() => this.name().trim() !== this.initial());
+  protected readonly changed = computed(() => !this.initial() || this.name().trim() !== this.initial());
 
   constructor() {
     effect(() => {

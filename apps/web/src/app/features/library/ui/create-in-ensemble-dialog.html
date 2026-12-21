@@ -1,7 +1,21 @@
 <vm-form-dialog [(open)]="open" [titleKey]="titleKey()" submitKey="common.actions.create" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
   <label vm-field>
     <span vm-field-label>{{ 'library.common.name' | transloco }} *</span>
-    <input aria-required="true" vm-input cdkFocusInitial type="text" [maxLength]="max" [value]="name()" (input)="name.set($any($event.target).value)" />
+    <input
+      aria-required="true"
+      vm-input
+      cdkFocusInitial
+      type="text"
+      autocomplete="off"
+      [maxLength]="max"
+      [value]="name()"
+      (input)="editName($any($event.target).value)"
+      [attr.aria-invalid]="nameProblem() ? 'true' : null"
+      [attr.aria-describedby]="nameProblem() ? nameErrorId : null"
+    />
+    @if (nameProblem(); as code) {
+      <span vm-field-error [id]="nameErrorId">{{ 'validation.' + code | transloco }}</span>
+    }
   </label>
   @if (withDate()) {
     <label vm-field>

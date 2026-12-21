@@ -96,6 +96,7 @@ export class LibraryScorePage {
   readonly tab = input<string>();
   readonly ensembleId = input<string>();
 
+  protected readonly scoresPath = APP_ROUTES.library.scores;
   protected readonly scorePath = computed(() => appPath(APP_ROUTES.library.score, { scoreId: this.scoreId() }));
   protected readonly reviewPath = APP_ROUTES.library.review;
   protected readonly current = computed<ScoreTab>(() => (this.tab() === 'voices' || this.tab() === 'folders' ? this.tab() as ScoreTab : 'details'));
