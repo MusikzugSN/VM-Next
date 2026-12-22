@@ -110,7 +110,7 @@
                     }
                   </td>
                   <td class="px-4 py-3 text-end">
-                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="targetQuery(item.target)" class="font-medium">{{ 'members.checks.quality.open' | transloco }}</a>
+                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="checkTarget(item).query" [fragment]="checkTarget(item).fragment" class="font-medium">{{ 'members.checks.quality.open' | transloco }}</a>
                   </td>
                 </tr>
               }
@@ -120,7 +120,6 @@
       } @else {
         <p class="text-muted-foreground">{{ 'members.checks.quality.empty' | transloco }}</p>
       }
-      <p class="text-body-small text-muted-foreground">{{ 'members.checks.quality.consentsLater' | transloco }}</p>
     } @else {
       <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
     }
@@ -151,7 +150,7 @@
                     <span vm-badge [tone]="item.state === 'expired' ? 'error' : 'warning'">{{ 'members.checks.deadlines.states.' + item.state | transloco }}</span>
                   </td>
                   <td class="px-4 py-3 text-end">
-                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="targetQuery(item.target)" class="font-medium">{{ 'common.actions.open' | transloco }}</a>
+                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="checkTarget(item).query" class="font-medium">{{ 'common.actions.open' | transloco }}</a>
                   </td>
                 </tr>
               }

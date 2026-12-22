@@ -87,8 +87,7 @@ describe('MemberChecksPage (V-13, V-42)', () => {
   it('lists data quality issues with a jump target', async () => {
     const { el } = await render('data-quality');
     const row = el.querySelector('tbody tr');
-    expect(row?.textContent).toContain('Fehlende Angaben');
-    expect(row?.textContent).toContain('Fehlende Angaben: Geburtsdatum, Ort');
-    expect(row?.querySelector('a')?.getAttribute('href')).toBe(`/members/${ANNA}`);
+    expect(row?.textContent).toContain('Fehlende Pflichtangaben: Geburtsdatum, Ort');
+    expect(row?.querySelector('a')?.getAttribute('href')).toBe(`/members/${ANNA}#field-birthDate`);
   });
 });

@@ -67,7 +67,7 @@ export const REPORT_TEXTS = {
     expiredHeading: 'Abgelaufene Nachweise',
     expiredColumns: ['Mitglied', 'Nachweis', 'Abgelaufen am'],
     kinds: {
-      'missing-fields': 'Fehlende Angaben',
+      'missing-fields': 'Fehlende Pflichtangaben',
       'invalid-email': 'Ungültige E-Mail-Adresse',
       'minor-without-guardian': 'Minderjährig ohne erziehungsberechtigte Person',
       'no-membership': 'Keine Mitgliedschaft',

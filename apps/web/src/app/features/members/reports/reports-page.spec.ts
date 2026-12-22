@@ -24,7 +24,7 @@ const voting: VotingListResponse = {
   date: '2027-03-13',
   minAge: 16,
   items: [{ member: { id: ANNA, name: 'Becker, Anna' }, status: 'Aktiv', birthDate: '1991-03-14' }],
-  notListed: [{ reason: 'age', count: 41 }],
+  notListed: [{ reason: 'age', count: 41 }, { reason: 'status', count: 2 }],
 };
 const association: AssociationStatsResponse = {
   complete: true,
@@ -73,7 +73,7 @@ describe('ReportsPage (V-35 to V-43)', () => {
   it('groups the reports in the side navigation and links the honors list', async () => {
     const { el } = await render('development');
     const links = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Mitgliederentwicklung', 'Altersstruktur', 'Stimmrechtsliste', 'Geburtstage & Jubiläen', 'Verbandsstatistik', 'Ehrungsliste', 'Qualifikationsübersicht', 'Datenqualität']);
+    expect(links).toEqual(['Mitgliederentwicklung', 'Altersstruktur', 'Stimmrechtsliste', 'Geburtstage & Jubiläen', 'Verbandsstatistik', 'Qualifikationsübersicht', 'Datenqualität', 'Ehrungen in den Aufgaben öffnen']);
     expect(el.querySelector('nav a[aria-current="page"]')?.textContent?.trim()).toBe('Mitgliederentwicklung');
   });
 
@@ -95,7 +95,8 @@ describe('ReportsPage (V-35 to V-43)', () => {
     const text = el.textContent ?? '';
     expect(text).toContain('Unvollständig');
     expect(text).toContain('1 stimmberechtigt (ab 16 Jahren)');
-    expect(text).toContain('41 zu jung');
+    expect(text).toMatch(/41 zu jung\s*·\s*2 /);
+    expect(text).not.toMatch(/·\s*41/);
     expect(el.querySelector('tbody a')?.textContent).toBe('Becker, Anna');
   });
 

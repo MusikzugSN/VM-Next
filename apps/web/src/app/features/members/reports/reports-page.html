@@ -13,10 +13,13 @@
             >{{ 'members.reports.names.' + key | transloco }}</a
           >
         }
-        @if (entry.group === 'federation' && catalog.value()?.canHonors) {
-          <a [routerLink]="honorsPath" class="flex min-h-target items-center rounded-md px-3 text-foreground no-underline hover:bg-muted">{{ 'members.reports.honorsLink' | transloco }}</a>
-        }
       }
+    }
+    @if (catalog.value()?.canHonors) {
+      <a [routerLink]="honorsPath" class="mt-3 flex min-h-target items-center justify-between gap-2 border-t px-3 pt-1 text-foreground no-underline hover:bg-muted">
+        {{ 'members.reports.honorsLink' | transloco }}
+        <ng-icon name="lucideChevronRight" aria-hidden="true" />
+      </a>
     }
   </nav>
 
@@ -281,10 +284,19 @@
         } @else if (votingList.value(); as v) {
           <p>
             {{ 'members.reports.voting.summary' | transloco: { count: v.items.length, minAge: v.minAge } }}
-            @for (n of v.notListed; track n.reason) {
-              <span class="ms-1 text-muted-foreground">· {{ 'members.reports.voting.notListed.' + n.reason | transloco: { count: n.count } }}</span>
-            }
           </p>
+          @if (v.notListed.length) {
+            <ul class="flex flex-wrap gap-x-2 text-muted-foreground">
+              @for (n of v.notListed; track n.reason; let last = $last) {
+                <li class="flex gap-x-2">
+                  <span>{{ 'members.reports.voting.notListed.' + n.reason | transloco: { count: n.count } }}</span>
+                  @if (!last) {
+                    <span aria-hidden="true">·</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
           <div vm-card class="overflow-x-auto">
             <table vm-table>
               <thead>
@@ -395,7 +407,7 @@
                   @for (i of q.quality; track i.id) {
                     <tr>
                       <td class="px-4 py-3">
-                        <a [routerLink]="memberLink(i.member.id)" [queryParams]="targetQuery(i.target)">{{ i.member.name }}</a>
+                        <a [routerLink]="memberLink(i.member.id)" [queryParams]="checkTarget(i).query" [fragment]="checkTarget(i).fragment">{{ i.member.name }}</a>
                       </td>
                       <td class="px-4 py-3">
                         {{ 'members.checks.quality.kinds.' + i.kind | transloco }}
@@ -413,7 +425,7 @@
                   @for (e of q.expired; track e.id) {
                     <tr>
                       <td class="px-4 py-3">
-                        <a [routerLink]="memberLink(e.member.id)" [queryParams]="targetQuery(e.target)">{{ e.member.name }}</a>
+                        <a [routerLink]="memberLink(e.member.id)" [queryParams]="checkTarget(e).query">{{ e.member.name }}</a>
                       </td>
                       <td class="px-4 py-3">{{ 'members.reports.quality.expired' | transloco: { label: e.label ?? ('members.reports.quality.deadlines.' + e.kind | transloco), date: (e.dueOn | date: 'dd.MM.yyyy') } }}</td>
                     </tr>

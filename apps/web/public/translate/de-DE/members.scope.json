@@ -98,7 +98,7 @@
     "hint": "Hinweis",
     "allHints": "Alle",
     "hints": {
-      "missing-required": "Fehlende Pflichtinformationen",
+      "missing-required": "Fehlende Pflichtangaben",
       "qualification-expiring": "Qualifikation läuft ab",
       "qualification-expired": "Qualifikation abgelaufen",
       "open-consents": "Einwilligungen offen"
@@ -496,7 +496,7 @@
       "issue": "Was fehlt",
       "open": "Beheben",
       "kinds": {
-        "missing-fields": "Fehlende Angaben",
+        "missing-fields": "Fehlende Pflichtangaben",
         "invalid-email": "Ungültige E-Mail-Adresse",
         "minor-without-guardian": "Minderjährig ohne erziehungsberechtigte Person",
         "no-membership": "Keine Mitgliedschaft",
@@ -508,8 +508,7 @@
         "street": "Straße",
         "postalCode": "PLZ",
         "city": "Ort"
-      },
-      "consentsLater": "Offene Einwilligungen kommen mit dem Bereich Datenschutz dazu."
+      }
     },
     "deadlines": {
       "empty": "In den nächsten {{ days }} Tagen enden keine Fristen.",
@@ -1251,7 +1250,7 @@
       "invalid_format": "Das Format dieses Werts stimmt nicht."
     },
     "warnings": {
-      "title": "Fehlende Pflichtinformationen",
+      "title": "Fehlende Pflichtangaben",
       "guardian_missing": "Die Person ist unter 18 und wird ohne erziehungsberechtigte Person angelegt.",
       "guardian_incomplete": "Vor- oder Nachname fehlt. Diese Person wird nicht übernommen.",
       "entry_date_today": "Das Datum fehlt. Der Status beginnt heute.",
@@ -1430,7 +1429,7 @@
       "birthdays-anniversaries": "Runde Geburtstage und Vereinsjubiläen im Jahr – nur von Mitgliedern mit Einwilligung in die Geburtstagsliste.",
       "association-stats": "Bestand zum Stichtag für die jährliche Meldung an den Verband.",
       "qualifications": "Gültige und ablaufende Qualifikationen der Mitglieder.",
-      "data-quality": "Fehlende Angaben, offene Einwilligungen und abgelaufene Nachweise."
+      "data-quality": "Fehlende Pflichtangaben, offene Einwilligungen und abgelaufene Nachweise."
     },
     "dates": {
       "age-structure": "Stand am",
@@ -1440,7 +1439,7 @@
     },
     "year": "Jahr",
     "incomplete": "Unvollständig: Du siehst nur die Mitglieder der Ensembles, für die du Berichte erstellen darfst.",
-    "honorsLink": "Ehrungsliste",
+    "honorsLink": "Ehrungen in den Aufgaben öffnen",
     "member": "Mitglied",
     "total": "Gesamt",
     "ageGroup": "Altersgruppe",

@@ -7,6 +7,7 @@ import { APP_ROUTES, apiUrl, appPath, memberHeaderResponseSchema } from '@vm-web
 
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
+import { focusSectionFromUrl } from '../../../core/a11y/section-focus';
 import { usePageName } from '../../../core/layout/page';
 import { valueOr } from '../../../core/util/resource-value';
 import { PageProblem } from '../../../shared/ui/page-problem';
@@ -56,6 +57,7 @@ export class MemberPage {
 
   constructor() {
     usePageName(() => this.member()?.name);
+    focusSectionFromUrl();
   }
 
   protected refreshHeader(): void {

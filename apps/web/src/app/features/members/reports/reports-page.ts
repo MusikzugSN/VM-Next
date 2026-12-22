@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { NgIcon } from '@ng-icons/core';
 import {
   ageStructureResponseSchema,
   APP_ROUTES,
@@ -18,7 +19,6 @@ import {
   REPORT_KEYS,
   reportCatalogResponseSchema,
   votingListResponseSchema,
-  type CheckTarget,
   type GenderCounts,
   type ReportGroup,
   type ReportKey,
@@ -27,6 +27,7 @@ import { VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable } fr
 import { of, type Observable } from 'rxjs';
 
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
+import { checkTarget } from '../checks/check-target';
 import { ApiClient } from '../../../core/api/api-client';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { AgeGroupLabel } from '../ui/age-group-label';
@@ -37,11 +38,12 @@ const DATELESS_REPORTS: readonly ReportKey[] = ['data-quality'];
 
 @Component({
   selector: 'vm-reports-page',
-  imports: [PluralPipe, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem, AgeGroupLabel],
+  imports: [NgIcon, PluralPipe, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem, AgeGroupLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reports-page.html',
 })
 export class ReportsPage {
+  protected readonly checkTarget = checkTarget;
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
 
@@ -124,10 +126,6 @@ export class ReportsPage {
 
   protected memberLink(memberId: string): string {
     return appPath(APP_ROUTES.members.member, { memberId });
-  }
-
-  protected targetQuery(target: CheckTarget): Record<string, string | null> {
-    return { tab: target === 'master-data' ? null : target };
   }
 
   protected sum(counts: GenderCounts): number {

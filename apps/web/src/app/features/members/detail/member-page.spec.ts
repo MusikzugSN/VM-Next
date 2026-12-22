@@ -72,7 +72,7 @@ const preview: ExitPreviewResponse = {
   earliestExitDate: '2027-03-31',
   minExitDate: '2009-03-01',
   notice: { amount: 6, unit: 'weeks', until: 'quarter-end' },
-  reasons: [{ key: 'relocation', name: 'Umzug' }],
+  reasons: [{ key: 'relocation', name: 'Umzug', requiresNotice: true }],
   account: { status: 'active', name: 'anna' },
   alreadyExited: false,
 };
