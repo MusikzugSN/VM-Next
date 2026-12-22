@@ -53,6 +53,8 @@ export abstract class ZardOverlayRefBase<T = unknown, R = unknown> {
   /** Pending dispose timer; cleared if dispose runs early or twice. */
   private disposeTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
+  private resolveClosed!: () => void;
+  readonly closed = new Promise<void>((resolve) => (this.resolveClosed = resolve));
 
   private readonly _isClosing = signal(false);
   private readonly _result = signal<R | undefined>(undefined);
@@ -209,9 +211,14 @@ export abstract class ZardOverlayRefBase<T = unknown, R = unknown> {
     if (isPlatformBrowser(this.platformId) && this.previouslyFocusedElement?.isConnected) {
       this.previouslyFocusedElement.focus();
     }
+    this.resolveClosed();
   }
 
   private trigger(action: ZardOverlayTrigger): void {
+    if (this._isClosing()) {
+      return;
+    }
+
     const callback = action === ZardOverlayTrigger.OK ? this.overlayOptions.zOnOk : this.overlayOptions.zOnCancel;
 
     if (callback instanceof EventEmitter) {

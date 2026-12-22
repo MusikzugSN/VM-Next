@@ -6,12 +6,21 @@ export const isLockTimeout = (error: unknown): boolean => hasDatabaseCode(error,
 
 const isDeadlock = (error: unknown): boolean => hasDatabaseCode(error, 'ER_LOCK_DEADLOCK');
 
-export async function retryDeadlock<T>(transaction: () => Promise<T>, attempts = 3): Promise<T> {
+const isMissingReference = (error: unknown): boolean => hasDatabaseCode(error, 'ER_NO_REFERENCED_ROW_2');
+
+export class OutdatedPlanError extends Error {}
+
+export const retryDeadlock = <T>(transaction: () => Promise<T>): Promise<T> => retryIf(isDeadlock, transaction);
+
+export const retryOutdatedPlan = <T>(transaction: () => Promise<T>): Promise<T> =>
+  retryIf((error) => error instanceof OutdatedPlanError || isDeadlock(error) || isUniqueViolation(error) || isMissingReference(error), transaction);
+
+async function retryIf<T>(retryable: (error: unknown) => boolean, transaction: () => Promise<T>, attempts = 3): Promise<T> {
   try {
     return await transaction();
   } catch (error) {
-    if (attempts <= 1 || !isDeadlock(error)) throw error;
-    return retryDeadlock(transaction, attempts - 1);
+    if (attempts <= 1 || !retryable(error)) throw error;
+    return retryIf(retryable, transaction, attempts - 1);
   }
 }
 

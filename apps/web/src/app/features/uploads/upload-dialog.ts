@@ -17,7 +17,7 @@ import {
   UPLOAD_IMAGE_MODES,
   voiceSuggestionsResponseSchema,
 } from '@vm-web/shared';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, fromEvent, takeUntil, throwIfEmpty } from 'rxjs';
 
 import { VmButton, VmDialogImports, VmField, VmFieldLabel, VmIconButton, VmSelect, VmToastService } from '@vm-web/ui';
 
@@ -89,6 +89,7 @@ export class UploadDialog {
   protected readonly imageMode = signal<UploadImageMode>('original');
   protected readonly converting = signal<{ name: string; page: number; total: number } | null>(null);
   private conversion: AbortController | null = null;
+  private upload: AbortController | null = null;
   private readonly uploadOptions = rxResource({
     params: () => (this.open() && this.canConvert() ? true : undefined),
     stream: () => this.api.get(apiUrl('uploads', 'uploadOptions'), uploadOptionsResponseSchema),
@@ -136,6 +137,7 @@ export class UploadDialog {
       if (this.open()) return;
       untracked(() => {
         this.splitKey.set(null);
+        this.cancelUpload();
         this.launcher.close();
       });
     });
@@ -203,11 +205,18 @@ export class UploadDialog {
     this.conversion?.abort();
   }
 
+  protected cancelUpload(): void {
+    this.upload?.abort();
+    this.conversion?.abort();
+  }
+
   protected async send(): Promise<void> {
     if (!this.valid().length) return;
     this.sending.set(true);
     this.progress.set(0);
     const sent = new Set<string>();
+    const upload = new AbortController();
+    this.upload = upload;
     try {
       const items = await this.convertScans(this.valid());
       if (!items) return;
@@ -215,7 +224,7 @@ export class UploadDialog {
       let done = 0;
       const results: UploadSheetsResponse['items'] = [];
       for (const batch of batches(items)) {
-        const response = await this.sendBatch(batch, (loaded) => this.progress.set(Math.round(((done + loaded) / total) * 100)));
+        const response = await this.sendBatch(batch, upload.signal, (loaded) => this.progress.set(Math.round(((done + loaded) / total) * 100)));
         results.push(...response.items);
         batch.forEach((item) => sent.add(item.key));
         done += batch.reduce((sum, item) => sum + item.file.size, 0);
@@ -232,8 +241,10 @@ export class UploadDialog {
         this.review.refresh();
         this.launcher.notifyCompleted();
       }
-      this.sonner.error(this.transloco.translate(isApiProblem(error) ? error.messageKey : 'errors.unknown'));
+      if (upload.signal.aborted) this.sonner.info(this.transloco.translate('upload.cancelled'));
+      else this.sonner.error(this.transloco.translate(isApiProblem(error) ? error.messageKey : 'errors.unknown'));
     } finally {
+      this.upload = null;
       this.sending.set(false);
     }
   }
@@ -276,11 +287,17 @@ export class UploadDialog {
     return result;
   }
 
-  private sendBatch(items: readonly UploadItem[], progress: (loaded: number) => void): Promise<UploadSheetsResponse> {
+  private sendBatch(items: readonly UploadItem[], signal: AbortSignal, progress: (loaded: number) => void): Promise<UploadSheetsResponse> {
     const form = new FormData();
     for (const item of items) form.append(UPLOAD_FILE_FIELD, item.file, item.file.name);
     form.append(UPLOAD_META_FIELD, JSON.stringify(uploadMeta(items)));
-    return firstValueFrom(this.api.uploadWithProgress(apiUrl('uploads', 'uploadSheets'), form, uploadSheetsResponseSchema, progress));
+    signal.throwIfAborted();
+    return firstValueFrom(
+      this.api.uploadWithProgress(apiUrl('uploads', 'uploadSheets'), form, uploadSheetsResponseSchema, progress).pipe(
+        takeUntil(fromEvent(signal, 'abort')),
+        throwIfEmpty(() => signal.reason),
+      ),
+    );
   }
 
   private async add(files: File[]): Promise<void> {
