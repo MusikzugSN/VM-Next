@@ -19,7 +19,7 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { RECORD_FORMS } from './consents-card';
 
 const USERNAME = /^[a-z0-9._-]{2,100}$/;
@@ -31,7 +31,7 @@ export function accountTone(state: State): 'success' | 'error' | 'warning' | 'ne
 
 @Component({
   selector: 'vm-account-card',
-  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem],
+  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-card.html',
 })

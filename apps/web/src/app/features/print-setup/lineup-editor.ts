@@ -11,12 +11,12 @@ import { ApiClient } from '../../core/api/api-client';
 import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
-import { PageProblem } from '../../shared/ui/page-problem';
+import { SectionProblem } from '../../shared/ui/section-problem';
 import { clampCopies, lineupBody, sameLineup, toggleVoices, totalCopies, type LineupDraft } from './lineup-model';
 
 @Component({
   selector: 'vm-lineup-editor',
-  imports: [VmCard, VmButton, VmCheckbox, VmInput, NgIcon, TranslocoPipe, PluralPipe, PageProblem],
+  imports: [VmCard, VmButton, VmCheckbox, VmInput, NgIcon, TranslocoPipe, PluralPipe, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './lineup-editor.html',

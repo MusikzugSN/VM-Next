@@ -1,9 +1,11 @@
-<a [routerLink]="foldersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline md:hidden">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'nav.me.folders' | transloco }}
-</a>
+@if (!overview.error()) {
+  <a [routerLink]="foldersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline md:hidden">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'nav.me.folders' | transloco }}
+  </a>
+}
 
 @if (overview.error()) {
-  <vm-page-problem [error]="overview.error()" notFoundKey="pages.notFound.titles.folder" />
+  <vm-page-problem [error]="overview.error()" notFoundKey="pages.notFound.titles.folder" [backPath]="foldersPath" backKey="nav.me.folders" (retry)="overview.reload()" />
 } @else if (overview.hasValue()) {
   @let folder = overview.value();
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">

@@ -38,7 +38,7 @@
 } @else if (current() === 'legal') {
   <vm-legal-settings [readonly]="!canEdit()" />
 } @else if (config.error()) {
-  <vm-page-problem [error]="config.error()" />
+  <vm-section-problem [error]="config.error()" (retry)="config.reload()" />
 } @else if (config.hasValue() && config.value(); as c) {
   @switch (current()) {
     @case ('club') {

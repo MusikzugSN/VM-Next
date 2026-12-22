@@ -13,7 +13,7 @@
     }
   </div>
   @if (resource.error()) {
-    <vm-page-problem [error]="resource.error()" />
+    <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
   } @else if (data(); as d) {
     @if (d.needsGuardian) {
       <p class="rounded-small bg-warning-soft p-3 text-body-medium text-warning-ink">{{ 'members.consents.guardianHint' | transloco }}</p>

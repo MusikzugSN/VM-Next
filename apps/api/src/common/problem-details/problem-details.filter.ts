@@ -16,6 +16,7 @@ const TITLES: Record<ProblemCode, string> = {
   forbidden: 'Forbidden',
   'not-found': 'Not found',
   'folder-not-found': 'Folder not found',
+  'event-not-found': 'Event not found',
   conflict: 'Conflict',
   'name-taken': 'Name already taken',
   'in-use': 'Still in use',

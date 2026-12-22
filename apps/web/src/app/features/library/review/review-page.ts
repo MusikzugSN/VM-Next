@@ -34,7 +34,7 @@ import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { ViewportService } from '../../../core/layout/viewport';
 import { ReviewCountStore } from '../../../core/review/review-count.store';
 import { ListState } from '../../../shared/ui/list-state';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { ScoreSearchSelect, type ChosenScore } from '../../../shared/ui/score-search-select';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { VoiceSelect } from '../../../shared/ui/voice-select';
@@ -58,7 +58,7 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
     VmButton, VmIconButton,
     VmTextarea,
     ListState,
-    PageProblem,
+    SectionProblem,
     ScoreSearchSelect,
     StatusBadge,
     VoiceSelect,
@@ -127,6 +127,7 @@ export class ReviewPage {
     stream: () => this.api.get(apiUrl('uploads', 'uploadOptions'), uploadOptionsResponseSchema),
   });
   protected readonly label = uploadLabel;
+  protected readonly reviewPath = APP_ROUTES.library.review;
   protected readonly originalBytes = rxResource({
     params: () => {
       const url = this.pdfUrl();

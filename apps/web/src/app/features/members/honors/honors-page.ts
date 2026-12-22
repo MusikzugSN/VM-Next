@@ -23,7 +23,7 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { HonorConditions } from '../ui/honor-conditions';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 import { NgIcon } from '@ng-icons/core';
@@ -35,7 +35,7 @@ type Decision = 'approve' | 'later' | 'agm';
 
 @Component({
   selector: 'vm-honors-page',
-  imports: [BackLink, NgIcon, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, FormDialog, PageProblem, HonorConditions],
+  imports: [BackLink, NgIcon, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, FormDialog, SectionProblem, HonorConditions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './honors-page.html',
 })

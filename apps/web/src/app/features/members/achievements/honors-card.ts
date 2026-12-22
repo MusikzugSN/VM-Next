@@ -11,14 +11,14 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 
 type Received = MemberHonorsResponse['received'][number];
 const OTHER = '';
 
 @Component({
   selector: 'vm-honors-card',
-  imports: [RouterLink, TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem],
+  imports: [RouterLink, TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './honors-card.html',
 })

@@ -167,6 +167,7 @@
     "forbidden": "Dafür fehlt dir die Berechtigung.",
     "not-found": "Das gesuchte Element gibt es nicht oder nicht mehr.",
     "folder-not-found": "Die Mappe gibt es nicht mehr oder das Stück gehört nicht mehr dazu.",
+    "event-not-found": "Das Event gibt es nicht mehr oder das Stück steht nicht mehr in der Setlist.",
     "conflict": "Das Element wurde inzwischen geändert. Lade die Seite neu und versuche es erneut.",
     "name-taken": "Dieser Name ist schon vergeben.",
     "in-use": "Das Element wird noch verwendet und kann nicht gelöscht werden.",

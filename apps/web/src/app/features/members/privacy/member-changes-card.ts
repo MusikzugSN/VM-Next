@@ -5,7 +5,7 @@ import { apiUrl, changeRequestListSchema, type ChangeRequest } from '@vm-web/sha
 import { VmButton, VmCard } from '@vm-web/ui';
 
 import { ApiClient } from '../../../core/api/api-client';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { ChangeRequestActions } from './change-request-actions';
 import { ChangeRequestItem } from './change-request-item';
 import { RejectDialog } from './reject-dialog';
@@ -13,7 +13,7 @@ import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-member-changes-card',
-  imports: [NgIcon, TranslocoPipe, VmButton, VmCard, PageProblem, ChangeRequestItem, RejectDialog],
+  imports: [NgIcon, TranslocoPipe, VmButton, VmCard, SectionProblem, ChangeRequestItem, RejectDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-changes-card.html',
 })

@@ -33,7 +33,7 @@
           <button vm-button variant="filled" type="submit">{{ 'common.actions.next' | transloco }}</button>
         </form>
       } @else if (resolved.error()) {
-        <vm-page-problem [error]="resolved.error()" />
+        <vm-page-problem [error]="resolved.error()" [backPath]="homePath" backKey="pages.toHome" (retry)="resolved.reload()" />
       } @else if (done()) {
         <h1 class="text-headline-small">{{ 'consent.doneTitle' | transloco }}</h1>
         <p class="text-muted-foreground" role="status">{{ 'consent.doneText' | transloco }}</p>

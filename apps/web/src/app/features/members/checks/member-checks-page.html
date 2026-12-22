@@ -44,7 +44,7 @@
 @switch (current()) {
   @case ('violations') {
     @if (yearEndResource.error()) {
-      <vm-page-problem [error]="yearEndResource.error()" />
+      <vm-section-problem [error]="yearEndResource.error()" (retry)="yearEndResource.reload()" />
     } @else if (yearEnd(); as y) {
       <div class="grid gap-4 sm:grid-cols-3">
         @for (g of groups; track g) {
@@ -84,7 +84,7 @@
   }
   @case ('data-quality') {
     @if (quality.error()) {
-      <vm-page-problem [error]="quality.error()" />
+      <vm-section-problem [error]="quality.error()" (retry)="quality.reload()" />
     } @else if (quality.value(); as q) {
       @if (q.items.length) {
         <div vm-card class="overflow-x-auto">
@@ -126,7 +126,7 @@
   }
   @case ('deadlines') {
     @if (deadlines.error()) {
-      <vm-page-problem [error]="deadlines.error()" />
+      <vm-section-problem [error]="deadlines.error()" (retry)="deadlines.reload()" />
     } @else if (deadlines.value(); as d) {
       <p class="text-muted-foreground">{{ 'members.checks.deadlines.intro' | transloco }}</p>
       @if (d.items.length) {

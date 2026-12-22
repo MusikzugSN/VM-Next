@@ -31,7 +31,7 @@
 </div>
 
 @if (inbox.error()) {
-  <vm-page-problem [error]="inbox.error()" />
+  <vm-section-problem [error]="inbox.error()" (retry)="inbox.reload()" />
 } @else if (inbox.hasValue()) {
   <ul class="flex flex-col gap-2">
     @for (item of inbox.value().items; track item.id) {

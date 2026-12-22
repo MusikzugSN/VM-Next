@@ -6,7 +6,7 @@
     }
   </div>
   @if (resource.error()) {
-    <vm-page-problem [error]="resource.error()" />
+    <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
   } @else if (data(); as d) {
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
       <dt class="text-muted-foreground">{{ 'members.account.permission' | transloco }}</dt>

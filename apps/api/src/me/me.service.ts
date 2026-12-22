@@ -185,13 +185,11 @@ export class MeService {
 
   // --- score ------------------------------------------------------------------------------------------------
 
-  async scoreOverview(access: AccessContext, scoreId: string, overrideIds: readonly string[], folderId?: string): Promise<MyScoreOverviewResponse> {
+  async scoreOverview(access: AccessContext, scoreId: string, overrideIds: readonly string[], origin: { folderId?: string; eventId?: string } = {}): Promise<MyScoreOverviewResponse> {
     const ensembleIds = access.memberEnsembleIds();
     const score = await this.repo.visibleScore(ensembleIds, scoreId);
     if (!score) throw ProblemException.notFound();
-    if (folderId && !((await this.repo.folder(ensembleIds, folderId)) && (await this.repo.folderScoreIds(folderId)).includes(scoreId))) {
-      throw new ProblemException(404, 'folder-not-found', 'Score is not in this folder');
-    }
+    const context = await this.scoreContext(ensembleIds, scoreId, origin);
     const voicesSel = await this.activeVoices(access.userId, overrideIds);
     const [sheets, tags] = await Promise.all([
       this.repo.sheetsFor([scoreId], relevantVoiceIds(voicesSel)),
@@ -203,9 +201,24 @@ export class MeService {
       availability: resolved.availability,
       sheets: resolved.sheets,
       missingVoices: resolved.missingVoices.map((v) => ({ id: v.id, name: v.name })),
+      context,
       clubTags: tags.club,
       personalTags: tags.personal,
     };
+  }
+
+  private async scoreContext(ensembleIds: readonly string[], scoreId: string, { folderId, eventId }: { folderId?: string; eventId?: string }): Promise<MyScoreOverviewResponse['context']> {
+    if (folderId) {
+      const folder = await this.repo.folder(ensembleIds, folderId);
+      if (!folder || !(await this.repo.folderScoreIds(folderId)).includes(scoreId)) throw new ProblemException(404, 'folder-not-found', 'Score is not in this folder');
+      return { kind: 'folder', id: folder.id, name: folder.name };
+    }
+    if (eventId) {
+      const event = await this.repo.event(ensembleIds, eventId);
+      if (!event || !(await this.repo.eventScoreIds(eventId)).includes(scoreId)) throw new ProblemException(404, 'event-not-found', 'Score is not in the setlist of this event');
+      return { kind: 'event', id: event.id, name: event.name };
+    }
+    return null;
   }
 
   // --- own uploads (N-14) -----------------------------------------------------------------------------------

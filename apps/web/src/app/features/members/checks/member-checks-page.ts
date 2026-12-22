@@ -20,7 +20,7 @@ import { VmBadge, VmCard, VmTable } from '@vm-web/ui';
 import { of } from 'rxjs';
 
 import { ApiClient } from '../../../core/api/api-client';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { FeePipe } from '../ui/fee.pipe';
 import { familyName } from '../ui/membership-names';
 import { YearEndActions } from '../ui/year-end-actions';
@@ -31,7 +31,7 @@ import { BackLink } from '../../../shared/ui/back-link';
 
 @Component({
   selector: 'vm-member-checks-page',
-  imports: [BackLink, RouterLink, NgTemplateOutlet, TranslocoPipe, DatePipe, VmBadge, VmCard, VmTable, PageProblem, FeePipe, YearEndText, YearEndActions],
+  imports: [BackLink, RouterLink, NgTemplateOutlet, TranslocoPipe, DatePipe, VmBadge, VmCard, VmTable, SectionProblem, FeePipe, YearEndText, YearEndActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-checks-page.html',
 })

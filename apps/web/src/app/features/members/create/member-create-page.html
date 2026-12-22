@@ -14,7 +14,7 @@
   </div>
 
   @if (form.error()) {
-    <vm-page-problem [error]="form.error()" />
+    <vm-section-problem [error]="form.error()" (retry)="form.reload()" />
   } @else if (form.hasValue()) {
     @if (duplicates.hasValue() && duplicates.value().items.length) {
       <div role="status" class="flex flex-col gap-2 rounded-medium bg-warning-soft p-4 text-warning-ink">

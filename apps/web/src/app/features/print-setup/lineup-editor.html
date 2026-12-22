@@ -16,7 +16,7 @@
     }
   </div>
   @if (lineup.error()) {
-    <vm-page-problem [error]="lineup.error()" notFoundKey="pages.notFound.titles.ensemble" />
+    <vm-section-problem [error]="lineup.error()" (retry)="lineup.reload()" />
   } @else {
     <p class="text-muted-foreground" aria-live="polite">
       {{ 'print.setup.lineup.size' | tPlural: draft().size }} · {{ 'print.setup.lineup.copiesTotal' | tPlural: copiesTotal() }}

@@ -16,7 +16,7 @@
 @if (current() === 'member-data') {
   <vm-my-member-data />
 } @else if (profile.error()) {
-  <vm-page-problem [error]="profile.error()" />
+  <vm-section-problem [error]="profile.error()" (retry)="profile.reload()" />
 } @else if (profile.hasValue()) {
   @let account = profile.value();
   <section aria-labelledby="h-account" vm-card class="flex flex-col gap-4 p-4 md:p-6">

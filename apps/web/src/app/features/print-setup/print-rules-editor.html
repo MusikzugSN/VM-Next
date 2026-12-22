@@ -1,5 +1,5 @@
 @if (data.error()) {
-  <vm-page-problem [error]="data.error()" notFoundKey="pages.notFound.titles.ensemble" />
+  <vm-section-problem [error]="data.error()" (retry)="data.reload()" />
 } @else if (data.hasValue()) {
   @let info = data.value();
   <section aria-labelledby="h-print-rules" vm-card class="flex flex-col gap-4 p-4 md:p-6" #rules="vmFormProblems" [vmFormProblems]="valid()">

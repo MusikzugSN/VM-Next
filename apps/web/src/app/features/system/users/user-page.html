@@ -1,9 +1,11 @@
-<a [routerLink]="usersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.users.all' | transloco }}
-</a>
+@if (!details.error()) {
+  <a [routerLink]="usersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.users.all' | transloco }}
+  </a>
+}
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.user" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.user" [backPath]="usersPath" backKey="system.users.all" (retry)="details.reload()" />
 } @else if (user(); as u) {
   <div class="flex items-start gap-4">
     @if (u.pictureUrl) {

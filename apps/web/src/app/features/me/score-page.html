@@ -1,15 +1,15 @@
-@if (!folderProblem()) {
+@if (!overview.error()) {
   <a [routerLink]="back().path" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'me.score.back' | transloco: { target: (back().labelKey | transloco) } }}
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'me.score.back' | transloco: { target: back().name ?? (back().labelKey | transloco) } }}
   </a>
 }
 
-@if (folderProblem(); as problem) {
-  <vm-page-problem [error]="problem" notFoundKey="pages.notFound.titles.folder">
-    <a vm-button [routerLink]="scorePath()" class="self-start">{{ 'me.score.openWithoutFolder' | transloco }}</a>
+@if (originProblem(); as problem) {
+  <vm-page-problem [error]="problem.error" [notFoundKey]="problem.titleKey" [backPath]="problem.list.path" [backKey]="problem.list.key">
+    <a vm-button [routerLink]="scorePath()" class="self-start">{{ problem.openKey | transloco }}</a>
   </vm-page-problem>
 } @else if (overview.error()) {
-  <vm-page-problem [error]="overview.error()" notFoundKey="pages.notFound.titles.score" />
+  <vm-page-problem [error]="overview.error()" notFoundKey="pages.notFound.titles.score" [backPath]="back().path" [backKey]="back().labelKey" (retry)="overview.reload()" />
 } @else if (score(); as score) {
   <div>
     <h1 class="text-title-large leading-7 md:text-headline-small md:leading-8">{{ score.title }}</h1>

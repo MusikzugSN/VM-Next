@@ -8,7 +8,7 @@ import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect } f
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { NgIcon } from '@ng-icons/core';
 
 export const RECORD_FORMS = ['paper', 'online'] as const;
@@ -21,7 +21,7 @@ export function consentTone(state: MemberConsent['state']): 'success' | 'error' 
 
 @Component({
   selector: 'vm-consents-card',
-  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog, PageProblem],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './consents-card.html',
 })

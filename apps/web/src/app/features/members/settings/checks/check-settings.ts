@@ -7,13 +7,13 @@ import { VmButton, VmCard, VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
 import { ActionRunner } from '../../../../core/actions/action-runner';
 import { ApiClient } from '../../../../core/api/api-client';
 import { MemberTasksCountStore } from '../../../../core/members/member-tasks-count.store';
-import { PageProblem } from '../../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../../shared/ui/section-problem';
 import { dayMonthInput, parseDayMonth } from '../rules/rule-input';
 import { FormProblems } from '../../../../shared/ui/form-problems';
 
 @Component({
   selector: 'vm-check-settings',
-  imports: [FormProblems, TranslocoPipe, VmButton, VmCard, VmField, VmFieldLabel, VmInput, PageProblem],
+  imports: [FormProblems, TranslocoPipe, VmButton, VmCard, VmField, VmFieldLabel, VmInput, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './check-settings.html',
 })

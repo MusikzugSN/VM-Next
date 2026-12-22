@@ -9,11 +9,11 @@ import { ActionRunner, ConfirmService } from '../../../../core/actions/action-ru
 import { ApiClient } from '../../../../core/api/api-client';
 import { PluralPipe } from '../../../../core/i18n/plural.pipe';
 import { FormDialog, runDialogSave } from '../../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../../shared/ui/section-problem';
 
 @Component({
   selector: 'vm-qualification-types-settings',
-  imports: [TranslocoPipe, PluralPipe, NgIcon, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmIconButton, VmInput, VmTable, FormDialog, PageProblem],
+  imports: [TranslocoPipe, PluralPipe, NgIcon, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmIconButton, VmInput, VmTable, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './qualification-types-settings.html',

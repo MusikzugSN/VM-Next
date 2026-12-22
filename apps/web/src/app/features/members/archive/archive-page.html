@@ -9,7 +9,7 @@
 </label>
 
 @if (archive.error()) {
-  <vm-page-problem [error]="archive.error()" />
+  <vm-section-problem [error]="archive.error()" (retry)="archive.reload()" />
 } @else if (archive.hasValue()) {
   @let a = archive.value();
   <p class="text-body-medium text-muted-foreground">

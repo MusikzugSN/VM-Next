@@ -9,14 +9,14 @@ import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { NgIcon } from '@ng-icons/core';
 
 type Office = MemberOfficesResponse['items'][number];
 
 @Component({
   selector: 'vm-offices-card',
-  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, FormDialog, PageProblem],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './offices-card.html',
 })

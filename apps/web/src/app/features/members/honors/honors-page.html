@@ -48,7 +48,7 @@
 @switch (current()) {
   @case ('due') {
     @if (due.error()) {
-      <vm-page-problem [error]="due.error()" />
+      <vm-section-problem [error]="due.error()" (retry)="due.reload()" />
     } @else if (due.value(); as d) {
       @if (d.items.length) {
         @if (selectable().length) {
@@ -103,7 +103,7 @@
   }
   @case ('proposals') {
     @if (proposalsResource.error()) {
-      <vm-page-problem [error]="proposalsResource.error()" />
+      <vm-section-problem [error]="proposalsResource.error()" (retry)="proposalsResource.reload()" />
     } @else if (proposals(); as p) {
       @if (p.items.length) {
         <div vm-card class="overflow-x-auto">
@@ -150,7 +150,7 @@
   }
   @case ('awarded') {
     @if (awarded.error()) {
-      <vm-page-problem [error]="awarded.error()" />
+      <vm-section-problem [error]="awarded.error()" (retry)="awarded.reload()" />
     } @else if (awarded.value(); as a) {
       @if (a.items.length) {
         <div vm-card class="overflow-x-auto">

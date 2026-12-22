@@ -146,6 +146,16 @@ function pathOf(url: string): string {
   return url.split(/[?#]/)[0];
 }
 
+export function navPathOf(url: string): string {
+  const path = pathOf(url);
+  if (!path.startsWith(`${APP_ROUTES.me.root}/scores/`)) return path;
+  const query = new URLSearchParams(url.split('#')[0].split('?')[1]);
+  const [folderId, eventId] = [query.get('folderId'), query.get('eventId')];
+  if (folderId) return `${APP_ROUTES.me.folders}/${folderId}`;
+  if (eventId) return `${APP_ROUTES.me.events}/${eventId}`;
+  return path;
+}
+
 export function sectionPathFor(sectionKey: string | undefined, preferred: string | undefined, check: NavCheck): string | undefined {
   const section = NAV_SECTIONS.find(({ labelKey }) => labelKey === sectionKey);
   if (!section) return preferred;
@@ -172,7 +182,7 @@ export function mobileNavFor(url: string, check: NavCheck): readonly NavItem[] {
 }
 
 export function isActive(item: NavItem, url: string): boolean {
-  const path = pathOf(url);
+  const path = navPathOf(url);
   if (item.inactiveFor?.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return false;
   if (item.activeFor?.some((prefix) => path.startsWith(prefix))) return true;
   return item.exact ? path === item.path : path === item.path || path.startsWith(`${item.path}/`);

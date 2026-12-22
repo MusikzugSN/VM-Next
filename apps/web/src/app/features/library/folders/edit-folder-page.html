@@ -1,9 +1,11 @@
-<a [routerLink]="foldersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.folders.all' | transloco }}
-</a>
+@if (!details.error()) {
+  <a [routerLink]="foldersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.folders.all' | transloco }}
+  </a>
+}
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.folder" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.folder" [backPath]="foldersPath" backKey="library.folders.all" (retry)="details.reload()" />
 } @else if (details.hasValue()) {
   @let folder = details.value();
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

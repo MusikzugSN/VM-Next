@@ -1,5 +1,5 @@
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.score" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.score" [backPath]="scoresPath" backKey="library.scores.all" (retry)="details.reload()" />
 } @else if (details.hasValue()) {
   @let score = details.value();
   <a [routerLink]="scoresPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">

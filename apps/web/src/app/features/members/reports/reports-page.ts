@@ -29,7 +29,7 @@ import { of, type Observable } from 'rxjs';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { checkTarget } from '../checks/check-target';
 import { ApiClient } from '../../../core/api/api-client';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { AgeGroupLabel } from '../ui/age-group-label';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 
@@ -38,7 +38,7 @@ const DATELESS_REPORTS: readonly ReportKey[] = ['data-quality'];
 
 @Component({
   selector: 'vm-reports-page',
-  imports: [NgIcon, PluralPipe, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem, AgeGroupLabel],
+  imports: [NgIcon, PluralPipe, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, SectionProblem, AgeGroupLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reports-page.html',
 })

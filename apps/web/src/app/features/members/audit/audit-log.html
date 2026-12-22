@@ -35,7 +35,7 @@
 }
 
 @if (page.error()) {
-  <vm-page-problem [error]="page.error()" />
+  <vm-section-problem [error]="page.error()" (retry)="page.reload()" />
 } @else {
   <div vm-card class="overflow-x-auto">
     <table vm-table>

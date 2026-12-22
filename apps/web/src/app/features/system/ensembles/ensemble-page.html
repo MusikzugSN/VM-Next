@@ -1,9 +1,11 @@
-<a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.ensembles.all' | transloco }}
-</a>
+@if (!details.error()) {
+  <a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.ensembles.all' | transloco }}
+  </a>
+}
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.ensemble" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.ensemble" [backPath]="listPath" backKey="system.ensembles.all" (retry)="details.reload()" />
 } @else if (ensemble(); as e) {
   <div>
     <h1 class="text-headline-small">{{ e.name }}</h1>

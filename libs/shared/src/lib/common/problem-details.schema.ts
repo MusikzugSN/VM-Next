@@ -11,6 +11,7 @@ export const problemCodeSchema = z.enum([
   'forbidden',
   'not-found',
   'folder-not-found',
+  'event-not-found',
   'conflict',
   'name-taken',
   'in-use',

@@ -19,7 +19,7 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { isApiProblem } from '../../../core/api/api-problem';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 import { NgIcon } from '@ng-icons/core';
 
@@ -28,7 +28,7 @@ type Draft = Record<ChangeField, string>;
 
 @Component({
   selector: 'vm-my-member-data',
-  imports: [NgIcon, DownloadMenu, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTextarea, FormDialog, PageProblem],
+  imports: [NgIcon, DownloadMenu, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTextarea, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './my-member-data.html',

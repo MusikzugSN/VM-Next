@@ -20,7 +20,7 @@ import { FloatingBarStore } from './floating-bar.store';
 import { ReviewCountStore } from '../review/review-count.store';
 import { isActive, isMyArea, mobileNavFor, sectionPathFor, type NavCheck } from './nav';
 import { NavList } from './nav-list';
-import { CurrentPage } from './page';
+import { CurrentPage, type PageParent } from './page';
 import { pageChanges } from './page-changes';
 import { LegalLinks } from '../legal/legal-links';
 import { UserMenu } from './user-menu';
@@ -63,6 +63,12 @@ export class AppShell {
   private readonly currentPage = inject(CurrentPage);
   protected readonly page = this.currentPage.data;
   protected readonly pageName = this.currentPage.name;
+  protected readonly parents = computed<readonly PageParent[]>(() => {
+    const own = this.currentPage.parents();
+    if (own) return own;
+    const { parentKey, parentPath } = this.page() ?? {};
+    return parentKey && parentPath ? [{ key: parentKey, path: parentPath }] : [];
+  });
   private readonly session = inject(SessionStore);
   protected readonly floatingBar = inject(FloatingBarStore).visible;
   protected readonly reviewCount = inject(ReviewCountStore).pending;
@@ -87,7 +93,7 @@ export class AppShell {
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe((event) => {
-        this.url.set(event.urlAfterRedirects.split('?')[0]);
+        this.url.set(event.urlAfterRedirects);
         this.navOpen.set(false);
       });
 

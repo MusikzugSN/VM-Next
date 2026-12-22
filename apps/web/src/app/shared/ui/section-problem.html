@@ -1,0 +1,7 @@
+<div role="alert" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
+  <p>{{ messageKey() | transloco }}</p>
+  <ng-content />
+  @if (!notFound()) {
+    <button vm-button variant="text" type="button" (click)="retry.emit()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
+  }
+</div>

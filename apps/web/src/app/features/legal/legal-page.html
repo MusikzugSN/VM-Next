@@ -8,7 +8,7 @@
   <main class="flex flex-1 justify-center px-4 py-8 md:px-8 md:py-12 print:p-0">
     <article class="w-full max-w-[72ch]">
       @if (doc.error()) {
-        <vm-page-problem [error]="doc.error()" />
+        <vm-page-problem [error]="doc.error()" [backPath]="homePath" backKey="pages.toHome" (retry)="doc.reload()" />
       } @else if (doc.hasValue() && doc.value(); as d) {
         @switch (d.mode) {
           @case ('generated') {

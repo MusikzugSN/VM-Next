@@ -75,6 +75,14 @@ describe('navigation', () => {
     expect(isActive(item('/library/scores'), '/library/scores-x')).toBe(false);
   });
 
+  it('marks the list a score was opened from (M-4, M-5)', () => {
+    const active = (url: string) => MOBILE_NAV.me.filter((item) => isActive(item, url)).map((item) => item.path);
+    expect(active('/me/scores/abc')).toEqual(['/me']);
+    expect(active('/me/scores/abc?folderId=f1')).toEqual(['/me/folders']);
+    expect(active('/me/scores/abc?voice=1&eventId=e1')).toEqual(['/me/events']);
+    expect(active('/me/scores/abc?tagId=t1')).toEqual(['/me']);
+  });
+
   it('has the four phone destinations of the Design Guideline in Mein Bereich', () => {
     expect(MOBILE_NAV.me.map((item) => item.path)).toEqual(['/me', '/me/folders', '/me/events', '/me/profile']);
   });

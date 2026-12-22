@@ -9,7 +9,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { FocusNewItems } from '../../../shared/ui/focus-new-items';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 
@@ -18,7 +18,7 @@ const PAGE = 50;
 
 @Component({
   selector: 'vm-audit-log',
-  imports: [DownloadMenu, FocusNewItems, TranslocoPipe, DatePipe, RouterLink, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem],
+  imports: [DownloadMenu, FocusNewItems, TranslocoPipe, DatePipe, RouterLink, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './audit-log.html',

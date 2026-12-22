@@ -30,7 +30,7 @@ import {
 } from "@vm-web/ui";
 
 import { ApiClient } from "../../../core/api/api-client";
-import { PageProblem } from "../../../shared/ui/page-problem";
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { barcodeDetector, CodeScanner } from "./code-scanner";
 import { QuickEntryDialog } from "./quick-entry-dialog";
 import { BackLink } from '../../../shared/ui/back-link';
@@ -49,7 +49,7 @@ import { BackLink } from '../../../shared/ui/back-link';
     VmFieldLabel,
     VmInput,
     VmTable,
-    PageProblem,
+    SectionProblem,
     QuickEntryDialog,
     CodeScanner,
   ],

@@ -15,6 +15,7 @@ export interface PageData {
 }
 
 export type Crumb = { key: string; path: string };
+export type PageParent = { path: string; key?: string; name?: string };
 
 export function page(titleKey: string, section?: Crumb, parent?: Crumb) {
   const separateParent = parent?.path === section?.path ? undefined : parent;
@@ -26,6 +27,13 @@ export function page(titleKey: string, section?: Crumb, parent?: Crumb) {
 export class CurrentPage {
   readonly data = signal<PageData | null>(null);
   readonly name = signal<string | null>(null);
+  readonly parents = signal<readonly PageParent[] | null>(null);
+}
+
+export function usePageParents(parents: () => readonly PageParent[] | null): void {
+  const current = inject(CurrentPage);
+  effect(() => current.parents.set(parents()));
+  inject(DestroyRef).onDestroy(() => current.parents.set(null));
 }
 
 export function usePageName(name: () => string | null | undefined): void {

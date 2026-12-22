@@ -56,7 +56,7 @@
     @switch (current()) {
       @case ('development') {
         @if (development.error()) {
-          <vm-page-problem [error]="development.error()" />
+          <vm-section-problem [error]="development.error()" (retry)="development.reload()" />
         } @else if (development.value(); as d) {
           <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
             <div vm-card class="p-4">
@@ -121,7 +121,7 @@
 
       @case ('age-structure') {
         @if (ageStructure.error()) {
-          <vm-page-problem [error]="ageStructure.error()" />
+          <vm-section-problem [error]="ageStructure.error()" (retry)="ageStructure.reload()" />
         } @else if (ageStructure.value(); as a) {
           <div vm-card class="flex flex-col gap-3 p-4">
             @for (g of a.groups; track g.group.min) {
@@ -169,7 +169,7 @@
 
       @case ('association-stats') {
         @if (association.error()) {
-          <vm-page-problem [error]="association.error()" />
+          <vm-section-problem [error]="association.error()" (retry)="association.reload()" />
         } @else if (association.value(); as s) {
           <div class="grid gap-3 sm:grid-cols-3">
             <div vm-card class="p-4">
@@ -246,7 +246,7 @@
 
       @case ('birthdays-anniversaries') {
         @if (birthdays.error()) {
-          <vm-page-problem [error]="birthdays.error()" />
+          <vm-section-problem [error]="birthdays.error()" (retry)="birthdays.reload()" />
         } @else if (birthdays.value(); as b) {
           @if (b.withoutConsent) {
             <p class="text-muted-foreground">{{ 'members.reports.birthdays.withoutConsent' | transloco: { count: b.withoutConsent } }}</p>
@@ -280,7 +280,7 @@
 
       @case ('voting-list') {
         @if (votingList.error()) {
-          <vm-page-problem [error]="votingList.error()" />
+          <vm-section-problem [error]="votingList.error()" (retry)="votingList.reload()" />
         } @else if (votingList.value(); as v) {
           <p>
             {{ 'members.reports.voting.summary' | transloco: { count: v.items.length, minAge: v.minAge } }}
@@ -324,7 +324,7 @@
 
       @case ('qualifications') {
         @if (qualifications.error()) {
-          <vm-page-problem [error]="qualifications.error()" />
+          <vm-section-problem [error]="qualifications.error()" (retry)="qualifications.reload()" />
         } @else if (qualifications.value(); as q) {
           @if (q.items.length) {
             <div vm-card class="overflow-x-auto">
@@ -392,7 +392,7 @@
 
       @case ('data-quality') {
         @if (dataQuality.error()) {
-          <vm-page-problem [error]="dataQuality.error()" />
+          <vm-section-problem [error]="dataQuality.error()" (retry)="dataQuality.reload()" />
         } @else if (dataQuality.value(); as q) {
           @if (q.quality.length || q.expired.length) {
             <div vm-card class="overflow-x-auto">

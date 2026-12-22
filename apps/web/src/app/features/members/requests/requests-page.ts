@@ -11,7 +11,7 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { FormDialog } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { ChangeRequestActions } from '../privacy/change-request-actions';
 import { ChangeRequestItem, changeTone } from '../privacy/change-request-item';
 import { RejectDialog } from '../privacy/reject-dialog';
@@ -24,7 +24,7 @@ type RequestType = (typeof REQUEST_TYPES)[number];
 
 @Component({
   selector: 'vm-requests-page',
-  imports: [BackLink, NgIcon, TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
+  imports: [BackLink, NgIcon, TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, SectionProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-page.html',
 })

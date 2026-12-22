@@ -1,5 +1,5 @@
 @if (resource.error()) {
-  <vm-page-problem [error]="resource.error()" />
+  <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
 } @else if (data(); as d) {
   <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()" novalidate>
     <div class="grid gap-5 lg:grid-cols-2 lg:items-start">

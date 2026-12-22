@@ -10,6 +10,16 @@
       @if (closed()) {
         <h1 class="text-headline-small">{{ 'join.closedTitle' | transloco }}</h1>
         <p class="text-muted-foreground">{{ 'join.closedText' | transloco: { club: clubName() } }}</p>
+        <div class="flex flex-wrap gap-x-4">
+          @if (imprint(); as link) {
+            @if (link.kind === 'external') {
+              <a [href]="link.href" class="inline-flex min-h-target items-center font-medium">{{ 'join.contact' | transloco }}</a>
+            } @else {
+              <a [routerLink]="link.href" class="inline-flex min-h-target items-center font-medium">{{ 'join.contact' | transloco }}</a>
+            }
+          }
+          <a [routerLink]="homePath" class="inline-flex min-h-target items-center font-medium">{{ 'join.toStart' | transloco }}</a>
+        </div>
       } @else if (sent()) {
         <h1 class="text-headline-small">{{ 'join.sentTitle' | transloco }}</h1>
         <p class="text-muted-foreground" role="status">{{ 'join.sentText' | transloco: { email: person().email } }}</p>
@@ -169,7 +179,10 @@
             <button vm-button variant="filled" type="submit" [zLoading]="busy()"><ng-icon name="lucideSend" aria-hidden="true" />{{ 'common.actions.send' | transloco }}</button>
           </section>
         </form>
-      } @else if (!form.error()) {
+      } @else if (form.error()) {
+        <h1 class="text-headline-small">{{ 'join.title' | transloco }}</h1>
+        <vm-section-problem [error]="form.error()" (retry)="form.reload()" />
+      } @else {
         <p class="text-muted-foreground" role="status">{{ 'common.loading' | transloco }}</p>
       }
     </div>

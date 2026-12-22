@@ -26,13 +26,13 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { saveBlob } from '../../../core/util/save-blob';
 import { NameDialog } from '../../../shared/ui/name-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { RecipientFilterForm } from './recipient-filter';
 import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-mailing-page',
-  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, NameDialog, PageProblem, RecipientFilterForm],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, NameDialog, SectionProblem, RecipientFilterForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mailing-page.html',
 })

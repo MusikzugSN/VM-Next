@@ -38,9 +38,9 @@
                 </li>
                 <li aria-hidden="true">/</li>
               }
-              @if (page.parentKey && page.parentPath) {
-                <li>
-                  <a [routerLink]="page.parentPath" class="whitespace-nowrap text-on-surface-variant no-underline hover:text-on-surface">{{ page.parentKey | transloco }}</a>
+              @for (parent of parents(); track parent.path) {
+                <li class="max-w-60 truncate">
+                  <a [routerLink]="parent.path" class="whitespace-nowrap text-on-surface-variant no-underline hover:text-on-surface">{{ parent.name ?? (parent.key ?? '' | transloco) }}</a>
                 </li>
                 <li aria-hidden="true">/</li>
               }

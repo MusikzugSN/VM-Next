@@ -208,8 +208,8 @@ Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts` (`ACT
 | Snackbar Fehler | Aktion schlägt fehl, ohne dass ein Feld schuld ist | `ActionRunner`, bleibt bis zum Schließen, angesagt über `role="alert"` | `circle-alert` | „Erneut versuchen“; startet die Aktion in einem Formular oder Dialog, ohne Aktion – der Fokus geht zurück auf den Absende-Button |
 | Infobox Information | Wissen für den Abschnitt | im Abschnitt, `vm-card variant="filled"` | `info`, `surface-container` | optional |
 | Infobox Warnung | Etwas fehlt oder hat Folgen, blockiert aber nicht | im Abschnitt | `triangle-alert`, `warning-container` | Pflicht: Weg zur Behebung |
-| Infobox Fehler | Abschnitt lädt nicht | im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
-| Seitenproblem | Seite kann ihr Element nicht laden | `vm-page-problem`, sonst nichts auf der Seite | – | Link zur Liste bzw. Mein Bereich |
+| Infobox Fehler | Abschnitt lädt nicht | `vm-section-problem` im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
+| Seitenproblem | Seite kann ihr Element nicht laden | `vm-page-problem`, sonst nichts auf der Seite | – | Link zur übergeordneten Liste (`backPath`, `backKey`), Mein Bereich nur ohne Liste; „Erneut versuchen“ außer bei „nicht gefunden“ |
 | Bestätigung | vor Endgültigem | Dialog | – | Abbrechen + Aktion |
 
 ### Satzmuster
@@ -247,7 +247,7 @@ Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts` (`ACT
 | Leer, nichts angelegt | – | Infobox Information mit Satz und „Anlegen“ (wenn das Recht da ist) |
 | Leer durch Suche/Filter | – | Satz „Kein … passt zur Suche.“ und „Filter zurücksetzen“ |
 | Element fehlt / kein Zugriff | nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"` | – |
-| Laden fehlgeschlagen | `vm-page-problem` mit „Erneut versuchen“ | dieselbe Infobox wie leer, Satz + „Erneut versuchen“ (Vorbild `features/me/start-page.html`) |
+| Laden fehlgeschlagen | `vm-page-problem` mit „Erneut versuchen“ | `vm-section-problem`: dieselbe Infobox wie leer, Satz + „Erneut versuchen“ |
 | Ungespeichert | „Speichern“ aktiv, Hinweis „Es gibt ungespeicherte Änderungen.“ | |
 
 ## 6. Barrierefreiheit

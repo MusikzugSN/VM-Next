@@ -1,9 +1,11 @@
-<a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'members.detail.all' | transloco }}
-</a>
+@if (!header.error()) {
+  <a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'members.detail.all' | transloco }}
+  </a>
+}
 
 @if (header.error()) {
-  <vm-page-problem [error]="header.error()" notFoundKey="pages.notFound.titles.member" />
+  <vm-page-problem [error]="header.error()" notFoundKey="pages.notFound.titles.member" [backPath]="listPath" backKey="members.detail.all" (retry)="header.reload()" />
 } @else if (member(); as m) {
   <vm-member-head [member]="m" (exit)="exiting.set(true)" (remove)="deleting.set(true)" />
   <nav [attr.aria-label]="'members.detail.tabs.label' | transloco" class="flex flex-wrap gap-x-1 border-b">

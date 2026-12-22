@@ -8,7 +8,7 @@
 </div>
 
 @if (fields.error()) {
-  <vm-page-problem [error]="fields.error()" />
+  <vm-section-problem [error]="fields.error()" (retry)="fields.reload()" />
 } @else if (items().length === 0 && fields.hasValue()) {
   <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ 'fields.empty' | transloco }}</p>
 } @else {

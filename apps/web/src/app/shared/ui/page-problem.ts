@@ -1,37 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ROUTES } from '@vm-web/shared';
+import { NgIcon } from '@ng-icons/core';
+import { VmButton } from '@vm-web/ui';
 
-import { isApiProblem, type ApiProblem } from '../../core/api/api-problem';
+import { isNotFound, problemCode } from './problem-code';
 
-const NOT_FOUND_CODES = ['not-found', 'folder-not-found'];
-
-function hasInvalidParams(error: ApiProblem): boolean {
-  return error.code === 'validation-failed' && Object.keys(error.fieldErrors('/params')).length > 0;
-}
-
-/**
- * Loading a page failed: „nicht gefunden“ for 404 (also for elements the person may not see, the API
- * does not reveal them), otherwise the general message.
- */
 @Component({
   selector: 'vm-page-problem',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, NgIcon, VmButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-problem.html',
 })
 export class PageProblem {
   readonly error = input<unknown>();
-
   readonly notFoundKey = input('pages.notFound.title');
+  readonly backPath = input.required<string>();
+  readonly backKey = input.required<string>();
+  readonly retry = output<void>();
 
-  protected readonly homePath = APP_ROUTES.me.root;
-  private readonly code = computed(() => {
-    const error = this.error();
-    if (!isApiProblem(error)) return 'unknown';
-    return hasInvalidParams(error) ? 'not-found' : error.code;
-  });
-  protected readonly titleKey = computed(() => (NOT_FOUND_CODES.includes(this.code()) ? this.notFoundKey() : 'errors.title'));
+  private readonly code = computed(() => problemCode(this.error()));
+  protected readonly notFound = computed(() => isNotFound(this.code()));
+  protected readonly titleKey = computed(() => (this.notFound() ? this.notFoundKey() : 'errors.title'));
   protected readonly messageKey = computed(() => `errors.${this.code()}`);
 }

@@ -16,7 +16,7 @@
 <vm-search-field [(value)]="search" labelKey="library.voices.search" />
 
 @if (list.error()) {
-  <vm-page-problem [error]="list.error()" />
+  <vm-section-problem [error]="list.error()" (retry)="list.reload()" />
 }
 
 <div vmKeepFocus class="flex flex-col gap-4">

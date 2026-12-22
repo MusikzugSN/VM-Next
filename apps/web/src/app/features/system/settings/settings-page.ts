@@ -7,7 +7,7 @@ import { APP_ROUTES, apiUrl, configResponseSchema } from '@vm-web/shared';
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { LegalStatusBanner } from '../../../core/legal/legal-status-banner';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { ScoreFields } from '../../library/ui/score-fields';
 import { ClubSettings } from './club-settings';
 import { DefaultsSettings } from './defaults-settings';
@@ -19,7 +19,7 @@ type SettingsTab = 'club' | 'legal' | 'defaults' | 'uploads' | 'fields';
 
 @Component({
   selector: 'vm-system-settings-page',
-  imports: [RouterLink, TranslocoPipe, PageProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, UploadSettings, ScoreFields, MemberFieldsSettings],
+  imports: [RouterLink, TranslocoPipe, SectionProblem, LegalStatusBanner, ClubSettings, LegalSettings, DefaultsSettings, UploadSettings, ScoreFields, MemberFieldsSettings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
 })

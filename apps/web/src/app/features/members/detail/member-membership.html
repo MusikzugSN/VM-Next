@@ -1,5 +1,5 @@
 @if (resource.error()) {
-  <vm-page-problem [error]="resource.error()" />
+  <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
 } @else if (data(); as d) {
   @if (d.membership; as m) {
     <vm-membership-view [membership]="m" [embedded]="true" (changed)="applyMembership($event)" (reload)="reload()" />

@@ -29,12 +29,14 @@ import { PdfViewer } from '../../shared/ui/pdf-viewer';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { NameDialog } from '../../shared/ui/name-dialog';
-import { usePageName } from '../../core/layout/page';
+import { usePageName, usePageParents } from '../../core/layout/page';
 import { valueOr } from '../../core/util/resource-value';
 
-const FOLDER_PROBLEM = new ApiProblem(404, 'folder-not-found');
+const ORIGIN_PROBLEMS = {
+  folder: { error: new ApiProblem(404, 'folder-not-found'), titleKey: 'pages.notFound.titles.folder', openKey: 'me.score.openWithoutFolder', list: { path: APP_ROUTES.me.folders, key: 'nav.me.folders' } },
+  event: { error: new ApiProblem(404, 'event-not-found'), titleKey: 'pages.notFound.titles.event', openKey: 'me.score.openWithoutEvent', list: { path: APP_ROUTES.me.events, key: 'nav.me.events' } },
+} as const;
 
-/** Stück in Mein Bereich (M-3, M-6, M-8, M-9): PDF preview of the own voice, download, print, personal tags. */
 @Component({
   selector: 'vm-me-score-page',
   imports: [VmCard, PluralPipe, 
@@ -54,7 +56,6 @@ const FOLDER_PROBLEM = new ApiProblem(404, 'folder-not-found');
   templateUrl: './score-page.html',
 })
 export class ScorePage {
-  /** Breadcrumb and document title show the loaded element's name. */
   private readonly pageName = usePageName(() => this.score()?.title);
   private readonly api = inject(ApiClient);
   private readonly voices = inject(VoiceContextStore);
@@ -64,7 +65,6 @@ export class ScorePage {
   private readonly actions = inject(ActionRunner);
   protected readonly viewport = inject(ViewportService);
 
-  /** Route parameter and optional context from the list the score was opened from. */
   readonly scoreId = input.required<string>();
   readonly folderId = input<string>();
   readonly eventId = input<string>();
@@ -74,23 +74,26 @@ export class ScorePage {
   protected readonly canUpload = computed(() => this.session.can('sheet.upload'));
 
   protected readonly overview = rxResource({
-    params: () => ({ scoreId: this.scoreId(), folderId: this.folderId(), voiceId: this.voices.overrideIds() }),
+    params: () => ({ scoreId: this.scoreId(), folderId: this.folderId(), eventId: this.eventId(), voiceId: this.voices.overrideIds() }),
     stream: ({ params }) =>
       this.api.get(apiUrl('me', 'scoreOverview', { scoreId: params.scoreId }), myScoreOverviewResponseSchema, {
         voiceId: params.voiceId,
         folderId: params.folderId,
+        eventId: params.eventId,
       }),
   });
-  protected readonly folderProblem = computed(() => {
+  protected readonly originProblem = computed(() => {
     const error = this.overview.error();
     if (!isApiProblem(error)) return null;
-    return error.code === 'folder-not-found' || 'folderId' in error.fieldErrors('/query') ? FOLDER_PROBLEM : null;
+    const invalid = error.fieldErrors('/query');
+    if (error.code === 'folder-not-found' || 'folderId' in invalid) return ORIGIN_PROBLEMS.folder;
+    if (error.code === 'event-not-found' || 'eventId' in invalid) return ORIGIN_PROBLEMS.event;
+    return null;
   });
   protected readonly scorePath = computed(() => appPath(APP_ROUTES.me.score, { scoreId: this.scoreId() }));
   protected readonly myTags = rxResource({ stream: () => this.api.get(apiUrl('me', 'tags'), myTagsResponseSchema) });
 
   protected readonly score = computed(() => valueOr(this.overview, null));
-  /** The sheet in the preview; the first one (own voice first) unless another is chosen. */
   protected readonly sheet = linkedSignal<MemberSheet | null>(() => this.score()?.sheets[0] ?? null);
   protected readonly previewUrl = computed(() => {
     const sheet = this.sheet();
@@ -103,11 +106,15 @@ export class ScorePage {
   protected readonly back = computed(() => {
     const folderId = this.folderId();
     const eventId = this.eventId();
-    if (folderId) return { path: appPath(APP_ROUTES.me.folder, { folderId }), labelKey: 'terms.folder' };
-    if (eventId) return { path: appPath(APP_ROUTES.me.event, { eventId }), labelKey: 'terms.event' };
-    return { path: APP_ROUTES.me.root, labelKey: 'nav.me.start' };
+    const name = this.score()?.context?.name;
+    if (folderId) return { path: appPath(APP_ROUTES.me.folder, { folderId }), labelKey: 'terms.folder', name };
+    if (eventId) return { path: appPath(APP_ROUTES.me.event, { eventId }), labelKey: 'terms.event', name };
+    return { path: APP_ROUTES.me.root, labelKey: 'nav.me.start', name };
   });
-  /** Own personal tags not yet on this score, for „Tag hinzufügen“. */
+  private readonly pageParents = usePageParents(() => {
+    const context = this.score()?.context;
+    return context ? [ORIGIN_PROBLEMS[context.kind].list, { name: context.name, path: this.back().path }] : null;
+  });
   protected readonly addableTags = computed(() => {
     const score = this.score();
     if (!score || !this.myTags.hasValue()) return [];
@@ -117,7 +124,6 @@ export class ScorePage {
 
   protected print(): void {
     const sheet = this.sheet();
-    // A substitute sheet is printed for the voice it stands in for, with substitutes allowed.
     if (sheet) this.printer.open({ scope: 'score', id: this.scoreId(), title: this.score()?.title ?? '', voiceIds: [sheet.substituteFor?.id ?? sheet.voice.id] });
   }
 
@@ -137,7 +143,6 @@ export class ScorePage {
     this.overview.reload();
   }
 
-  /** New personal tag from the tag menu; it is added to this score right away. */
   protected readonly createTag = async (name: string): Promise<boolean> => {
     const created = await this.actions.runOnce(() =>
       this.api.post(apiUrl('me', 'createPersonalTag'), { name }, createdResponseSchema),

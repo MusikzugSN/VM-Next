@@ -8,7 +8,7 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { fieldProblemHandler } from '../../../core/actions/field-problem-handler';
 import { ApiClient } from '../../../core/api/api-client';
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { draftErrors, draftOf, emptyDraft, fieldsOf, sameDraft, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
 import { MemberCustomFields } from '../ui/member-custom-fields';
@@ -19,7 +19,7 @@ import { RequiredHint } from '../../../shared/ui/required-hint';
 
 @Component({
   selector: 'vm-member-master-data',
-  imports: [RequiredHint, TranslocoPipe, VmButton, PageProblem, MemberFields, MemberCustomFields, GuardiansCard, EmergencyContactsCard],
+  imports: [RequiredHint, TranslocoPipe, VmButton, SectionProblem, MemberFields, MemberCustomFields, GuardiansCard, EmergencyContactsCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './member-master-data.html',

@@ -4,7 +4,7 @@
     <p class="text-muted-foreground">{{ 'members.retention.intro' | transloco }}</p>
   </div>
   @if (resource.error()) {
-    <vm-page-problem [error]="resource.error()" />
+    <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
   } @else if (resource.hasValue()) {
     <form class="flex flex-col gap-4" novalidate [vmFormProblems]="valid()" (submit)="$event.preventDefault(); save()">
       <fieldset class="contents" [disabled]="readonly()">

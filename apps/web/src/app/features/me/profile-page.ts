@@ -10,13 +10,13 @@ import { VmButton, VmCard } from '@vm-web/ui';
 import { ApiClient } from '../../core/api/api-client';
 import { SessionStore } from '../../core/auth/session.store';
 import { initials } from '../../core/branding/branding.store';
-import { PageProblem } from '../../shared/ui/page-problem';
+import { SectionProblem } from '../../shared/ui/section-problem';
 import { MyMemberData } from './member-data/my-member-data';
 import { VoiceSelectionDialog } from './ui/voice-selection-dialog';
 
 @Component({
   selector: 'vm-me-profile-page',
-  imports: [RouterLink, VmCard, NgIcon, TranslocoPipe, VmButton, PageProblem, VoiceSelectionDialog, MyMemberData],
+  imports: [RouterLink, VmCard, NgIcon, TranslocoPipe, VmButton, SectionProblem, VoiceSelectionDialog, MyMemberData],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
 })

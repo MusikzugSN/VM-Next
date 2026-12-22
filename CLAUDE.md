@@ -50,8 +50,8 @@ Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 4).
 - **Ist der Fehler klar, wird nichts erklärt** („Dieses Feld ist ein Pflichtfeld.“, „Dieser Name ist schon vergeben.“). **Ist er nicht klar, folgt im zweiten Satz, was zu tun ist** („Der Druckservice ist zu alt für diese VM-Web-Version. Aktualisiere den Druckservice.“).
 - **Jede blockierende Meldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
 - Fehler eines Felds stehen am Feld (`vm-field-error` mit `aria-describedby`), nicht nur als Toast.
-- Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, ohne Suche, Tabelle oder zweite Meldung.
-- Lädt nur ein Abschnitt einer Seite nicht, zeigt er dieselbe Infobox wie ohne Einträge, mit Hinweis und „Erneut versuchen“ (Vorbild: `features/me/start-page.html`).
+- Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, `backPath`/`backKey` (die übergeordnete Liste) und `(retry)`, ohne Suche, Tabelle oder zweite Meldung.
+- Lädt nur ein Abschnitt einer Seite nicht, zeigt er `vm-section-problem` mit `[error]` und `(retry)`: Infobox ohne Überschrift, mit Hinweis und „Erneut versuchen“.
 
 ### Barrierefreiheit: WCAG 2.2 AA
 

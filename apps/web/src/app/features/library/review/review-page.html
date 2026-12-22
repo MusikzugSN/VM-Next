@@ -24,7 +24,9 @@
 @if (!uploadId()) {
   <vm-list-state [list]="queue" emptyKey="library.review.empty" />
 } @else if (details.error()) {
-  <vm-page-problem [error]="details.error()" />
+  <vm-section-problem [error]="details.error()" (retry)="details.reload()">
+    <a [routerLink]="reviewPath" class="inline-flex min-h-target items-center font-medium">{{ 'library.review.toQueue' | transloco }}</a>
+  </vm-section-problem>
 } @else {
   @if (viewport.isMobile()) {
     <div class="flex items-center gap-2">

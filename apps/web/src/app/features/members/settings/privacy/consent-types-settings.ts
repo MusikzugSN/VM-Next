@@ -8,14 +8,14 @@ import { VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, 
 import { ActionRunner } from '../../../../core/actions/action-runner';
 import { ApiClient } from '../../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../../shared/ui/section-problem';
 import { NgIcon } from '@ng-icons/core';
 
 type Effect = (typeof CONSENT_EFFECTS)[number];
 
 @Component({
   selector: 'vm-consent-types-settings',
-  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmTextarea, FormDialog, PageProblem],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmTextarea, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './consent-types-settings.html',
 })
