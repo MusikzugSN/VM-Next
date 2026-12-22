@@ -262,6 +262,18 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     expect(Object.fromEntries(values.map((v) => [v.fieldId, v.value]))).toEqual({ [fieldA]: 'Import', [fieldB]: 'Hand' });
   });
 
+  it('lets several people create scores with custom fields while an import runs', async () => {
+    const fieldId = uuidv7();
+    await testDb.db.insert(fieldDefinitions).values({ id: fieldId, entity: FIELD_ENTITY.score, name: 'Signatur', type: 'text', required: false, position: 95 });
+    const repo = t.app.get(ScoresRepository);
+    const fixed = (title: string) => ({ title, composer: null, arranger: null, publisher: null, publisherNumber: null, durationSeconds: null });
+    const importing = post('lib', { dryRun: false, rows: Array.from({ length: 1000 }, (_, i) => ({ line: i + 2, fixed: { title: `Import ${i}` }, custom: { [fieldId]: `I${i}` } })) });
+    const created = Array.from({ length: 60 }, (_, i) => new Promise((resolve) => setTimeout(resolve, i * 10)).then(() => repo.insertScore(uuidv7(), fixed(`Hand ${i}`), { [fieldId]: `H${i}` }, [], [])));
+    expect((await Promise.all(created)).every((result) => result.kind === 'created')).toBe(true);
+    expect((await importing).status).toBe(200);
+    expect(await testDb.db.select().from(scoreFieldValues).where(eq(scoreFieldValues.fieldId, fieldId))).toHaveLength(1060);
+  });
+
   it('keeps both of two parallel changes of one field consistent', async () => {
     const headers: Record<string, string> = { ...(await t.loginAs({ userId: ids.lib })), 'content-type': 'application/json' };
     const id = uuidv7();

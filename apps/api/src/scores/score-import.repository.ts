@@ -92,7 +92,7 @@ export class ScoreImportRepository {
     for (let i = 0; i < created.length; i += INSERT_CHUNK) {
       await tx.insert(scores).values(created.slice(i, i + INSERT_CHUNK).map((s) => ({ id: s.id, ...s.fixed })));
     }
-    for (const state of created) await this.scoreRows.writeCustomValues(tx, state.id, state.custom);
+    for (const state of created) await this.scoreRows.insertCustomValues(tx, state.id, state.custom);
     for (const state of states) {
       const stored = before.get(state.id);
       if (!stored || !state.changed) continue;

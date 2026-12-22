@@ -109,7 +109,7 @@ export class ScoresRepository {
     try {
       await this.db.transaction(async (tx) => {
         await tx.insert(scores).values({ id, ...fixed });
-        await this.writeCustomValues(tx, id, customValues);
+        await this.insertCustomValues(tx, id, customValues);
         if (tagIds.length) await tx.insert(scoreClubTags).values(tagIds.map((tagId) => ({ scoreId: id, tagId })));
         for (const [index, folder] of folderEntries.entries()) {
           const result = await this.folderEntriesRepo.insertNumberedEntries(tx, folder.folderId, [{ scoreId: id, number: folder.number, numberSuffix: folder.numberSuffix }]);
@@ -137,6 +137,11 @@ export class ScoresRepository {
   async writeCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
     const rows = Object.entries(values).map(([fieldId, value]) => ({ scoreId, fieldId, value }));
     await replaceRows(tx, scoreFieldValues, eq(scoreFieldValues.scoreId, scoreId), rows);
+  }
+
+  async insertCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
+    const rows = Object.entries(values).map(([fieldId, value]) => ({ scoreId, fieldId, value }));
+    if (rows.length) await tx.insert(scoreFieldValues).values(rows);
   }
 
   async writeChangedCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
