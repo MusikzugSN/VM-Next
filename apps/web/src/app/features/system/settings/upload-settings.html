@@ -1,5 +1,8 @@
-<form vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate (submit)="$event.preventDefault(); save()">
+<form vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate [vmAutoSave]="form">
   <h2 class="text-title-large">{{ 'system.settings.uploads.title' | transloco }}</h2>
+  @if (!readonly()) {
+    <vm-save-state [form]="form" />
+  }
   <label vm-field class="md:w-80">
     <span vm-field-label>{{ 'system.settings.uploads.defaultImageMode' | transloco }}</span>
     <select vm-select [disabled]="readonly()" (change)="select($any($event.target).value)" aria-describedby="hint-imageMode">
@@ -9,7 +12,4 @@
     </select>
   </label>
   <p id="hint-imageMode" class="text-body-medium text-muted-foreground">{{ 'system.settings.uploads.hint' | transloco }}</p>
-  @if (!readonly()) {
-    <button vm-button type="submit" class="self-end">{{ 'common.actions.save' | transloco }}</button>
-  }
 </form>

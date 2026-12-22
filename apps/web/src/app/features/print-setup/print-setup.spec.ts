@@ -1,13 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of } from 'rxjs';
+import { NEVER, of, type Observable } from 'rxjs';
 
 import global from '../../../../public/translate/de-DE/global.json';
 import print from '../../../../public/translate/de-DE/print.scope.json';
 import { ActionRunner } from '../../core/actions/action-runner';
 import { ApiClient } from '../../core/api/api-client';
 import { SessionStore } from '../../core/auth/session.store';
+import { VoiceContextStore } from '../../core/voices/voice-context.store';
+import { LineupEditor } from './lineup-editor';
 import { PrintRulesEditor } from './print-rules-editor';
 import { PrintSetupEnsemblePage } from './print-setup-ensemble-page';
 import { PrintSetupPage } from './print-setup-page';
@@ -69,10 +71,7 @@ describe('PrintRulesEditor (D-6)', () => {
     const papers = [...fixture.nativeElement.querySelectorAll('select')].filter((s: HTMLSelectElement) => s.getAttribute('aria-label')?.startsWith('Papier')) as HTMLSelectElement[];
     expect(papers.map((s) => s.value)).toEqual(['a4', 'a3']);
     papers[0].value = 'a3';
-    papers[0].dispatchEvent(new Event('change'));
-    await settle(fixture);
-    const save = [...fixture.nativeElement.querySelectorAll('button')].find((b: HTMLButtonElement) => b.textContent?.trim() === 'Speichern') as HTMLButtonElement;
-    save.click();
+    papers[0].dispatchEvent(new Event('change', { bubbles: true }));
     await settle(fixture);
     expect(postVoid).toHaveBeenCalledWith(`/internal/v1/system/ensembles/${orchestra.id}/set-print-rules`, {
       rules: [
@@ -80,6 +79,52 @@ describe('PrintRulesEditor (D-6)', () => {
         { fromPages: 3, mode: 'duplex', paper: 'a3' },
       ],
     });
+    expect(fixture.nativeElement.textContent).toContain('Alle Änderungen sind gespeichert.');
+  });
+
+  it('does not save overlapping rules and explains why', async () => {
+    const fixture = await render(true);
+    const from = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement;
+    from.value = '1';
+    from.dispatchEvent(new Event('change', { bubbles: true }));
+    from.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await settle(fixture);
+    expect(postVoid).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});
+
+describe('LineupEditor (S-2)', () => {
+  const voices = [{ id: 'v1', name: 'Flügelhorn 1' }, { id: 'v2', name: 'Flügelhorn 2' }];
+  const postVoid = vi.fn(() => of(undefined));
+
+  async function render(lineup: Observable<unknown>, loads = true) {
+    TestBed.configureTestingModule({
+      imports: [LineupEditor, transloco],
+      providers: [
+        { provide: ApiClient, useValue: { get: () => lineup, postVoid } },
+        { provide: VoiceContextStore, useValue: { options: () => [{ instrument: { id: 'i1', name: 'Flügelhorn' }, voices }], reloadOptions: () => undefined } },
+        { provide: SessionStore, useValue: { can: () => false } },
+      ],
+    });
+    const fixture = TestBed.createComponent(LineupEditor);
+    fixture.componentRef.setInput('ensembleId', orchestra.id);
+    fixture.componentRef.setInput('canEdit', true);
+    if (loads) await settle(fixture);
+    else fixture.detectChanges();
+    return fixture;
+  }
+
+  it('saves each choice together with the saved voices', async () => {
+    const fixture = await render(of({ voices: [{ id: 'v1', copies: 2 }] }));
+    (fixture.nativeElement.querySelectorAll('input[type="checkbox"]')[1] as HTMLInputElement).click();
+    await settle(fixture);
+    expect(postVoid).toHaveBeenCalledWith(expect.stringContaining(orchestra.id), { voices: [{ voiceId: 'v1', copies: 2 }, { voiceId: 'v2', copies: 1 }] });
+  });
+
+  it('offers nothing to change while the lineup is unknown', async () => {
+    const fixture = await render(NEVER, false);
+    expect(fixture.nativeElement.querySelector('input')).toBeNull();
   });
 });
 

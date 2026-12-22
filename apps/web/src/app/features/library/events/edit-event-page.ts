@@ -1,6 +1,5 @@
-import { SHORT_NAME_MAX } from '@vm-web/shared';
 import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, resource, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -17,29 +16,31 @@ import {
 } from '@vm-web/shared';
 import { firstValueFrom, map, type Observable } from 'rxjs';
 
-import { VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSwitch } from '@vm-web/ui';
+import { VmButton, VmCard, VmIconButton } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { autoSave } from '../../../core/forms/auto-save';
+import { PendingChanges } from '../../../core/forms/pending-changes';
 import { SessionStore } from '../../../core/auth/session.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { FormDialog } from '../../../shared/ui/form-dialog';
+import { SaveState } from '../../../shared/ui/save-state';
+import { SectionProblem } from '../../../shared/ui/section-problem';
+import { CollectionDetails, type CollectionDetailsBody } from '../ui/collection-details';
 import { ScorePicker, type CandidatePage, type PickedScore } from '../ui/score-picker';
 import { moveItem } from '../../../core/util/move-item';
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
-import { RequiredHint } from '../../../shared/ui/required-hint';
-import { FormProblems } from '../../../shared/ui/form-problems';
-
 
 type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
 
 @Component({
   selector: 'vm-library-edit-event-page',
-  imports: [PluralPipe, FormProblems, RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, 
+  imports: [CollectionDetails, SaveState, SectionProblem, VmCard, PluralPipe, 
     FormDialog,
     KeepFocus,
     CdkDropList,
@@ -49,7 +50,6 @@ type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
     NgIcon,
     TranslocoPipe,
     VmButton, VmIconButton,
-    VmInput,
     PageProblem,
     ScorePicker,
   ],
@@ -64,12 +64,12 @@ export class EditEventPage {
   private readonly confirm = inject(ConfirmService);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly pending = inject(PendingChanges);
   private readonly transloco = inject(TranslocoService);
 
   readonly eventId = input.required<string>();
 
   protected readonly eventsPath = APP_ROUTES.library.events;
-  protected readonly nameMax = SHORT_NAME_MAX;
   protected readonly max = MAX_SETLIST;
 
   protected readonly details = rxResource({
@@ -80,18 +80,18 @@ export class EditEventPage {
   protected readonly canEdit = computed(() => this.session.can('event.edit', this.ensembleId()));
   protected readonly canDelete = computed(() => this.session.can('event.delete', this.ensembleId()));
 
-  protected readonly name = signal('');
-  protected readonly date = signal('');
-  protected readonly detailsDirty = computed(() => {
-    if (!this.details.hasValue()) return false;
-    const d = this.details.value();
-    return this.name().trim() !== d.name || this.date() !== d.date;
+  protected readonly loadedSetlist = resource({
+    params: () => this.eventId(),
+    loader: ({ params }) => this.fetchSetlist(params),
   });
-
-  protected readonly items = signal<Item[]>([]);
-  private readonly saved = signal<string[]>([]);
-  protected readonly setlistLoaded = signal(false);
-  protected readonly setlistDirty = computed(() => this.items().map((i) => i.scoreId).join() !== this.saved().join());
+  protected readonly setlist = autoSave({
+    initial: [] as Item[],
+    key: (items) => items.map((item) => item.scoreId),
+    body: (items: Item[]) => ({ scoreIds: items.map((item) => item.scoreId) }),
+    save: (body) => this.api.postVoid(apiUrl('events', 'setSetlist', { eventId: this.eventId() }), body),
+  });
+  protected readonly items = this.setlist.draft;
+  protected readonly canEditSetlist = computed(() => this.canEdit() && this.loadedSetlist.hasValue());
   protected readonly adding = signal(false);
   protected readonly announcement = signal('');
 
@@ -108,16 +108,9 @@ export class EditEventPage {
 
   constructor() {
     effect(() => {
-      if (!this.details.hasValue()) return;
-      const d = this.details.value();
-      untracked(() => {
-        this.name.set(d.name);
-        this.date.set(d.date);
-      });
-    });
-    effect(() => {
-      const eventId = this.eventId();
-      untracked(() => void this.loadSetlist(eventId));
+      if (!this.loadedSetlist.hasValue()) return;
+      const items = this.loadedSetlist.value();
+      untracked(() => this.setlist.load(items));
     });
   }
 
@@ -125,81 +118,54 @@ export class EditEventPage {
     return appPath(APP_ROUTES.library.score, { scoreId: item.scoreId });
   }
 
-  protected visibilityLabel(): string {
-    return this.transloco.translate('library.common.showInMyArea');
-  }
-
   protected drop(event: CdkDragDrop<Item[]>): void {
     if (event.previousIndex === event.currentIndex) return;
     const next = [...this.items()];
     moveItemInArray(next, event.previousIndex, event.currentIndex);
-    this.items.set(next);
+    this.setlist.set(next, 'now');
     this.announce(next[event.currentIndex], event.currentIndex);
   }
 
   protected move(index: number, delta: -1 | 1): void {
     const next = moveItem(this.items(), index, delta);
-    this.items.set(next);
+    this.setlist.set(next, 'now');
     this.announce(next[index + delta], index + delta);
   }
 
   protected removeItem(index: number): void {
     const item = this.items()[index];
-    this.items.update((list) => list.filter((_, i) => i !== index));
-    this.announcement.set(this.transloco.translate('library.event.removedAnnounce', { title: item.title }));
+    this.setlist.set(
+      this.items().filter((_, i) => i !== index),
+      'now',
+    );
+    this.actions.notify('library.event.removed', { title: item.title }, () => this.insertAgain(item, index));
   }
 
   protected readonly add = (picked: PickedScore): boolean => {
     if (this.items().some((i) => i.scoreId === picked.score.id) || this.items().length >= MAX_SETLIST) return false;
-    this.items.update((list) => [...list, { scoreId: picked.score.id, title: picked.score.title, composer: picked.score.composer }]);
+    this.setlist.set([...this.items(), { scoreId: picked.score.id, title: picked.score.title, composer: picked.score.composer }], 'now');
     this.announcement.set(this.transloco.translate('library.event.addedAnnounce', { title: picked.score.title, position: this.items().length }));
     return true;
   };
 
-  protected resetSetlist(): void {
-    void this.loadSetlist(this.eventId());
-  }
+  protected readonly saveDetails = (body: CollectionDetailsBody): Observable<void> => this.api.postVoid(apiUrl('events', 'updateDetails', { eventId: this.eventId() }), body);
 
-  protected async saveSetlist(): Promise<void> {
-    const scoreIds = this.items().map((i) => i.scoreId);
-    const done = await this.actions.runOnce(
-      () => this.api.postVoid(apiUrl('events', 'setSetlist', { eventId: this.eventId() }), { scoreIds }),
-      { success: { key: 'library.event.setlistSaved' } },
-    );
-    if (done) this.saved.set(scoreIds);
-  }
-
-  protected async saveDetails(): Promise<void> {
-    const body = { name: this.name().trim(), date: this.date() };
-    if (!body.name || !body.date) return;
-    const done = await this.actions.runOnce(
-      () => this.api.postVoid(apiUrl('events', 'updateDetails', { eventId: this.eventId() }), body),
-      { success: { key: 'library.form.saved' } },
-    );
-    if (done) this.details.reload();
-  }
-
-  protected async setVisibility(show: boolean): Promise<void> {
-    const done = await this.actions.runOnce(() =>
-      this.api.postVoid(apiUrl('events', 'setVisibility', { eventId: this.eventId() }), { showInMyArea: show }),
-    );
-    if (done) this.details.reload();
-  }
+  protected readonly setVisibility = (showInMyArea: boolean): Observable<void> => this.api.postVoid(apiUrl('events', 'setVisibility', { eventId: this.eventId() }), { showInMyArea });
 
   protected async deleteEvent(): Promise<void> {
     const name = selectOr(this.details, (v) => v.name, '');
     const done = await this.confirm.confirmedDelete('library.events.deleteTitle', 'library.events.deleteText', { name }, () => this.api.postVoid(apiUrl('events', 'deleteEvent', { eventId: this.eventId() })), {
       success: { key: 'library.events.deleted', params: { name } },
     });
-    if (done) void this.router.navigateByUrl(this.eventsPath);
+    if (!done) return;
+    this.pending.discard();
+    void this.router.navigateByUrl(this.eventsPath);
   }
 
-  private async loadSetlist(eventId: string): Promise<void> {
-    this.setlistLoaded.set(false);
-    const all = await this.fetchSetlist(eventId).catch((): Item[] => []);
-    this.items.set(all);
-    this.saved.set(all.map((i) => i.scoreId));
-    this.setlistLoaded.set(true);
+  private insertAgain(item: Item, index: number): void {
+    const items = this.items();
+    if (items.some((other) => other.scoreId === item.scoreId) || items.length >= MAX_SETLIST) return;
+    this.setlist.set([...items.slice(0, index), item, ...items.slice(index)], 'now');
   }
 
   private async fetchSetlist(eventId: string): Promise<Item[]> {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 import { apiUrl, isSquareLogo, LOGO_FILE_FIELD, LOGO_MAX_BYTES, LOGO_MIME_TYPES, updateClubBodySchema, type ConfigResponse } from '@vm-web/shared';
@@ -9,18 +9,19 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
 import { BrandingStore } from '../../../core/branding/branding.store';
-import { focusFirstInvalid } from '../../../core/util/focus-invalid';
+import { autoSave } from '../../../core/forms/auto-save';
+import { AutoSaveForm } from '../../../shared/ui/auto-save-form';
+import { SaveState } from '../../../shared/ui/save-state';
+
 interface ClubForm {
   clubName: string;
   loginBanner: string;
   loginAutoRedirect: boolean;
 }
-type ClubErrors = Partial<Record<keyof ClubForm, string>>;
 
-/** Tab „Verein & Anmeldung“ (S-4, A-2, F-12): name, login banner, logo. Imprint and privacy policy: tab „Rechtliches“ (S-7). */
 @Component({
   selector: 'vm-club-settings',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmTextarea],
+  imports: [AutoSaveForm, SaveState, VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmInput, VmTextarea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   templateUrl: './club-settings.html',
@@ -37,18 +38,21 @@ export class ClubSettings {
   readonly changed = output<void>();
 
   protected readonly accept = LOGO_MIME_TYPES.join(',');
-  protected readonly form = signal<ClubForm>({ clubName: '', loginBanner: '', loginAutoRedirect: false });
-  protected readonly errors = signal<ClubErrors>({});
-  protected readonly saving = signal(false);
+  protected readonly form = autoSave({
+    initial: { clubName: '', loginBanner: '', loginAutoRedirect: false } as ClubForm,
+    body: ({ clubName, loginBanner, loginAutoRedirect }) =>
+      updateClubBodySchema.safeParse({ clubName, loginBanner: loginBanner.trim() || null, loginAutoRedirect }).data ?? null,
+    save: (body) => this.api.postVoid(apiUrl('system', 'updateClub'), body),
+    saved: () => this.afterChange(),
+  });
+  protected readonly clubNameError = computed(() => (this.form.status() === 'invalid' && !this.form.draft().clubName.trim() ? 'validation.required' : null));
   protected readonly uploading = signal(false);
-  private readonly formRef = viewChild.required<ElementRef<HTMLFormElement>>('clubForm');
-  private readonly focusInvalid = focusFirstInvalid();
 
   constructor() {
     effect(() => {
       const club = this.config().club;
       untracked(() =>
-        this.form.set({
+        this.form.load({
           clubName: club.clubName,
           loginBanner: club.loginBanner ?? '',
           loginAutoRedirect: club.loginAutoRedirect,
@@ -57,34 +61,8 @@ export class ClubSettings {
     });
   }
 
-  protected set<K extends keyof ClubForm>(key: K, value: ClubForm[K]): void {
-    this.form.update((current) => ({ ...current, [key]: value }));
-    if (this.errors()[key]) this.errors.update((current) => ({ ...current, [key]: undefined }));
-  }
-
-  protected async save(): Promise<void> {
-    const f = this.form();
-    const body = {
-      clubName: f.clubName.trim(),
-      loginBanner: f.loginBanner.trim() || null,
-      loginAutoRedirect: f.loginAutoRedirect,
-    };
-    const parsed = updateClubBodySchema.safeParse(body);
-    if (!parsed.success) {
-      const errors: ClubErrors = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0] as keyof ClubForm;
-        errors[key] ??= key === 'clubName' ? 'validation.required' : 'validation.invalid_format';
-      }
-      this.errors.set(errors);
-      this.focusInvalid(this.formRef().nativeElement);
-      return;
-    }
-    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'updateClub'), parsed.data), {
-      busy: this.saving,
-      success: { key: 'system.settings.saved' },
-    });
-    if (done) this.afterChange();
+  protected set<K extends keyof ClubForm>(key: K, value: ClubForm[K], timing: 'later' | 'now' = 'later'): void {
+    this.form.update((current) => ({ ...current, [key]: value }), timing);
   }
 
   protected async upload(files: FileList | null): Promise<void> {
@@ -125,10 +103,6 @@ export class ClubSettings {
   }
 }
 
-/**
- * Early check for raster images; `null` when the browser cannot tell (e.g. SVG without a fixed size),
- * then the API decides.
- */
 async function isNotSquare(file: File): Promise<boolean | null> {
   if (file.type === 'image/svg+xml' || typeof createImageBitmap !== 'function') return null;
   try {

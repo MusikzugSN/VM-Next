@@ -72,7 +72,6 @@
     "adminOff": "Ist nicht mehr Administrator:in.",
     "voices": "Stimmen vorbelegen",
     "voicesHint": "Diese Stimmen sieht {{ name }} in Mein Bereich, bis die Person sie selbst ändert.",
-    "voicesSaved": "Die Stimmen sind gespeichert.",
     "account": "Konto",
     "created": "Angelegt am",
     "danger": "Konto sperren oder löschen",

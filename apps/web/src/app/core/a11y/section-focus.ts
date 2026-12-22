@@ -8,7 +8,7 @@ const WAIT_MS = 10_000;
 export function focusSectionFromUrl(): void {
   const document = inject(DOCUMENT);
   const destroyRef = inject(DestroyRef);
-  let stop = () => {};
+  let stop: () => void = () => undefined;
   destroyRef.onDestroy(() => stop());
 
   const focus = (section: string): boolean => {

@@ -70,7 +70,6 @@
       "add": "Regel hinzufügen",
       "reset": "Übergeordnete Regeln verwenden",
       "invalid": "Die Seitenzahlen müssen von oben nach unten größer werden.",
-      "saved": "Die Druckregeln sind gespeichert.",
       "resetDone": "Das Ensemble übernimmt wieder die übergeordneten Regeln.",
       "footnote": "Beidseitig wendet der Drucker automatisch an der passenden Kante: Hochformat an der langen, Querformat an der kurzen. A3 geht nur auf Druckern, die A3 können. Im Druckdialog sehen Mitglieder nur die Zusammenfassung, z. B. „2 Seiten → 1 Blatt beidseitig, A4“.",
       "sheets": {
@@ -102,7 +101,6 @@
       "copiesFor": "Exemplare für {{ voice }}",
       "selectAll": "Alle auswählen",
       "selectNone": "Alle abwählen",
-      "saved": "Die Besetzung ist gespeichert.",
       "template": "Besetzungs-Vorlage übernehmen",
       "templateTitle": "Besetzung von {{ name }} ersetzen?",
       "templateText": "Die Besetzung wird durch die mitgelieferte Vorlage ersetzt. Fehlende Instrumente und Stimmen werden angelegt.",

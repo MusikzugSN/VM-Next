@@ -155,13 +155,14 @@ Tabs, die einen Teil einer Seite zeigen, sind Query-Parameter. So bleiben Links 
   - CSV-Export.
   - Mobil als Karten.
 - `/library/scores/new`: Formular mit eigenen Feldern; „Feld hinzufügen“ legt ein neues eigenes Feld direkt im Formular an (N-2). Mit `folder.edit` darunter die Karte „Mappen“: Mappen wählen (`vm-folder-choice`), je Mappe optional eine Nummer (Platzhalter: nächste freie aus `numbering`). Gespeichert wird in einem Aufruf, Stück und Zuordnung atomar; eine belegte Nummer steht am Feld, das Formular bleibt offen. Danach öffnet das Stück im Tab „Mappen & Nummern“ (N-5).
-- `/library/scores/:scoreId` mit den Tabs Stammdaten, Stimmen & Vollständigkeit sowie Mappen & Nummern.
+- `/library/scores/:scoreId` mit den Tabs Stammdaten, Stimmen & Vollständigkeit sowie Mappen & Nummern. Die Stammdaten speichern automatisch (`docs/ux-konzept.md`, „Automatisch speichern“).
 - `/library/scores/import` (N-19): CSV wählen → je Spalte ein Ziel wählen (festes Feld, eigenes Feld, neues eigenes Feld, Mappe, Nummer in der Mappe, nicht importieren), Mappe alternativ als fester Name, Ensemble für Mappen → Vorschau über `scores/scores/import` mit `dryRun` (Treffer, Aktion je Zeile umstellbar, Fehler und Warnungen) → Importieren. Die Zuordnung wird je Spaltenname in `localStorage` gemerkt.
 - `/library/voices`: Liste nach Instrument gruppiert, mit Autovervollständigung und Ersatzstimmen. Das Plus am Instrument legt eine Stimme mit vorausgewähltem Instrument an; die Reihenfolge innerhalb eines Instruments ändert man per Ziehen oder mit den Pfeilen.
 - `/library/tags`: Tags anlegen, umbenennen und löschen; die Bestätigung erfolgt als Toast mit „Rückgängig“, wo das umkehrbar ist.
 - Mappen und Events verwalten:
   - `/library/folders` und `/library/folders/:folderId` mit Nummern je Stück.
-  - `/library/events` und `/library/events/:eventId` mit Setlist. Die Reihenfolge lässt sich per Drag & Drop (`@angular/cdk/drag-drop`) ändern, alternativ per Tastatur über „Nach oben“ und „Nach unten“ (N-16).
+  - `/library/events` und `/library/events/:eventId` mit Setlist. Die Reihenfolge lässt sich per Drag & Drop (`@angular/cdk/drag-drop`) ändern, alternativ per Tastatur über „Nach oben“ und „Nach unten“ (N-16). Jede Änderung der Setlist speichert sofort; Entfernen lässt sich in der Snackbar rückgängig machen.
+  - Mappe und Event teilen sich den Kopf `library/ui/collection-details` (Name, Datum nur beim Event, Ensemble, „In Mein Bereich anzeigen“); er speichert automatisch.
   - Schalter „in Mein Bereich anzeigen“ (N-15).
 
 Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimmen, Tags) und **3b** (Mappen, Events).
@@ -202,7 +203,7 @@ Diese Stufe ist die größte. Bei Bedarf teile ich sie in **3a** (Stücke, Stimm
 
 **Aufgaben:**
 
-- `/system/users` und `/system/users/:userId`: Rolle je Ensemble zuweisen, Stimmen vorbelegen, Konto sperren.
+- `/system/users` und `/system/users/:userId`: Rolle je Ensemble zuweisen, Stimmen vorbelegen (speichert automatisch), Konto sperren.
 - `/system/ensembles` und `/system/ensembles/:ensembleId`:
   - Ensemble-Baum.
   - Stammdaten, Besetzung, Mitglieder und Druckregeln.

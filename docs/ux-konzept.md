@@ -114,7 +114,7 @@ Regeln:
 | Anlegen | „Anlegen“, „{{Objekt}} anlegen“ | `plus` | filled im Seitenkopf | Ein neues eigenständiges Objekt entsteht (Stück, Mappe, Event, Tag, Stimme, Mitglied, Rolle, Ensemble, eigenes Feld). | Neu, Erstellen, Hinzufügen |
 | Hinzufügen | „Hinzufügen“, „{{Objekt}} hinzufügen“ | `list-plus` | outlined | Das aktuelle Objekt bekommt einen Eintrag dazu: vorhandenes Stück zur Mappe, Ehrung, Amt, Qualifikation, Notfallkontakt, Bedingung, Regel, Person. | Eintragen, Erfassen, Vermerken, Zuordnen |
 | Bearbeiten | „Bearbeiten“, „„{{name}}“ bearbeiten“ | `pencil` | Icon-Button bzw. outlined | Öffnet Dialog oder Formular zum Ändern, auch wenn nur der Name änderbar ist. | Umbenennen, Ändern, Korrigieren |
-| Speichern | „Speichern“ | – | filled | Übernimmt Eingaben eines Formulars oder Dialogs. | „Stück speichern“, „Setlist speichern“, „Übernehmen“ |
+| Speichern | „Speichern“ | – | filled | Übernimmt Eingaben eines Dialogs oder eines Formulars, das nicht automatisch speichert (siehe [Automatisch speichern](#automatisch-speichern)). | „Stück speichern“, „Setlist speichern“, „Übernehmen“ |
 | Speichern unter | „Als {{Objekt}} speichern“ | – | outlined | Legt aus der aktuellen Eingabe ein neues Objekt an (Liste, Vorlage). | |
 | Abbrechen | „Abbrechen“ | – | text | Schließt Dialog oder Formular ohne Änderung. | Verwerfen (außer im Rückfrage-Dialog „Änderungen verwerfen?“) |
 | Schließen | „Schließen“ | `x` (nur als Icon-Button im Kopf) | text | Schließt einen Dialog ohne Eingaben oder eine Ansicht. | |
@@ -137,7 +137,7 @@ Regeln:
 | Erneut versuchen | „Erneut versuchen“ | `refresh-cw` | outlined | Wiederholt einen fehlgeschlagenen Vorgang oder eine Prüfung (Laden, Druckauftrag, Druckservice). | Erneut prüfen, Erneut senden (für Wiederholen) |
 | Senden | „Senden“, „An {{count}} senden“ | `send` | filled | Verschickt eine Nachricht oder einen Antrag; „Erneut senden“ für eine Bestätigungsmail. | Absenden, Antrag senden |
 | Vorgang abbrechen | „{{Vorgang}} abbrechen“ | `circle-stop` | outlined | Stoppt einen laufenden Vorgang (Druckauftrag, Umwandeln). | `x` |
-| Rückgängig | „Rückgängig“ | `undo-2` | text in der Snackbar | Macht die letzte Aktion rückgängig; auch „Import rückgängig machen“. | Zurücknehmen |
+| Rückgängig | „Rückgängig“ | `undo-2` | text in der Snackbar | Macht die letzte Aktion rückgängig; auch „Import rückgängig machen“ und „Änderungen rückgängig machen“ (Stand beim Öffnen der Seite, statt „Abbrechen“). | Zurücknehmen |
 | Zurücksetzen | „Auf Standard zurücksetzen“ | `rotate-ccw` | Menü/outlined | Stellt den Auslieferungs- oder geerbten Zustand her. | |
 | Filter | „Filter“ | `sliders-horizontal` | Icon-Button | Öffnet den Filter. | |
 | Anwenden | „Anwenden“ | – | filled | Übernimmt die Auswahl im Filterdialog in die Liste. | Anzeigen, Übernehmen |
@@ -248,7 +248,7 @@ Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts` (`ACT
 | Leer durch Suche/Filter | – | Satz „Kein … passt zur Suche.“ und „Filter zurücksetzen“ |
 | Element fehlt / kein Zugriff | nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"` | – |
 | Laden fehlgeschlagen | `vm-page-problem` mit „Erneut versuchen“ | `vm-section-problem`: dieselbe Infobox wie leer, Satz + „Erneut versuchen“ |
-| Ungespeichert | „Speichern“ aktiv, Hinweis „Es gibt ungespeicherte Änderungen.“ | |
+| Automatisch gespeichert | `vm-save-state`: „Nicht gespeichert“ → „Speichert …“ → „Alle Änderungen sind gespeichert.“; Fehler mit „Erneut versuchen“ | |
 
 ## 6. Barrierefreiheit
 
@@ -330,6 +330,24 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 7. **Nichts doppelt eingeben (3.3.7):** Was im selben Ablauf schon erfasst ist, steht vorausgefüllt oder zur Auswahl da (z. B. Anschrift der erziehungsberechtigten Person „wie beim Mitglied“, gemerkte Spaltenzuordnung im Import).
 8. **Verbindliches prüfen lassen (3.3.4):** Was rechtlich bindet oder Personendaten an viele schickt (Aufnahmeantrag, Einwilligung, Rundmail), zeigt vor dem Senden eine Zusammenfassung oder lässt sich danach zurücknehmen (Bestätigungsmail, Zurückziehen, Widerruf).
 9. **Anmeldung (3.3.8):** VM-Web fragt selbst keine Passwörter ab; der Identity-Server ist dafür zuständig. Codes (Formular-Code auf `/einwilligung`) lassen sich einfügen und per Kamera scannen; Einfügen ist nie gesperrt.
+
+### Automatisch speichern
+
+Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch einen bewussten Abschluss gelten darf.
+
+| Automatisch | Mit „Speichern“ | Grund für den Knopf |
+| --- | --- | --- |
+| Stück und Mitglied: Stammdaten | Stück, Mitglied, Mappe, Event anlegen | Es gibt noch nichts zum Speichern. |
+| Mappe und Event mit Nummern und Setlist | Dialoge | „Abbrechen“ muss möglich sein. |
+| Benutzer: Stimmen | Rollen und Rechte | Eine halbe Änderung wirkt sofort auf Zugriffe. |
+| Besetzung, Druckregeln | Satzung & Regeln, Aufbewahrungsfristen | Eine Änderung erzeugt eine neue Fassung oder löscht Daten endgültig. |
+| Konfiguration: Verein & Anmeldung, Standardwerte, Uploads | Rechtliches, Online-Aufnahme, Mitgliedsnummern | Die Änderung ist öffentlich oder gilt sofort für neue Nummern. |
+
+1. **Zeitpunkt:** Texteingaben speichern 2 Sekunden nach der letzten Änderung und beim Verlassen des Formulars; Auswahlfelder, Schalter und Listen speichern sofort. Umgesetzt mit `autoSave()` (`core/forms/auto-save.ts`) und der Direktive `vmAutoSave` am Formular.
+2. **Anzeige:** Ein geändertes Feld trägt einen Punkt am Label, bis es gespeichert ist. `vm-save-state` zeigt den Stand an der Überschrift und sagt nur „gespeichert“ und Fehler an; eine Snackbar kommt nicht dazu.
+3. **Ungültiges wird nicht gesendet.** Der Fehler steht am Feld, sobald die Wartezeit abgelaufen ist oder der Fokus das Formular verlässt.
+4. **Scheitert das Speichern, bleibt die Eingabe stehen;** „Erneut versuchen“ sendet sie noch einmal. Von selbst wiederholt die App nichts.
+5. **Beim Verlassen der Seite oder des Reiters** wird zuerst gespeichert. Nur wenn das nicht geht, fragt die App „Verwerfen und verlassen“ oder „Hier bleiben“.
 
 ### Namen und Rollen
 

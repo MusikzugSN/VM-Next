@@ -10,6 +10,9 @@ import { VmButton, VmCard, VmChip, VmField, VmFieldLabel, VmIconButton, VmSelect
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { autoSave } from '../../../core/forms/auto-save';
+import { PendingChanges } from '../../../core/forms/pending-changes';
+import { SaveState } from '../../../shared/ui/save-state';
 import { SessionStore } from '../../../core/auth/session.store';
 import { initials } from '../../../core/branding/branding.store';
 import { VoiceContextStore } from '../../../core/voices/voice-context.store';
@@ -18,12 +21,12 @@ import { PageProblem } from '../../../shared/ui/page-problem';
 import { UserStatusBadge } from '../ui/user-status-badge';
 import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 import { usePageName } from '../../../core/layout/page';
-import { sameMembers, toggleSetItem } from '../../../core/util/sets';
+import { toggleSetItem } from '../../../core/util/sets';
 import { selectOr, valueOr } from '../../../core/util/resource-value';
 
 @Component({
   selector: 'vm-system-user-page',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmSelect, PageProblem, UserStatusBadge, FormDialog, VmChip],
+  imports: [SaveState, VmSwitch, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmSelect, PageProblem, UserStatusBadge, FormDialog, VmChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-page.html',
 })
@@ -34,6 +37,7 @@ export class UserPage {
   private readonly confirm = inject(ConfirmService);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly pending = inject(PendingChanges);
   protected readonly voices = inject(VoiceContextStore);
 
   readonly userId = input.required<string>();
@@ -60,17 +64,19 @@ export class UserPage {
   protected readonly newRoleId = signal('');
   protected readonly adding = signal(false);
   protected readonly busy = signal(false);
-  protected readonly selectedVoices = signal<ReadonlySet<string>>(new Set());
-  protected readonly voicesDirty = computed(() => {
-    const current = new Set(this.user()?.voices.map((v) => v.id) ?? []);
-    const chosen = this.selectedVoices();
-    return !sameMembers(current, chosen);
+  protected readonly voiceForm = autoSave({
+    initial: new Set<string>() as ReadonlySet<string>,
+    key: (ids) => [...ids].sort(),
+    body: (ids: ReadonlySet<string>) => ({ voiceIds: [...ids].sort() }),
+    save: (body) => this.api.postVoid(apiUrl('system', 'setUserVoices', { userId: this.userId() }), body),
+    saved: () => this.details.reload(),
   });
+  protected readonly selectedVoices = this.voiceForm.draft;
 
   constructor() {
     effect(() => {
       const user = this.user();
-      if (user) untracked(() => this.selectedVoices.set(new Set(user.voices.map((v) => v.id))));
+      if (user) untracked(() => this.voiceForm.load(new Set(user.voices.map((v) => v.id))));
     });
   }
 
@@ -106,15 +112,7 @@ export class UserPage {
   }
 
   protected toggleVoice(id: string): void {
-    this.selectedVoices.update((current) => toggleSetItem(current, id, MAX_PROFILE_VOICES));
-  }
-
-  protected async saveVoices(): Promise<void> {
-    const done = await this.actions.runOnce(
-      () => this.api.postVoid(apiUrl('system', 'setUserVoices', { userId: this.userId() }), { voiceIds: [...this.selectedVoices()] }),
-      { success: { key: 'system.user.voicesSaved' } },
-    );
-    if (done) this.details.reload();
+    this.voiceForm.update((current) => toggleSetItem(current, id, MAX_PROFILE_VOICES), 'now');
   }
 
   protected async setAdmin(isAdmin: boolean): Promise<void> {
@@ -139,7 +137,9 @@ export class UserPage {
     const done = await this.confirm.confirmedDelete('system.user.deleteTitle', 'system.user.deleteText', { name }, () => this.api.postVoid(apiUrl('system', 'deleteUser', { userId: this.userId() })), {
       success: { key: 'system.user.deleted', params: { name } },
     });
-    if (done) void this.router.navigateByUrl(this.usersPath);
+    if (!done) return;
+    this.pending.discard();
+    void this.router.navigateByUrl(this.usersPath);
   }
 
   private changed(): void {

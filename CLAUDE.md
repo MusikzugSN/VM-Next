@@ -59,7 +59,7 @@ Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 6).
 
 - Fokus geht nach dem Schließen eines Dialogs zum Auslöser, nach Löschen einer Zeile zur nächsten, nach „Mehr laden“ zum ersten neuen Element, nach Speichern mit Fehlern zum ersten fehlerhaften Feld.
 - Meldungen ohne Fokuswechsel werden angesagt: Erfolg `role="status"`, Fehler `role="alert"`; Feldfehler über `aria-invalid` und `aria-describedby`.
-- Pflichtfelder mit `*` und `required` (oder `aria-required="true"`); „Speichern“ ist nur ohne Änderung gesperrt, nie wegen ungültiger Eingaben. Ungültige Eingaben zeigt `vmFormProblems` beim Absenden am Feld (in `vm-form-dialog`: `canSubmit`; „ohne Änderung“: `changed`).
+- Pflichtfelder mit `*` und `required` (oder `aria-required="true"`); Bestehendes speichert automatisch (`autoSave`, `docs/ux-konzept.md`, „Automatisch speichern“); wo es „Speichern“ gibt, ist es nur ohne Änderung gesperrt, nie wegen ungültiger Eingaben. Ungültige Eingaben zeigt `vmFormProblems` beim Absenden am Feld (in `vm-form-dialog`: `canSubmit`; „ohne Änderung“: `changed`).
 - `autocomplete`-Token nur bei eigenen Daten der Person am Bildschirm; Felder über andere Personen `autocomplete="off"`.
 - Tastenkürzel aus einer Taste gelten nur im Bereich mit Fokus, nie am `document`.
 - Kein `aria-label`, das den sichtbaren Text eines Buttons ersetzt; Icons neben Text `aria-hidden="true"`.

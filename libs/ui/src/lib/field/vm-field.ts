@@ -57,14 +57,14 @@ export class VmSelect extends ZardNativeSelectDirective {
 })
 export class VmField {
   readonly class = input<ClassValue>('');
-  protected readonly classes = computed(() => mergeClasses('flex flex-col gap-1.5', this.class()));
+  protected readonly classes = computed(() => mergeClasses('group/field flex flex-col gap-1.5', this.class()));
 }
 
 /** Beschriftung eines Felds in `label-large`. */
 @Directive({
   // eslint-disable-next-line @angular-eslint/directive-selector
   selector: 'span[vm-field-label]',
-  host: { class: 'text-label-large text-on-surface' },
+  host: { class: "text-label-large text-on-surface group-data-changed/field:after:text-primary group-data-changed/field:after:content-['_●'_/_'']" },
 })
 export class VmFieldLabel {}
 

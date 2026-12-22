@@ -12,10 +12,8 @@
     "showInMyArea": "In Mein Bereich anzeigen",
     "visible": "Sichtbar",
     "hiddenState": "Ausgeblendet",
-    "autoSave": "Änderungen werden automatisch gespeichert",
-    "savedName": "Der Name ist gespeichert.",
     "addScore": "Stück hinzufügen",
-    "showInMyAreaHint": "Alle Mitglieder des Ensembles sehen sie dann unter Mein Bereich."
+    "showInMyAreaHint": "Dann sehen es alle Mitglieder des Ensembles unter „Mein Bereich“."
   },
   "completeness": {
     "label": "{{ present }} von {{ total }} Stimmen vorhanden",
@@ -62,7 +60,6 @@
     "manageFields": "Felder verwalten",
     "fieldCreated": "Das Feld „{{ name }}“ ist angelegt.",
     "created": "„{{ title }}“ ist angelegt.",
-    "saved": "Die Änderungen sind gespeichert.",
     "folders": "Mappen",
     "foldersHint": "Das Stück kommt beim Speichern direkt in diese Mappen. Nummer leer lassen = nächste freie Nummer.",
     "addFolder": "Mappe hinzufügen",
@@ -219,7 +216,6 @@
     "visibilityHint": "Ausgeblendete Mappen bleiben erhalten, Musiker:innen sehen sie aber nicht mehr unter Mein Bereich / Mappen."
   },
   "folder": {
-    "showHint": "Musiker:innen von {{ ensemble }} sehen die Mappe unter Mein Bereich / Mappen.",
     "scores": "Stücke ({{ count }})",
     "numberHint": "Die Nummer gilt nur in dieser Mappe; die Liste ist nach Nummer sortiert. Mit dem optionalen Zusatz (ein Zeichen) sind z. B. 1a und 1b möglich. Ändern mit Enter oder beim Verlassen des Feldes.",
     "search": "In Mappe suchen",
@@ -257,13 +253,10 @@
       "other": "{{ count }} Stücke in der Setlist"
     },
     "setlist": "Setlist ({{ count }})",
-    "orderHint": "Reihenfolge per Ziehen oder mit den Pfeil-Buttons ändern, dann speichern.",
-    "discard": "Änderungen verwerfen",
-    "setlistSaved": "Die Setlist ist gespeichert.",
-    "unsaved": "Die Setlist hat ungespeicherte Änderungen.",
+    "orderHint": "Ändere die Reihenfolge durch Ziehen oder mit den Pfeilen.",
+    "removed": "„{{ title }}“ ist aus der Setlist entfernt.",
     "removeLabel": "{{ title }} aus der Setlist entfernen",
     "movedAnnounce": "{{ title }} steht jetzt an Position {{ position }} von {{ count }}.",
-    "removedAnnounce": "{{ title }} ist aus der Setlist entfernt.",
     "addedAnnounce": "{{ title }} ist an Position {{ position }} hinzugefügt.",
     "empty": "Die Setlist ist noch leer."
   },

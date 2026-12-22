@@ -4,6 +4,7 @@ import { TitleStrategy, type ActivatedRouteSnapshot, type CanActivateFn, type Ro
 import { TranslocoService } from '@jsverse/transloco';
 import { childSegment, type AppPath } from '@vm-web/shared';
 
+import { pathOrTabChanged, settleBeforeLeaving } from '../forms/pending-changes';
 import { BrandingStore } from '../branding/branding.store';
 
 export interface PageData {
@@ -77,6 +78,6 @@ function deepestPageData(route: ActivatedRouteSnapshot): PageData | null {
 export function guardedPageFactory(root: AppPath, section: Crumb, parents: Partial<Record<AppPath, Crumb>>) {
   return (path: AppPath, titleKey: string, guard: CanActivateFn, loadComponent: Route['loadComponent']): Route => {
     const meta = page(titleKey, section, parents[path]);
-    return { path: childSegment(path, root), canActivate: [guard], title: meta.title, data: meta.data, loadComponent };
+    return { path: childSegment(path, root), canActivate: [guard], canDeactivate: [settleBeforeLeaving], runGuardsAndResolvers: pathOrTabChanged, title: meta.title, data: meta.data, loadComponent };
   };
 }

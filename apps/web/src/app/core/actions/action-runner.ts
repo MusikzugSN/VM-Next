@@ -153,14 +153,14 @@ export class ConfirmService {
     if (!(await this.confirmDelete(titleKey, textKey, params))) return undefined;
     return this.actions.runOnce(request, options);
   }
-  confirm(titleKey: string, textKey: string, params: Record<string, unknown>, okKey: string): Promise<boolean> {
+  confirm(titleKey: string, textKey: string, params: Record<string, unknown>, okKey: string, cancelKey = 'common.actions.cancel'): Promise<boolean> {
     this.actions.dismissPersistentErrors();
     return new Promise((resolve) => {
       this.alerts.confirm({
         zTitle: this.transloco.translate(titleKey, params),
         zDescription: this.transloco.translate(textKey, params),
         zOkText: this.transloco.translate(okKey),
-        zCancelText: this.transloco.translate('common.actions.cancel'),
+        zCancelText: this.transloco.translate(cancelKey),
         zOkDestructive: true,
         zOnOk: () => resolve(true),
         zOnCancel: () => resolve(false),

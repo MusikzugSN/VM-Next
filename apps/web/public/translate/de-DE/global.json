@@ -96,6 +96,19 @@
       "downloadNamed": "„{{ name }}“ herunterladen",
       "archiveNamed": "„{{ name }}“ archivieren"
     },
+    "save": {
+      "idle": "Änderungen werden automatisch gespeichert.",
+      "dirty": "Nicht gespeichert",
+      "saving": "Speichert …",
+      "saved": "Alle Änderungen sind gespeichert.",
+      "invalid": "Die Änderungen sind nicht gespeichert. Korrigiere die markierten Felder.",
+      "failed": "Die Änderungen sind nicht gespeichert.",
+      "revert": "Änderungen rückgängig machen",
+      "leaveTitle": "Seite mit ungespeicherten Änderungen verlassen?",
+      "leaveText": "Einige Änderungen lassen sich nicht speichern. Wenn du die Seite verlässt, gehen sie verloren.",
+      "discard": "Verwerfen und verlassen",
+      "stay": "Hier bleiben"
+    },
     "formats": {
       "pdf": "PDF",
       "excel": "Excel",

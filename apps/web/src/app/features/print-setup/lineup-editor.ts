@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
@@ -8,15 +8,18 @@ import { VmButton, VmCard, VmCheckbox, VmInput } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../core/actions/action-runner';
 import { ApiClient } from '../../core/api/api-client';
+import { autoSave } from '../../core/forms/auto-save';
+import { AutoSaveForm } from '../../shared/ui/auto-save-form';
+import { SaveState } from '../../shared/ui/save-state';
 import { SessionStore } from '../../core/auth/session.store';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { SectionProblem } from '../../shared/ui/section-problem';
-import { clampCopies, lineupBody, sameLineup, toggleVoices, totalCopies, type LineupDraft } from './lineup-model';
+import { clampCopies, lineupBody, toggleVoices, totalCopies, type LineupDraft } from './lineup-model';
 
 @Component({
   selector: 'vm-lineup-editor',
-  imports: [VmCard, VmButton, VmCheckbox, VmInput, NgIcon, TranslocoPipe, PluralPipe, SectionProblem],
+  imports: [AutoSaveForm, SaveState, VmCard, VmButton, VmCheckbox, VmInput, NgIcon, TranslocoPipe, PluralPipe, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './lineup-editor.html',
@@ -39,30 +42,37 @@ export class LineupEditor {
     params: () => this.ensembleId(),
     stream: ({ params }) => this.api.get(apiUrl('system', 'ensembleLineup', { ensembleId: params }), ensembleLineupResponseSchema),
   });
-  protected readonly draft = signal<LineupDraft>(new Map());
-  private readonly saved = computed<LineupDraft>(() => new Map(this.lineup.hasValue() ? this.lineup.value().voices.map((v) => [v.id, v.copies]) : []));
-  protected readonly dirty = computed(() => !sameLineup(this.saved(), this.draft()));
+  protected readonly form = autoSave({
+    initial: new Map() as LineupDraft,
+    key: (draft) => [...draft].sort(([a], [b]) => a.localeCompare(b)),
+    body: (draft: LineupDraft) => lineupBody(draft, this.voiceOrder()),
+    save: (body) => this.api.postVoid(apiUrl('system', 'setLineup', { ensembleId: this.ensembleId() }), body),
+    saved: () => this.reload(),
+  });
+  protected readonly draft = this.form.draft;
   protected readonly copiesTotal = computed(() => totalCopies(this.draft()));
 
   constructor() {
     effect(() => {
-      const saved = this.saved();
-      untracked(() => this.draft.set(saved));
+      if (!this.lineup.hasValue()) return;
+      const saved: LineupDraft = new Map(this.lineup.value().voices.map((v) => [v.id, v.copies]));
+      untracked(() => this.form.load(saved));
     });
   }
 
   protected toggleVoice(id: string): void {
-    this.draft.update((d) => toggleVoices(d, [id], !d.has(id)));
+    this.form.update((d) => toggleVoices(d, [id], !d.has(id)));
   }
 
   protected toggleInstrument(voices: readonly { id: string }[]): void {
     const on = !this.allOn(voices);
-    this.draft.update((d) =>
+    this.form.update((d) =>
       toggleVoices(
         d,
         voices.map((v) => v.id),
         on,
       ),
+      'now',
     );
   }
 
@@ -71,24 +81,13 @@ export class LineupEditor {
   }
 
   protected setCopies(id: string, value: number): void {
-    this.draft.update((d) => new Map(d).set(id, clampCopies(value)));
-  }
-
-  protected async save(): Promise<void> {
-    const order = this.voices
-      .options()
-      .flatMap((g) => g.voices)
-      .map((v) => v.id);
-    const body = lineupBody(this.draft(), order);
-    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'setLineup', { ensembleId: this.ensembleId() }), body), {
-      success: { key: 'print.setup.lineup.saved' },
-    });
-    if (done) this.reload();
+    this.form.update((d) => new Map(d).set(id, clampCopies(value)));
   }
 
   protected async applyTemplate(): Promise<void> {
     const name = this.ensembleName();
     if (!(await this.confirm.confirm('print.setup.lineup.templateTitle', 'print.setup.lineup.templateText', { name }, 'print.setup.lineup.templateOk'))) return;
+    await this.form.settle();
     const done = await this.actions.runOnce(() =>
       this.api.post(apiUrl('system', 'applyLineupTemplate', { ensembleId: this.ensembleId() }), {}, applyLineupTemplateResponseSchema),
     );
@@ -96,6 +95,13 @@ export class LineupEditor {
     this.actions.notify('print.setup.lineup.templateDone', { ...done.value });
     this.voices.reloadOptions();
     this.reload();
+  }
+
+  private voiceOrder(): string[] {
+    return this.voices
+      .options()
+      .flatMap((group) => group.voices)
+      .map((voice) => voice.id);
   }
 
   private reload(): void {

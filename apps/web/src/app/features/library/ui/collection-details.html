@@ -1,0 +1,55 @@
+<form aria-labelledby="h-collection" vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate [vmAutoSave]="form">
+  <div class="flex flex-col gap-1">
+    <h2 id="h-collection" class="text-title-large">{{ headingKey() | transloco }}</h2>
+    @if (canEdit()) {
+      <vm-save-state [form]="form" />
+    }
+  </div>
+  <vm-required-hint />
+  <fieldset class="grid gap-4 md:grid-cols-2" [disabled]="!canEdit()">
+    <label vm-field>
+      <span vm-field-label>{{ 'library.common.name' | transloco }} *</span>
+      <input
+        aria-required="true"
+        vm-input
+        type="text"
+        [maxLength]="nameMax"
+        [value]="form.draft().name"
+        (input)="form.set({ name: $any($event.target).value, date: form.draft().date })"
+        [attr.aria-invalid]="errors()['name'] ? 'true' : null"
+        [attr.aria-describedby]="errors()['name'] ? 'err-collection-name' : null"
+      />
+      @if (errors()['name']; as code) {
+        <span vm-field-error id="err-collection-name">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    @if (withDate()) {
+      <label vm-field>
+        <span vm-field-label>{{ 'library.events.date' | transloco }} *</span>
+        <input
+          aria-required="true"
+          vm-input
+          type="date"
+          [value]="form.draft().date"
+          (input)="form.set({ name: form.draft().name, date: $any($event.target).value })"
+          [attr.aria-invalid]="errors()['date'] ? 'true' : null"
+          [attr.aria-describedby]="errors()['date'] ? 'err-collection-date' : null"
+        />
+        @if (errors()['date']; as code) {
+          <span vm-field-error id="err-collection-date">{{ 'validation.' + code | transloco }}</span>
+        }
+      </label>
+    }
+    <div class="flex flex-col gap-1.5">
+      <span class="text-label-large">{{ 'terms.ensemble' | transloco }}</span>
+      <span class="flex min-h-target items-center xl:min-h-9">{{ value().ensemble.name }}</span>
+    </div>
+  </fieldset>
+  <vm-toggle-field
+    [label]="'library.common.showInMyArea' | transloco"
+    [hint]="'library.common.showInMyAreaHint' | transloco"
+    [checked]="value().showInMyArea"
+    [disabled]="!canEdit()"
+    (toggled)="setVisibility($event)"
+  />
+</form>

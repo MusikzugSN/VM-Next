@@ -1,23 +1,21 @@
-<section aria-labelledby="h-lineup" vm-card class="flex flex-col gap-4 p-4 md:p-6">
+<section [vmAutoSave]="form" aria-labelledby="h-lineup" vm-card class="flex flex-col gap-4 p-4 md:p-6">
   <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
     <div>
       <h2 id="h-lineup" class="text-title-large">{{ 'print.setup.lineup.title' | transloco }}</h2>
       <p class="text-muted-foreground">{{ 'print.setup.lineup.hint' | transloco }}</p>
     </div>
-    @if (canEdit()) {
-      <div class="flex flex-col gap-2 md:flex-row">
-        @if (canApplyTemplate()) {
-          <button vm-button variant="outlined" type="button" (click)="applyTemplate()">
-            <ng-icon name="lucideWandSparkles" aria-hidden="true" />{{ 'print.setup.lineup.template' | transloco }}
-          </button>
-        }
-        <button vm-button type="button" [zDisabled]="!dirty()" (click)="save()">{{ 'common.actions.save' | transloco }}</button>
-      </div>
+    @if (canApplyTemplate()) {
+      <button vm-button variant="outlined" type="button" (click)="applyTemplate()">
+        <ng-icon name="lucideWandSparkles" aria-hidden="true" />{{ 'print.setup.lineup.template' | transloco }}
+      </button>
     }
   </div>
+  @if (canEdit()) {
+    <vm-save-state [form]="form" />
+  }
   @if (lineup.error()) {
     <vm-section-problem [error]="lineup.error()" (retry)="lineup.reload()" />
-  } @else {
+  } @else if (lineup.hasValue()) {
     <p class="text-muted-foreground" aria-live="polite">
       {{ 'print.setup.lineup.size' | tPlural: draft().size }} · {{ 'print.setup.lineup.copiesTotal' | tPlural: copiesTotal() }}
     </p>

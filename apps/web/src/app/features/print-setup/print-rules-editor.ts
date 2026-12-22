@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
@@ -10,8 +10,10 @@ import { ActionRunner } from '../../core/actions/action-runner';
 import { ApiClient } from '../../core/api/api-client';
 import { pluralKey } from '../../core/i18n/plural.pipe';
 import { SectionProblem } from '../../shared/ui/section-problem';
-import { selectOr } from '../../core/util/resource-value';
-import { FormProblems } from '../../shared/ui/form-problems';
+import { autoSave } from '../../core/forms/auto-save';
+import { AutoSaveForm } from '../../shared/ui/auto-save-form';
+import { SaveState } from '../../shared/ui/save-state';
+
 export function sheetsFor(pages: number, mode: PrintMode): number {
   return mode === 'duplex' ? Math.ceil(pages / 2) : pages;
 }
@@ -22,7 +24,7 @@ export function ruleEnd(rules: readonly PrintRule[], index: number): number | nu
 
 @Component({
   selector: 'vm-print-rules-editor',
-  imports: [FormProblems, VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, SectionProblem],
+  imports: [AutoSaveForm, SaveState, VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './print-rules-editor.html',
@@ -45,18 +47,22 @@ export class PrintRulesEditor {
     params: () => this.ensembleId(),
     stream: ({ params }) => this.api.get(apiUrl('system', 'ensemblePrintRules', { ensembleId: params }), ensemblePrintRulesResponseSchema),
   });
-  protected readonly draft = signal<PrintRule[]>([]);
-  protected readonly valid = computed(() => printRulesSchema.safeParse(this.draft()).success);
-  protected readonly dirty = computed(() => {
-    const saved = selectOr(this.data, (v) => v.rules, []);
-    return JSON.stringify(saved) !== JSON.stringify(this.draft()) || (this.data.hasValue() && !this.data.value().own);
+  protected readonly form = autoSave({
+    initial: [] as PrintRule[],
+    body: (rules: PrintRule[]) => {
+      const parsed = printRulesSchema.safeParse(rules);
+      return parsed.success ? { rules: parsed.data } : null;
+    },
+    save: (body) => this.api.postVoid(apiUrl('system', 'setPrintRules', { ensembleId: this.ensembleId() }), body),
+    saved: () => this.data.reload(),
   });
+  protected readonly draft = this.form.draft;
 
   constructor() {
     effect(() => {
       if (!this.data.hasValue()) return;
       const rules = this.data.value().rules;
-      untracked(() => this.draft.set(rules.map((r) => ({ ...r }))));
+      untracked(() => this.form.load(rules.map((r) => ({ ...r }))));
     });
   }
   protected sampleText(pages: number, mode: PrintMode, paper: PaperFormat): string {
@@ -81,39 +87,31 @@ export class PrintRulesEditor {
   }
 
   protected setFrom(index: number, value: number): void {
-    this.draft.update((rules) => rules.map((r, i) => (i === index ? { ...r, fromPages: Number.isFinite(value) ? Math.trunc(value) : r.fromPages } : r)));
+    this.form.update((rules) => rules.map((r, i) => (i === index ? { ...r, fromPages: Number.isFinite(value) ? Math.trunc(value) : r.fromPages } : r)));
   }
 
   protected setMode(index: number, mode: PrintMode): void {
-    this.draft.update((rules) => rules.map((r, i) => (i === index ? { ...r, mode } : r)));
+    this.form.update((rules) => rules.map((r, i) => (i === index ? { ...r, mode } : r)));
   }
 
   protected setPaper(index: number, paper: PaperFormat): void {
-    this.draft.update((rules) => rules.map((r, i) => (i === index ? { ...r, paper } : r)));
+    this.form.update((rules) => rules.map((r, i) => (i === index ? { ...r, paper } : r)));
   }
 
   protected add(): void {
-    this.draft.update((rules) => {
+    this.form.update((rules) => {
       const last = rules.at(-1);
       return [...rules, { fromPages: (last?.fromPages ?? 0) + 1, mode: last?.mode === 'duplex' ? 'simplex' : 'duplex', paper: last?.paper ?? 'a4' }];
-    });
+    }, 'now');
   }
 
   protected remove(index: number): void {
-    this.draft.update((rules) => rules.filter((_, i) => i !== index));
-  }
-
-  protected async save(): Promise<void> {
-    const parsed = printRulesSchema.safeParse(this.draft());
-    if (!parsed.success) return;
-    const done = await this.actions.runOnce(
-      () => this.api.postVoid(apiUrl('system', 'setPrintRules', { ensembleId: this.ensembleId() }), { rules: parsed.data }),
-      { success: { key: 'print.setup.rules.saved' } },
-    );
-    if (done) this.data.reload();
+    this.form.update((rules) => rules.filter((_, i) => i !== index), 'now');
   }
 
   protected async reset(): Promise<void> {
+    await this.form.settle();
+    this.form.discard();
     const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'resetPrintRules', { ensembleId: this.ensembleId() })), {
       success: { key: 'print.setup.rules.resetDone' },
     });
