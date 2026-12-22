@@ -20,17 +20,12 @@ import { VmIconButton } from '@vm-web/ui';
 import { observeWidth } from './observe-width';
 import { PdfSession } from './pdf-session';
 
-/** Page buttons are shown up to this count; above it only previous/next. */
 export const MAX_PAGE_BUTTONS = 10;
 
 export function clampPage(page: number, count: number): number {
   return Math.min(Math.max(1, Math.round(page)), Math.max(1, count));
 }
 
-/**
- * PDF preview with pdf.js (M-6, N-12): one page at a time, fitted to the width, with
- * previous/next, page buttons and arrow keys. The current page is announced politely.
- */
 @Component({
   selector: 'vm-pdf-viewer',
   imports: [NgIcon, TranslocoPipe, VmIconButton],
@@ -39,7 +34,6 @@ export function clampPage(page: number, count: number): number {
   templateUrl: './pdf-viewer.html',
 })
 export class PdfViewer {
-  /** URL of the PDF (same origin, cookie session). */
   readonly src = input.required<string>();
 
   protected readonly maxPageButtons = MAX_PAGE_BUTTONS;
@@ -116,10 +110,6 @@ export class PdfViewer {
     canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
     this.renderTask?.cancel();
     this.renderTask = page.render({ canvas, viewport });
-    try {
-      await this.renderTask.promise;
-    } catch {
-      // Cancelled by a newer render (resize, page change).
-    }
+    await this.renderTask.promise.catch(() => undefined);
   }
 }

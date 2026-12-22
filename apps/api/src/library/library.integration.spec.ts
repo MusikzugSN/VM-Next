@@ -35,12 +35,6 @@ import { VoicesController } from '../voices/voices.controller';
 import { VoicesRepository } from '../voices/voices.repository';
 import { VoicesService } from '../voices/voices.service';
 
-/**
- * Library management (slice 4) against a real MySQL (TEST_DATABASE_URL).
- *
- * Tree: root ─┬─ orchestra ── windClass
- *             └─ youth
- */
 describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
   let t: TestApp;
@@ -135,9 +129,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
   const enc = (value: unknown) => encodeURIComponent(JSON.stringify(value));
 
   describe('permissions per area (R-3, R-4, F-3)', () => {
-    // [who, path, body (POST) or undefined (GET), expected status]
     const matrix = (): Array<[Who, string, unknown, number]> => [
-      // scores: any-ensemble
       ['lib', 'scores/score-table', undefined, 200],
       ['viewer', 'scores/score-table', undefined, 200],
       ['mus', 'scores/score-table', undefined, 403],
@@ -147,11 +139,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       ['mus', 'scores/field-definitions', undefined, 403],
       ['viewer', 'scores/scores/create', { title: 'x', composer: null, arranger: null, publisher: null, publisherNumber: null, durationSeconds: null }, 403],
       ['viewer', 'scores/field-definitions/create', { name: 'x', type: 'text' }, 403],
-      // voices: any-ensemble
       ['lib', 'voices/voice-list', undefined, 200],
       ['mus', 'voices/voice-list', undefined, 403],
       ['board', 'voices/voices/create', { instrumentName: 'Tuba', name: 'Tuba in C' }, 403],
-      // folders: ensemble of the folder
       ['lib', `folders/folders/${ids.orchestraFolder}/details`, undefined, 200],
       ['viewer', `folders/folders/${ids.orchestraFolder}/details`, undefined, 200],
       ['viewer', `folders/folders/${ids.orchestraFolder}/rename`, { name: 'x' }, 403],
@@ -162,10 +152,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       ['lib', 'folders/folders/create', { ensembleId: ids.youth, name: 'x' }, 404],
       ['mus', 'folders/ensemble-options', undefined, 403],
       ['board', 'folders/ensemble-options', undefined, 403],
-      // events: ensemble of the event
       ['mus', 'events/ensemble-options', undefined, 403],
       ['board', 'events/events/create', { ensembleId: ids.orchestra, name: 'x', date: today }, 404],
-      // tags: any-ensemble
       ['lib', 'tags/club-tag-list', undefined, 200],
       ['mus', 'tags/club-tag-list', undefined, 403],
       ['board', 'tags/club-tags/create', { name: 'x' }, 403],
@@ -181,7 +169,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
     });
 
     it('lists only ensembles where creating is allowed, incl. sub-ensembles (F-3)', async () => {
-      // Tree order with depth (docs/api.md › Ensemble-Auswahl): the sub-ensemble follows its parent.
       expect((await api('lib', 'folders/ensemble-options')).body.items.map((e: { name: string; depth: number }) => [e.name, e.depth])).toEqual([
         ['Hauptorchester', 0],
         ['Bläserklasse', 1],
@@ -281,7 +268,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
         all.push(...res.body.items.map((i) => i.title));
         cursor = res.body.nextCursor;
       } while (cursor);
-      // empty durations last; among them the id decides in the same direction (newest first)
       expect(all).toEqual(['Alte Kameraden', 'Highland Cathedral', 'Böhmischer Traum']);
     });
 
@@ -327,7 +313,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       expect(raw.headers.get('content-type')).toBe('text/csv; charset=utf-8');
       expect(raw.headers.get('content-disposition')).toMatch(/^attachment; filename="stuecke-\d{4}-\d{2}-\d{2}\.csv"/);
       const bytes = Buffer.from(await raw.arrayBuffer());
-      // UTF-8 BOM for Excel (fetch's text() would silently strip it)
       expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
       const lines = bytes.subarray(3).toString('utf8').split('\r\n');
       expect(lines[0]).toBe('title;composer;arranger;publisher;publisherNumber;durationSeconds;Schwierigkeit;Archivnummer;tags;folders;completeness');
@@ -510,7 +495,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
     it('renames instruments, refuses deleting used voices and removes empty instruments', async () => {
       expect((await api('lib', `voices/instruments/${ids.tubaInstrument}/rename`, { name: 'Horn' })).body.code).toBe('name-taken');
       expect((await api('lib', `voices/instruments/${ids.tubaInstrument}/rename`, { name: 'Bass' })).status).toBe(204);
-      expect((await api('lib', `voices/voices/${ids.tp1}/delete`, {})).body.code).toBe('in-use'); // lineup
+      expect((await api('lib', `voices/voices/${ids.tp1}/delete`, {})).body.code).toBe('in-use');
       expect((await api('lib', `voices/voices/${ids.tuba}/delete`, {})).status).toBe(204);
       expect((await api('lib', 'voices/voice-list')).body.groups.map((g: { instrument: { name: string } }) => g.instrument.name)).not.toContain('Bass');
     });
@@ -615,7 +600,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
       const groups = (await api('lib', 'voices/voice-list')).body.groups;
       const flute = groups.find((g: { instrument: { name: string } }) => g.instrument.name === 'Flöte');
       expect(flute.voices.map((v: { name: string }) => v.name)).toEqual(['Piccolo', 'Flöte 1', 'Flöte 2']);
-      // existing "Horn 1 in F" kept its own substitutes, the template did not overwrite them
       const horn = groups.find((g: { instrument: { name: string } }) => g.instrument.name === 'Horn');
       expect(horn.voices.filter((v: { name: string }) => v.name === 'Horn 1 in F')).toHaveLength(1);
       const hornF2 = horn.voices.find((v: { name: string }) => v.name === 'Horn 2 in F');

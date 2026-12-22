@@ -15,13 +15,8 @@ import { ProblemException } from '../problem-details/problem.exception';
 
 export const RESPONSE_SCHEMA = 'vmweb:response-schema';
 
-/** Declares the response schema of an endpoint; the returned value is parsed (unknown keys stripped). */
 export const ResponseSchema = (schema: z.ZodType) => SetMetadata(RESPONSE_SCHEMA, schema);
 
-/**
- * Validates handler results against `@ResponseSchema(...)`. A mismatch is a server bug:
- * it is logged with the issues and answered with 500 `internal-error`.
- */
 @Injectable()
 export class ZodResponseInterceptor implements NestInterceptor {
   private readonly logger = new Logger('ResponseSchema');

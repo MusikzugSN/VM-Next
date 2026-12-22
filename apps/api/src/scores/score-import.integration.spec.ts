@@ -18,7 +18,6 @@ import { FoldersRepository } from '../folders/folders.repository';
 import { ScoresRepository } from './scores.repository';
 import { ScoresService } from './scores.service';
 
-/** CSV import of scores (N-19) against a real MySQL (TEST_DATABASE_URL). */
 describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
   let t: TestApp;
@@ -91,7 +90,7 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
 
   it('needs score.create and score.edit, and folder.edit for folder entries', async () => {
     expect((await post('viewer', body(true))).status).toBe(403);
-    expect((await post('scores', body(true))).status).toBe(404); // no folder.view in the ensemble
+    expect((await post('scores', body(true))).status).toBe(404);
     expect((await post('lib', body(true, { folderEnsembleId: ids.youth }))).status).toBe(404);
     expect((await post('lib', body(true, { folderEnsembleId: null }))).status).toBe(400);
     expect((await post('scores', { dryRun: true, rows: [{ line: 2, fixed: { title: 'Ohne Mappe' } }] })).status).toBe(200);
@@ -204,7 +203,6 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
       { number: '2', suffix: null },
     ]);
 
-    // the database refuses the same number + suffix twice, also without suffix
     const scoreId = byLine[5].scoreId;
     await expect(testDb.db.insert(folderEntries).values({ folderId: folder.id, scoreId, number: '1', numberSuffix: 'a', numberSortKey: 'x' })).rejects.toThrow();
     await expect(testDb.db.insert(folderEntries).values({ folderId: folder.id, scoreId, number: '2', numberSortKey: 'x' })).rejects.toThrow();

@@ -1,4 +1,3 @@
-/** Drizzle schema, see docs/db-schema.md. Tables are added slice by slice. */
 export * from './system-state';
 export * from './users';
 export * from './ensembles';

@@ -25,16 +25,14 @@ async function bootstrap() {
   const port = config.get('PORT');
   await app.listen(port, host);
 
-  // Set when Nx waits for this server to be ready
   if (process.env['NX_READY_SIGNAL_SOCKET']) {
     try {
-      // Function keeps TypeScript and bundlers from rewriting or bundling the import
       const load = new Function('s', 'return import(s)') as (
         s: string,
       ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
       (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
     } catch {
-      // @nx/js isn't installed
+      Logger.debug('Nx ready signal not available', 'Bootstrap');
     }
   }
   const build = `${config.get('APP_VERSION')} (${config.get('APP_REVISION')})`;

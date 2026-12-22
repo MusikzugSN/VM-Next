@@ -40,7 +40,6 @@ import {
   type SplitSection,
 } from './split-model';
 
-/** One part of a split PDF, ready for the upload list (N-18). */
 export interface SplitPart {
   file: File;
   scoreId: string | null;
@@ -50,14 +49,8 @@ export interface SplitPart {
   to: number;
 }
 
-/** Rendered page width in CSS pixels; thumbnails are large enough to recognise title and voice. */
 const PAGE_WIDTH = 560;
 
-/**
- * Sammel-PDF aufteilen (N-18): all pages one below the other. „Neuer Abschnitt ab Seite n“ starts a
- * section that keeps score and voice of the previous one until they are changed in the side panel,
- * which always edits the section of the page in view. Sections can be skipped (cover pages).
- */
 @Component({
   selector: 'vm-upload-split',
   imports: [VmCheckbox, NgIcon, TranslocoPipe, PluralPipe, VmButton, ScoreSearchSelect, VoiceSelect],
@@ -74,7 +67,6 @@ export class UploadSplit {
   private readonly injector = inject(Injector);
 
   readonly file = input.required<File>();
-  /** Score / voice the dialog was opened with (e.g. from a score page). */
   readonly preset = input<{ scoreId?: string; scoreTitle?: string; voiceId?: string }>({});
   readonly done = output<SplitPart[]>();
   readonly cancelled = output<void>();
@@ -129,7 +121,6 @@ export class UploadSplit {
     return section.scoreTitle ? 'upload.split.forScore' : 'upload.split.noScore';
   }
 
-  /** „ · Trompete 1 in B“ – sections of one score differ only in the voice. */
   protected voiceSuffix(section: SplitSection): string {
     const name = !section.skip && section.voiceId ? this.voiceNames().get(section.voiceId) : undefined;
     return name ? ` · ${name}` : '';
@@ -143,7 +134,6 @@ export class UploadSplit {
     return section.scoreId && section.scoreTitle ? { id: section.scoreId, title: section.scoreTitle } : null;
   }
 
-  /** Starts a section and brings its first page to the top, so the panel edits the new section. */
   protected startAt(page: number): void {
     this.sections.update((s) => startSectionAt(s, page));
     this.scrollTo(page);
@@ -163,13 +153,11 @@ export class UploadSplit {
 
   protected scrollTo(page: number): void {
     const el = this.scroller().nativeElement.querySelector<HTMLElement>(`[data-page="${page}"]`);
-    // The last pages cannot reach the top; the scroll events of this jump must not move the panel away.
     this.pinnedUntil = performance.now() + 500;
     el?.scrollIntoView({ block: 'start' });
     this.currentPage.set(page);
   }
 
-  /** The page in view is the last one whose top is above the upper third of the scroll area. */
   protected onScroll(): void {
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => {
