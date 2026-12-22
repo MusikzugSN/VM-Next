@@ -2,7 +2,7 @@
 
 VM-Web folgt Material Design 3 (M3). Angular Material ist nicht installiert: Die Variablen tragen die Namen der Angular-Material-System-Variablen (`--mat-sys-*`), sind aber selbst definiert. Zard UI bleibt die technische Basis der Komponenten.
 
-Die Begründungen, Abweichungen und die Reihenfolge des Umbaus stehen in [`design-findings.md`](design-findings.md).
+Die Begründungen, Abweichungen und die Reihenfolge des Umbaus stehen in [`design-findings.md`](design-findings.md). Wie Komponenten eingesetzt werden, welche Aktion welchen Namen und welches Icon trägt und wie Meldungen formuliert sind, steht im [UI/UX-Konzept](ux-konzept.md).
 
 ## Aufbau
 

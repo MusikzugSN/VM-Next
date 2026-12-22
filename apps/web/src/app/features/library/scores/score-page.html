@@ -2,6 +2,9 @@
   <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.score" />
 } @else if (details.hasValue()) {
   @let score = details.value();
+  <a [routerLink]="scoresPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.scores.all' | transloco }}
+  </a>
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
     <div class="flex flex-col gap-2">
       <h1 class="text-headline-small">{{ score.title }}</h1>
@@ -22,7 +25,7 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="print()">
-        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.print' | transloco }}
+        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.actions.print' | transloco }}
       </button>
       @if (canUpload()) {
         <button vm-button type="button" class="grow md:grow-0" (click)="upload()">
@@ -32,7 +35,7 @@
     </div>
   </div>
 
-  <nav [attr.aria-label]="'library.score.sections' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+  <nav [attr.aria-label]="'library.score.sections' | transloco" class="flex flex-wrap gap-x-1 border-b">
     @for (t of tabs; track t.id) {
       <a
         [routerLink]="scorePath()"
@@ -61,7 +64,7 @@
                 <span></span>
               }
               @if (canEdit()) {
-                <button vm-button type="submit" [zLoading]="saving()" [zDisabled]="saving()">{{ 'common.save' | transloco }}</button>
+                <button vm-button type="submit" [zLoading]="saving()" [zDisabled]="saving()">{{ 'common.actions.save' | transloco }}</button>
               }
             </div>
           }
@@ -187,7 +190,7 @@
                         (click)="upload(entry.voice.id)"
                         [attr.aria-label]="'library.score.uploadVoice' | transloco: { voice: entry.voice.name }"
                       >
-                        <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'common.upload' | transloco }}
+                        <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'common.actions.upload' | transloco }}
                       </button>
                     }
                   </li>

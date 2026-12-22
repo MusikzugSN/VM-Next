@@ -3,18 +3,9 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PluralPipe } from '../i18n/plural.pipe';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideCalendar,
-  lucideCalendarCog,
-  lucideClock,
-  lucideFolderCog,
-  lucideFolderOpen,
-  lucideHouse,
-  lucideMenu,
-  lucideMusic,
-  lucideUser,
-} from '@ng-icons/lucide';
+import { lucideCalendar, lucideClock, lucideFolderOpen, lucideHouse, lucideMusic, lucideUser } from '@ng-icons/lucide';
 import { filter } from 'rxjs';
 import { VmSheetImports, VmToaster } from '@vm-web/ui';
 
@@ -42,6 +33,7 @@ import { VoiceSwitcher } from './voice-switcher';
     RouterLink,
     NgIcon,
     TranslocoPipe,
+    PluralPipe,
     VmSheetImports,
     ClubLogo,
     NavList,
@@ -54,17 +46,7 @@ import { VoiceSwitcher } from './voice-switcher';
     VmToaster,
   ],
   viewProviders: [
-    provideIcons({
-      lucideMenu,
-      lucideHouse,
-      lucideFolderOpen,
-      lucideCalendar,
-      lucideUser,
-      lucideMusic,
-      lucideClock,
-      lucideFolderCog,
-      lucideCalendarCog,
-    }),
+    provideIcons({ lucideHouse, lucideFolderOpen, lucideCalendar, lucideUser, lucideMusic, lucideClock }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-shell.html',

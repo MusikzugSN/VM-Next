@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideFolderOpen, lucidePrinter, lucideTrash2, lucideUpload } from '@ng-icons/lucide';
+import { lucideFolderOpen } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
@@ -77,7 +77,7 @@ export function groupCompleteness(
     CompletenessBadge,
     ScoreForm,
   ],
-  viewProviders: [provideIcons({ lucidePrinter, lucideUpload, lucideEye, lucideTrash2, lucideFolderOpen })],
+  viewProviders: [provideIcons({ lucideFolderOpen })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-page.html',
 })
@@ -96,6 +96,7 @@ export class LibraryScorePage {
   readonly tab = input<string>();
   readonly ensembleId = input<string>();
 
+  protected readonly scoresPath = APP_ROUTES.library.scores;
   protected readonly scorePath = computed(() => appPath(APP_ROUTES.library.score, { scoreId: this.scoreId() }));
   protected readonly reviewPath = APP_ROUTES.library.review;
   protected readonly current = computed<ScoreTab>(() => (this.tab() === 'voices' || this.tab() === 'folders' ? this.tab() as ScoreTab : 'details'));
@@ -144,12 +145,17 @@ export class LibraryScorePage {
   protected readonly form = signal<ScoreFormInput | null>(null);
   private filledFrom: ScoreDetailsResponse | null = null;
   protected readonly errors = signal<ScoreFormErrors>({});
+  private readonly submitted = signal(false);
   private readonly focusInvalid = focusFirstInvalid();
   protected readonly saving = signal(false);
   protected readonly preview = signal<{ sheetId: string; title: string } | null>(null);
   protected readonly previewOpen = signal(false);
 
   constructor() {
+    effect(() => {
+      const input = this.form();
+      if (input && untracked(this.submitted)) this.errors.set(buildScoreBody(input, untracked(this.options.fields)).errors);
+    });
     onUploadCompleted(() => {
       this.completeness.reload();
       this.sheets.reload();
@@ -207,6 +213,7 @@ export class LibraryScorePage {
     const input = this.form();
     if (!input) return;
     const { body, errors } = buildScoreBody(input, this.options.fields());
+    this.submitted.set(true);
     this.errors.set(errors);
     if (!body) {
       this.focusInvalid();
@@ -220,7 +227,9 @@ export class LibraryScorePage {
         onProblem: fieldProblemHandler(this.errors, this.focusInvalid),
       },
     );
-    if (done) this.details.reload();
+    if (!done) return;
+    this.submitted.set(false);
+    this.details.reload();
   }
 
   protected async remove(): Promise<void> {

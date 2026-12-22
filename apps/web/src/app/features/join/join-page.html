@@ -21,28 +21,29 @@
           <h1 class="text-headline-medium">{{ 'join.title' | transloco }}</h1>
           <p class="mt-2 text-muted-foreground">{{ 'join.intro' | transloco }}</p>
         </div>
-        <form class="flex flex-col gap-5" novalidate (submit)="$event.preventDefault(); submit(f)">
+        <form class="flex flex-col gap-5" novalidate [vmFormProblems]="canSubmit()" (submit)="$event.preventDefault(); submit(f)">
+          <vm-required-hint />
           <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="h-you">
             <h2 id="h-you" class="text-title-large">{{ 'join.aboutYou' | transloco }}</h2>
             <div class="grid gap-4 sm:grid-cols-2">
               <label vm-field>
                 <span vm-field-label>{{ 'join.fields.firstName' | transloco }} *</span>
-                <input vm-input type="text" autocomplete="given-name" [value]="p.firstName" (input)="setPerson('firstName', $any($event.target).value)" />
+                <input aria-required="true" vm-input type="text" autocomplete="given-name" [value]="p.firstName" (input)="setPerson('firstName', $any($event.target).value)" />
               </label>
               <label vm-field>
                 <span vm-field-label>{{ 'join.fields.lastName' | transloco }} *</span>
-                <input vm-input type="text" autocomplete="family-name" [value]="p.lastName" (input)="setPerson('lastName', $any($event.target).value)" />
+                <input aria-required="true" vm-input type="text" autocomplete="family-name" [value]="p.lastName" (input)="setPerson('lastName', $any($event.target).value)" />
               </label>
               <label vm-field>
                 <span vm-field-label>{{ 'join.fields.birthDate' | transloco }} *</span>
-                <input vm-input type="date" autocomplete="bday" [max]="f.today" [attr.aria-invalid]="e['birthDate'] ? 'true' : null" [value]="p.birthDate" (change)="setPerson('birthDate', $any($event.target).value)" />
+                <input aria-required="true" vm-input type="date" autocomplete="bday" [max]="f.today" [attr.aria-invalid]="e['birthDate'] ? 'true' : null" [value]="p.birthDate" (change)="setPerson('birthDate', $any($event.target).value)" />
                 @if (e['birthDate']) {
                   <span vm-field-error>{{ 'validation.' + e['birthDate'] | transloco }}</span>
                 }
               </label>
               <label vm-field>
                 <span vm-field-label>{{ 'join.fields.email' | transloco }} *</span>
-                <input vm-input type="email" autocomplete="email" [attr.aria-invalid]="e['email'] ? 'true' : null" [value]="p.email" (input)="setPerson('email', $any($event.target).value)" />
+                <input aria-required="true" vm-input type="email" autocomplete="email" [attr.aria-invalid]="e['email'] ? 'true' : null" [value]="p.email" (input)="setPerson('email', $any($event.target).value)" />
                 @if (e['email']) {
                   <span vm-field-error>{{ 'validation.' + e['email'] | transloco }}</span>
                 }
@@ -50,16 +51,16 @@
               @if (f.fields.address !== 'hidden') {
                 <label vm-field class="sm:col-span-2">
                   <span vm-field-label>{{ 'join.fields.street' | transloco }}{{ f.fields.address === 'required' ? ' *' : '' }}</span>
-                  <input vm-input type="text" autocomplete="street-address" [value]="p.street" (input)="setPerson('street', $any($event.target).value)" />
+                  <input [attr.aria-required]="(f.fields.address === 'required') || null" vm-input type="text" autocomplete="street-address" [value]="p.street" (input)="setPerson('street', $any($event.target).value)" />
                 </label>
                 <div class="grid grid-cols-[8rem_1fr] gap-4 sm:col-span-2">
                   <label vm-field>
                     <span vm-field-label>{{ 'join.fields.postalCode' | transloco }}{{ f.fields.address === 'required' ? ' *' : '' }}</span>
-                    <input vm-input type="text" autocomplete="postal-code" [value]="p.postalCode" (input)="setPerson('postalCode', $any($event.target).value)" />
+                    <input [attr.aria-required]="(f.fields.address === 'required') || null" vm-input type="text" autocomplete="postal-code" [value]="p.postalCode" (input)="setPerson('postalCode', $any($event.target).value)" />
                   </label>
                   <label vm-field>
                     <span vm-field-label>{{ 'join.fields.city' | transloco }}{{ f.fields.address === 'required' ? ' *' : '' }}</span>
-                    <input vm-input type="text" autocomplete="address-level2" [value]="p.city" (input)="setPerson('city', $any($event.target).value)" />
+                    <input [attr.aria-required]="(f.fields.address === 'required') || null" vm-input type="text" autocomplete="address-level2" [value]="p.city" (input)="setPerson('city', $any($event.target).value)" />
                   </label>
                 </div>
               }
@@ -96,11 +97,11 @@
               <div class="grid gap-4 sm:grid-cols-2">
                 <label vm-field>
                   <span vm-field-label>{{ 'join.fields.firstName' | transloco }} *</span>
-                  <input vm-input type="text" [value]="guardian().firstName" (input)="setGuardian('firstName', $any($event.target).value)" />
+                  <input aria-required="true" vm-input type="text" [value]="guardian().firstName" (input)="setGuardian('firstName', $any($event.target).value)" />
                 </label>
                 <label vm-field>
                   <span vm-field-label>{{ 'join.fields.lastName' | transloco }} *</span>
-                  <input vm-input type="text" [value]="guardian().lastName" (input)="setGuardian('lastName', $any($event.target).value)" />
+                  <input aria-required="true" vm-input type="text" [value]="guardian().lastName" (input)="setGuardian('lastName', $any($event.target).value)" />
                 </label>
                 <label vm-field>
                   <span vm-field-label>{{ 'join.fields.phone' | transloco }}</span>
@@ -165,7 +166,7 @@
               Website
               <input type="text" tabindex="-1" autocomplete="off" [value]="website()" (input)="website.set($any($event.target).value)" />
             </label>
-            <button vm-button variant="filled" type="submit" [zDisabled]="!canSubmit()" [zLoading]="busy()">{{ 'join.submit' | transloco }}</button>
+            <button vm-button variant="filled" type="submit" [zLoading]="busy()"><ng-icon name="lucideSend" aria-hidden="true" />{{ 'common.actions.send' | transloco }}</button>
           </section>
         </form>
       } @else if (!form.error()) {

@@ -33,12 +33,12 @@
   @if (m.canWrite) {
     <div class="flex flex-wrap gap-2">
       @if (embedded() && isGroup()) {
-        <a vm-button variant="text" [routerLink]="pagePath()" class="no-underline">{{ 'members.membership.open' | transloco }}</a>
+        <a vm-button variant="text" [routerLink]="pagePath()" class="no-underline">{{ 'members.membership.open' | transloco }}<ng-icon name="lucideChevronRight" aria-hidden="true" /></a>
       }
       <button vm-button variant="outlined" type="button" (click)="changingModel.set(true)">{{ 'members.membership.changeModel' | transloco }}</button>
       @if (isGroup()) {
         <button vm-button variant="outlined" type="button" (click)="choosingPayer.set(true)">{{ 'members.membership.setPayer' | transloco }}</button>
-        <button vm-button type="button" (click)="adding.set(true)">{{ 'members.membership.addPerson' | transloco }}</button>
+        <button vm-button type="button" (click)="adding.set(true)"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.membership.addPerson' | transloco }}</button>
       }
     </div>
   }

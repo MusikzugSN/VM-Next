@@ -13,7 +13,7 @@
       </span>
     </p>
     @if (showLink()) {
-      <a [routerLink]="settingsPath" [queryParams]="{ tab: 'legal' }" class="shrink-0 font-medium text-warning-ink">{{ 'legal.warning.action' | transloco }}</a>
+      <a [routerLink]="settingsPath" [queryParams]="{ tab: 'legal' }" class="inline-flex min-h-target shrink-0 items-center font-medium text-warning-ink">{{ 'legal.warning.action' | transloco }}</a>
     }
   </div>
 }

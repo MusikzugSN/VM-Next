@@ -73,11 +73,27 @@ describe('PrintDialog preselection (M-2, M-7, D-1)', () => {
       ['Trompete 1 in B', 'false'],
       ['Flügelhorn 1 in B', 'false'],
     ]);
-    expect(text()).toContain('Wähle mindestens eine Stimme.');
+    expect(document.getElementById('print-no-voice')).toBeNull();
     [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Auswahl')?.click();
     fixture.detectChanges();
     const list = document.body.querySelector('ul[aria-label]');
     expect(list?.textContent).toContain('Wähle mindestens eine Stimme.');
+  });
+
+  it('keeps „Drucken“ enabled without a voice and leads to the voice choice on click', async () => {
+    const fixture = await open({ scope: 'folder', id: 'f1', title: 'Marschmappe', preselect: 'none' });
+    const print = [...document.body.querySelectorAll<HTMLButtonElement>('vm-dialog-footer button')].at(-1);
+    expect(print?.textContent?.trim()).toBe('Drucken');
+    expect(print?.disabled).toBe(false);
+    expect(print?.getAttribute('aria-disabled')).not.toBe('true');
+    expect(document.getElementById('print-no-voice')).toBeNull();
+    print?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const error = document.getElementById('print-no-voice');
+    expect(error?.getAttribute('role')).toBe('alert');
+    expect(document.activeElement?.id).toBe('print-voice-add');
+    expect(document.activeElement?.getAttribute('aria-describedby')).toBe('print-no-voice');
   });
 
   it('preselects the active voices from Mein Bereich', async () => {
@@ -146,6 +162,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
   });
 
   let posts: string[];
+  let withoutPages = false;
   let queries: Record<string, unknown>[];
   let submitted: unknown[];
   let tabs: { location: { href: string }; close: () => void }[];
@@ -167,6 +184,7 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
       get: (_url: string, _schema: unknown, query?: { layout?: string; voiceSet?: string; copies?: string[] }) => {
         queries.push({ ...query });
         if (query?.voiceSet === 'lineup') return of(lineupPlan(route, Number(query.copies?.[0]?.split(':')[1] ?? 2)));
+        if (withoutPages) return of({ ...plan(route), totalPages: 0, documents: [] });
         return of(query?.layout === 'march' ? marchPlan(route) : plan(route, canEditSetup));
       },
       post: (url: string, body?: { layout?: string }) => (posts.push(url), of(body?.layout === 'march' ? marchJob : job)),
@@ -216,6 +234,18 @@ describe('PrintDialog print jobs per piece (D-1, D-2, D-3)', () => {
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
     setViewportWidth(1280);
+    withoutPages = false;
+  });
+
+  it('explains a selection without uploaded sheets instead of starting an empty print job', async () => {
+    withoutPages = true;
+    const fixture = await openWith('browser', 390);
+    expect(text()).toContain('Für diese Auswahl sind keine Noten hochgeladen. Wähle andere Stimmen oder lade die Noten hoch.');
+    const main = button('Drucken');
+    expect(main?.disabled || main?.getAttribute('aria-disabled') === 'true').toBe(true);
+    main?.click();
+    await settle(fixture);
+    expect(posts).toEqual([]);
   });
 
   it('opens every piece on its own on phones and closes the print job afterwards', async () => {

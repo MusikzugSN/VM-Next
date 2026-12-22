@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucidePlus, lucidePrinter, lucideTrash2, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -32,10 +31,11 @@ import { ScorePicker, type CandidatePage, type PickedScore } from '../ui/score-p
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
+import { RequiredHint } from '../../../shared/ui/required-hint';
 
 @Component({
   selector: 'vm-library-edit-folder-page',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, 
+  imports: [RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, 
     FormDialog,
     RouterLink,
     NgIcon,
@@ -48,7 +48,6 @@ import { selectOr } from '../../../core/util/resource-value';
     SearchField,
     ScorePicker,
   ],
-  viewProviders: [provideIcons({ lucidePrinter, lucideChevronLeft, lucidePlus, lucideTrash2, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edit-folder-page.html',
 })

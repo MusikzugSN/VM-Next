@@ -9,7 +9,7 @@
 >
   <label vm-field>
     <span vm-field-label>{{ 'members.membership.removeTo' | transloco }} *</span>
-    <input vm-input type="date" cdkFocusInitial [min]="person()?.validFrom ?? ''" [value]="to()" (change)="to.set($any($event.target).value)" />
+    <input aria-required="true" vm-input type="date" cdkFocusInitial [min]="person()?.validFrom ?? ''" [value]="to()" (change)="to.set($any($event.target).value)" />
   </label>
   <label vm-field>
     <span vm-field-label>{{ 'members.membership.ownModel' | transloco }}</span>

@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideLock, lucideLockOpen, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { MAX_PROFILE_VOICES, APP_ROUTES, apiUrl, userAssignmentOptionsResponseSchema, userDetailsResponseSchema } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmChip, VmField, VmFieldLabel, VmIconButton, VmSelect, VmSwitch } from '@vm-web/ui';
@@ -25,7 +24,6 @@ import { selectOr, valueOr } from '../../../core/util/resource-value';
 @Component({
   selector: 'vm-system-user-page',
   imports: [VmSwitch, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmSelect, PageProblem, UserStatusBadge, FormDialog, VmChip],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucidePlus, lucideX, lucideLock, lucideLockOpen, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-page.html',
 })

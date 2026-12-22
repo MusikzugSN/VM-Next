@@ -1,6 +1,6 @@
 <fieldset class="flex flex-col gap-2">
   <legend class="mb-2 font-medium">{{ legendKey() | transloco }}{{ required() ? ' *' : '' }}</legend>
-  <div role="radiogroup" class="grid gap-2" [class.sm:grid-cols-2]="options().length === 2">
+  <div role="radiogroup" [attr.aria-required]="required() || null" class="grid gap-2" [class.sm:grid-cols-2]="options().length === 2">
     @for (o of options(); track o.value) {
       <button
         type="button"

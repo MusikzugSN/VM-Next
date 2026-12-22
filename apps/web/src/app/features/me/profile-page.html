@@ -1,6 +1,6 @@
 <h1 class="text-headline-small">{{ 'nav.me.profile' | transloco }}</h1>
 
-<nav [attr.aria-label]="'me.profile.tabs.label' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+<nav [attr.aria-label]="'me.profile.tabs.label' | transloco" class="flex flex-wrap gap-x-1 border-b">
   @for (t of tabs; track t) {
     <a
       [routerLink]="path"
@@ -91,7 +91,7 @@
   </section>
 
   <button vm-button variant="outlined" type="button" class="w-full md:w-auto md:self-start" (click)="logout()">
-    <ng-icon name="lucideLogOut" aria-hidden="true" />{{ 'common.logout' | transloco }}
+    <ng-icon name="lucideLogOut" aria-hidden="true" />{{ 'common.actions.logout' | transloco }}
   </button>
 }
 

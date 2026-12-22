@@ -24,7 +24,7 @@
       class="w-full no-underline md:w-auto"
     >
       <ng-icon name="lucideFileSpreadsheet" aria-hidden="true" />{{
-      'members.list.import' | transloco }}
+      'common.actions.import' | transloco }}
     </a>
   </div>
   }
@@ -117,12 +117,8 @@
   </label>
 </div>
 @if (filtered()) {
-<button
-  type="button"
-  class="self-start font-medium text-primary"
-  (click)="resetFilters()"
->
-  {{ 'common.resetFilters' | transloco }}
+<button vm-button variant="text" type="button" class="self-start" (click)="resetFilters()">
+  {{ 'common.actions.resetFilters' | transloco }}
 </button>
 } @if (viewport.isMobile()) {
 <ul class="flex flex-col gap-2">

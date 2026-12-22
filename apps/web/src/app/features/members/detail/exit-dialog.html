@@ -16,6 +16,7 @@
       <label vm-field>
         <span vm-field-label>{{ 'members.exit.noticeDate' | transloco }} *</span>
         <input
+          aria-required="true"
           vm-input
           type="date"
           cdkFocusInitial
@@ -31,7 +32,7 @@
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.exit.exitDate' | transloco }} *</span>
-        <input vm-input type="date" [min]="i.minExitDate" [value]="exitDate()" (change)="exitDate.set($any($event.target).value)" aria-describedby="exit-hint" [attr.aria-invalid]="shortened() ? 'true' : null" />
+        <input aria-required="true" vm-input type="date" [min]="i.minExitDate" [value]="exitDate()" (change)="exitDate.set($any($event.target).value)" aria-describedby="exit-hint" [attr.aria-invalid]="shortened() ? 'true' : null" />
       </label>
     </div>
     <p id="exit-hint" class="text-body-medium text-muted-foreground">
@@ -43,13 +44,13 @@
         <span>{{ 'members.exit.shortened' | transloco }}</span>
         <label vm-field>
           <span vm-field-label>{{ 'members.exit.deviation' | transloco }} *</span>
-          <textarea vm-textarea rows="2" [maxLength]="deviationMax" [value]="deviationReason()" (input)="deviationReason.set($any($event.target).value)"></textarea>
+          <textarea aria-required="true" vm-textarea rows="2" [maxLength]="deviationMax" [value]="deviationReason()" (input)="deviationReason.set($any($event.target).value)"></textarea>
         </label>
       </div>
     }
     <label vm-field>
       <span vm-field-label>{{ 'members.exit.reason' | transloco }} *</span>
-      <select vm-select [value]="reasonKey()" (change)="reasonKey.set($any($event.target).value)">
+      <select aria-required="true" vm-select [value]="reasonKey()" (change)="reasonKey.set($any($event.target).value)">
         <option value="">{{ 'members.exit.chooseReason' | transloco }}</option>
         @for (r of i.reasons; track r.key) {
           <option [value]="r.key" [selected]="r.key === reasonKey()">{{ r.name }}</option>

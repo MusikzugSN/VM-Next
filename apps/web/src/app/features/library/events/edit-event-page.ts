@@ -4,8 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDown, lucideArrowUp, lucideChevronLeft, lucideGripVertical, lucidePlus, lucidePrinter, lucideTrash2, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -31,13 +30,15 @@ import { moveItem } from '../../../core/util/move-item';
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
+import { RequiredHint } from '../../../shared/ui/required-hint';
+import { FormProblems } from '../../../shared/ui/form-problems';
 
 
 type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
 
 @Component({
   selector: 'vm-library-edit-event-page',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, 
+  imports: [FormProblems, RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, 
     FormDialog,
     KeepFocus,
     CdkDropList,
@@ -51,7 +52,6 @@ type Item = Pick<SetlistEntry, 'scoreId' | 'title' | 'composer'>;
     PageProblem,
     ScorePicker,
   ],
-  viewProviders: [provideIcons({ lucidePrinter, lucideChevronLeft, lucideGripVertical, lucideArrowUp, lucideArrowDown, lucideX, lucidePlus, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edit-event-page.html',
 })

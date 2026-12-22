@@ -21,6 +21,7 @@ import { NgxSonnerToaster, toastState, type ToasterProps } from 'ngx-sonner';
 import { mergeClasses } from '@vm-web/ui/zard/utils/merge-classes';
 
 import { sonnerVariants } from './sonner.variants';
+import { ToastAnnouncer } from './toast-announcer';
 
 export type ZardSonnerPosition =
   'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
@@ -90,6 +91,8 @@ const DEFAULT_TOAST_OPTIONS: ToasterProps['toastOptions'] = {
   viewProviders: [provideIcons({ lucideCircleCheck, lucideInfo, lucideLoader2, lucideOctagonX, lucideTriangleAlert })],
   host: {
     'data-slot': 'sonner',
+    '(focusin)': 'holdWhileFocused()',
+    '(focusout)': 'releaseOnBlur($event)',
   },
   exportAs: 'zSonner',
 })
@@ -111,6 +114,8 @@ export class ZardSonnerComponent {
    * and would otherwise cover them regardless of `z-index`.
    */
   readonly topLayer = input(true, { transform: booleanAttribute });
+  readonly regionLabel = input<string | null>(null);
+  readonly closeLabel = input<string | null>(null);
 
   private readonly directionality = inject(Directionality, { optional: true });
 
@@ -152,6 +157,9 @@ export class ZardSonnerComponent {
       }
     });
 
+    this.relabelOnRender();
+    this.announceToasts();
+
     if (this.supportsTopLayer) {
       this.zone.runOutsideAngular(() => {
         // Any other element entering the top layer (a dialog opened while a
@@ -172,6 +180,44 @@ export class ZardSonnerComponent {
       this.promote();
     }
   };
+
+  private announceToasts(): void {
+    const announcer = new ToastAnnouncer(this.host.ownerDocument);
+    effect(() => announcer.update(toastState.toasts()));
+    inject(DestroyRef).onDestroy(() => announcer.destroy());
+  }
+
+  private relabelOnRender(): void {
+    const observer = new MutationObserver(() => this.relabel());
+    this.zone.runOutsideAngular(() => observer.observe(this.host, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'aria-live'] }));
+    effect(() => {
+      this.regionLabel();
+      this.closeLabel();
+      this.relabel();
+    });
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  private relabel(): void {
+    const region = this.regionLabel();
+    const close = this.closeLabel();
+    if (region) this.host.querySelectorAll('section[aria-label]').forEach((section) => setLabel(section, region));
+    if (close) this.host.querySelectorAll('button[data-close-button]').forEach((button) => setLabel(button, close));
+    this.host.querySelectorAll('[data-sonner-toast][aria-live]:not([aria-live="off"])').forEach((toast) => toast.setAttribute('aria-live', 'off'));
+  }
+
+  protected holdWhileFocused(): void {
+    this.toastList()?.dispatchEvent(new MouseEvent('mouseenter'));
+  }
+
+  protected releaseOnBlur(event: FocusEvent): void {
+    if (event.relatedTarget instanceof Node && this.host.contains(event.relatedTarget)) return;
+    this.toastList()?.dispatchEvent(new MouseEvent('mouseleave'));
+  }
+
+  private toastList(): HTMLElement | null {
+    return this.host.querySelector<HTMLElement>('[data-sonner-toaster]');
+  }
 
   private promote(): void {
     this.host.setAttribute('popover', 'manual');
@@ -207,4 +253,8 @@ export class ZardSonnerComponent {
 
     this.host.removeAttribute('popover');
   }
+}
+
+function setLabel(element: Element, label: string): void {
+  if (element.getAttribute('aria-label') !== label) element.setAttribute('aria-label', label);
 }

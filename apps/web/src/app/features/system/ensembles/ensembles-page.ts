@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArchive, lucideArchiveRestore, lucidePlus } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -15,7 +14,7 @@ import {
   type EnsembleListItem,
 } from '@vm-web/shared';
 
-import { VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmSwitch } from '@vm-web/ui';
+import { VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, VmSwitch } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
@@ -24,15 +23,14 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { ListState } from '../../../shared/ui/list-state';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
+import { nameProblemCode } from '../../../shared/ui/name-dialog';
 import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 import { ToggleField } from '../../../shared/ui/toggle-field';
 import { selectOr } from '../../../core/util/resource-value';
 
-/** Ensembles (S-2, F-3): the tree in pre-order, create below a parent, archive and restore. */
 @Component({
   selector: 'vm-system-ensembles-page',
-  imports: [VmSwitch, VmCard, VmField, VmFieldLabel, ToggleField, TreeLabelPipe, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmInput, VmSelect, ListState, FormDialog],
-  viewProviders: [provideIcons({ lucidePlus, lucideArchive, lucideArchiveRestore })],
+  imports: [VmSwitch, VmCard, VmField, VmFieldError, VmFieldLabel, ToggleField, TreeLabelPipe, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmInput, VmSelect, ListState, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ensembles-page.html',
 })
@@ -48,6 +46,7 @@ export class EnsemblesPage {
   protected readonly includeArchived = signal(false);
   protected readonly creating = signal(false);
   protected readonly newName = signal('');
+  protected readonly nameProblem = signal<string | null>(null);
   protected readonly newParentId = signal('');
   protected readonly applyTemplate = signal(true);
   protected readonly busy = signal(false);
@@ -57,7 +56,6 @@ export class EnsemblesPage {
     fetch: (includeArchived, cursor) =>
       this.api.get(apiUrl('system', 'ensembleList'), ensembleListResponseSchema, { cursor, includeArchived: includeArchived ? 'true' : undefined }),
   });
-  /** Active ensembles as possible parents. */
   private readonly options = rxResource({
     params: () => this.canCreate() || undefined,
     stream: () => this.api.get(apiUrl('system', 'ensembleOptions'), ensembleOptionsResponseSchema),
@@ -70,6 +68,7 @@ export class EnsemblesPage {
 
   protected startCreate(): void {
     this.newName.set('');
+    this.nameProblem.set(null);
     this.newParentId.set(this.parents()[0]?.id ?? '');
     this.applyTemplate.set(true);
     this.creating.set(true);
@@ -78,7 +77,18 @@ export class EnsemblesPage {
   protected create(): void {
     const name = this.newName().trim();
     if (!name || !this.newParentId() || this.busy()) return;
-    void runDialogSave({ busy: this.busy, open: this.creating }, () => this.save(name));
+    void runDialogSave({ busy: this.busy, open: this.creating }, () => this.actions.withFieldProblems((problem) => this.showNameProblem(problem), () => this.save(name)));
+  }
+
+  protected editName(value: string): void {
+    this.newName.set(value);
+    this.nameProblem.set(null);
+  }
+
+  private showNameProblem(problem: unknown): boolean {
+    const code = nameProblemCode(problem);
+    if (code) this.nameProblem.set(code);
+    return !!code;
   }
 
   private async save(name: string): Promise<boolean> {

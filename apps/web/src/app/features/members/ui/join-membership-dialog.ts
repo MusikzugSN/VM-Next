@@ -11,12 +11,13 @@ import { debounced } from '../../../core/util/debounced';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 import { SearchField } from '../../../shared/ui/search-field';
 import { limitBreachesOf } from './limit-problem';
+import { NgIcon } from '@ng-icons/core';
 
 export type GroupChoice = GroupSearchResponse['items'][number];
 
 @Component({
   selector: 'vm-join-membership-dialog',
-  imports: [TranslocoPipe, PluralPipe, VmBadge, VmButton, VmField, VmFieldLabel, VmInput, FormDialog, SearchField],
+  imports: [NgIcon, TranslocoPipe, PluralPipe, VmBadge, VmButton, VmField, VmFieldLabel, VmInput, FormDialog, SearchField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './join-membership-dialog.html',

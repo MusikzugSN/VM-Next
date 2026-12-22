@@ -7,10 +7,11 @@ import { VmButton, VmCard, VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
 import { ActionRunner } from '../../../../core/actions/action-runner';
 import { ApiClient } from '../../../../core/api/api-client';
 import { PageProblem } from '../../../../shared/ui/page-problem';
+import { FormProblems } from '../../../../shared/ui/form-problems';
 
 @Component({
   selector: 'vm-member-number-settings',
-  imports: [TranslocoPipe, VmButton, VmCard, VmField, VmFieldLabel, VmInput, PageProblem],
+  imports: [FormProblems, TranslocoPipe, VmButton, VmCard, VmField, VmFieldLabel, VmInput, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-number-settings.html',
 })

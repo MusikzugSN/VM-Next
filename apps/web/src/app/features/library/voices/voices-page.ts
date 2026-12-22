@@ -2,8 +2,7 @@ import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray, type CdkDragDrop 
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDown, lucideArrowUp, lucideGripVertical, lucidePencil, lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, voiceListResponseSchema, type VoiceListResponse } from '@vm-web/shared';
 
 import { VmBadge, VmButton, VmCard, VmIconButton } from '@vm-web/ui';
@@ -33,7 +32,6 @@ export function filterVoiceList(groups: readonly Group[], search: string): Group
 @Component({
   selector: 'vm-library-voices-page',
   imports: [CdkDrag, CdkDragHandle, CdkDropList, VmBadge, VmCard, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, NameDialog, PageProblem, SearchField, VoiceDialog, KeepFocus],
-  viewProviders: [provideIcons({ lucidePlus, lucidePencil, lucideTrash2, lucideArrowUp, lucideArrowDown, lucideGripVertical })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './voices-page.html',
 })

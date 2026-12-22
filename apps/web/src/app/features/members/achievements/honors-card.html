@@ -1,8 +1,8 @@
 <section vm-card aria-labelledby="h-honors" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-honors" class="text-title-large">{{ 'members.honors.title' | transloco }}</h2>
     @if (canWrite() && data()) {
-      <button vm-button variant="outlined" type="button" (click)="open.set(true)">{{ 'members.honors.add' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="open.set(true)"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.honors.add' | transloco }}</button>
     }
   </div>
   @if (resource.error()) {
@@ -24,7 +24,7 @@
           <span class="flex items-center gap-1">
             <span vm-badge tone="success">{{ 'members.honors.received' | transloco }}</span>
             @if (canWrite()) {
-              <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(h)" [attr.aria-label]="'members.honors.remove' | transloco: { name: h.name }">
+              <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(h)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: h.name }">
                 <ng-icon name="lucideTrash2" aria-hidden="true" />
               </button>
             }
@@ -60,7 +60,7 @@
       <vm-form-dialog [(open)]="open" titleKey="members.honors.addTitle" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
         <label vm-field>
           <span vm-field-label>{{ 'members.honors.rule' | transloco }} *</span>
-          <select vm-select cdkFocusInitial [value]="ruleKey()" (change)="ruleKey.set($any($event.target).value)">
+          <select aria-required="true" vm-select cdkFocusInitial [value]="ruleKey()" (change)="ruleKey.set($any($event.target).value)">
             @for (r of d.rules; track r.key) {
               <option [value]="r.key" [selected]="r.key === ruleKey()">{{ r.name }}</option>
             }
@@ -71,7 +71,7 @@
           <div class="grid gap-3 sm:grid-cols-2">
             <label vm-field>
               <span vm-field-label>{{ 'members.honors.name' | transloco }} *</span>
-              <input vm-input type="text" [maxLength]="max" [value]="name()" (input)="name.set($any($event.target).value)" />
+              <input aria-required="true" vm-input type="text" [maxLength]="max" [value]="name()" (input)="name.set($any($event.target).value)" />
             </label>
             <label vm-field>
               <span vm-field-label>{{ 'members.honors.awardedBy' | transloco }}</span>
@@ -86,7 +86,7 @@
         <div class="grid gap-3 sm:grid-cols-2">
           <label vm-field>
             <span vm-field-label>{{ 'members.honors.awardedOn' | transloco }} *</span>
-            <input vm-input type="date" [value]="awardedOn()" (change)="awardedOn.set($any($event.target).value)" />
+            <input aria-required="true" vm-input type="date" [value]="awardedOn()" (change)="awardedOn.set($any($event.target).value)" />
           </label>
           <label vm-field>
             <span vm-field-label>{{ 'members.honors.occasion' | transloco }}</span>

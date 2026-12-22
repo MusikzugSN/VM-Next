@@ -1,19 +1,22 @@
+<vm-back-link [path]="tasksPath" labelKey="members.tasks.all" />
 <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
   <div>
     <h1 class="text-headline-small">{{ 'pages.memberHonors' | transloco }}</h1>
     <p class="mt-2 text-muted-foreground">{{ 'members.honors.intro' | transloco }}</p>
   </div>
   @if (canReport()) {
-    <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'members.honors.page.export' | transloco">
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('xlsx', 'all')" download>{{ 'members.honors.page.exportXlsx' | transloco }}</a>
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf', 'all')" download>{{ 'members.honors.page.exportPdf' | transloco }}</a>
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf', 'association')" download>{{ 'members.honors.page.exportAssociation' | transloco }}</a>
-    </div>
+    <vm-download-menu
+      [options]="[
+        { href: exportUrl('pdf', 'all'), format: 'pdf' },
+        { href: exportUrl('xlsx', 'all'), format: 'excel' },
+        { href: exportUrl('pdf', 'association'), format: 'pdf', labelKey: 'members.honors.page.exportAssociation' },
+      ]"
+    />
   }
 </div>
 
 <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-  <nav [attr.aria-label]="'members.honors.page.tabs.label' | transloco" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
+  <nav [attr.aria-label]="'members.honors.page.tabs.label' | transloco" class="flex flex-wrap gap-x-1 border-b">
     @for (t of tabs; track t) {
       <a
         [routerLink]="path"
@@ -125,8 +128,8 @@
                     }
                     @if (item.canWrite) {
                       <span class="flex flex-wrap gap-2">
-                        <button vm-button variant="outlined" size="sm" type="button" (click)="startDecision(item, 'approve')">{{ 'members.honors.page.approve' | transloco }}</button>
-                        <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'later')">{{ 'members.honors.page.later' | transloco }}</button>
+                        <button vm-button variant="outlined" size="sm" type="button" (click)="startDecision(item, 'approve')"><ng-icon name="lucideCheck" aria-hidden="true" />{{ 'common.actions.accept' | transloco }}</button>
+                        <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'later')">{{ 'common.actions.later' | transloco }}</button>
                         @if (item.state !== 'agm') {
                           <button vm-button variant="text" size="sm" type="button" (click)="startDecision(item, 'agm')">{{ 'members.honors.page.agm' | transloco }}</button>
                         }
@@ -189,7 +192,7 @@
   <div class="grid gap-3 sm:grid-cols-2">
     <label vm-field>
       <span vm-field-label>{{ 'members.honors.awardedOn' | transloco }} *</span>
-      <input vm-input type="date" cdkFocusInitial [value]="awardedOn()" (change)="awardedOn.set($any($event.target).value)" />
+      <input aria-required="true" vm-input type="date" cdkFocusInitial [value]="awardedOn()" (change)="awardedOn.set($any($event.target).value)" />
     </label>
     <label vm-field>
       <span vm-field-label>{{ 'members.honors.occasion' | transloco }}</span>

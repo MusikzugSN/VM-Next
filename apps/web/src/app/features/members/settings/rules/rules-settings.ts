@@ -2,8 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, isSingleRuleKind, RULE_GROUPS, RULE_KIND_GROUP, RULE_KINDS, rulesResponseSchema, type RuleKind, type RulesResponse } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmMenuImports } from '@vm-web/ui';
 
@@ -15,7 +14,6 @@ import { groupRules, isAlways, type RuleRow } from './rule-format';
 @Component({
   selector: 'vm-rules-settings',
   imports: [DatePipe, TranslocoPipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmMenuImports, PageProblem, RuleDialog],
-  viewProviders: [provideIcons({ lucidePlus })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './rules-settings.html',

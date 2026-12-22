@@ -1,15 +1,22 @@
 <vm-form-dialog
   [(open)]="open"
-  [titleKey]="editing() ? 'members.qualifications.editTitle' : 'members.qualifications.addTitle'"
+  [titleKey]="editing() ? 'common.actions.editNamed' : 'members.qualifications.addTitle'"
   [titleParams]="{ name: editing()?.type?.name }"
   [canSubmit]="valid()"
   [busy]="busy()"
   (submitted)="submit()"
 >
-  @if (!editing()) {
+  @if (noTypes()) {
+    <div role="status" class="flex flex-col items-start gap-2 rounded-small bg-primary-soft p-4 text-primary">
+      <p>{{ 'members.qualifications.noTypes' | transloco }}</p>
+      @if (canOpenSettings()) {
+        <a [routerLink]="settingsPath" class="inline-flex min-h-target items-center font-medium" (click)="open.set(false)">{{ 'nav.members.settings' | transloco }}</a>
+      }
+    </div>
+  } @else if (!editing()) {
     <label vm-field>
       <span vm-field-label>{{ 'members.qualifications.type' | transloco }} *</span>
-      <select vm-select cdkFocusInitial [value]="typeId()" (change)="chooseType($any($event.target).value)">
+      <select aria-required="true" vm-select cdkFocusInitial [value]="typeId()" (change)="chooseType($any($event.target).value)">
         <option value="">{{ 'members.qualifications.chooseType' | transloco }}</option>
         @for (t of data().types; track t.id) {
           <option [value]="t.id" [selected]="t.id === typeId()">{{ t.category }} · {{ t.name }}</option>
@@ -20,7 +27,7 @@
   <div class="grid gap-3 sm:grid-cols-2">
     <label vm-field>
       <span vm-field-label>{{ 'members.qualifications.acquiredOn' | transloco }} *</span>
-      <input vm-input type="date" [value]="acquiredOn()" (change)="setAcquired($any($event.target).value)" />
+      <input aria-required="true" vm-input type="date" [value]="acquiredOn()" (change)="setAcquired($any($event.target).value)" />
     </label>
     <label vm-field>
       <span vm-field-label>{{ 'members.qualifications.validUntil' | transloco }}</span>

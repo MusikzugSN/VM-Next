@@ -21,7 +21,7 @@
             <ul class="flex flex-col text-body-small text-muted-foreground">
               @for (p of t.parts; track p.key) {
                 <li [class.text-error]="p.tone === 'error'" [class.text-warning-ink]="p.tone === 'warning'">
-                  {{ 'members.tasks.parts.' + p.key | transloco: { count: p.count } }}
+                  {{ 'members.tasks.parts.' + p.key | tPlural: p.count }}
                 </li>
               }
               @if (t.more > 0) {
@@ -29,7 +29,7 @@
               }
             </ul>
           }
-          <span class="mt-auto pt-2 text-label-large text-primary">{{ 'members.tasks.open' | transloco }}</span>
+          <span class="mt-auto pt-2 text-label-large text-primary">{{ 'common.actions.open' | transloco }}</span>
         </a>
       </li>
     }

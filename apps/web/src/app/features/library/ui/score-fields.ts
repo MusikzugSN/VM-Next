@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDown, lucideArrowUp, lucidePencil, lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, createdResponseSchema, fieldDefinitionsResponseSchema, fieldUsageResponseSchema, type FieldDefinition } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmIconButton } from '@vm-web/ui';
@@ -19,7 +18,6 @@ import { selectOr } from '../../../core/util/resource-value';
 @Component({
   selector: 'vm-score-fields',
   imports: [VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, PageProblem, FieldDialog],
-  viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucidePencil, lucidePlus, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './score-fields.html',

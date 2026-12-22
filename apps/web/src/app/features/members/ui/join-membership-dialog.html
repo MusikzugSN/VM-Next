@@ -3,7 +3,7 @@
   [titleKey]="name() ? 'members.join.title' : 'members.join.titleNew'"
   [titleParams]="{ name: name() }"
   descriptionKey="members.join.intro"
-  [submitKey]="memberId() ? 'members.join.submit' : 'members.join.choose'"
+  [submitKey]="memberId() ? 'common.actions.add' : 'members.join.choose'"
   [canSubmit]="valid()"
   [busy]="busy()"
   width="36rem"
@@ -41,12 +41,12 @@
   @if (showFull()) {
     <div role="alert" class="flex flex-col gap-2 rounded-medium bg-error-container p-3 text-on-error-container">
       <span>{{ 'members.membership.limitText' | transloco }}</span>
-      <button vm-button variant="outlined" size="sm" type="button" class="self-start" (click)="instead()">{{ 'members.membership.ownInstead' | transloco }}</button>
+      <button vm-button variant="outlined" size="sm" type="button" class="self-start" (click)="instead()"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.membership.ownInstead' | transloco }}</button>
     </div>
   }
   <label vm-field class="sm:w-48">
     <span vm-field-label>{{ 'members.join.from' | transloco }} *</span>
-    <input vm-input type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+    <input aria-required="true" vm-input type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
   </label>
   <button vm-button variant="text" type="button" class="self-start" (click)="instead()">{{ 'members.join.newInstead' | transloco }}</button>
 </vm-form-dialog>

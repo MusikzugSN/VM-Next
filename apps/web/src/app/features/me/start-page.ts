@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight, lucideFolderOpen, lucideUpload } from '@ng-icons/lucide';
+import { lucideFolderOpen } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
@@ -43,7 +43,7 @@ const POSTPONED_KEY = 'vmweb.voiceSelectionPostponed';
     VoiceSelectionDialog,
     LegalStatusBanner,
   ],
-  viewProviders: [provideIcons({ lucideUpload, lucideFolderOpen, lucideChevronRight })],
+  viewProviders: [provideIcons({ lucideFolderOpen })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start-page.html',
 })

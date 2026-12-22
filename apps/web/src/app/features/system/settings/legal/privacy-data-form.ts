@@ -11,6 +11,7 @@ import { ToggleField } from '../../../../shared/ui/toggle-field';
 import { LegalChoice, type LegalChoiceOption } from './legal-choice';
 import { LegalField } from './legal-field';
 import { COUNTRY_CODES, countryName, GERMAN_STATES, type FieldChange } from './legal-model';
+import { RequiredHint } from '../../../../shared/ui/required-hint';
 
 const OPERATORS: readonly LegalChoiceOption<LegalOperator>[] = [
   { value: 'self', labelKey: 'system.settings.legal.operator.self' },
@@ -28,7 +29,7 @@ const YES_NO: readonly LegalChoiceOption<boolean>[] = [
 
 @Component({
   selector: 'vm-privacy-data-form',
-  imports: [TranslocoPipe, NgIcon, VmField, VmFieldError, VmFieldLabel, VmSelect, ToggleField, LegalChoice, LegalField],
+  imports: [RequiredHint, TranslocoPipe, NgIcon, VmField, VmFieldError, VmFieldLabel, VmSelect, ToggleField, LegalChoice, LegalField],
   viewProviders: [provideIcons({ lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },

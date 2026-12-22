@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog } from '../../../shared/ui/form-dialog';
+import { NgIcon } from '@ng-icons/core';
 
 type Filter = (typeof IMPORT_FILTERS)[number];
 
@@ -18,7 +19,7 @@ export function rowTone(state: ImportRow['state']): 'success' | 'error' | 'warni
 
 @Component({
   selector: 'vm-import-preview',
-  imports: [TranslocoPipe, KeyValuePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTable, FormDialog],
+  imports: [NgIcon, TranslocoPipe, KeyValuePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTable, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './import-preview.html',

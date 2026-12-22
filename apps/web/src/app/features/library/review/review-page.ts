@@ -1,20 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, input, signal, untracked, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideChevronLeft,
-  lucideChevronRight,
-  lucideCrop,
-  lucidePanelLeftClose,
-  lucidePanelLeftOpen,
-  lucideRotateCw,
-  lucideUpload,
-  lucideZoomIn,
-  lucideZoomOut,
-} from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -53,12 +42,13 @@ import { clampCrop, initialPages, isTypingTarget, NO_CROP, rotate, toTransforms,
 import { ReviewPreview } from './review-preview';
 import { selectOr, valueOr } from '../../../core/util/resource-value';
 import { isAbort, ScanConverter } from '../../uploads/scan-convert/scan-converter';
+import { FocusNewItems } from '../../../shared/ui/focus-new-items';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 @Component({
   selector: 'vm-library-review-page',
-  imports: [VmCheckbox, VmField, VmFieldLabel, VmFieldError, VmSelect,
+  imports: [FocusNewItems, VmCheckbox, VmField, VmFieldLabel, VmFieldError, VmSelect,
     DatePipe,
     RouterLink,
     NgIcon,
@@ -73,20 +63,6 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
     VoiceSelect,
     ReviewPreview,
   ],
-  viewProviders: [
-    provideIcons({
-      lucideChevronLeft,
-      lucideChevronRight,
-      lucideRotateCw,
-      lucideCrop,
-      lucideZoomIn,
-      lucideZoomOut,
-      lucidePanelLeftClose,
-      lucidePanelLeftOpen,
-      lucideUpload,
-    }),
-  ],
-  host: { '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './review-page.html',
 })
@@ -183,6 +159,9 @@ export class ReviewPage {
   );
 
   private readonly reasonField = viewChild<string, ElementRef<HTMLTextAreaElement>>('reasonField', { read: ElementRef });
+  private readonly workspace = viewChild<string, ElementRef<HTMLElement>>('workspace', { read: ElementRef });
+  private readonly injector = inject(Injector);
+  private refocusWorkspace = false;
 
   constructor() {
     effect(() => {
@@ -202,6 +181,7 @@ export class ReviewPage {
         this.pages.set(initialPages(upload.pageCount));
         this.page.set(1);
         this.cropping.set(false);
+        this.restoreWorkspaceFocus();
       });
     });
     effect(() => {
@@ -315,7 +295,19 @@ export class ReviewPage {
 
   protected openUpload(id: string | null | undefined, replaceUrl = false): void {
     if (!id) return;
+    this.refocusWorkspace = this.focusInWorkspace();
     void this.router.navigateByUrl(appPath(APP_ROUTES.library.reviewUpload, { uploadId: id }), { replaceUrl });
+  }
+
+  private focusInWorkspace(): boolean {
+    const active = document.activeElement;
+    return !!active && !!this.workspace()?.nativeElement.contains(active);
+  }
+
+  private restoreWorkspaceFocus(): void {
+    if (!this.refocusWorkspace) return;
+    this.refocusWorkspace = false;
+    afterNextRender(() => this.workspace()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   protected onKey(event: KeyboardEvent): void {

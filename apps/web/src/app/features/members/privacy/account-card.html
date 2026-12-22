@@ -1,5 +1,5 @@
 <section vm-card aria-labelledby="h-account" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-account" class="text-title-large">{{ 'members.account.title' | transloco }}</h2>
     @if (data(); as d) {
       <span vm-badge [tone]="tone(d.state)">{{ 'members.account.states.' + d.state | transloco }}</span>
@@ -37,7 +37,7 @@
         <span class="text-body-medium">{{ 'members.account.inviteLink' | transloco }}</span>
         <div class="flex items-center gap-2">
           <input vm-input type="text" readonly [value]="link" class="flex-1" [attr.aria-label]="'members.account.inviteLink' | transloco" />
-          <button vm-icon-button type="button" (click)="copy(link)" [attr.aria-label]="'members.account.copy' | transloco"><ng-icon name="lucideCopy" aria-hidden="true" /></button>
+          <button vm-icon-button type="button" (click)="copy(link)" [attr.aria-label]="'common.actions.copy' | transloco"><ng-icon name="lucideCopy" aria-hidden="true" /></button>
         </div>
       </div>
     }
@@ -45,17 +45,17 @@
     @if (d.canWrite) {
       <div class="flex flex-wrap gap-2">
         @if (!d.permission.granted) {
-          <button vm-button variant="outlined" type="button" (click)="openPermission()">{{ 'members.account.recordPermission' | transloco }}</button>
+          <button vm-button variant="outlined" type="button" (click)="openPermission()"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.account.recordPermission' | transloco }}</button>
         }
         @if (d.state === 'none') {
-          <button vm-button variant="filled" type="button" [zDisabled]="!d.permission.granted" (click)="createOpen.set(true)">{{ 'members.account.create' | transloco }}</button>
-          <button vm-button variant="outlined" type="button" (click)="openLink()">{{ 'members.account.linkExisting' | transloco }}</button>
+          <button vm-button variant="filled" type="button" [zDisabled]="!d.permission.granted" (click)="createOpen.set(true)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.account.create' | transloco }}</button>
+          <button vm-button variant="outlined" type="button" (click)="openLink()"><ng-icon name="lucideLink" aria-hidden="true" />{{ 'members.account.linkExisting' | transloco }}</button>
         }
         @if (d.state === 'active') {
-          <button vm-button variant="danger" type="button" (click)="lock()">{{ 'members.account.lock' | transloco }}</button>
+          <button vm-button variant="danger" type="button" (click)="lock()"><ng-icon name="lucideLock" aria-hidden="true" />{{ 'members.account.lock' | transloco }}</button>
         }
         @if (d.state !== 'none') {
-          <button vm-button variant="outlined" type="button" (click)="unlink()">{{ 'members.account.unlink' | transloco }}</button>
+          <button vm-button variant="outlined" type="button" (click)="unlink()"><ng-icon name="lucideUnlink" aria-hidden="true" />{{ 'members.account.unlink' | transloco }}</button>
         }
       </div>
       @if (d.state === 'none' && !d.permission.granted) {
@@ -66,7 +66,7 @@
         <div class="grid gap-3 sm:grid-cols-2">
           <label vm-field>
             <span vm-field-label>{{ 'members.consents.form' | transloco }} *</span>
-            <select vm-select cdkFocusInitial [value]="permissionForm()" (change)="permissionForm.set($any($event.target).value)">
+            <select aria-required="true" vm-select cdkFocusInitial [value]="permissionForm()" (change)="permissionForm.set($any($event.target).value)">
               @for (f of forms; track f) {
                 <option [value]="f" [selected]="f === permissionForm()">{{ 'members.consents.forms.' + f | transloco }}</option>
               }
@@ -74,7 +74,7 @@
           </label>
           <label vm-field>
             <span vm-field-label>{{ 'members.consents.decidedOn' | transloco }} *</span>
-            <input vm-input type="date" [value]="permissionDate()" (change)="permissionDate.set($any($event.target).value)" />
+            <input aria-required="true" vm-input type="date" [value]="permissionDate()" (change)="permissionDate.set($any($event.target).value)" />
           </label>
         </div>
         <label vm-field>
@@ -123,8 +123,8 @@
         }
         <label vm-field>
           <span vm-field-label>{{ 'members.account.username' | transloco }} *</span>
-          <input vm-input type="text" cdkFocusInitial autocomplete="off" [value]="username()" (input)="username.set($any($event.target).value)" />
-          <span class="text-body-small text-muted-foreground">{{ 'members.account.usernameHint' | transloco }}</span>
+          <input aria-required="true" vm-input type="text" cdkFocusInitial autocomplete="off" [pattern]="usernamePattern" aria-describedby="account-username-hint" [value]="username()" (input)="username.set($any($event.target).value)" />
+          <span id="account-username-hint" class="text-body-small text-muted-foreground">{{ 'members.account.usernameHint' | transloco }}</span>
         </label>
         @if (d.idp.managed) {
           @if (d.idp.invites.includes('email')) {
@@ -139,7 +139,7 @@
         @if (linkable().length) {
           <label vm-field>
             <span vm-field-label>{{ 'members.account.user' | transloco }} *</span>
-            <select vm-select cdkFocusInitial [value]="linkUserId()" (change)="linkUserId.set($any($event.target).value)">
+            <select aria-required="true" vm-select cdkFocusInitial [value]="linkUserId()" (change)="linkUserId.set($any($event.target).value)">
               @for (u of linkable(); track u.id) {
                 <option [value]="u.id" [selected]="u.id === linkUserId()">{{ u.name }}@if (u.email) { ({{ u.email }}) }</option>
               }

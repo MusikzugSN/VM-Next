@@ -2,9 +2,9 @@
   "title": "Werde Mitglied",
   "intro": "Fülle den Antrag aus. Du bekommst danach eine E-Mail, mit der du ihn bestätigst. Der Vorstand meldet sich, sobald er ihn geprüft hat.",
   "closedTitle": "Online-Antrag nicht verfügbar",
-  "closedText": "{{ club }} nimmt gerade keine Anträge online an. Wende dich direkt an den Verein.",
+  "closedText": "{{ club }} nimmt keine Anträge online an. Wende dich direkt an den Verein.",
   "sentTitle": "Fast geschafft",
-  "sentText": "Wir haben dir eine E-Mail an {{ email }} geschickt. Bitte bestätige deinen Antrag mit dem Link darin.",
+  "sentText": "Wir haben dir eine E-Mail an {{ email }} geschickt. Bestätige deinen Antrag mit dem Link darin.",
   "aboutYou": "Über dich",
   "voluntary": "(freiwillig)",
   "fields": {
@@ -36,13 +36,12 @@
   "statuteAccept": "Ich habe die Satzung und die Beitragsordnung gelesen und erkenne sie an.",
   "statute": "Satzung",
   "feeRules": "Beitragsordnung",
-  "submit": "Antrag senden",
   "confirm": {
     "confirmedTitle": "Danke!",
     "confirmedText": "Dein Antrag ist bestätigt. Der Vorstand meldet sich, sobald er ihn geprüft hat.",
     "already-confirmedTitle": "Schon bestätigt",
     "already-confirmedText": "Diesen Antrag hast du bereits bestätigt.",
     "invalidTitle": "Link ungültig",
-    "invalidText": "Dieser Link ist abgelaufen oder ungültig. Stelle den Antrag bitte neu."
+    "invalidText": "Dieser Link ist abgelaufen oder ungültig. Stelle den Antrag neu."
   }
 }

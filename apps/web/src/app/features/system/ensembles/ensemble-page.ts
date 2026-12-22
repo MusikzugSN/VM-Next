@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -40,7 +39,6 @@ const TABS: readonly EnsembleTab[] = ['details', 'lineup', 'members', 'print'];
 @Component({
   selector: 'vm-system-ensemble-page',
   imports: [VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmSelect, ListState, NameDialog, PageProblem, SearchField, PrintRulesEditor, LineupEditor],
-  viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ensemble-page.html',
 })

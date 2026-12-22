@@ -1,14 +1,20 @@
-<vm-form-dialog
-  [(open)]="open"
-  [titleKey]="titleKey()"
-  [titleParams]="titleParams()"
-  [submitKey]="submitKey()"
-  [canSubmit]="!!name().trim() && name().trim() !== initial()"
-  [busy]="busy()"
-  (submitted)="submit()"
->
+<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [titleParams]="titleParams()" [submitKey]="submitKey()" [changed]="changed()" [busy]="busy()" (submitted)="submit()">
   <label vm-field>
-    <span vm-field-label>{{ labelKey() | transloco }}</span>
-    <input vm-input cdkFocusInitial type="text" required [maxLength]="max" [value]="name()" (input)="name.set($any($event.target).value)" />
+    <span vm-field-label>{{ labelKey() | transloco }} *</span>
+    <input
+      vm-input
+      cdkFocusInitial
+      type="text"
+      required
+      autocomplete="off"
+      [maxLength]="max"
+      [value]="name()"
+      (input)="edit($any($event.target).value)"
+      [attr.aria-invalid]="problem() ? 'true' : null"
+      [attr.aria-describedby]="problem() ? errorId : null"
+    />
+    @if (problem(); as code) {
+      <span vm-field-error [id]="errorId">{{ 'validation.' + code | transloco }}</span>
+    }
   </label>
 </vm-form-dialog>

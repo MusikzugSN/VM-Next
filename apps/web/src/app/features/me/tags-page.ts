@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePencil, lucidePlus, lucideSearch, lucideTrash2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -35,7 +34,6 @@ export type TagKind = 'club' | 'personal';
 @Component({
   selector: 'vm-me-tags-page',
   imports: [RouterLink, NgIcon, TranslocoPipe, VmButton, VmFieldError, VmInput, ListState, MemberScoreList, NameDialog],
-  viewProviders: [provideIcons({ lucidePlus, lucideSearch, lucidePencil, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tags-page.html',
 })
@@ -107,8 +105,8 @@ export class TagsPage {
     this.alerts.confirm({
       zTitle: this.transloco.translate('me.tags.deleteTitle', { name: tag.name }),
       zDescription: this.transloco.translate('me.tags.deleteText'),
-      zOkText: this.transloco.translate('common.delete'),
-      zCancelText: this.transloco.translate('common.cancel'),
+      zOkText: this.transloco.translate('common.actions.delete'),
+      zCancelText: this.transloco.translate('common.actions.cancel'),
       zOkDestructive: true,
       zOnOk: () => {
         void this.actions.runOnce(() => this.api.postVoid(apiUrl('me', 'deletePersonalTag', { tagId: tag.id }))).then((done) => {

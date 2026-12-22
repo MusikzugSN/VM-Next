@@ -2,7 +2,7 @@ import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideInfo, lucideLogIn } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideInfo } from '@ng-icons/lucide';
 import { apiUrl, loginErrorCodeSchema, problemCodeSchema } from '@vm-web/shared';
 
 import { VmButton } from '@vm-web/ui';
@@ -25,7 +25,7 @@ export function loginErrorKey(code: string | undefined): string | null {
 @Component({
   selector: 'vm-login-page',
   imports: [NgTemplateOutlet, TranslocoPipe, NgIcon, VmButton, ClubLogo, LegalLinks],
-  viewProviders: [provideIcons({ lucideLogIn, lucideInfo, lucideCircleAlert })],
+  viewProviders: [provideIcons({ lucideInfo, lucideCircleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
 })

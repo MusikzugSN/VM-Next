@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, memberListResponseSchema, memberMembershipResponseSchema, membershipDetailSchema, type LimitBreach, type MembershipDetail, type MembershipModelRef } from '@vm-web/shared';
 import { VmButton, VmField, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
 import { of } from 'rxjs';
@@ -17,7 +16,6 @@ import { limitBreachesOf } from '../ui/limit-problem';
 @Component({
   selector: 'vm-add-person-dialog',
   imports: [TranslocoPipe, NgIcon, VmButton, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog, SearchField],
-  viewProviders: [provideIcons({ lucideCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './add-person-dialog.html',

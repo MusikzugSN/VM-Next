@@ -1,8 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideUpload } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, myUploadsResponseSchema, type MyUploadItem, type UploadStatus } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmTable } from '@vm-web/ui';
@@ -20,7 +19,6 @@ import { UploadStatusBadge } from './ui/upload-status-badge';
 @Component({
   selector: 'vm-me-uploads-page',
   imports: [VmTable, VmCard, DatePipe, NgIcon, TranslocoPipe, VmButton, ListState, UploadStatusBadge],
-  viewProviders: [provideIcons({ lucideUpload })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './uploads-page.html',
 })

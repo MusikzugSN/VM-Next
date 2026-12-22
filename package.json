@@ -72,6 +72,7 @@
     "@nx/web": "24.0.6",
     "@nx/webpack": "24.0.6",
     "@nx/workspace": "24.0.6",
+    "@playwright/test": "1.63.0",
     "@schematics/angular": "~22.2.0",
     "@swc/helpers": "~0.5.18",
     "@tailwindcss/postcss": "^4.3.5",

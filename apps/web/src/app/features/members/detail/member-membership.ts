@@ -12,10 +12,11 @@ import { MembershipView } from '../membership/membership-view';
 import { JoinMembershipDialog } from '../ui/join-membership-dialog';
 import { CreateMembershipDialog } from './create-membership-dialog';
 import { ProofDialog } from './proof-dialog';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-member-membership',
-  imports: [TranslocoPipe, DatePipe, VmButton, VmCard, PageProblem, MembershipView, JoinMembershipDialog, CreateMembershipDialog, ProofDialog],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmButton, VmCard, PageProblem, MembershipView, JoinMembershipDialog, CreateMembershipDialog, ProofDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './member-membership.html',

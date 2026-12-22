@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, membershipDetailSchema, type MembershipDetail } from '@vm-web/shared';
 
 import { ApiClient } from '../../../core/api/api-client';
@@ -15,7 +14,6 @@ import { MembershipView } from './membership-view';
 @Component({
   selector: 'vm-membership-page',
   imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MembershipView],
-  viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './membership-page.html',
 })

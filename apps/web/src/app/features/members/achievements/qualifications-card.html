@@ -1,8 +1,8 @@
 <section vm-card aria-labelledby="h-qualifications" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-qualifications" class="text-title-large">{{ 'members.qualifications.title' | transloco }}</h2>
     @if (canWrite() && data()) {
-      <button vm-button variant="outlined" type="button" (click)="add()">{{ 'members.qualifications.add' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="add()"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.qualifications.add' | transloco }}</button>
     }
   </div>
   @if (resource.error()) {
@@ -33,10 +33,10 @@
                 <td class="px-3 py-2"><span vm-badge [tone]="tone(q)">{{ 'members.qualifications.states.' + q.state | transloco }}</span></td>
                 @if (canWrite()) {
                   <td class="px-3 py-2 text-end whitespace-nowrap">
-                    <button vm-icon-button type="button" (click)="edit(q)" [attr.aria-label]="'members.qualifications.editTitle' | transloco: { name: q.type.name }">
+                    <button vm-icon-button type="button" (click)="edit(q)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: q.type.name }">
                       <ng-icon name="lucidePencil" aria-hidden="true" />
                     </button>
-                    <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(q)" [attr.aria-label]="'members.qualifications.remove' | transloco: { name: q.type.name }">
+                    <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(q)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: q.type.name }">
                       <ng-icon name="lucideTrash2" aria-hidden="true" />
                     </button>
                   </td>

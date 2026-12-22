@@ -44,9 +44,9 @@
 
                 [href]="zip(folder)"
                 download
-                [attr.aria-label]="'me.folders.zipLabel' | transloco: { name: folder.name }"
+                [attr.aria-label]="'common.actions.downloadNamed' | transloco: { name: folder.name }"
               >
-                <ng-icon name="lucideFileArchive" aria-hidden="true" />
+                <ng-icon name="lucideDownload" aria-hidden="true" />
               </a>
             </td>
           </tr>

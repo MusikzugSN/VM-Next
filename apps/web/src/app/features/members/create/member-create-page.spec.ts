@@ -91,7 +91,7 @@ describe('MemberCreatePage – Mitgliedschaft (V-11)', () => {
     last.value = '';
     last.dispatchEvent(new Event('input'));
     await submit();
-    expect(el.textContent).toContain('Pflichtfeld, bitte ausfüllen');
+    expect(el.textContent).toContain('Dieses Feld ist ein Pflichtfeld.');
     expect(posts).toEqual([]);
   });
 

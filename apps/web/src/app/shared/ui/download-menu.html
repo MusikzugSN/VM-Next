@@ -1,0 +1,14 @@
+@if (single(); as option) {
+  <a vm-button [variant]="variant()" class="no-underline" [href]="option.href" download>
+    <ng-icon name="lucideDownload" aria-hidden="true" />{{ labelKey() | transloco: labelParams() }}
+  </a>
+} @else {
+  <button vm-button [variant]="variant()" type="button" vm-menu-trigger [zDropdownMenu]="formatMenu">
+    <ng-icon name="lucideDownload" aria-hidden="true" />{{ labelKey() | transloco: labelParams() }}
+  </button>
+  <vm-menu-content #formatMenu="zDropdownMenuContent" zAlign="start" class="w-56">
+    @for (option of options(); track option.href) {
+      <a vm-menu-item [href]="option.href" download>{{ optionKey(option) | transloco }}</a>
+    }
+  </vm-menu-content>
+}

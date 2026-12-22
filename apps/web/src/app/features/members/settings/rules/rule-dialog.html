@@ -1,4 +1,4 @@
-<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [titleParams]="titleParams()" [canSubmit]="valid()" [busy]="busy()" width="44rem" [submitKey]="readonly() ? null : 'common.save'" (submitted)="submit()">
+<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [titleParams]="titleParams()" [canSubmit]="valid()" [busy]="busy()" width="44rem" [submitKey]="readonly() ? null : 'common.actions.save'" (submitted)="submit()">
   @if (draft(); as d) { @if (item(); as it) {
   <section class="flex flex-col gap-2" [attr.aria-label]="'members.rules.dialog.versions' | transloco">
     <h3 class="text-label-large">{{ 'members.rules.dialog.versions' | transloco }}</h3>
@@ -47,12 +47,12 @@
       @if (isAlways(d.validFrom)) {
       <label vm-field>
         <span vm-field-label>{{ 'members.rules.dialog.validFrom' | transloco }} *</span>
-        <input vm-input type="text" readonly [value]="'members.rules.always' | transloco" />
+        <input aria-required="true" vm-input type="text" readonly [value]="'members.rules.always' | transloco" />
       </label>
       } @else {
       <label vm-field>
         <span vm-field-label>{{ 'members.rules.dialog.validFrom' | transloco }} *</span>
-        <input vm-input type="date" [value]="d.validFrom" (input)="patch({ validFrom: $any($event.target).value })" />
+        <input aria-required="true" vm-input type="date" [value]="d.validFrom" (input)="patch({ validFrom: $any($event.target).value })" />
       </label>
       } @if (!readonly() && (d.mode === 'correct' || !item())) {
       <label class="flex min-h-target items-center gap-2 text-body-medium">
@@ -91,7 +91,7 @@
     @if (canEnd()) {
     <button vm-button variant="text" type="button" (click)="end()">{{ 'members.rules.dialog.end' | transloco }}</button>
     } @if (canDelete()) {
-    <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove()">{{ 'members.rules.dialog.delete' | transloco }}</button>
+    <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'members.rules.dialog.delete' | transloco }}</button>
     }
   </div>
   } }

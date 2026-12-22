@@ -2,8 +2,7 @@ import { FOLDER_NUMBER_MAX } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, effect, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import type { ScoreCandidate } from '@vm-web/shared';
 import { of, type Observable } from 'rxjs';
 
@@ -12,6 +11,7 @@ import { VmButton, VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
 import { debounced } from '../../../core/util/debounced';
 import { SearchField } from '../../../shared/ui/search-field';
 import { selectOr } from '../../../core/util/resource-value';
+import { FormProblems } from '../../../shared/ui/form-problems';
 
 export interface CandidatePage {
   items: ScoreCandidate[];
@@ -25,8 +25,7 @@ export interface PickedScore {
 
 @Component({
   selector: 'vm-score-picker',
-  imports: [VmField, VmFieldLabel, NgIcon, TranslocoPipe, VmButton, VmInput, SearchField],
-  viewProviders: [provideIcons({ lucidePlus })],
+  imports: [FormProblems, VmField, VmFieldLabel, NgIcon, TranslocoPipe, VmButton, VmInput, SearchField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   templateUrl: './score-picker.html',

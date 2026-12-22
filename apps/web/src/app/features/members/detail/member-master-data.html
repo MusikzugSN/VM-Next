@@ -3,13 +3,14 @@
 } @else if (data(); as d) {
   <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()" novalidate>
     <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <vm-required-hint />
       <vm-member-fields [(draft)]="draft" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md" />
       <vm-member-custom-fields [fields]="d.customFieldDefinitions" [(values)]="custom" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md-cf" />
     </div>
     @if (canWrite()) {
       <div class="flex gap-2 self-end">
-        <button vm-button variant="text" type="button" [zDisabled]="!dirty()" (click)="reset()">{{ 'common.cancel' | transloco }}</button>
-        <button vm-button type="submit" [zDisabled]="!dirty()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+        <button vm-button variant="text" type="button" [zDisabled]="!dirty()" (click)="reset()">{{ 'common.actions.cancel' | transloco }}</button>
+        <button vm-button type="submit" [zDisabled]="!dirty()" [zLoading]="busy()">{{ 'common.actions.save' | transloco }}</button>
       </div>
     }
   </form>

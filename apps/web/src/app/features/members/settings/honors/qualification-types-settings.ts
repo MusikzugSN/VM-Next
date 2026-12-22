@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEyeOff, lucidePencil } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, QUALIFICATION_LIMITS, qualificationTypesResponseSchema, SHORT_NAME_MAX, type QualificationType, type QualificationTypesResponse } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmIconButton, VmInput, VmTable } from '@vm-web/ui';
 
@@ -15,7 +14,6 @@ import { PageProblem } from '../../../../shared/ui/page-problem';
 @Component({
   selector: 'vm-qualification-types-settings',
   imports: [TranslocoPipe, PluralPipe, NgIcon, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmIconButton, VmInput, VmTable, FormDialog, PageProblem],
-  viewProviders: [provideIcons({ lucidePencil, lucideEyeOff })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './qualification-types-settings.html',

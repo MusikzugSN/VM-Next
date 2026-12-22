@@ -17,10 +17,12 @@ import { ChangeModelDialog } from './change-model-dialog';
 import { OverrideDialog } from './override-dialog';
 import { PayerDialog } from './payer-dialog';
 import { RemovePersonDialog } from './remove-person-dialog';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-membership-view',
   imports: [
+    NgIcon,
     RouterLink,
     TranslocoPipe,
     DatePipe,

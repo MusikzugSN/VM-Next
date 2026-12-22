@@ -64,21 +64,22 @@
       <div class="flex flex-wrap gap-2">
         @if (current.kind === 'personal') {
           <button vm-button variant="text" type="button" (click)="renaming.set(true)">
-            <ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.rename' | transloco }}
+            <ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}
           </button>
           <button vm-button variant="text" type="button" (click)="remove(current.tag)">
-            <ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.delete' | transloco }}
+            <ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}
           </button>
         }
-        <a vm-button variant="text" [routerLink]="tagsPath">{{ 'me.tags.reset' | transloco }}</a>
+        <a vm-button variant="text" [routerLink]="tagsPath">{{ 'common.actions.resetFilters' | transloco }}</a>
       </div>
     </div>
 
     <vm-name-dialog
       [(open)]="renaming"
-      titleKey="common.rename"
+      titleKey="common.actions.editNamed"
+      [titleParams]="{ name: current.tag.name }"
       labelKey="me.tags.name"
-      submitKey="common.save"
+      submitKey="common.actions.save"
       [initial]="current.tag.name"
       [save]="rename"
     />
@@ -109,6 +110,6 @@
 } @else if (tagId() && tags.hasValue()) {
   <p role="alert" class="flex flex-wrap items-center gap-2 rounded-small bg-destructive-soft p-4 text-destructive-ink">
     <span class="flex-1">{{ 'errors.not-found' | transloco }}</span>
-    <a vm-button variant="outlined" [routerLink]="tagsPath">{{ 'me.tags.reset' | transloco }}</a>
+    <a vm-button variant="outlined" [routerLink]="tagsPath">{{ 'common.actions.resetFilters' | transloco }}</a>
   </p>
 }

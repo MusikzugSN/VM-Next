@@ -15,10 +15,11 @@ import { MemberCustomFields } from '../ui/member-custom-fields';
 import { customInputOf, customValuesOf, sameCustomInput, type CustomFieldInput } from '../ui/custom-field-input';
 import { EmergencyContactsCard } from './emergency-contacts-card';
 import { GuardiansCard } from './guardians-card';
+import { RequiredHint } from '../../../shared/ui/required-hint';
 
 @Component({
   selector: 'vm-member-master-data',
-  imports: [TranslocoPipe, VmButton, PageProblem, MemberFields, MemberCustomFields, GuardiansCard, EmergencyContactsCard],
+  imports: [RequiredHint, TranslocoPipe, VmButton, PageProblem, MemberFields, MemberCustomFields, GuardiansCard, EmergencyContactsCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './member-master-data.html',

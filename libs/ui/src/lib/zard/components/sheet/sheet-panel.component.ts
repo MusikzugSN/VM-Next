@@ -42,7 +42,7 @@ export type ZardSheetSize = NonNullable<ZardSheetVariants['zSize']>;
         (click)="closeRequested.emit()"
       >
         <ng-icon name="lucideX" class="size-4!" />
-        <span class="sr-only">{{ 'common.close' | transloco }}</span>
+        <span class="sr-only">{{ 'common.actions.close' | transloco }}</span>
       </button>
     }
     <ng-content />

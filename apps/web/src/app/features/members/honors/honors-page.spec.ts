@@ -13,6 +13,7 @@ import { setViewportWidth } from '../../../../test-setup';
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { HonorsPage } from './honors-page';
+import { downloadOptions } from '../../../shared/ui/download-menu.testing';
 
 registerLocaleData(localeDe);
 
@@ -92,23 +93,23 @@ async function render(tab?: string, canReport = true) {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   };
-  return { el: fixture.nativeElement as HTMLElement, posts, settle };
+  return { fixture, el: fixture.nativeElement as HTMLElement, posts, settle };
 }
 
 describe('HonorsPage (V-19)', () => {
   it('lists due honors with basis and missing consent and offers the exports', async () => {
-    const { el } = await render();
+    const { el, fixture } = await render();
     const row = el.querySelector('tbody tr');
     expect(row?.textContent).toContain('Anna Becker');
     expect(row?.textContent).toContain('10 aktive Jahre');
     expect(row?.textContent).toContain('Fehlt');
     expect([...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim())).toContain(`Fällig ${YEAR} · 1`);
-    expect([...el.querySelectorAll('a[download]')].map((a) => a.getAttribute('href'))).toContain(`/internal/v1/honors/export?year=${YEAR}&format=pdf&target=association`);
+    expect(downloadOptions(fixture).map((option) => option.href)).toContain(`/internal/v1/honors/export?year=${YEAR}&format=pdf&target=association`);
   });
 
   it('hides the exports without member.reports', async () => {
-    const { el } = await render(undefined, false);
-    expect(el.querySelectorAll('a[download]')).toHaveLength(0);
+    const { fixture } = await render(undefined, false);
+    expect(downloadOptions(fixture)).toHaveLength(0);
   });
 
   it('awards the selected honors with date and occasion', async () => {
@@ -117,7 +118,7 @@ describe('HonorsPage (V-19)', () => {
     box.checked = true;
     box.dispatchEvent(new Event('change'));
     await settle();
-    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Ausgewählte als vergeben'))?.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Ausgewählte vergeben'))?.click();
     await settle();
     document.querySelector<HTMLButtonElement>('vm-dialog button[type="submit"], button[type="submit"][form]')?.click();
     await settle();
@@ -129,10 +130,14 @@ describe('HonorsPage (V-19)', () => {
     const row = el.querySelector('tbody tr');
     expect(row?.textContent).toContain('10 Jahre als Vorsitz');
     expect(row?.textContent).not.toContain('Alter 90');
-    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Zustimmen')?.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Annehmen')?.click();
     await settle();
     const submit = document.querySelector<HTMLButtonElement>('button[type="submit"][form]');
-    expect(submit?.disabled).toBe(true);
+    expect(submit?.disabled).toBe(false);
+    submit?.click();
+    await settle();
+    expect(posts).toHaveLength(0);
+    expect(document.querySelector('[role="dialog"] :is([aria-invalid="true"], [role="alert"])')).not.toBeNull();
     const reason = document.querySelector<HTMLTextAreaElement>('textarea') as HTMLTextAreaElement;
     reason.value = 'Langjähriger Vorsitz';
     reason.dispatchEvent(new Event('input'));

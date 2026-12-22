@@ -2,8 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCopy, lucideExternalLink } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   apiUrl,
   createIdpAccountResponseSchema,
@@ -33,7 +32,6 @@ export function accountTone(state: State): 'success' | 'error' | 'warning' | 'ne
 @Component({
   selector: 'vm-account-card',
   imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem],
-  viewProviders: [provideIcons({ lucideCopy, lucideExternalLink })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-card.html',
 })
@@ -66,6 +64,7 @@ export class AccountCard {
   protected readonly username = signal('');
   protected readonly invite = signal<IdpInvite>('email');
   protected readonly usernameValid = computed(() => USERNAME.test(this.username()));
+  protected readonly usernamePattern = USERNAME.source.slice(1, -1);
 
   protected readonly linkOpen = signal(false);
   protected readonly linkable = signal<LinkableAccountsResponse['items']>([]);

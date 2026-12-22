@@ -2,7 +2,7 @@
   <vm-page-problem [error]="data.error()" notFoundKey="pages.notFound.titles.ensemble" />
 } @else if (data.hasValue()) {
   @let info = data.value();
-  <section aria-labelledby="h-print-rules" vm-card class="flex flex-col gap-4 p-4 md:p-6">
+  <section aria-labelledby="h-print-rules" vm-card class="flex flex-col gap-4 p-4 md:p-6" #rules="vmFormProblems" [vmFormProblems]="valid()">
     <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
       <div>
         <h2 id="h-print-rules" class="text-title-large">{{ 'print.setup.rules.title' | transloco }}</h2>
@@ -15,7 +15,7 @@
               <ng-icon name="lucideRotateCcw" aria-hidden="true" />{{ 'print.setup.rules.reset' | transloco }}
             </button>
           }
-          <button vm-button type="button" [zDisabled]="!dirty() || !valid()" (click)="save()">{{ 'common.save' | transloco }}</button>
+          <button vm-button type="button" [zDisabled]="!dirty()" (click)="valid() ? save() : rules.reveal()">{{ 'common.actions.save' | transloco }}</button>
         </div>
       }
     </div>
@@ -120,7 +120,7 @@
     </div>
     @if (canEdit()) {
       <button vm-button variant="outlined" type="button" class="self-start" [zDisabled]="draft().length >= 20" (click)="add()">
-        <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'print.setup.rules.add' | transloco }}
+        <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'print.setup.rules.add' | transloco }}
       </button>
       @if (!valid()) {
         <p role="alert" class="text-body-medium text-destructive-ink">{{ 'print.setup.rules.invalid' | transloco }}</p>

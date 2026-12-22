@@ -4,24 +4,26 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { apiUrl, memberOfficesResponseSchema, OFFICE_NAME_MAX, type MemberOfficesResponse } from '@vm-web/shared';
 import type { Observable } from 'rxjs';
-import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput } from '@vm-web/ui';
 
-import { ActionRunner } from '../../../core/actions/action-runner';
+import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 import { PageProblem } from '../../../shared/ui/page-problem';
+import { NgIcon } from '@ng-icons/core';
 
 type Office = MemberOfficesResponse['items'][number];
 
 @Component({
   selector: 'vm-offices-card',
-  imports: [TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, FormDialog, PageProblem],
+  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, FormDialog, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './offices-card.html',
 })
 export class OfficesCard {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
+  private readonly confirm = inject(ConfirmService);
 
   readonly memberId = input.required<string>();
   readonly canWrite = input(false);
@@ -74,6 +76,17 @@ export class OfficesCard {
     void runDialogSave({ busy: this.busy, open: this.ending }, () =>
       this.post(() => this.api.post(apiUrl('members', 'endOffice', { memberId: this.memberId(), officeId: office.id }), { validTo: this.endOn() }, memberOfficesResponseSchema)),
     );
+  }
+
+  protected async remove(office: Office): Promise<void> {
+    const done = await this.confirm.confirmedDelete(
+      'members.offices.removeTitle',
+      'members.offices.removeText',
+      { name: office.name },
+      () => this.api.post(apiUrl('members', 'removeOffice', { memberId: this.memberId(), officeId: office.id }), {}, memberOfficesResponseSchema),
+      { success: { key: 'members.offices.removed' } },
+    );
+    if (done) this.saved.set(done.value);
   }
 
   private async post(request: () => Observable<MemberOfficesResponse>): Promise<boolean> {

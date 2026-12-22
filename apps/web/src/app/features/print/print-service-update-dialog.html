@@ -51,23 +51,23 @@
     <vm-dialog-footer>
       @switch (p.kind) {
         @case ('older') {
-          <button vm-button variant="tonal" type="button" (click)="open.set(false)">{{ 'print.update.later' | transloco }}</button>
+          <button vm-button variant="tonal" type="button" (click)="open.set(false)">{{ 'common.actions.later' | transloco }}</button>
           <button vm-button type="button" (click)="update()">{{ 'print.update.start' | transloco }}</button>
         }
         @case ('updating') {
           <button vm-button type="button" [zLoading]="true" [zDisabled]="true">{{ 'print.update.start' | transloco }}</button>
         }
         @case ('done') {
-          <button vm-button type="button" (click)="open.set(false)">{{ 'print.update.continue' | transloco }}</button>
+          <button vm-button type="button" (click)="open.set(false)">{{ 'common.actions.next' | transloco }}</button>
         }
         @case ('failed') {
-          <button vm-button variant="tonal" type="button" (click)="open.set(false)">{{ 'common.close' | transloco }}</button>
+          <button vm-button variant="tonal" type="button" (click)="open.set(false)">{{ 'common.actions.close' | transloco }}</button>
           @if (!manual()) {
-            <button vm-button type="button" (click)="update()">{{ 'common.retry' | transloco }}</button>
+            <button vm-button type="button" (click)="update()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
           }
         }
         @default {
-          <button vm-button type="button" (click)="open.set(false)">{{ 'common.close' | transloco }}</button>
+          <button vm-button type="button" (click)="open.set(false)">{{ 'common.actions.close' | transloco }}</button>
         }
       }
     </vm-dialog-footer>

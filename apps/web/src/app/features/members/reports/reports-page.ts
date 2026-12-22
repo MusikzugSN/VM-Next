@@ -23,19 +23,20 @@ import {
   type ReportGroup,
   type ReportKey,
 } from '@vm-web/shared';
-import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable } from '@vm-web/ui';
+import { VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable } from '@vm-web/ui';
 import { of, type Observable } from 'rxjs';
 
 import { ApiClient } from '../../../core/api/api-client';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { AgeGroupLabel } from '../ui/age-group-label';
+import { DownloadMenu } from '../../../shared/ui/download-menu';
 
 const YEAR_REPORTS: readonly ReportKey[] = ['development', 'birthdays-anniversaries'];
 const DATELESS_REPORTS: readonly ReportKey[] = ['data-quality'];
 
 @Component({
   selector: 'vm-reports-page',
-  imports: [RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem, AgeGroupLabel],
+  imports: [DownloadMenu, RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem, AgeGroupLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reports-page.html',
 })

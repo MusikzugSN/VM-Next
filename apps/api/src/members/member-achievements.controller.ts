@@ -156,4 +156,13 @@ export class MemberAchievementsController {
   endOffice(@Param(new Zod(memberOfficeParamsSchema)) p: MemberOfficeParams, @Body(new Zod(endOfficeBodySchema)) body: EndOfficeBody) {
     return this.achievements.endOffice(p.memberId, p.officeId, body.validTo);
   }
+
+  @Write()
+  @Post(R.removeOffice.path)
+  @HttpCode(200)
+  @AuditMember('change', 'offices')
+  @ResponseSchema(memberOfficesResponseSchema)
+  removeOffice(@Param(new Zod(memberOfficeParamsSchema)) p: MemberOfficeParams) {
+    return this.achievements.removeOffice(p.memberId, p.officeId);
+  }
 }

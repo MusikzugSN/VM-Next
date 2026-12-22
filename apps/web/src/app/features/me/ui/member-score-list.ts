@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideDownload, lucideFileArchive, lucidePrinter, lucideUpload } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, appPath, downloadFileName, type MemberScoreRow, type MemberSheet } from '@vm-web/shared';
 import { firstValueFrom } from 'rxjs';
 
@@ -48,7 +47,6 @@ export function displayNumber(value: string | number | null | undefined): string
 @Component({
   selector: 'vm-member-score-list',
   imports: [VmTable, VmCheckbox, VmCard, PluralPipe, RouterLink, NgIcon, TranslocoPipe, VmButton, VmIconButton, StatusBadge, SelectionBar],
-  viewProviders: [provideIcons({ lucideDownload, lucideUpload, lucideFileArchive, lucidePrinter })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-score-list.html',
 })

@@ -3,13 +3,14 @@
   titleKey="members.delete.title"
   [titleParams]="{ name: name() }"
   descriptionKey="members.delete.text"
-  submitKey="common.delete"
+  submitKey="common.actions.delete"
   [canSubmit]="matches()"
+  problemKey="members.delete.mismatch"
   [busy]="busy()"
   (submitted)="submit()"
 >
   <label vm-field>
     <span vm-field-label>{{ 'members.delete.confirm' | transloco: { name: name() } }}</span>
-    <input vm-input type="text" cdkFocusInitial autocomplete="off" [value]="typed()" (input)="typed.set($any($event.target).value)" />
+    <input vm-input type="text" required cdkFocusInitial autocomplete="off" [value]="typed()" (input)="typed.set($any($event.target).value)" />
   </label>
 </vm-form-dialog>

@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
+import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { APP_ROUTES, apiUrl, appPath, createdResponseSchema, duplicateCheckResponseSchema, isMinorOn, memberCreateFormResponseSchema, type CreateMemberBody } from '@vm-web/shared';
 import { VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect } from '@vm-web/ui';
 import { of } from 'rxjs';
@@ -24,11 +24,13 @@ import { draftErrors, emptyDraft, fieldsOf, type MemberDraft } from '../ui/membe
 import { MemberFields } from '../ui/member-fields';
 import { MemberCustomFields } from '../ui/member-custom-fields';
 import { customValuesOf, type CustomFieldInput } from '../ui/custom-field-input';
+import { RequiredHint } from '../../../shared/ui/required-hint';
+import { BackLink } from '../../../shared/ui/back-link';
 
 @Component({
   selector: 'vm-member-create-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, MemberCustomFields, GuardianDialog, JoinMembershipDialog, ModelFee],
-  viewProviders: [provideIcons({ lucideTriangleAlert, lucideX })],
+  imports: [BackLink, RequiredHint, RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, MemberCustomFields, GuardianDialog, JoinMembershipDialog, ModelFee],
+  viewProviders: [provideIcons({ lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-create-page.html',
 })

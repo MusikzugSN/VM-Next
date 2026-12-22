@@ -3,8 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideFileArchive, lucidePrinter, lucideSearch, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, myFolderOverviewResponseSchema, myFolderScoresResponseSchema, SEARCH_MAX } from '@vm-web/shared';
 
 import { VmButton, VmFieldError, VmInput } from '@vm-web/ui';
@@ -38,7 +37,6 @@ import { selectOr } from '../../core/util/resource-value';
     PageProblem,
     TagFilter,
   ],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideFileArchive, lucidePrinter, lucideSearch, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './folder-page.html',
 })

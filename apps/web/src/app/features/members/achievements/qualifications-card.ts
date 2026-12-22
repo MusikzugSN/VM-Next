@@ -2,8 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePencil, lucideTrash2 } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, memberQualificationsResponseSchema, type MemberQualification, type MemberQualificationsResponse } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmIconButton, VmTable } from '@vm-web/ui';
 
@@ -15,7 +14,6 @@ import { QualificationDialog } from './qualification-dialog';
 @Component({
   selector: 'vm-qualifications-card',
   imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmIconButton, VmTable, PageProblem, QualificationDialog],
-  viewProviders: [provideIcons({ lucidePencil, lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './qualifications-card.html',
 })

@@ -9,6 +9,6 @@
 >
   <label vm-field>
     <span vm-field-label>{{ 'members.membership.overrideReason' | transloco }} *</span>
-    <textarea vm-textarea rows="3" cdkFocusInitial [maxLength]="max" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+    <textarea aria-required="true" vm-textarea rows="3" cdkFocusInitial [maxLength]="max" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
   </label>
 </vm-form-dialog>

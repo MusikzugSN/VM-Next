@@ -11,6 +11,7 @@
     <ng-container [ngTemplateOutlet]="label" />
     <textarea
       vm-textarea
+      [attr.aria-required]="required() || null"
       rows="5"
       [attr.maxlength]="maxlength()"
       [readOnly]="readonly()"
@@ -27,6 +28,7 @@
     <input
       vm-input
       [type]="type()"
+      [attr.aria-required]="required() || null"
       [attr.inputmode]="type() === 'number' ? 'numeric' : null"
       [attr.min]="type() === 'number' ? 0 : null"
       [attr.maxlength]="type() === 'number' ? null : maxlength()"

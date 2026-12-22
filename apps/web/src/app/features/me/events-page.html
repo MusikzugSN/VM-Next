@@ -26,7 +26,7 @@
         <vm-event-date [date]="event.date" />
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="text-title-medium font-medium">{{ event.name }}</span>
-          <span class="text-muted-foreground">{{ event.date | date: 'EEEE, d.M.yyyy' }} · {{ event.ensemble.name }}</span>
+          <span class="text-muted-foreground">{{ event.date | date: 'EE dd.MM.yyyy' }} · {{ event.ensemble.name }}</span>
         </span>
         <span class="hidden text-muted-foreground tabular-nums md:inline">{{
           'me.common.scoreCount' | tPlural: event.scoreCount

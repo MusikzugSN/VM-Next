@@ -32,6 +32,6 @@ describe('PageProblem', () => {
   });
 
   it('keeps the general title for other problems', () => {
-    expect(render(new ApiProblem(500, 'internal-error'), 'pages.notFound.titles.folder').querySelector('h1')?.textContent).toBe('Etwas ist schiefgelaufen');
+    expect(render(new ApiProblem(500, 'internal-error'), 'pages.notFound.titles.folder').querySelector('h1')?.textContent).toBe('Ein Fehler ist aufgetreten');
   });
 });

@@ -10,12 +10,13 @@
   }
 </div>
 
-<vm-name-dialog [(open)]="creating" titleKey="library.tags.create" labelKey="library.tags.newTag" [save]="create" />
+<vm-name-dialog [(open)]="creating" titleKey="library.tags.create" labelKey="library.tags.name" [save]="create" />
 <vm-name-dialog
   [(open)]="renameOpen"
-  titleKey="common.rename"
+  titleKey="common.actions.editNamed"
+  [titleParams]="{ name: renaming()?.name ?? '' }"
   labelKey="library.tags.name"
-  submitKey="common.save"
+  submitKey="common.actions.save"
   [initial]="renaming()?.name ?? ''"
   [save]="rename"
 />
@@ -31,13 +32,13 @@
         </span>
         <span class="flex gap-1">
           @if (canEdit()) {
-            <button vm-button variant="text" type="button" (click)="startRename(tag)" [attr.aria-label]="'library.tags.renameLabel' | transloco: { name: tag.name }">
-              <ng-icon name="lucidePencil" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.rename' | transloco }}</span>
+            <button vm-button variant="text" type="button" (click)="startRename(tag)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: tag.name }">
+              <ng-icon name="lucidePencil" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.edit' | transloco }}</span>
             </button>
           }
           @if (canDelete()) {
-            <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(tag)" [attr.aria-label]="'library.tags.deleteLabel' | transloco: { name: tag.name }">
-              <ng-icon name="lucideTrash2" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.delete' | transloco }}</span>
+            <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="remove(tag)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: tag.name }">
+              <ng-icon name="lucideTrash2" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.delete' | transloco }}</span>
             </button>
           }
         </span>

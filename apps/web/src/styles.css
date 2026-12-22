@@ -219,9 +219,76 @@ body:has(> .cdk-drag-preview) * {
   cursor: grabbing;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cdk-drag-animating,
-  .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
-    transition: none;
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html {
+  scroll-padding-top: calc(var(--mat-sys-header-height) + var(--mat-sys-spacing-md));
+  scroll-padding-bottom: var(--mat-sys-spacing-md);
+}
+html:has([data-bottom-nav]) {
+  scroll-padding-bottom: calc(4rem + var(--mat-sys-spacing-md));
+}
+html:has([data-selection-bar]) {
+  scroll-padding-bottom: 7rem;
+}
+html:has([data-bottom-nav]):has([data-selection-bar]) {
+  scroll-padding-bottom: 10rem;
+}
+html:has([data-bottom-nav]) [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(4rem + var(--mat-sys-spacing-md) + env(safe-area-inset-bottom));
+}
+html:has([data-bottom-nav]):has([data-selection-bar]) [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(9rem + var(--mat-sys-spacing-md) + env(safe-area-inset-bottom));
+}
+[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-close-button]::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem;
+}
+
+@media (forced-colors: active) {
+  button[vm-button],
+  a[vm-button],
+  button[vm-icon-button],
+  a[vm-icon-button],
+  [vm-badge],
+  [data-sonner-toast] {
+    border: 1px solid ButtonText;
+  }
+  [aria-current]:not([aria-current='false']) {
+    color: Highlight;
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+  input[type='checkbox'][vm-checkbox] {
+    appearance: auto;
+  }
+  [data-switch-track] {
+    border-color: ButtonText;
+  }
+  [data-switch-thumb] {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  [role='switch'][aria-checked='true'] [data-switch-track] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+  }
+  [role='switch'][aria-checked='true'] [data-switch-thumb] {
+    background: HighlightText;
   }
 }
 
@@ -258,6 +325,11 @@ body:has(> .cdk-drag-preview) * {
   }
   html {
     font-size: 16px;
+  }
+  a:not([class]) {
+    color: var(--mat-sys-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -297,7 +369,8 @@ body:has(> .cdk-drag-preview) * {
     #main > router-outlet {
       display: none;
     }
-    #main > router-outlet + * > a:first-child {
+    #main > router-outlet + * > a:first-child,
+    #main > router-outlet + * > vm-back-link:first-child > a {
       margin-bottom: calc(-1 * var(--mat-sys-spacing-xl));
     }
   }

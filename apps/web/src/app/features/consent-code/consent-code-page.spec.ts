@@ -76,7 +76,7 @@ describe('ConsentCodePage (V-48)', () => {
     expect(post).toHaveBeenCalledWith(expect.stringContaining(`/consent-code/${CODE}/verify`), { birthDate: '1987-08-11' }, expect.anything());
     expect(el.textContent).toContain('Hallo Sabine Lorenz');
     expect(el.querySelectorAll('vm-switch')).toHaveLength(2);
-    button(el, 'Absenden').click();
+    button(el, 'Senden').click();
     await fixture.whenStable();
     expect(postVoid).toHaveBeenCalledWith(expect.stringContaining(`/consent-code/${CODE}/submit`), {
       token: 't'.repeat(32),

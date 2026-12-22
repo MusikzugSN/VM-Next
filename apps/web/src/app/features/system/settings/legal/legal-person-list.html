@@ -27,7 +27,7 @@
         />
         @if (!readonly()) {
           <button vm-icon-button type="button" [attr.aria-label]="'system.settings.legal.removePerson' | transloco: { index: i + 1 }" (click)="remove(i)">
-            <ng-icon name="lucideTrash2" aria-hidden="true" />
+            <ng-icon name="lucideX" aria-hidden="true" />
           </button>
         }
       </div>
@@ -92,7 +92,7 @@
   }
   @if (!readonly() && persons().length < 10) {
     <button vm-button variant="outlined" type="button" class="self-start" (click)="add()">
-      <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'system.settings.legal.addPerson' | transloco }}
+      <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'system.settings.legal.addPerson' | transloco }}
     </button>
   }
 </fieldset>

@@ -1,5 +1,5 @@
 <a [routerLink]="foldersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'library.folders.all' | transloco }}
+  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.folders.all' | transloco }}
 </a>
 
 @if (details.error()) {
@@ -18,11 +18,11 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="print()">
-        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.print' | transloco }}
+        <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.actions.print' | transloco }}
       </button>
       @if (canEdit()) {
         <button vm-button type="button" class="grow md:grow-0" (click)="adding.set(true)">
-          <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'library.common.addScore' | transloco }}
+          <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'library.common.addScore' | transloco }}
         </button>
       }
     </div>
@@ -30,10 +30,12 @@
 
   <section aria-labelledby="h-folder" vm-card class="flex flex-col gap-4 p-4 md:p-6">
     <h2 id="h-folder" class="text-title-large">{{ 'terms.folder' | transloco }}</h2>
+    <vm-required-hint />
     <div class="grid gap-4 md:grid-cols-2">
       <label vm-field>
         <span vm-field-label>{{ 'library.common.name' | transloco }} *</span>
         <input
+          aria-required="true"
           vm-input
           type="text"
           [maxLength]="nameMax"

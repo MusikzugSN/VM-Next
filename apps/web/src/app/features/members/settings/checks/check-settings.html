@@ -1,7 +1,7 @@
 @if (resource.error()) {
   <vm-page-problem [error]="resource.error()" />
 } @else if (resource.hasValue()) {
-  <form vm-card class="flex flex-col gap-4 p-4 md:p-6" (submit)="$event.preventDefault(); save()" novalidate>
+  <form vm-card class="flex flex-col gap-4 p-4 md:p-6" [vmFormProblems]="valid()" (submit)="$event.preventDefault(); save()" novalidate>
     <p class="text-muted-foreground">{{ 'members.checkSettings.intro' | transloco }}</p>
     <fieldset class="contents" [disabled]="readonly()">
       <label vm-field class="sm:w-64">
@@ -11,7 +11,7 @@
       </label>
     </fieldset>
     @if (!readonly()) {
-      <button vm-button type="submit" class="self-start" [zDisabled]="!valid()" [zLoading]="busy()">{{ 'common.save' | transloco }}</button>
+      <button vm-button type="submit" class="self-start" [zLoading]="busy()">{{ 'common.actions.save' | transloco }}</button>
     }
   </form>
 }

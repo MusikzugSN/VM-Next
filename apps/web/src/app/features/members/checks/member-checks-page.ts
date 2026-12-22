@@ -27,14 +27,16 @@ import { familyName } from '../ui/membership-names';
 import { YearEndActions } from '../ui/year-end-actions';
 import { YearEndText } from '../ui/year-end-text';
 import { CHECK_SECTIONS, type CheckSection } from './check-section';
+import { BackLink } from '../../../shared/ui/back-link';
 
 @Component({
   selector: 'vm-member-checks-page',
-  imports: [RouterLink, NgTemplateOutlet, TranslocoPipe, DatePipe, VmBadge, VmCard, VmTable, PageProblem, FeePipe, YearEndText, YearEndActions],
+  imports: [BackLink, RouterLink, NgTemplateOutlet, TranslocoPipe, DatePipe, VmBadge, VmCard, VmTable, PageProblem, FeePipe, YearEndText, YearEndActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-checks-page.html',
 })
 export class MemberChecksPage {
+  protected readonly tasksPath = APP_ROUTES.members.tasks;
   private readonly api = inject(ApiClient);
 
   readonly section = input<CheckSection>('violations');

@@ -9,8 +9,8 @@
           <vm-change-request-item [request]="r" />
           @if (r.canWrite && r.state === 'open') {
             <div class="flex flex-wrap gap-2">
-              <button vm-button variant="filled" size="sm" type="button" [zDisabled]="busy()" (click)="apply(r)">{{ 'members.changes.apply' | transloco }}</button>
-              <button vm-button variant="outlined" size="sm" type="button" [zDisabled]="busy()" (click)="startReject(r)">{{ 'members.changes.reject' | transloco }}</button>
+              <button vm-button variant="filled" size="sm" type="button" [zDisabled]="busy()" (click)="apply(r)"><ng-icon name="lucideCheck" aria-hidden="true" />{{ 'common.actions.accept' | transloco }}</button>
+              <button vm-button variant="outlined" size="sm" type="button" [zDisabled]="busy()" (click)="startReject(r)"><ng-icon name="lucideBan" aria-hidden="true" />{{ 'common.actions.reject' | transloco }}</button>
             </div>
           }
         </li>

@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, appPath, printSetupEnsemblesResponseSchema } from '@vm-web/shared';
 
 import { VmButton, VmCard } from '@vm-web/ui';
@@ -15,7 +14,6 @@ export const printSetupEnsemblePath = (ensembleId: string): string => appPath(AP
 @Component({
   selector: 'vm-print-setup-page',
   imports: [RouterLink, NgIcon, TranslocoPipe, VmButton, VmCard],
-  viewProviders: [provideIcons({ lucideChevronRight })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './print-setup-page.html',
 })

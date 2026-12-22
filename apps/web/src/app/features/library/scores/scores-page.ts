@@ -4,22 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideArrowDown,
-  lucideArrowUp,
-  lucideChevronsUpDown,
-  lucideColumns3,
-  lucideDownload,
-  lucideEllipsis,
-  lucideFileSpreadsheet,
-  lucideFolderOpen,
-  lucideFolderPlus,
-  lucidePlus,
-  lucidePrinter,
-  lucideSlidersHorizontal,
-  lucideX,
-  lucideUpload,
-} from '@ng-icons/lucide';
+import { lucideFolderOpen } from '@ng-icons/lucide';
 import {
   APP_ROUTES,
   apiUrl,
@@ -64,6 +49,7 @@ import { PrintLauncher, UploadLauncher } from '../../../core/actions/pending-fea
 import { SelectionBar } from '../../../shared/ui/selection-bar';
 import { AssignFoldersDialog } from '../ui/assign-folders-dialog';
 import { ignoreStorageErrors } from '../../../core/util/stored';
+import { DownloadMenu } from '../../../shared/ui/download-menu';
 
 const HIDDEN_COLUMNS_KEY = 'vmweb.scoreTable.hiddenColumns.v2';
 
@@ -83,7 +69,7 @@ interface Column {
 
 @Component({
   selector: 'vm-library-scores-page',
-  imports: [VmTable, VmBadgeCount, VmCheckbox, VmCard, NgTemplateOutlet,
+  imports: [DownloadMenu, VmTable, VmBadgeCount, VmCheckbox, VmCard, NgTemplateOutlet,
     RouterLink,
     NgIcon,
     TranslocoPipe,
@@ -99,22 +85,7 @@ interface Column {
     AssignFoldersDialog,
   ],
   viewProviders: [
-    provideIcons({
-      lucidePlus,
-      lucideDownload,
-      lucideFileSpreadsheet,
-      lucideFolderOpen,
-      lucideFolderPlus,
-      lucideSlidersHorizontal,
-      lucideColumns3,
-      lucideX,
-      lucideEllipsis,
-      lucideArrowUp,
-      lucideArrowDown,
-      lucideChevronsUpDown,
-      lucidePrinter,
-      lucideUpload,
-    }),
+    provideIcons({ lucideFolderOpen }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scores-page.html',
@@ -192,6 +163,10 @@ export class ScoresPage {
       const q = this.searchDebounced();
       if (q !== untracked(this.state).q) this.navigate({ ...untracked(this.state), q }, true);
     });
+    effect(() => {
+      const q = this.state().q;
+      if (q !== untracked(this.searchDebounced)) this.search.set(q);
+    });
     onUploadCompleted(() => this.list.reload());
   }
 
@@ -264,7 +239,8 @@ export class ScoresPage {
   }
 
   protected resetFilters(): void {
-    this.navigate({ ...this.state(), tagId: null, folderId: null, filters: [] });
+    this.search.set('');
+    this.navigate({ ...this.state(), q: '', tagId: null, folderId: null, filters: [] });
   }
 
   protected toggleColumn(id: string, visible: boolean): void {

@@ -33,12 +33,12 @@
           </button>
         }
         @if (canEdit()) {
-          <button vm-icon-button type="button" (click)="startRename(group)" [attr.aria-label]="'library.voices.renameInstrument' | transloco: { name: group.instrument.name }">
+          <button vm-icon-button type="button" (click)="startRename(group)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: group.instrument.name }">
             <ng-icon name="lucidePencil" aria-hidden="true" />
           </button>
         }
         @if (canReorder()) {
-          <button vm-icon-button type="button" [zDisabled]="gi === 0" (click)="moveInstrument(gi, -1)" [attr.aria-label]="'common.moveUp' | transloco: { name: group.instrument.name }">
+          <button vm-icon-button type="button" [zDisabled]="gi === 0" (click)="moveInstrument(gi, -1)" [attr.aria-label]="'common.actions.moveUp' | transloco: { name: group.instrument.name }">
             <ng-icon name="lucideArrowUp" aria-hidden="true" />
           </button>
           <button
@@ -47,7 +47,7 @@
             type="button"
             [zDisabled]="gi === groups().length - 1"
             (click)="moveInstrument(gi, 1)"
-            [attr.aria-label]="'common.moveDown' | transloco: { name: group.instrument.name }"
+            [attr.aria-label]="'common.actions.moveDown' | transloco: { name: group.instrument.name }"
           >
             <ng-icon name="lucideArrowDown" aria-hidden="true" />
           </button>
@@ -58,7 +58,7 @@
           <li cdkDrag class="flex flex-col gap-2 border-t bg-card px-4 py-3 md:flex-row md:items-center">
             <div class="flex min-w-0 flex-1 items-center gap-2">
               @if (canReorder() && group.voices.length > 1) {
-                <button vm-icon-button cdkDragHandle type="button" class="cursor-grab text-muted-foreground" [attr.aria-label]="'common.drag' | transloco: { name: voice.name }">
+                <button vm-icon-button cdkDragHandle type="button" class="cursor-grab text-muted-foreground" [attr.aria-label]="'common.actions.drag' | transloco: { name: voice.name }">
                   <ng-icon name="lucideGripVertical" aria-hidden="true" />
                 </button>
               }
@@ -81,20 +81,20 @@
             </span>
             <div class="flex items-center gap-1">
               @if (canReorder()) {
-                <button vm-icon-button type="button" [zDisabled]="first" (click)="moveVoice(group, i, -1)" [attr.aria-label]="'common.moveUp' | transloco: { name: voice.name }">
+                <button vm-icon-button type="button" [zDisabled]="first" (click)="moveVoice(group, i, -1)" [attr.aria-label]="'common.actions.moveUp' | transloco: { name: voice.name }">
                   <ng-icon name="lucideArrowUp" aria-hidden="true" />
                 </button>
-                <button vm-icon-button type="button" [zDisabled]="last" (click)="moveVoice(group, i, 1)" [attr.aria-label]="'common.moveDown' | transloco: { name: voice.name }">
+                <button vm-icon-button type="button" [zDisabled]="last" (click)="moveVoice(group, i, 1)" [attr.aria-label]="'common.actions.moveDown' | transloco: { name: voice.name }">
                   <ng-icon name="lucideArrowDown" aria-hidden="true" />
                 </button>
               }
               @if (canEdit()) {
-                <button vm-icon-button type="button" (click)="edit(group, voice)" [attr.aria-label]="'library.voices.editLabel' | transloco: { name: voice.name }">
+                <button vm-icon-button type="button" (click)="edit(group, voice)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: voice.name }">
                   <ng-icon name="lucidePencil" aria-hidden="true" />
                 </button>
               }
               @if (canDelete()) {
-                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(voice)" [attr.aria-label]="'library.voices.deleteLabel' | transloco: { name: voice.name }">
+                <button vm-icon-button type="button" class="text-destructive-ink" (click)="remove(voice)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: voice.name }">
                   <ng-icon name="lucideTrash2" aria-hidden="true" />
                 </button>
               }
@@ -113,10 +113,10 @@
 <vm-voice-dialog [(open)]="dialogOpen" [target]="dialogTarget()" [newVoiceInstrument]="newVoiceInstrument()" [groups]="groups()" (saved)="reload()" />
 <vm-name-dialog
   [(open)]="renameOpen"
-  titleKey="library.voices.renameInstrument"
+  titleKey="common.actions.editNamed"
   [titleParams]="{ name: renaming()?.instrument?.name }"
   labelKey="library.voices.instrumentName"
-  submitKey="common.save"
+  submitKey="common.actions.save"
   [initial]="renaming()?.instrument?.name ?? ''"
   [save]="renameInstrument"
 />

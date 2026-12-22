@@ -1,3 +1,4 @@
+<vm-back-link [path]="tasksPath" labelKey="members.tasks.all" />
 <div>
   <h1 class="text-headline-small">{{ 'pages.memberRequests' | transloco }}</h1>
   <p class="mt-2 text-muted-foreground">{{ 'members.requests.intro' | transloco }}</p>
@@ -57,7 +58,7 @@
         </span>
         <span class="flex items-center gap-2">
           <span vm-badge [tone]="tone(item.type, item.state)">{{ (item.type === 'application' ? 'members.applications.states.' : 'members.changes.states.') + item.state | transloco }}</span>
-          <button vm-button variant="outlined" size="sm" type="button" (click)="openItem(item)">{{ 'members.requests.open' | transloco }}</button>
+          <button vm-button variant="outlined" size="sm" type="button" (click)="openItem(item)"><ng-icon name="lucideEye" aria-hidden="true" />{{ 'common.actions.view' | transloco }}</button>
         </span>
       </li>
     } @empty {
@@ -71,13 +72,13 @@
     [(open)]="detailOpen"
     titleKey="members.requests.detailTitle"
     [titleParams]="{ name: d.member.name }"
-    [submitKey]="d.canWrite && d.state === 'open' ? 'members.changes.apply' : null"
+    [submitKey]="d.canWrite && d.state === 'open' ? 'common.actions.accept' : null"
     [busy]="busy()"
     (submitted)="apply()"
   >
     <vm-change-request-item [request]="d" />
     @if (d.canWrite && d.state === 'open') {
-      <button vm-button variant="outlined" type="button" class="self-start" [zDisabled]="busy()" (click)="rejectOpen.set(true)">{{ 'members.changes.reject' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" class="self-start" [zDisabled]="busy()" (click)="rejectOpen.set(true)"><ng-icon name="lucideBan" aria-hidden="true" />{{ 'common.actions.reject' | transloco }}</button>
     }
   </vm-form-dialog>
   <vm-reject-dialog [(open)]="rejectOpen" [name]="d.member.name" [busy]="busy()" (rejected)="reject($event)" />

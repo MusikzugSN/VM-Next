@@ -4,12 +4,13 @@
   descriptionKey="members.membership.changeModelHint"
   submitKey="members.membership.changeModel"
   [canSubmit]="valid()"
+  problemKey="members.membership.sameModel"
   [busy]="busy()"
   (submitted)="submit()"
 >
   <label vm-field>
     <span vm-field-label>{{ 'members.membership.model' | transloco }} *</span>
-    <select vm-select cdkFocusInitial [value]="modelKey()" (change)="modelKey.set($any($event.target).value)" aria-describedby="change-model-fee">
+    <select aria-required="true" vm-select cdkFocusInitial [value]="modelKey()" (change)="modelKey.set($any($event.target).value)" aria-describedby="change-model-fee">
       <option value="">{{ 'members.membership.chooseModel' | transloco }}</option>
       @for (m of models(); track m.key) {
         <option [value]="m.key" [selected]="m.key === modelKey()" [disabled]="m.key === currentKey()">{{ m.name }}</option>
@@ -23,6 +24,6 @@
   </label>
   <label vm-field>
     <span vm-field-label>{{ 'members.membership.from' | transloco }} *</span>
-    <input vm-input type="date" [min]="minDate()" [value]="from()" (change)="from.set($any($event.target).value)" />
+    <input aria-required="true" vm-input type="date" [min]="minDate()" [value]="from()" (change)="from.set($any($event.target).value)" />
   </label>
 </vm-form-dialog>

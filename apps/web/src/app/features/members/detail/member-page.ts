@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { APP_ROUTES, apiUrl, appPath, memberHeaderResponseSchema } from '@vm-web/shared';
 
 import { ApiClient } from '../../../core/api/api-client';
@@ -28,7 +27,6 @@ export type MemberTab = (typeof MEMBER_TABS)[number];
 @Component({
   selector: 'vm-member-page',
   imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, MemberPrivacy, AuditLog, ExitDialog, DeleteMemberDialog],
-  viewProviders: [provideIcons({ lucideChevronLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-page.html',
 })

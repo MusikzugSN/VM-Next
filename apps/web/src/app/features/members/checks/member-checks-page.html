@@ -1,3 +1,4 @@
+<vm-back-link [path]="tasksPath" labelKey="members.tasks.all" />
 <div>
   <h1 class="text-headline-small">{{ 'members.checks.titles.' + current() | transloco }}</h1>
   <p class="mt-2 text-muted-foreground">{{ 'members.checks.intros.' + current() | transloco }}</p>
@@ -137,7 +138,7 @@
                 <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.deadlines.member' | transloco }}</th>
                 <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.deadlines.what' | transloco }}</th>
                 <th scope="col" class="px-4 py-3 text-start">{{ 'members.checks.deadlines.due' | transloco }}</th>
-                <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'members.checks.deadlines.open' | transloco }}</span></th>
+                <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'common.actions.open' | transloco }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -150,7 +151,7 @@
                     <span vm-badge [tone]="item.state === 'expired' ? 'error' : 'warning'">{{ 'members.checks.deadlines.states.' + item.state | transloco }}</span>
                   </td>
                   <td class="px-4 py-3 text-end">
-                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="targetQuery(item.target)" class="font-medium">{{ 'members.checks.deadlines.open' | transloco }}</a>
+                    <a [routerLink]="memberLink(item.member.id)" [queryParams]="targetQuery(item.target)" class="font-medium">{{ 'common.actions.open' | transloco }}</a>
                   </td>
                 </tr>
               }

@@ -54,7 +54,7 @@ describe('VoiceChipPicker (M-2, M-7, N-6)', () => {
     input.value = 'xyz';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(el.textContent).toContain('Keine Stimme gefunden.');
+    expect(el.textContent).toContain('Es wurde keine Stimme gefunden.');
   });
 
   it('disables further voices at the limit but keeps the chosen ones', async () => {

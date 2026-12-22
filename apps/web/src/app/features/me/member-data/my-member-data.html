@@ -114,7 +114,7 @@
               <p class="text-body-medium text-destructive-ink">{{ 'me.memberData.changes.reason' | transloco: { reason: r.reason } }}</p>
             }
             @if (r.state === 'open') {
-              <button vm-button variant="text" size="sm" type="button" class="self-start" (click)="withdraw(r)">{{ 'me.memberData.changes.withdraw' | transloco }}</button>
+              <button vm-button variant="text" size="sm" type="button" class="self-start" (click)="withdraw(r)"><ng-icon name="lucideUndo2" aria-hidden="true" />{{ 'common.actions.withdraw' | transloco }}</button>
             }
           </li>
         } @empty {
@@ -128,23 +128,29 @@
     <h2 id="h-my-export" class="text-title-large">{{ 'me.memberData.export.title' | transloco }}</h2>
     <p class="text-muted-foreground">{{ 'me.memberData.export.text' | transloco }}</p>
     <div class="flex flex-wrap gap-2">
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('pdf')" download>{{ 'me.memberData.export.pdf' | transloco }}</a>
-      <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('json')" download>{{ 'me.memberData.export.json' | transloco }}</a>
+      <vm-download-menu [options]="[{ href: exportUrl('pdf'), format: 'pdf' }, { href: exportUrl('json'), format: 'json' }]" />
     </div>
   </section>
 
-  <vm-form-dialog [(open)]="open" titleKey="me.memberData.changes.dialogTitle" descriptionKey="me.memberData.changes.dialogText" submitKey="me.memberData.changes.send" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+  <vm-form-dialog [(open)]="open" titleKey="me.memberData.changes.dialogTitle" descriptionKey="me.memberData.changes.dialogText" submitKey="me.memberData.changes.send" [changed]="hasChanges()" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
     <div class="grid gap-3 sm:grid-cols-2">
       @for (f of fields; track f) {
         <label vm-field>
-          <span vm-field-label>{{ 'me.memberData.fields.' + f | transloco }}</span>
-          <input vm-input [type]="f === 'email' ? 'email' : 'text'" [value]="draft()[f]" (input)="setDraft(f, $any($event.target).value)" />
+          <span vm-field-label>{{ 'me.memberData.fields.' + f | transloco }}{{ f === 'lastName' ? ' *' : '' }}</span>
+          <input
+            vm-input
+            [type]="f === 'email' ? 'email' : 'text'"
+            [attr.autocomplete]="autocomplete[f]"
+            [attr.aria-required]="f === 'lastName' || null"
+            [value]="draft()[f]"
+            (input)="setDraft(f, $any($event.target).value)"
+          />
         </label>
       }
     </div>
     <label vm-field class="sm:w-56">
       <span vm-field-label>{{ 'me.memberData.changes.validFrom' | transloco }} *</span>
-      <input vm-input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
+      <input aria-required="true" vm-input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" />
     </label>
     <label vm-field>
       <span vm-field-label>{{ 'me.memberData.changes.message' | transloco }}</span>

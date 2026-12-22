@@ -1,5 +1,5 @@
 <section vm-card aria-labelledby="h-ensembles" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-ensembles" class="text-title-large">{{ 'members.list.ensembles' | transloco }}</h2>
     @if (canWrite() && addable().length) {
       <button vm-button variant="outlined" type="button" (click)="startAdd()">{{ 'members.ensembles.add' | transloco }}</button>
@@ -21,7 +21,7 @@
             </span>
           </span>
           @if (canWrite() && item.own && !item.validTo) {
-            <button vm-icon-button type="button" (click)="startRemove(item)" [attr.aria-label]="'common.removeItem' | transloco: { name: item.ensemble.name }">
+            <button vm-icon-button type="button" (click)="startRemove(item)" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: item.ensemble.name }">
               <ng-icon name="lucideX" aria-hidden="true" />
             </button>
           }
@@ -46,7 +46,7 @@
   @if (!removing()) {
     <label vm-field>
       <span vm-field-label>{{ 'terms.ensemble' | transloco }} *</span>
-      <select vm-select cdkFocusInitial [value]="ensembleId()" (change)="ensembleId.set($any($event.target).value)">
+      <select aria-required="true" vm-select cdkFocusInitial [value]="ensembleId()" (change)="ensembleId.set($any($event.target).value)">
         <option value="">{{ 'members.ensembles.choose' | transloco }}</option>
         @for (e of addable(); track e.id) {
           <option [value]="e.id" [selected]="e.id === ensembleId()">{{ e | treeLabel }}</option>
@@ -56,6 +56,6 @@
   }
   <label vm-field>
     <span vm-field-label>{{ (removing() ? 'members.ensembles.removeFrom' : 'members.ensembles.addFrom') | transloco }} *</span>
-    <input vm-input type="date" [value]="date()" (change)="date.set($any($event.target).value)" />
+    <input aria-required="true" vm-input type="date" [value]="date()" (change)="date.set($any($event.target).value)" />
   </label>
 </vm-form-dialog>

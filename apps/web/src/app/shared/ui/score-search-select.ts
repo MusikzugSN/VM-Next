@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideSearch } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { SCORE_TITLE_MAX, apiUrl, createdResponseSchema, scoreSearchResponseSchema, type ScoreSearchItem } from '@vm-web/shared';
 import { of } from 'rxjs';
 import { VmInput } from '@vm-web/ui';
@@ -24,7 +23,6 @@ export interface ChosenScore {
 @Component({
   selector: 'vm-score-search-select',
   imports: [NgIcon, TranslocoPipe, VmInput],
-  viewProviders: [provideIcons({ lucideSearch, lucidePlus })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-1.5' },
   templateUrl: './score-search-select.html',

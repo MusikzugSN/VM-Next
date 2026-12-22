@@ -42,8 +42,7 @@
             <input vm-input type="date" [value]="selectedDate()" (change)="setDate($any($event.target).value)" />
           </label>
         }
-        <a vm-button variant="outlined" class="no-underline" [href]="exportUrl('xlsx')" download>{{ 'members.reports.xlsx' | transloco }}</a>
-        <a vm-button class="no-underline" [href]="exportUrl('pdf')" download>{{ 'members.reports.pdf' | transloco }}</a>
+        <vm-download-menu [options]="[{ href: exportUrl('pdf'), format: 'pdf' }, { href: exportUrl('xlsx'), format: 'excel' }]" />
       </div>
     </div>
 
@@ -63,15 +62,15 @@
             </div>
             <div vm-card class="p-4">
               <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.entries' | transloco }}</div>
-              <div class="text-title-large text-success tabular-nums">+{{ d.entries }}</div>
+              <div class="text-title-large tabular-nums" [class.text-success]="d.entries > 0">{{ d.entries > 0 ? '+' : '' }}{{ d.entries }}</div>
             </div>
             <div vm-card class="p-4">
               <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.exits' | transloco }}</div>
-              <div class="text-title-large text-destructive tabular-nums">−{{ d.exits }}</div>
+              <div class="text-title-large tabular-nums" [class.text-destructive]="d.exits > 0">{{ d.exits > 0 ? '−' : '' }}{{ d.exits }}</div>
             </div>
             <div vm-card class="p-4">
               <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.deaths' | transloco }}</div>
-              <div class="text-title-large text-destructive tabular-nums">−{{ d.deaths }}</div>
+              <div class="text-title-large tabular-nums" [class.text-destructive]="d.deaths > 0">{{ d.deaths > 0 ? '−' : '' }}{{ d.deaths }}</div>
             </div>
             <div vm-card class="border-primary p-4">
               <div class="text-label-medium text-muted-foreground">{{ 'members.reports.development.end' | transloco }}</div>

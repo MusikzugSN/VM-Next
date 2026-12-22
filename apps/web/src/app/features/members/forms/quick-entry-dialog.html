@@ -1,4 +1,5 @@
 <vm-form-dialog
+  #dialog
   [(open)]="open"
   titleKey="members.forms.entry.title"
   [titleParams]="{ name: form()?.member?.name ?? '' }"
@@ -55,14 +56,14 @@
         }
         <label vm-field>
           <span vm-field-label>{{ 'members.forms.entry.receivedOn' | transloco }} *</span>
-          <input vm-input type="date" [max]="f.today" [value]="receivedOn()" (change)="receivedOn.set($any($event.target).value)" />
+          <input aria-required="true" vm-input type="date" [max]="f.today" [value]="receivedOn()" (change)="receivedOn.set($any($event.target).value)" />
         </label>
       </div>
     }
     <div class="flex flex-wrap justify-between gap-2">
       @if (f.state === 'open') {
         <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="invalidate()">{{ 'members.forms.entry.invalidate' | transloco }}</button>
-        <button vm-button variant="outlined" type="button" [zDisabled]="!valid() || busy()" (click)="submit(false)">{{ 'members.forms.entry.saveClose' | transloco }}</button>
+        <button vm-button variant="outlined" type="button" [zDisabled]="busy()" (click)="valid() ? submit(false) : dialog.revealProblems()">{{ 'members.forms.entry.saveClose' | transloco }}</button>
       }
       <span vm-badge tone="primary" class="self-center">{{ 'members.forms.entry.badge' | transloco }}</span>
     </div>

@@ -88,7 +88,10 @@ describe('FormsPage (V-47, V-48)', () => {
     (dialog.querySelector('input[type="text"]') as HTMLInputElement).value = '';
     (dialog.querySelector('input[type="text"]') as HTMLInputElement).dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    expect(button(dialog, 'Speichern & schließen').disabled || button(dialog, 'Speichern & schließen').getAttribute('aria-disabled') === 'true').toBe(true);
+    button(dialog, 'Speichern & schließen').click();
+    await fixture.whenStable();
+    expect(post).not.toHaveBeenCalled();
+    expect(dialog.querySelector('[aria-invalid="true"], [role="alert"]')).not.toBeNull();
     (dialog.querySelector('input[type="text"]') as HTMLInputElement).value = 'Petra Hofmann';
     (dialog.querySelector('input[type="text"]') as HTMLInputElement).dispatchEvent(new Event('input'));
     await fixture.whenStable();

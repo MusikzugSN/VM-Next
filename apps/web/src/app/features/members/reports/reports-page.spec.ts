@@ -12,6 +12,7 @@ import members from '../../../../../public/translate/de-DE/members.scope.json';
 import { setViewportWidth } from '../../../../test-setup';
 import { ApiClient } from '../../../core/api/api-client';
 import { ReportsPage } from './reports-page';
+import { downloadOptions } from '../../../shared/ui/download-menu.testing';
 
 registerLocaleData(localeDe);
 
@@ -77,15 +78,15 @@ describe('ReportsPage (V-35 to V-43)', () => {
   });
 
   it('shows the development of the chosen year with export links', async () => {
-    const { el, gets } = await render('development', { year: '2025' });
+    const { el, gets, fixture } = await render('development', { year: '2025' });
     expect(gets.find((g) => g.url.endsWith('/development'))?.query).toEqual({ year: '2025' });
     const text = el.textContent ?? '';
     expect(text).toContain('Bestand 01.01.');
     expect(text).toContain('+19');
     expect(text).toContain('Veränderung +7');
     expect(text).toContain('Umzug');
-    const pdf = [...el.querySelectorAll('a')].find((a) => a.textContent?.trim() === 'PDF');
-    expect(pdf?.getAttribute('href')).toContain('/internal/v1/reports/development/export?format=pdf&year=2025');
+    const pdf = downloadOptions(fixture).find((option) => option.format === 'pdf');
+    expect(pdf?.href).toContain('/internal/v1/reports/development/export?format=pdf&year=2025');
   });
 
   it('lists voters and warns when the list is incomplete', async () => {

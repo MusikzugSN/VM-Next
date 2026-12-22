@@ -35,7 +35,7 @@
     />
   </div>
   @if (!readonly()) {
-    <button vm-button type="submit" class="self-end" [zLoading]="saving()" [zDisabled]="saving()">{{ 'common.save' | transloco }}</button>
+    <button vm-button type="submit" class="self-end" [zLoading]="saving()" [zDisabled]="saving()">{{ 'common.actions.save' | transloco }}</button>
   }
 </form>
 
@@ -56,11 +56,11 @@
       <div class="flex flex-col gap-2 md:flex-row">
         <input #file type="file" class="sr-only" tabindex="-1" aria-hidden="true" [accept]="accept" (change)="upload($any($event.target).files)" />
         <button vm-button variant="outlined" type="button" [zLoading]="uploading()" [zDisabled]="uploading()" (click)="file.click()">
-          <ng-icon name="lucideImageUp" aria-hidden="true" />{{ 'system.settings.club.uploadLogo' | transloco }}
+          <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'system.settings.club.uploadLogo' | transloco }}
         </button>
         @if (config().club.logoUrl) {
           <button vm-button variant="text" type="button" class="text-destructive-ink" (click)="removeLogo()">
-            <ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'system.settings.club.removeLogo' | transloco }}
+            <ng-icon name="lucideX" aria-hidden="true" />{{ 'system.settings.club.removeLogo' | transloco }}
           </button>
         }
       </div>

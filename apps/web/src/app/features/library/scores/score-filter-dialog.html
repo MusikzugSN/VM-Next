@@ -1,6 +1,6 @@
 <vm-dialog [(zVisible)]="open" zWidth="480px">
   <vm-dialog-header>
-    <h2 vm-dialog-title>{{ 'common.filter' | transloco }}</h2>
+    <h2 vm-dialog-title>{{ 'common.actions.filter' | transloco }}</h2>
     <p vm-dialog-description>{{ 'library.filter.intro' | transloco }}</p>
   </vm-dialog-header>
 
@@ -139,7 +139,7 @@
   </ng-template>
 
   <vm-dialog-footer class="flex-col-reverse gap-2 md:flex-row">
-    <button vm-button variant="text" type="button" (click)="reset()">{{ 'library.filter.reset' | transloco }}</button>
-    <button vm-button type="button" (click)="apply()">{{ 'library.filter.apply' | transloco }}</button>
+    <button vm-button variant="text" type="button" (click)="reset()">{{ 'common.actions.resetFilters' | transloco }}</button>
+    <button vm-button type="button" (click)="apply()">{{ 'common.actions.apply' | transloco }}</button>
   </vm-dialog-footer>
 </vm-dialog>

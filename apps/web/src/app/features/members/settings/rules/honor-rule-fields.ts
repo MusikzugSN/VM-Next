@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   apiUrl,
   HONOR_AWARDERS,
@@ -38,7 +37,6 @@ export const EMPTY_HONOR_RULE: HonorRuleData = {
 @Component({
   selector: 'vm-honor-rule-fields',
   imports: [TranslocoPipe, NgIcon, VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect],
-  viewProviders: [provideIcons({ lucidePlus, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './honor-rule-fields.html',

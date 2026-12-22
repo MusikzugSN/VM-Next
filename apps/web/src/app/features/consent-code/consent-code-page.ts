@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -25,12 +25,14 @@ import { BrandingStore } from '../../core/branding/branding.store';
 import { ClubLogo } from '../../core/branding/club-logo';
 import { LegalLinks } from '../../core/legal/legal-links';
 import { PageProblem } from '../../shared/ui/page-problem';
+import { FormProblems } from '../../shared/ui/form-problems';
+import { NgIcon } from '@ng-icons/core';
 
 type Decidable = Extract<ConsentCodeResponse, { state: 'anonymous' | 'self' }>;
 
 @Component({
   selector: 'vm-consent-code-page',
-  imports: [RouterLink, TranslocoPipe, VmButton, VmField, VmFieldError, VmFieldLabel, VmInput, VmSwitch, ClubLogo, LegalLinks, PageProblem],
+  imports: [NgIcon, FormProblems, RouterLink, TranslocoPipe, VmButton, VmField, VmFieldError, VmFieldLabel, VmInput, VmSwitch, ClubLogo, LegalLinks, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './consent-code-page.html',
 })
@@ -48,7 +50,8 @@ export class ConsentCodePage {
   protected readonly maxGuardian = CONSENT_LIMITS.grantedBy;
   protected readonly clubName = computed(() => this.branding.clubName() ?? 'VM-Web');
   protected readonly typed = signal('');
-  protected readonly typedValid = computed(() => normalizeFormCode(this.typed()) !== null);
+  protected readonly codeProblem = signal<string | null>(null);
+  private readonly codeInput = viewChild('codeInput', { read: ElementRef<HTMLInputElement> });
   protected readonly resolved = rxResource({
     params: () => this.code(),
     stream: ({ params }) => this.api.get(apiUrl('consentCode', 'resolve', { code: params }), consentCodeResponseSchema),
@@ -83,7 +86,12 @@ export class ConsentCodePage {
 
   protected open(): void {
     const code = normalizeFormCode(this.typed());
-    if (code) void this.router.navigateByUrl(appPath(APP_ROUTES.consentCodeForm, { code }));
+    if (code) {
+      void this.router.navigateByUrl(appPath(APP_ROUTES.consentCodeForm, { code }));
+      return;
+    }
+    this.codeProblem.set(this.typed().trim() ? 'consent.codeInvalid' : 'validation.required');
+    this.codeInput()?.nativeElement.focus();
   }
 
   protected toggle(typeId: string, on: boolean): void {

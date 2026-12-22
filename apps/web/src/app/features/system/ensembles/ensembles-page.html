@@ -13,18 +13,32 @@
 <vm-form-dialog
   [(open)]="creating"
   titleKey="system.ensembles.create"
-  submitKey="common.create"
+  submitKey="common.actions.create"
   [canSubmit]="!!newName().trim() && !!newParentId()"
   [busy]="busy()"
   (submitted)="create()"
 >
   <label vm-field>
     <span vm-field-label>{{ 'system.common.name' | transloco }} *</span>
-    <input vm-input cdkFocusInitial type="text" [maxLength]="nameMax" [value]="newName()" (input)="newName.set($any($event.target).value)" required />
+    <input
+      vm-input
+      cdkFocusInitial
+      type="text"
+      autocomplete="off"
+      [maxLength]="nameMax"
+      [value]="newName()"
+      (input)="editName($any($event.target).value)"
+      required
+      [attr.aria-invalid]="nameProblem() ? 'true' : null"
+      [attr.aria-describedby]="nameProblem() ? 'ensemble-name-error' : null"
+    />
+    @if (nameProblem(); as code) {
+      <span vm-field-error id="ensemble-name-error">{{ 'validation.' + code | transloco }}</span>
+    }
   </label>
   <label vm-field>
     <span vm-field-label>{{ 'system.ensembles.parent' | transloco }} *</span>
-    <select vm-select [value]="newParentId()" (change)="newParentId.set($any($event.target).value)">
+    <select aria-required="true" vm-select [value]="newParentId()" (change)="newParentId.set($any($event.target).value)">
       @for (e of parents(); track e.id) {
         <option [value]="e.id" [selected]="e.id === newParentId()">{{ e | treeLabel }}</option>
       }
@@ -44,7 +58,7 @@
   @for (e of list.items(); track e.id; let first = $first) {
     <li class="flex items-start gap-2 px-4 py-3 md:items-center" [class.border-t]="!first" [class.bg-surface-container-low]="e.archived">
       <span class="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3" [style.padding-inline-start.rem]="e.depth * 1.25">
-        <a [routerLink]="link(e)" class="font-medium">{{ e.name }}</a>
+        <a [routerLink]="link(e)" class="inline-flex min-h-target items-center font-medium">{{ e.name }}</a>
         <span class="flex flex-wrap gap-1.5 text-body-medium text-muted-foreground">
           @if (e.isRoot) {
             <span class="rounded-small bg-muted px-1.5 py-0.5 text-body-small">{{ 'system.ensembles.root' | transloco }}</span>
@@ -61,11 +75,11 @@
       @if (canEdit() && !e.isRoot) {
         @if (e.archived) {
           <button vm-button variant="text" type="button" (click)="setArchived(e, false)" [attr.aria-label]="'system.ensembles.unarchiveLabel' | transloco: { name: e.name }">
-            <ng-icon name="lucideArchiveRestore" aria-hidden="true" /><span class="hidden md:inline">{{ 'system.ensembles.unarchive' | transloco }}</span>
+            <ng-icon name="lucideArchiveRestore" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.restore' | transloco }}</span>
           </button>
         } @else {
           <button vm-button variant="text" type="button" (click)="setArchived(e, true)" [attr.aria-label]="'system.ensembles.archiveLabel' | transloco: { name: e.name }">
-            <ng-icon name="lucideArchive" aria-hidden="true" /><span class="hidden md:inline">{{ 'system.ensembles.archive' | transloco }}</span>
+            <ng-icon name="lucideArchive" aria-hidden="true" /><span class="hidden md:inline">{{ 'common.actions.archive' | transloco }}</span>
           </button>
         }
       }

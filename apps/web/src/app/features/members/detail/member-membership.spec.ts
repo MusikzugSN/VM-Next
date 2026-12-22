@@ -53,7 +53,7 @@ describe('MemberMembership (V-9, V-12)', () => {
     const labels = [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
     expect(labels).toContain('Mitgliedschaft anlegen');
     expect(labels).toContain('Zu bestehender Mitgliedschaft hinzufügen');
-    expect(el.textContent).toContain('Kein Nachweis erfasst.');
+    expect(el.textContent).toContain('Es ist kein Nachweis hinterlegt.');
   });
 
   it('shows the group with a link to its page and the training proof', async () => {

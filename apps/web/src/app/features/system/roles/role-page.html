@@ -1,11 +1,11 @@
 <a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideChevronLeft" aria-hidden="true" />{{ 'system.roles.all' | transloco }}
+  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.roles.all' | transloco }}
 </a>
 
 @if (details.error() || catalog.error()) {
   <vm-page-problem [error]="details.error() ?? catalog.error()" notFoundKey="pages.notFound.titles.role" />
 } @else if (role(); as r) {
-  <vm-name-dialog [(open)]="renaming" titleKey="common.rename" labelKey="system.common.name" submitKey="common.save" [initial]="r.name" [save]="rename" />
+  <vm-name-dialog [(open)]="renaming" titleKey="common.actions.editNamed" [titleParams]="{ name: r.name }" labelKey="system.common.name" submitKey="common.actions.save" [initial]="r.name" [save]="rename" />
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div>
         <h1 class="text-headline-small">{{ r.name }}</h1>
@@ -18,7 +18,7 @@
         </p>
       </div>
       @if (canEdit()) {
-        <button vm-button variant="outlined" type="button" (click)="renaming.set(true)">{{ 'common.rename' | transloco }}</button>
+        <button vm-button variant="outlined" type="button" (click)="renaming.set(true)"><ng-icon name="lucidePencil" aria-hidden="true" />{{ 'common.actions.edit' | transloco }}</button>
       }
     </div>
 
@@ -97,12 +97,12 @@
             }
             @if (canEdit() && r.defaultKey) {
               <button vm-button variant="outlined" type="button" [zDisabled]="!r.modifiedFromDefault" (click)="reset()">
-                <ng-icon name="lucideRotateCcw" aria-hidden="true" />{{ 'system.role.reset' | transloco }}
+                <ng-icon name="lucideRotateCcw" aria-hidden="true" />{{ 'common.actions.resetDefault' | transloco }}
               </button>
             }
           </div>
           @if (canEdit()) {
-            <button vm-button type="submit" [zLoading]="saving()" [zDisabled]="!dirty() || saving()">{{ 'common.save' | transloco }}</button>
+            <button vm-button type="submit" [zLoading]="saving()" [zDisabled]="!dirty() || saving()">{{ 'common.actions.save' | transloco }}</button>
           }
         </div>
         @if (canDelete() && r.assignmentCount > 0) {

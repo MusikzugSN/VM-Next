@@ -1,8 +1,8 @@
 <section vm-card aria-labelledby="h-guardians" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-guardians" class="text-title-large">{{ 'members.guardians.title' | transloco }}</h2>
     @if (canWrite()) {
-      <button vm-button variant="outlined" type="button" (click)="adding.set(true)">{{ 'members.guardians.add' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="adding.set(true)"><ng-icon name="lucideLink" aria-hidden="true" />{{ 'members.guardians.add' | transloco }}</button>
     }
   </div>
   @if (data().isMinor) {
@@ -38,7 +38,7 @@
           </span>
         </span>
         @if (canWrite()) {
-          <button vm-icon-button type="button" (click)="remove(g)" [attr.aria-label]="'common.removeItem' | transloco: { name: g.name }">
+          <button vm-icon-button type="button" (click)="remove(g)" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: g.name }">
             <ng-icon name="lucideX" aria-hidden="true" />
           </button>
         }

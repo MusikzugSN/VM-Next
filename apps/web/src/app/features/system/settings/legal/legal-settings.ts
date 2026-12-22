@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, injec
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideExternalLink, lucideInfo, lucideSparkles } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideInfo, lucideSparkles } from '@ng-icons/lucide';
 import {
   apiUrl,
   APP_ROUTES,
@@ -53,7 +53,7 @@ const MODES: readonly LegalChoiceOption<LegalMode>[] = [
     LegalField,
     LegalPreview,
   ],
-  viewProviders: [provideIcons({ lucideCircleAlert, lucideExternalLink, lucideInfo, lucideSparkles })],
+  viewProviders: [provideIcons({ lucideCircleAlert, lucideInfo, lucideSparkles })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   templateUrl: './legal-settings.html',
@@ -149,7 +149,7 @@ export class LegalSettings {
   }
 
   protected async accept(doc: LegalDocument, version: number): Promise<void> {
-    const ok = await this.confirm.confirm('system.settings.legal.acceptTitle', 'system.settings.legal.acceptText', { version }, 'system.settings.legal.accept');
+    const ok = await this.confirm.confirm('system.settings.legal.acceptTitle', 'system.settings.legal.acceptText', { version }, 'common.actions.accept');
     if (!ok) return;
     const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'acceptLegalTemplate'), { document: doc, version }), {
       success: { key: 'system.settings.legal.accepted' },

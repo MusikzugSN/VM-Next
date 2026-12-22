@@ -7,8 +7,9 @@ Stufenplan für das Angular-Frontend von VM-Web.
 - [Anforderungen](requirements.md), Abschnitt „Seiten & Unterseiten“
 - [API-Katalog](api.md)
 - Mockups: <https://claude.ai/artifact/1WwdmV83YPmcuAconCEUAr>. 36 Screens, jeweils für Desktop, Tablet und Mobil, gegliedert in die fünf Bereiche.
-- Design Guideline: <https://claude.ai/artifact/LDi95rWoEnHsFZeFaobAWS>. Enthält Glossar, Statusmuster und eigene Komponenten. Ihre Token-Namen stehen noch im shadcn-Schema.
+- Design Guideline: <https://claude.ai/artifact/LDi95rWoEnHsFZeFaobAWS>. Glossar, Ikonografie und Statusmuster sind ins [UI/UX-Konzept](ux-konzept.md) übernommen; ihre Token-Namen stehen noch im shadcn-Schema.
 - [Design-System](design-system.md): maßgeblich für Tokens (`--mat-sys-*`) und `vm-*`-Bausteine im Code.
+- [UI/UX-Konzept](ux-konzept.md): maßgeblich für Komponentenmuster, Aktionen (Name + Icon), Meldungstexte und Glossar.
 
 **Arbeitsweise wie bei der API:**
 
@@ -289,7 +290,7 @@ Ersetzt die Reiter von „Einstellungen Mitglieder“; die Reiter-Beschreibungen
 **Mockups:** `MitgliedQualifikationen`, `Qualifikationstypen`, `Ehrungsregeln`, `Ehrungen`, `SettingsTabs`, `Sidebar`. Regeln: [members.md](members.md#qualifikationen-ämter--ehrungen-scheibe-4-v-15-bis-v-20).
 
 - Kein eigener Menüpunkt „Ehrungen“: erreichbar über die Kachel Ehrungen unter Aufgaben (`member.write`).
-- `/members/:memberId?tab=honors`: Reiter „Qualifikationen, Ehrungen & Ämter“ mit Karten Qualifikationen (Tabelle mit Status, Eintragen/Bearbeiten im Dialog mit Vorschlag „gültig bis“, Entfernen mit Rückfrage), Führungszeugnis (nur mit `member.criminal-record`, Einsicht im Dialog, Wiedervorlage + 5 Jahre vorgeschlagen), Ehrungen (vergeben, voraussichtlich, Vorschläge; „Ehrung eintragen“ mit Regel oder freiem Namen) und Ämter (Eintragen mit Namensvorschlägen, Amtszeit beenden).
+- `/members/:memberId?tab=honors`: Reiter „Qualifikationen, Ehrungen & Ämter“ mit Karten Qualifikationen (Tabelle mit Status, Eintragen/Bearbeiten im Dialog mit Vorschlag „gültig bis“, Entfernen mit Rückfrage), Führungszeugnis (nur mit `member.criminal-record`, Einsicht im Dialog, Wiedervorlage + 5 Jahre vorgeschlagen), Ehrungen (vergeben, voraussichtlich, Vorschläge; „Ehrung eintragen“ mit Regel oder freiem Namen) und Ämter (Hinzufügen mit Namensvorschlägen, Amtszeit beenden, Löschen mit Rückfrage für falsch Eingetragenes).
 - `/members/tasks/honors?tab=&year=` (Unterseite von Aufgaben, kein eigener Menüpunkt): Reiter „Fällig <Jahr>“, „Vorschläge“, „Vergeben“, Jahr wählbar. Fällig: Auswahl und „Ausgewählte als vergeben eintragen“ (Datum, Anlass), Grundlage als Text der Bedingungen, Stand der Einwilligung. Vorschläge: nur die erfüllten Bedingungen, „Zustimmen“, „Nicht jetzt“, „Zur JHV vormerken“ im Dialog mit Begründung (Pflicht je Regel). Exporte (XLSX, PDF, PDF für den Verband) nur mit `member.reports`, als Links mit `download`.
 - `/members`: Filter „Hinweis“ und Badges für ablaufende bzw. abgelaufene Qualifikationen.
 - Aufgaben › Fristen & Nachweise: auch Qualifikationen und Wiedervorlagen Führungszeugnis, Sprung auf den Reiter `honors`.

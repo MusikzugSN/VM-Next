@@ -4,8 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideDownload, lucidePlus, lucidePrinter, lucideUpload, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
   apiUrl,
@@ -51,7 +50,6 @@ const FOLDER_PROBLEM = new ApiProblem(404, 'folder-not-found');
     PageProblem,
     NameDialog,
   ],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideDownload, lucidePrinter, lucideUpload, lucidePlus, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-page.html',
 })

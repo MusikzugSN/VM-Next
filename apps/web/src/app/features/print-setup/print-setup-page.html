@@ -6,7 +6,7 @@
 @if (ensembles.error()) {
   <div role="status" class="flex flex-col items-center gap-1 rounded-medium border border-dashed p-6 text-center text-muted-foreground">
     <p>{{ 'print.setup.loadError' | transloco }}</p>
-    <button vm-button variant="text" type="button" (click)="ensembles.reload()">{{ 'common.retry' | transloco }}</button>
+    <button vm-button variant="text" type="button" (click)="ensembles.reload()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
   </div>
 } @else if (ensembles.hasValue()) {
   @let items = ensembles.value().items;

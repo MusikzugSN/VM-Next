@@ -2276,9 +2276,9 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 - **Response:** `{ "items": [{ "id", "name", "validFrom", "validTo" | null, "current" }], "suggestions": ["Vorsitz"], "today" }` · V-20 (Ämter vergeben keine Rechte)
 
-#### `POST /internal/v1/members/{memberId}/add-office` · `…/offices/{officeId}/end`
+#### `POST /internal/v1/members/{memberId}/add-office` · `…/offices/{officeId}/end` · `…/offices/{officeId}/remove`
 
-- **Body:** `{ "name", "validFrom", "validTo" | null }` bzw. `{ "validTo" }` (nicht vor dem Beginn) · **Response:** `200` wie GET
+- **Body:** `{ "name", "validFrom", "validTo" | null }` bzw. `{ "validTo" }` (nicht vor dem Beginn) bzw. `{}` · **Response:** `200` wie GET · `remove` löscht ein falsch eingetragenes Amt samt Protokolleintrag; ein Amt, das nur endet, wird beendet, nicht gelöscht.
 
 #### `GET /internal/v1/members/{memberId}/honors`
 

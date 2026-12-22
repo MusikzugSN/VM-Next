@@ -1,5 +1,5 @@
 <section vm-card aria-labelledby="h-status" class="flex flex-col gap-4 p-4 md:p-6">
-  <div class="flex items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="h-status" class="text-title-large">{{ 'members.status.title' | transloco }}</h2>
     @if (canWrite() && data()) {
       <button vm-button variant="outlined" type="button" (click)="start()">{{ 'members.status.change' | transloco }}</button>
@@ -39,7 +39,7 @@
     <vm-form-dialog [(open)]="open" titleKey="members.status.changeTitle" submitKey="members.status.change" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
       <label vm-field>
         <span vm-field-label>{{ 'members.status.label' | transloco }} *</span>
-        <select vm-select cdkFocusInitial [value]="statusKey()" (change)="statusKey.set($any($event.target).value)">
+        <select aria-required="true" vm-select cdkFocusInitial [value]="statusKey()" (change)="statusKey.set($any($event.target).value)">
           <option value="">{{ 'members.status.choose' | transloco }}</option>
           @for (s of d.statuses; track s.key) {
             <option [value]="s.key" [selected]="s.key === statusKey()">{{ s.name }}</option>
@@ -48,7 +48,7 @@
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.status.validFrom' | transloco }} *</span>
-        <input vm-input type="date" [min]="d.minValidFrom" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" aria-describedby="status-from-hint" />
+        <input aria-required="true" vm-input type="date" [min]="d.minValidFrom" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)" aria-describedby="status-from-hint" />
         <span id="status-from-hint" class="text-body-small text-muted-foreground">{{ 'members.status.validFromHint' | transloco: { date: (d.minValidFrom | date: 'dd.MM.yyyy') } }}</span>
       </label>
     </vm-form-dialog>

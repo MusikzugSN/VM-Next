@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { VmConfirmDialogService, VmToastService } from '@vm-web/ui';
 
 
-import { ConfirmService } from './action-runner';
+import { ActionRunner, ConfirmService } from './action-runner';
 
 interface ConfirmConfig {
   zTitle: string;
@@ -13,7 +13,7 @@ interface ConfirmConfig {
 }
 
 describe('ConfirmService.confirmedDelete', () => {
-  const sonner = { success: vi.fn(), error: vi.fn() };
+  const sonner = { success: vi.fn(), error: vi.fn(() => 'error-1'), dismiss: vi.fn() };
   const confirm = vi.fn<(config: ConfirmConfig) => void>();
   let service: ConfirmService;
 
@@ -27,6 +27,17 @@ describe('ConfirmService.confirmedDelete', () => {
       ],
     });
     service = TestBed.inject(ConfirmService);
+  });
+
+  it('closes open errors so they do not cover the question, but keeps „Rückgängig“', async () => {
+    confirm.mockImplementation((config) => config.zOnCancel());
+    const runner = TestBed.inject(ActionRunner);
+    await runner.run(async () => 1, { success: { key: 'removed', undo: () => undefined } });
+    void runner.run(() => Promise.reject(new Error('boom')));
+    await vi.waitFor(() => expect(sonner.error).toHaveBeenCalledOnce());
+    await service.confirmDelete('title', 'text');
+    expect(sonner.dismiss).toHaveBeenCalledWith('error-1');
+    expect(sonner.dismiss).not.toHaveBeenCalledWith();
   });
 
   it('does not run the action when cancelled', async () => {
@@ -51,6 +62,6 @@ describe('ConfirmService.confirmedDelete', () => {
     confirm.mockImplementation((config) => config.zOnOk());
 
     await expect(service.confirmedDelete('title', 'text', {}, () => throwError(() => new Error('boom')))).resolves.toBeUndefined();
-    expect(sonner.error).toHaveBeenCalledWith('errors.unknown');
+    expect(sonner.error).toHaveBeenCalledWith('errors.unknown', expect.anything());
   });
 });

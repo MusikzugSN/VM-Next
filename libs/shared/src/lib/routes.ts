@@ -294,6 +294,7 @@ export const API_ROUTES = {
     offices: get(':memberId/offices'),
     addOffice: post(':memberId/add-office'),
     endOffice: post(':memberId/offices/:officeId/end'),
+    removeOffice: post(':memberId/offices/:officeId/remove'),
     consents: get(':memberId/consents'),
     recordConsent: post(':memberId/record-consent'),
     account: get(':memberId/account'),

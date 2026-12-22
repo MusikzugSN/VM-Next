@@ -1,9 +1,9 @@
 @if (data()?.allowed) {
   <section vm-card aria-labelledby="h-criminal" class="flex flex-col gap-4 p-4 md:p-6">
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="h-criminal" class="text-title-large">{{ 'members.criminalRecord.title' | transloco }}</h2>
       @if (canEdit()) {
-        <button vm-button variant="outlined" type="button" (click)="open.set(true)">{{ 'members.criminalRecord.add' | transloco }}</button>
+        <button vm-button variant="outlined" type="button" (click)="open.set(true)"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'members.criminalRecord.add' | transloco }}</button>
       }
     </div>
     <p class="text-body-medium text-muted-foreground">{{ 'members.criminalRecord.intro' | transloco }}</p>
@@ -36,19 +36,19 @@
     <div class="grid gap-3 sm:grid-cols-2">
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.inspectedOn' | transloco }} *</span>
-        <input vm-input type="date" cdkFocusInitial [value]="inspectedOn()" (change)="inspectedOn.set($any($event.target).value)" />
+        <input aria-required="true" vm-input type="date" cdkFocusInitial [value]="inspectedOn()" (change)="inspectedOn.set($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.inspectedBy' | transloco }} *</span>
-        <input vm-input type="text" [maxLength]="max" [value]="inspectedBy()" (input)="inspectedBy.set($any($event.target).value)" />
+        <input aria-required="true" vm-input type="text" [maxLength]="max" [value]="inspectedBy()" (input)="inspectedBy.set($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.issuedOn' | transloco }} *</span>
-        <input vm-input type="date" [max]="inspectedOn()" [value]="issuedOn()" (change)="setIssued($any($event.target).value)" />
+        <input aria-required="true" vm-input type="date" [max]="inspectedOn()" [value]="issuedOn()" (change)="setIssued($any($event.target).value)" />
       </label>
       <label vm-field>
         <span vm-field-label>{{ 'members.criminalRecord.resubmitOn' | transloco }} *</span>
-        <input vm-input type="date" [value]="resubmitOn()" (change)="resubmitOn.set($any($event.target).value)" aria-describedby="resubmit-hint" />
+        <input aria-required="true" vm-input type="date" [value]="resubmitOn()" (change)="resubmitOn.set($any($event.target).value)" aria-describedby="resubmit-hint" />
         <span id="resubmit-hint" class="text-body-small text-muted-foreground">{{ 'members.criminalRecord.resubmitHint' | transloco: { years: years } }}</span>
       </label>
     </div>

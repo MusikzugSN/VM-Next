@@ -21,7 +21,7 @@
         </label>
         <button vm-button type="button" variant="outlined" (click)="savingList.set(true)">{{ 'members.mailing.lists.save' | transloco }}</button>
         @if (selectedList()) {
-          <button vm-button type="button" variant="text" (click)="deleteList()">{{ 'common.delete' | transloco }}</button>
+          <button vm-button type="button" variant="text" (click)="deleteList()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}</button>
         }
       </div>
 
@@ -69,8 +69,8 @@
             }
           </div>
           <div class="flex flex-wrap gap-2">
-            <button vm-button type="button" variant="outlined" [zDisabled]="!r.recipients.length" (click)="copyAddresses()">{{ 'members.mailing.recipients.copy' | transloco }}</button>
-            <button vm-button type="button" variant="outlined" [zDisabled]="exporting()" (click)="exportXlsx()">{{ 'members.mailing.recipients.xlsx' | transloco }}</button>
+            <button vm-button type="button" variant="outlined" [zDisabled]="!r.recipients.length" (click)="copyAddresses()"><ng-icon name="lucideCopy" aria-hidden="true" />{{ 'members.mailing.recipients.copy' | transloco }}</button>
+            <button vm-button type="button" variant="outlined" [zDisabled]="exporting()" (click)="exportXlsx()"><ng-icon name="lucideDownload" aria-hidden="true" />{{ 'common.actions.download' | transloco }}</button>
           </div>
         } @else {
           <button vm-button type="button" class="self-start" [zDisabled]="resolving()" (click)="resolve()">{{ 'members.mailing.recipients.resolve' | transloco }}</button>
@@ -95,7 +95,7 @@
         </label>
         <button vm-button type="button" variant="outlined" [zDisabled]="!canCompose()" (click)="savingTemplate.set(true)">{{ 'members.mailing.templates.save' | transloco }}</button>
         @if (selectedTemplate()) {
-          <button vm-button type="button" variant="text" (click)="deleteTemplate()">{{ 'common.delete' | transloco }}</button>
+          <button vm-button type="button" variant="text" (click)="deleteTemplate()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}</button>
         }
       </div>
       <label vm-field>
@@ -110,7 +110,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <button vm-button type="button" variant="text" [zDisabled]="!canCompose() || testing()" (click)="sendTest()">{{ 'members.mailing.message.test' | transloco }}</button>
         <button vm-button type="button" [zDisabled]="!canCompose() || !resolved()?.recipients?.length || sending()" (click)="send()">
-          {{ 'members.mailing.message.sendTo' | transloco: { count: resolved()?.recipients?.length ?? 0 } }}
+          <ng-icon name="lucideSend" aria-hidden="true" />{{ 'members.mailing.message.sendTo' | transloco: { count: resolved()?.recipients?.length ?? 0 } }}
         </button>
       </div>
       @if (!resolved()) {
@@ -163,5 +163,5 @@
   <p class="text-body-small text-muted-foreground">{{ 'members.mailing.logged' | transloco }}</p>
 }
 
-<vm-name-dialog [(open)]="savingList" titleKey="members.mailing.lists.saveTitle" labelKey="members.mailing.lists.name" submitKey="common.save" [initial]="selectedList()?.name ?? ''" [save]="saveList" />
-<vm-name-dialog [(open)]="savingTemplate" titleKey="members.mailing.templates.saveTitle" labelKey="members.mailing.templates.name" submitKey="common.save" [initial]="selectedTemplate()?.name ?? ''" [save]="saveTemplate" />
+<vm-name-dialog [(open)]="savingList" titleKey="members.mailing.lists.saveTitle" labelKey="members.mailing.lists.name" submitKey="common.actions.save" [initial]="selectedList()?.name ?? ''" [save]="saveList" />
+<vm-name-dialog [(open)]="savingTemplate" titleKey="members.mailing.templates.saveTitle" labelKey="members.mailing.templates.name" submitKey="common.actions.save" [initial]="selectedTemplate()?.name ?? ''" [save]="saveTemplate" />

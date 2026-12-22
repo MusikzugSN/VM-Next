@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideLock, lucideLogIn, lucideMail } from '@ng-icons/lucide';
+import { lucideMail } from '@ng-icons/lucide';
 import { APP_ROUTES } from '@vm-web/shared';
 
 import { VmButton, VmCard } from '@vm-web/ui';
@@ -14,7 +14,7 @@ import { LegalLinks } from '../../core/legal/legal-links';
 @Component({
   selector: 'vm-blocked-page',
   imports: [VmCard, RouterLink, TranslocoPipe, NgIcon, VmButton, ClubLogo, LegalLinks],
-  viewProviders: [provideIcons({ lucideLock, lucideLogIn, lucideMail })],
+  viewProviders: [provideIcons({ lucideMail })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './blocked-page.html',
 })

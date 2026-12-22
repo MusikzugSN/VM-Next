@@ -1,7 +1,7 @@
 @switch (kind()) { @case ('model') { @let m = model();
 <label vm-field>
   <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
-  <input vm-input type="text" [maxLength]="nameMax" [value]="m.name" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
+  <input aria-required="true" vm-input type="text" [maxLength]="nameMax" [value]="m.name" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
   @if (nameError(); as code) {
   <span vm-field-error id="rule-name-error">{{ 'validation.' + code | transloco }}</span>
   }
@@ -83,7 +83,7 @@
 } @case ('status') { @let s = status();
 <label vm-field>
   <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
-  <input vm-input type="text" [maxLength]="nameMax" [value]="s.name" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
+  <input aria-required="true" vm-input type="text" [maxLength]="nameMax" [value]="s.name" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
   @if (nameError(); as code) {
   <span vm-field-error id="rule-name-error">{{ 'validation.' + code | transloco }}</span>
   }
@@ -99,7 +99,7 @@
 } @case ('exit-reason') {
 <label vm-field>
   <span vm-field-label>{{ 'members.rules.fields.name' | transloco }} *</span>
-  <input vm-input type="text" [maxLength]="nameMax" [value]="name()" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
+  <input aria-required="true" vm-input type="text" [maxLength]="nameMax" [value]="name()" (input)="patch({ name: $any($event.target).value })" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'rule-name-error' : null" />
   @if (nameError(); as code) {
   <span vm-field-error id="rule-name-error">{{ 'validation.' + code | transloco }}</span>
   }

@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideRotateCcw, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import { apiUrl, ensemblePrintRulesResponseSchema, printRulesSchema, type PaperFormat, type PrintMode, type PrintRule } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmIconButton, VmInput, VmSelect } from '@vm-web/ui';
@@ -12,6 +11,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { pluralKey } from '../../core/i18n/plural.pipe';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { selectOr } from '../../core/util/resource-value';
+import { FormProblems } from '../../shared/ui/form-problems';
 export function sheetsFor(pages: number, mode: PrintMode): number {
   return mode === 'duplex' ? Math.ceil(pages / 2) : pages;
 }
@@ -22,8 +22,7 @@ export function ruleEnd(rules: readonly PrintRule[], index: number): number | nu
 
 @Component({
   selector: 'vm-print-rules-editor',
-  imports: [VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, PageProblem],
-  viewProviders: [provideIcons({ lucidePlus, lucideX, lucideRotateCcw })],
+  imports: [FormProblems, VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmInput, VmSelect, PageProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './print-rules-editor.html',

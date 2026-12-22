@@ -1,8 +1,7 @@
 import { SHORT_NAME_MAX } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDown, lucideArrowUp, lucideX } from '@ng-icons/lucide';
+import { NgIcon } from '@ng-icons/core';
 import {
   apiUrl,
   createVoiceResponseSchema,
@@ -20,6 +19,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { instrumentFromVoiceName } from './voice-name';
 import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { moveItem } from '../../../core/util/move-item';
+import { RequiredHint } from '../../../shared/ui/required-hint';
 
 type Voice = VoiceListResponse['groups'][number]['voices'][number];
 
@@ -30,8 +30,7 @@ export interface VoiceDialogTarget {
 
 @Component({
   selector: 'vm-voice-dialog',
-  imports: [VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus, VmChip],
-  viewProviders: [provideIcons({ lucideArrowUp, lucideArrowDown, lucideX })],
+  imports: [RequiredHint, VmBadge, VmField, VmFieldLabel, VmFieldError, NgIcon, TranslocoPipe, VmButton, VmIconButton, VmDialogImports, VmInput, VmSelect, KeepFocus, VmChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './voice-dialog.html',

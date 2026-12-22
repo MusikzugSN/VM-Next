@@ -6,6 +6,7 @@ import { ToggleField } from '../../../../shared/ui/toggle-field';
 import { LegalField } from './legal-field';
 import { LegalPersonList } from './legal-person-list';
 import { emptyPerson, type FieldChange } from './legal-model';
+import { RequiredHint } from '../../../../shared/ui/required-hint';
 
 /**
  * Club data of the imprint (§ 5 DDG); also the controller of the privacy policy (S-7).
@@ -13,7 +14,7 @@ import { emptyPerson, type FieldChange } from './legal-model';
  */
 @Component({
   selector: 'vm-imprint-data-form',
-  imports: [TranslocoPipe, ToggleField, LegalField, LegalPersonList],
+  imports: [RequiredHint, TranslocoPipe, ToggleField, LegalField, LegalPersonList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './imprint-data-form.html',

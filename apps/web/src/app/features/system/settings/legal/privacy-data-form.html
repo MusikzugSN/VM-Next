@@ -1,5 +1,7 @@
 @let d = data();
 
+<vm-required-hint />
+
 <section class="flex flex-col gap-4" aria-labelledby="legal-dpo">
   <h4 id="legal-dpo" class="text-title-small">{{ 'system.settings.legal.groups.dpo' | transloco }}</h4>
   <vm-toggle-field
@@ -74,6 +76,7 @@
     <label vm-field class="sm:w-72">
       <span vm-field-label>{{ 'system.settings.legal.fields.privacy.' + service + '.serverCountry' | transloco }} *</span>
       <select
+        aria-required="true"
         vm-select
         [disabled]="readonly()"
         [attr.aria-invalid]="err(service + '/serverCountry') ? 'true' : null"
@@ -137,7 +140,7 @@
   <h4 id="legal-authority" class="text-title-small">{{ 'system.settings.legal.groups.authority' | transloco }}</h4>
   <label vm-field class="sm:w-72">
     <span vm-field-label>{{ 'system.settings.legal.fields.privacy.state' | transloco }} *</span>
-    <select vm-select [disabled]="readonly()" [value]="d.state ?? ''" (change)="setValue('state', $any($event.target).value || null)">
+    <select aria-required="true" vm-select [disabled]="readonly()" [value]="d.state ?? ''" (change)="setValue('state', $any($event.target).value || null)">
       <option value="">–</option>
       @for (s of states; track s) {
         <option [value]="s">{{ 'system.settings.legal.states.' + s | transloco }}</option>

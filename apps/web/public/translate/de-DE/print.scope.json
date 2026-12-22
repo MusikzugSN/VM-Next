@@ -18,9 +18,8 @@
     "actions": "Aktionen",
     "allVoices": "Alle Stimmen",
     "progress": "Druckt {{ printed }}/{{ pages }}",
-    "cancel": "Abbrechen",
-    "retry": "Erneut senden",
-    "retried": "Auftrag erneut gesendet.",
+    "cancel": "Druckauftrag abbrechen",
+    "retried": "Der Auftrag ist erneut gesendet.",
     "cancelled": "Auftrag abgebrochen.",
     "kinds": {
       "score": "Stück",
@@ -49,7 +48,7 @@
     "back": "Zur Übersicht",
     "rules": {
       "title": "So werden Stücke gedruckt",
-      "hint": "Wie ein Stück aufs Papier kommt, richtet sich nach seiner Seitenzahl. Die Regeln gelten für alle Druckaufträge aus Mappen und Events von {{ name }} – im Browser und über den Druckservice.",
+      "hint": "Wie ein Stück aufs Papier kommt, richtet sich nach seiner Seitenzahl. Die Regeln gelten für alle Druckaufträge aus Mappen und Events von {{ name }}, im Browser und über den Druckservice.",
       "own": "Eigene Regeln dieses Ensembles. Unter-Ensembles ohne eigene Regeln übernehmen sie.",
       "inherited": "Übernommen von {{ name }}. Speichern legt eigene Regeln für dieses Ensemble an.",
       "default": "Es gelten die Standardregeln. Speichern legt eigene Regeln für dieses Ensemble an.",
@@ -71,7 +70,7 @@
       "add": "Regel hinzufügen",
       "reset": "Übergeordnete Regeln verwenden",
       "invalid": "Die Seitenzahlen müssen von oben nach unten größer werden.",
-      "saved": "Druckregeln gespeichert.",
+      "saved": "Die Druckregeln sind gespeichert.",
       "resetDone": "Das Ensemble übernimmt wieder die übergeordneten Regeln.",
       "footnote": "Beidseitig wendet der Drucker automatisch an der passenden Kante: Hochformat an der langen, Querformat an der kurzen. A3 geht nur auf Druckern, die A3 können. Im Druckdialog sehen Mitglieder nur die Zusammenfassung, z. B. „2 Seiten → 1 Blatt beidseitig, A4“.",
       "sheets": {
@@ -103,12 +102,12 @@
       "copiesFor": "Exemplare für {{ voice }}",
       "selectAll": "Alle auswählen",
       "selectNone": "Alle abwählen",
-      "saved": "Besetzung gespeichert.",
+      "saved": "Die Besetzung ist gespeichert.",
       "template": "Besetzungs-Vorlage übernehmen",
       "templateTitle": "Besetzung von {{ name }} ersetzen?",
       "templateText": "Die Besetzung wird durch die mitgelieferte Vorlage ersetzt. Fehlende Instrumente und Stimmen werden angelegt.",
       "templateOk": "Vorlage übernehmen",
-      "templateDone": "Vorlage übernommen: {{ lineupSize }} Stimmen, {{ createdVoices }} neu angelegt."
+      "templateDone": "Die Vorlage ist übernommen. Die Besetzung hat {{ lineupSize }} Stimmen, {{ createdVoices }} davon sind neu angelegt."
     }
   }
 }

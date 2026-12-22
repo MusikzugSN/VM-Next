@@ -2,7 +2,7 @@
 <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-preview">
   <h2 id="h-preview" class="text-title-large">{{ 'members.import.preview.title' | transloco }}</h2>
   <p class="text-muted-foreground">{{ (p.mode === 'create' ? 'members.import.preview.introCreate' : 'members.import.preview.introUpdate') | transloco }}</p>
-  <nav class="flex flex-wrap gap-1" [attr.aria-label]="'common.filter' | transloco">
+  <nav class="flex flex-wrap gap-1" [attr.aria-label]="'common.actions.filter' | transloco">
     @for (f of filters; track f) {
       @if (f === 'all' || count(f)) {
         <button
@@ -85,7 +85,7 @@
                 <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="edit(r)">{{ 'members.import.preview.edit' | transloco }}</button>
               }
               @if (r.state === 'duplicate' && p.mode === 'create') {
-                <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="include(r)">{{ 'members.import.preview.include' | transloco }}</button>
+                <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="include(r)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'members.import.preview.include' | transloco }}</button>
               }
               @if (r.state === 'skipped') {
                 <button vm-button variant="text" size="sm" type="button" [zDisabled]="busy()" (click)="include(r)">{{ 'members.import.preview.unskip' | transloco }}</button>

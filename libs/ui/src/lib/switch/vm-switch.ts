@@ -32,10 +32,12 @@ export class VmCheckbox {}
     >
       <span
         aria-hidden="true"
+        data-switch-track
         class="relative inline-flex h-7 w-12 items-center rounded-full border-2 transition-colors"
         [class]="checked() ? 'border-primary bg-primary' : 'border-outline bg-surface-container-highest'"
       >
         <span
+          data-switch-thumb
           class="absolute rounded-full transition-all"
           [class]="checked() ? 'left-[22px] size-5 bg-on-primary' : 'left-1 size-3.5 bg-on-surface-variant'"
         ></span>

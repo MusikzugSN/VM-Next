@@ -1,6 +1,6 @@
 # Regeln für KI-Agenten (Claude Code und andere)
 
-Diese Datei gilt für alle Agenten, die in diesem Repo arbeiten; `AGENTS.md` verweist hierher. Die fachlichen Festlegungen stehen in `docs/` (Frontend: `docs/frontend-plan.md`, API: `docs/api.md`). Bei Widerspruch gilt `docs/`; dann diese Datei mit anpassen.
+Diese Datei gilt für alle Agenten, die in diesem Repo arbeiten; `AGENTS.md` verweist hierher. Die fachlichen Festlegungen stehen in `docs/` (Frontend: `docs/frontend-plan.md`, Bedienung und Texte: `docs/ux-konzept.md`, API: `docs/api.md`). Bei Widerspruch gilt `docs/`; dann diese Datei mit anpassen.
 
 ## Frontend (`apps/web`)
 
@@ -27,16 +27,44 @@ Transloco, vorerst nur `de-DE`, Dateien unter `apps/web/public/translate/de-DE/`
 - Specs, die eine Komponente mit Scope-Texten rendern, laden den Scope mit: `langs: { 'de-DE': global, 'print/de-DE': print }`.
 - Vor dem Anlegen eines Schlüssels prüfen, ob es ihn schon gibt (`common.*`!), statt Texte zu doppeln.
 - Keine sichtbaren Texte fest im Template oder Code; immer über einen Schlüssel.
-- Texte auf Deutsch, Anrede „du“, kurz und ohne Fachjargon.
+- Texte auf Deutsch, Anrede „du“, kurz und ohne Fachjargon; Begriffe nach dem Glossar in `docs/ux-konzept.md`.
 - `apps/web/src/app/core/i18n/i18n.spec.ts` prüft, dass jeder verwendete Schlüssel existiert. Nach Änderungen ausführen: `pnpm nx test web`.
 
-### Fehlermeldungen: beschreibend und immer mit Weg weiter
+### Aktionen: gleicher Name, gleiches Icon
 
-- Eine Fehlermeldung sagt, **was** nicht stimmt und **was die Person tun soll** („Pflichtfeld, bitte ausfüllen“, nicht „Ungültiger Wert“).
-- **Jede Fehlermeldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
+Maßgeblich ist der Aktionskatalog in `docs/ux-konzept.md` (Abschnitt 3). Komponenten folgen Material Design 3.
+
+- Eine Aktion hat überall denselben Namen und dasselbe Icon (oder überall keins); ein Icon steht für genau eine Aktion.
+- **Löschen** (`trash-2`, mit Rückfrage) vernichtet Daten, **Entfernen** (`x`, ohne Rückfrage, „Rückgängig“) löst nur eine Zuordnung. **Anlegen** (`plus`) erzeugt ein eigenständiges Objekt, **Hinzufügen** (`list-plus`) einen Eintrag am aktuellen Objekt.
+- Neue Aktion → erst in den Katalog, dann in den Code. Kein zusammengesetztes Icon (`folder-plus`, `calendar-cog`).
+- Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts`; Aktionsnamen kommen aus `common.actions.*`. `action-icons.spec.ts` prüft Icons und Namen in allen Templates.
+- Downloads heißen „Herunterladen“ (`download`); mehrere Formate über `vm-download-menu`.
+- Höchstens ein Filled Button je Ansicht; `danger` nur als Bestätigung im Dialog. Bestätigt wird nur Unumkehrbares; Buttons heißen wie die Aktion, nie „Ja“ oder „OK“.
+
+### Meldungen: ganze Sätze, ohne Füllwörter, immer mit Weg weiter
+
+Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 4).
+
+- Jede Information, Warnung und jeder Fehler ist **ein ganzer Satz** (Subjekt, Verb, Punkt) – auch Feldfehler, Snackbars, Leerzustände und Hilfetexte. Titel, Buttons und Statuswörter sind keine Meldungen.
+- **Ohne Füllwörter:** kein „bitte“, „leider“, „einfach“, „eigentlich“, „gerade“, „erfolgreich“; Handlungen im Imperativ („Melde dich erneut an.“).
+- **Ist der Fehler klar, wird nichts erklärt** („Dieses Feld ist ein Pflichtfeld.“, „Dieser Name ist schon vergeben.“). **Ist er nicht klar, folgt im zweiten Satz, was zu tun ist** („Der Druckservice ist zu alt für diese VM-Web-Version. Aktualisiere den Druckservice.“).
+- **Jede blockierende Meldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
 - Fehler eines Felds stehen am Feld (`vm-field-error` mit `aria-describedby`), nicht nur als Toast.
 - Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, ohne Suche, Tabelle oder zweite Meldung.
 - Lädt nur ein Abschnitt einer Seite nicht, zeigt er dieselbe Infobox wie ohne Einträge, mit Hinweis und „Erneut versuchen“ (Vorbild: `features/me/start-page.html`).
+
+### Barrierefreiheit: WCAG 2.2 AA
+
+Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 6).
+
+- Fokus geht nach dem Schließen eines Dialogs zum Auslöser, nach Löschen einer Zeile zur nächsten, nach „Mehr laden“ zum ersten neuen Element, nach Speichern mit Fehlern zum ersten fehlerhaften Feld.
+- Meldungen ohne Fokuswechsel werden angesagt: Erfolg `role="status"`, Fehler `role="alert"`; Feldfehler über `aria-invalid` und `aria-describedby`.
+- Pflichtfelder mit `*` und `required` (oder `aria-required="true"`); „Speichern“ ist nur ohne Änderung gesperrt, nie wegen ungültiger Eingaben. Ungültige Eingaben zeigt `vmFormProblems` beim Absenden am Feld (in `vm-form-dialog`: `canSubmit`; „ohne Änderung“: `changed`).
+- `autocomplete`-Token nur bei eigenen Daten der Person am Bildschirm; Felder über andere Personen `autocomplete="off"`.
+- Tastenkürzel aus einer Taste gelten nur im Bereich mit Fokus, nie am `document`.
+- Kein `aria-label`, das den sichtbaren Text eines Buttons ersetzt; Icons neben Text `aria-hidden="true"`.
+- Icon-Buttons (`vm-icon-button`) zeigen ihr `aria-label` als Tooltip (`vmTooltip`); Wissen, das man braucht, steht nie allein im Tooltip.
+- Bewegung nur, wenn `prefers-reduced-motion` sie erlaubt; Bedienelemente haben auch in `forced-colors` einen Rahmen.
 
 ## API (`apps/api`)
 

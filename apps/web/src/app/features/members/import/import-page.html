@@ -1,3 +1,4 @@
+<vm-back-link [path]="membersPath" labelKey="members.detail.all" />
 <div>
   <h1 class="text-headline-small">{{ 'members.import.title' | transloco }}</h1>
   <p class="mt-2 text-muted-foreground">{{ 'members.import.intro' | transloco }}</p>
@@ -32,7 +33,7 @@
           <p class="rounded-small bg-primary-soft p-3 text-body-medium">{{ 'members.import.done.formsHint' | transloco }}</p>
           <div class="flex flex-wrap gap-2">
             @if (batchId(); as b) {
-              <a vm-button variant="filled" class="no-underline" [href]="batchUrl(b)" download>{{ 'members.import.done.download' | transloco }}</a>
+              <a vm-button variant="filled" class="no-underline" [href]="batchUrl(b)" download><ng-icon name="lucideDownload" aria-hidden="true" />{{ 'members.import.done.download' | transloco }}</a>
             } @else {
               <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="issueForms()">{{ 'members.import.done.forms' | transloco: { count: r.created } }}</button>
             }
@@ -102,7 +103,7 @@
         <p class="text-body-small text-muted-foreground">{{ 'members.import.upload.hint' | transloco: { rows: limits.rows } }}</p>
       </div>
       <div class="flex justify-end">
-        <button vm-button variant="filled" type="button" [zDisabled]="!table()" [zLoading]="busy()" (click)="upload()">{{ 'members.import.upload.submit' | transloco }}</button>
+        <button vm-button variant="filled" type="button" [zDisabled]="!table()" [zLoading]="busy()" (click)="upload()"><ng-icon name="lucideUpload" aria-hidden="true" />{{ 'common.actions.upload' | transloco }}</button>
       </div>
     </section>
   }
