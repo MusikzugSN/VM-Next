@@ -33,7 +33,7 @@ import { ConsentRepository } from "../members-core/consents/consent.repository";
 import { DocumentService } from "../members-core/documents/document.service";
 import { MemberScopeService } from "../members-core/member-scope.service";
 import { AccountRepository } from "../privacy/account.repository";
-import { MaintenanceService } from "../privacy/maintenance.service";
+import { MaintenanceService } from "../maintenance/maintenance.service";
 import { MemberConsentsService } from "../privacy/member-consents.service";
 import { PrivacyRepository } from "../privacy/privacy.repository";
 import { FILE_STORAGE, type IFileStorage } from "../storage/file-storage";

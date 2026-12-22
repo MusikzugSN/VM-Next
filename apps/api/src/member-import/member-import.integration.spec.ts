@@ -8,7 +8,7 @@ import { FormsRepository } from '../forms/forms.repository';
 import { FormsService } from '../forms/forms.service';
 import { LegalService } from '../legal/legal.service';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
-import { MaintenanceService } from '../privacy/maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { FILE_STORAGE } from '../storage/file-storage';
 import { LibraryBuilder } from '../testing/library-builder';
 import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
@@ -350,7 +350,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       await api('oskar', `member-import/${run}/set-mapping`, { columns: [{ index: 0, target: 'firstName' }, { index: 1, target: 'lastName' }, { index: 2, target: 'ensembles' }], valueMapping: { ensembles: { HO: ens.orchestra } }, saveMapping: false });
       expect((await api('oskar', `member-import/${run}/commit`, {})).body).toMatchObject({ created: 1 });
       await testDb.db.update(importRuns).set({ state: 'committing', committedAt: new Date(Date.now() - (STALLED_COMMIT_MINUTES + 1) * 60_000) }).where(eq(importRuns.id, run));
-      expect((await t.app.get(MaintenanceService).run(today)).extra['stalledImportsReleased']).toBe(1);
+      expect((await t.app.get(MaintenanceService).run(today)).results['stalledImportsReleased']).toBe(1);
       expect(await testDb.db.select().from(members).where(eq(members.origin, `import:${run}`))).toEqual([]);
       expect((await api('oskar', 'member-import/history')).body.items.find((i: { id: string }) => i.id === run)).toMatchObject({ state: 'validated' });
     });

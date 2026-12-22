@@ -8,7 +8,7 @@ import type { MailMessage } from '../mail/smtp-client';
 import { JoinSettingsService } from '../member-settings/join-settings.service';
 import { MemberSettingsController } from '../member-settings/member-settings.controller';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
-import { MaintenanceService } from '../privacy/maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { RequestsController } from '../privacy/requests.controller';
 import { LibraryBuilder } from '../testing/library-builder';
 import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
@@ -278,8 +278,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Online-Aufnahme (TEST_DATABASE_URL)', () =>
 
     it('deletes unconfirmed applications after the deadline', async () => {
       await api(null, 'join/submit', { ...adult(), firstName: 'Ole', email: 'ole@example.org' });
-      expect((await t.app.get(MaintenanceService).run(addDays(today, 3))).extra['unconfirmedApplicationsRemoved']).toBe(0);
-      expect((await t.app.get(MaintenanceService).run(addDays(today, 9))).extra['unconfirmedApplicationsRemoved']).toBe(2);
+      expect((await t.app.get(MaintenanceService).run(addDays(today, 3))).results['unconfirmedApplicationsRemoved']).toBe(0);
+      expect((await t.app.get(MaintenanceService).run(addDays(today, 9))).results['unconfirmedApplicationsRemoved']).toBe(2);
       expect(await testDb.db.select().from(applications).where(eq(applications.email, 'ole@example.org'))).toEqual([]);
     });
   });

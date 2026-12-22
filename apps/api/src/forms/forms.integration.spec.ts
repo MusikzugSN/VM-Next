@@ -6,7 +6,7 @@ import { todayIn } from '../common/time/today';
 import { auditEntries, clubSettings, consentForms, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
 import { LegalService } from '../legal/legal.service';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
-import { MaintenanceService } from '../privacy/maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { LibraryBuilder } from '../testing/library-builder';
 import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
@@ -301,7 +301,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Formulare und Formular-Code (TEST_DATABASE_
   it('removes batch PDFs after 90 days (V-47)', async () => {
     const overview = await api('ada', 'forms/overview');
     const result = await t.app.get(MaintenanceService).run(addDays(today, 91));
-    expect(result.extra['formPdfsRemoved']).toBe(overview.body.batches.length);
+    expect(result.results['formPdfsRemoved']).toBe(overview.body.batches.length);
     expect((await api('ada', `forms/batches/${overview.body.batches[0].id}/pdf`)).status).toBe(404);
     expect(storage.files.size).toBe(0);
   });

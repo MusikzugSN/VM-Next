@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional, StreamableFile, type OnApplicationBootstrap, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, StreamableFile, type OnApplicationBootstrap, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import {
   addDays,
   ageOn,
@@ -37,7 +37,7 @@ import { ConsentGate } from '../members-core/consents/consent-gate.service';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { DocumentService } from '../members-core/documents/document.service';
 import { MemberScopeService } from '../members-core/member-scope.service';
-import { MaintenanceService } from '../privacy/maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { MAILING_TEXTS as T } from './mailing-texts';
 import { MailingRepository, type NewRecipient } from './mailing.repository';
@@ -83,11 +83,11 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(AuditRepository) private readonly auditRepo: AuditRepository,
     @Inject(AppConfig) private readonly config: AppConfig,
-    @Optional() @Inject(MaintenanceService) private readonly maintenance: MaintenanceService | null,
+    @Inject(MaintenanceService) private readonly maintenance: MaintenanceService,
   ) {}
 
   onModuleInit(): void {
-    this.maintenance?.register('mailRecipientsAnonymized', (today) => this.repo.anonymizeBefore(startOfDayIn(addDays(today, -RECIPIENT_RETENTION_DAYS), this.config.get('APP_TIMEZONE'))));
+    this.maintenance.register('mailRecipientsAnonymized', (today) => this.repo.anonymizeBefore(startOfDayIn(addDays(today, -RECIPIENT_RETENTION_DAYS), this.config.get('APP_TIMEZONE'))));
   }
 
   onApplicationBootstrap(): void {

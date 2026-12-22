@@ -238,7 +238,7 @@ Endpunkte: [api.md › 14a](api.md#einwilligungsarten-v-21), [14b](api.md#einwil
 ### Archiv und Wartungsjob (V-23, V-25)
 
 - Ausgetreten ist, wessen jüngster Status `exited` ist und bereits gilt. Ein geplanter Austritt steht erst ab dem Folgetag des Austrittsdatums im Archiv und lässt sich vorher nicht reduzieren, auch nicht, wer ausgetreten ist und schon einen geplanten Wiedereintritt hat. Reduziert wird `archive_years` Jahre nach dem letzten Mitgliedstag (Austritt − 1 Tag): Beziehungen, Notfallkontakte, Qualifikationen, Führungszeugnis-Vermerke, Einwilligungen, Anträge, Vorschläge und Mitgliedschaften werden gelöscht, Kontaktdaten und Konto-Verknüpfung geleert; Name, Ein- und Austritt, Status, Ehrungen und (mit `keep_offices`) Ämter bleiben.
-- `MaintenanceService` läuft stündlich und arbeitet einmal je Tag: fällige Reduzierungen, geplante Anträge, Protokolleinträge älter als `audit_months` löschen. Einträge des Jobs stehen mit Person „VM-Web“ im Protokoll. In Tests (`NODE_ENV=test`) startet er nicht.
+- `MaintenanceService` (`apps/api/src/maintenance`) läuft stündlich und erledigt jede Aufgabe einmal je Tag. Die Bereiche melden ihre Aufgaben an; die Reihenfolge steht in `MAINTENANCE_ORDER`: fällige Reduzierungen, geplante Anträge, Protokolleinträge älter als `audit_months` löschen, dann Formular-PDFs, unbestätigte Anträge, Mailempfänger und hängende Importe. Scheitert eine Aufgabe, laufen die übrigen weiter; nur sie wird stündlich wiederholt. Einträge des Jobs stehen mit Person „VM-Web“ im Protokoll. In Tests (`NODE_ENV=test`) startet er nicht.
 
 ### Protokoll-Ansicht (V-25)
 
