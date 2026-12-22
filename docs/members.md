@@ -73,7 +73,7 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 - Ob ein Grund eine Kündigung braucht, legt die Satzung je Austrittsgrund fest (`requiresNotice`). Ohne Kündigung entfallen Kündigungseingang, Frist und Begründung. Mitgeliefert ohne Kündigung sind „Verstorben“ und „Ausschluss“; gespeicherte Gründe ohne Angabe brauchen eine, außer `deceased`.
 - Ein früheres Datum braucht eine Begründung (`deviationReason`); sie steht in der Historie und im Protokoll. Ohne Begründung antwortet die API `409 notice-period-violated`.
 - Ensemble-Zuordnungen bleiben offen, damit Ausgetretene sichtbar bleiben (V-56). Die Liste blendet Ausgetretene standardmäßig aus.
-- „Konto sperren“ setzt ein verknüpftes Konto in VM-Web auf gesperrt, nicht aber das Konto der letzten aktiven Administrator:in (`409 last-admin`). Deaktivieren beim Identity-Server folgt mit Scheibe 5.
+- „Konto sperren“ setzt ein verknüpftes Konto in VM-Web auf gesperrt, nicht aber das Konto des letzten aktiven Systemadmins (`409 last-admin`). Deaktivieren beim Identity-Server folgt mit Scheibe 5.
 - Eine Rückkehr ist ein neuer Status über `change-status`.
 
 ### Erziehungsberechtigte und Notfallkontakte (V-3, V-4)

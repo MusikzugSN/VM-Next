@@ -381,6 +381,8 @@ Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch ein
 | --- | --- | --- |
 | Ensemble | Hauptorchester, Jugendorchester … | Gruppe, Vereinsgruppe |
 | Rolle | benanntes Bündel von Rechten | Gruppe, Berechtigungsgruppe |
+| Systemadmin | Kennzeichen am Konto: darf alles, unabhängig von Rollen | Administrator:in, Admin |
+| Vereinsverwaltung | mitgelieferte Rolle mit allen Rechten | Administrator:in |
 | Mitglied | Person im Verein (Mitgliederverwaltung) | User |
 | Konto | Anmeldung einer Person bei VM-Web | Zugang, Account, Benutzerkonto |
 | Benutzer | Konto in der Systemverwaltung | User |

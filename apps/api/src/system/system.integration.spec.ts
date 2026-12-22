@@ -425,9 +425,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
   describe('roles (S-3, R-3, R-5, R-7)', () => {
     it('lists default roles with markers and returns the matrix structure', async () => {
       const items = (await api('sara', 'role-list')).body.items;
-      expect(names(items)).toEqual(['Administrator:in', 'Musiker:in', 'Notenwart:in', 'Vorstand']);
-      expect(items[0]).toMatchObject({ defaultKey: 'admin', hasClubPermissions: true, modifiedFromDefault: false, assignmentCount: 1 });
-      expect(items[1]).toMatchObject({ hasClubPermissions: false });
+      expect(names(items)).toEqual(['Musiker:in', 'Notenwart:in', 'Vereinsverwaltung', 'Vorstand']);
+      const byKey = (key: string) => items.find((item: { defaultKey: string }) => item.defaultKey === key);
+      expect(byKey('admin')).toMatchObject({ hasClubPermissions: true, modifiedFromDefault: false, assignmentCount: 1 });
+      expect(byKey('musician')).toMatchObject({ hasClubPermissions: false });
       const catalog = (await api('sara', 'permission-catalog')).body;
       expect(catalog.actions).toEqual(['view', 'create', 'edit', 'delete']);
       expect(catalog.modules.map((m: { module: string }) => m.module)).toEqual(['library', 'members', 'system']);
@@ -461,14 +462,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       expect((await api('sara', `roles/${ids.role_librarian}/delete`, {})).status).toBe(204);
       await api('sara', `roles/${ids.role_board}/rename`, { name: 'Vorstandschaft' });
       expect((await api('sara', 'roles/reset-defaults', {})).body).toEqual({ reset: 3, recreated: 1 });
-      expect(names((await api('sara', 'role-list')).body.items)).toEqual(['Administrator:in', 'Musiker:in', 'Notenwart:in', 'Vorstand']);
+      expect(names((await api('sara', 'role-list')).body.items)).toEqual(['Musiker:in', 'Notenwart:in', 'Vereinsverwaltung', 'Vorstand']);
     });
   });
 
   describe('configuration (S-4, B-1)', () => {
     it('warns while the default role has club permissions (B-1)', async () => {
       const before = (await api('sara', 'config')).body;
-      expect(before.defaults).toEqual({ defaultEnsemble: { id: ids.root, name: 'Musikzug Beispielstadt' }, defaultRole: { id: ids.role_admin, name: 'Administrator:in' } });
+      expect(before.defaults).toEqual({ defaultEnsemble: { id: ids.root, name: 'Musikzug Beispielstadt' }, defaultRole: { id: ids.role_admin, name: 'Vereinsverwaltung' } });
       expect(before.warnings).toEqual(['default-role-has-club-permissions']);
       const options = (await api('sara', 'config/default-options')).body;
       expect(options.roles.find((r: { id: string }) => r.id === ids.role_admin).hasClubPermissions).toBe(true);

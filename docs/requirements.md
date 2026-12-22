@@ -53,7 +53,7 @@ Vorschlag für die Standardrollen:
 | Musiker:in | Ensemble | Mein Bereich (implizit), fehlende Stimmen hochladen (mit Prüfung), persönliche Tags |
 | Notenwart:in | Ensemble | Stücke, Stimmen, Mappen, Events, Vereins-Tags verwalten; Noten freigeben; Druck & Besetzung pflegen |
 | Vorstand | Ensemble | Mitglieder des eigenen Ensembles sehen (keine vereinsweite Benutzerverwaltung), Events verwalten |
-| Administrator:in | Verein | Alles, inklusive Benutzer, Rollen, Ensembles und Konfiguration |
+| Vereinsverwaltung | Verein | Alles, inklusive Benutzer, Rollen, Ensembles und Konfiguration. Unabhängig davon gibt es das Kennzeichen „Systemadmin“ (R-6). |
 
 Skizze der Datei:
 

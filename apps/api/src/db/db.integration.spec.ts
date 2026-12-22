@@ -5,7 +5,8 @@ import { AccessContext } from '../access/access-context';
 import { AccessRepository } from '../access/access.repository';
 import type { IdentityClaims } from '../auth/oidc.client';
 import { UsersRepository } from '../auth/users.repository';
-import { SeedService } from '../seed/seed.service';
+import { uuidv7 } from '../common/ids/uuid-v7';
+import { ADMIN_ROLE_NAME_KEY, FORMER_ADMIN_ROLE_NAME, SeedService } from '../seed/seed.service';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import type { Database } from './database';
 import * as schema from './schema';
@@ -57,6 +58,34 @@ describe.skipIf(!TEST_DATABASE_URL)('database integration: auth and seed (TEST_D
     expect(settings).toMatchObject({ clubName: 'Verein', defaultEnsembleId: root.id, defaultRoleId: admin.id });
   });
 
+  it('renames the untouched admin role of an existing installation once (R-5)', async () => {
+    const adminName = async () => (await db.select().from(schema.roles).where(eq(schema.roles.defaultKey, 'admin')))[0].name;
+    const setAdminName = (name: string) => db.update(schema.roles).set({ name }).where(eq(schema.roles.defaultKey, 'admin'));
+    const startAgain = () => db.delete(schema.systemState).where(eq(schema.systemState.key, ADMIN_ROLE_NAME_KEY));
+
+    await setAdminName('Kassenwart:in');
+    expect(await seed.runAdminRoleRename(ROLES_FILE)).toBe(false);
+    expect(await adminName()).toBe('Kassenwart:in');
+
+    await startAgain();
+    await setAdminName(FORMER_ADMIN_ROLE_NAME);
+    expect(await seed.runAdminRoleRename(ROLES_FILE)).toBe(true);
+    expect(await adminName()).toBe('Vereinsverwaltung');
+
+    await setAdminName(FORMER_ADMIN_ROLE_NAME);
+    expect(await seed.runAdminRoleRename(ROLES_FILE)).toBe(false);
+    expect(await adminName()).toBe(FORMER_ADMIN_ROLE_NAME);
+
+    await startAgain();
+    const ownId = uuidv7();
+    await db.insert(schema.roles).values({ id: ownId, name: 'vereinsverwaltung' });
+    expect(await seed.runAdminRoleRename(ROLES_FILE)).toBe(false);
+    expect(await adminName()).toBe(FORMER_ADMIN_ROLE_NAME);
+
+    await db.delete(schema.roles).where(eq(schema.roles.id, ownId));
+    await setAdminName('Vereinsverwaltung');
+  });
+
   it('rejects a second root and unknown permission codes at database level', async () => {
     await expect(db.insert(schema.ensembles).values({ id: crypto.randomUUID(), name: 'Zweite Wurzel', isRoot: true })).rejects.toThrow();
     const [role] = await db.select().from(schema.roles).limit(1);
@@ -75,7 +104,7 @@ describe.skipIf(!TEST_DATABASE_URL)('database integration: auth and seed (TEST_D
     if (!user) throw new Error('missing');
     const access = new AccessContext(await accessRepo.loadAccessInput(user));
     expect(access.memberships).toEqual([
-      expect.objectContaining({ ensembleName: 'Verein', roleName: 'Administrator:in', permissions: expect.arrayContaining(['config.edit']) }),
+      expect.objectContaining({ ensembleName: 'Verein', roleName: 'Vereinsverwaltung', permissions: expect.arrayContaining(['config.edit']) }),
     ]);
   });
 

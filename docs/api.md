@@ -122,7 +122,7 @@ Gemeinsamer Zeilentyp `MemberScoreRow` (`common/sheet.schema.ts`):
 | **Ensemble** | Recht im Ensemble des Elements **oder einem übergeordneten Ensemble** (Mappen, Events, Mitglieder) (R-4, F-3) | `@RequirePermission(p, { scope: 'ensemble', ensembleFrom: … })` |
 | **Ensemble (mind. eines)** | Element ohne Ensemble (Stücke, Stimmen, Vereins-Tags, Hochladen, Prüfung): Recht in mind. einem Ensemble (R-4) | `scope: 'any-ensemble'` |
 | **Verein** | Systemrecht in einer Rolle irgendeiner Mitgliedschaft, egal in welchem Ensemble (R-4, F-1) | `scope: 'club'` |
-| **Admin** | Admin-Kennzeichen; darf immer alles (R-6) | – |
+| **Admin** | Admin-Kennzeichen, in der Oberfläche „Systemadmin“; darf immer alles (R-6) | – |
 
 **Ensemble-Hierarchie (F-3):** Ensembles bilden einen Baum. Die oberste Ebene (Wurzel) wird beim ersten Start automatisch angelegt und kann weder gelöscht, archiviert noch verschoben werden. Rechte ergänzen sich nach unten: Eine Rolle in einem Ensemble gilt auch in allen Unter-Ensembles. Die effektiven Rechte in Ensemble X sind die Vereinigung der Rollen in X und allen Vorfahren.
 
@@ -171,7 +171,7 @@ Standardrollen für `defaults/roles.default.json` (Feinabstimmung noch offen lau
 
 | Rolle | Rechte |
 | --- | --- |
-| `admin` Administrator:in (beim ersten Start automatisch angelegt, F-3) | alle Rechte |
+| `admin` Vereinsverwaltung (beim ersten Start automatisch angelegt, F-3; hieß bis Version 4 der Datei „Administrator:in“ und wird beim Start einmal umbenannt, wenn der Name unverändert ist) | alle Rechte |
 | `musician` Musiker:in | `sheet.upload` |
 | `librarian` Notenwart:in | `score.*`, `voice.*`, `folder.*`, `event.*`, `tag.*`, `sheet.upload`, `sheet.approve`, `member.view`, `ensemble.print-setup` |
 | `board` Vorstand | `member.view`, `event.*`, alle `member.*`-Rechte der Mitgliederverwaltung |
@@ -1521,7 +1521,7 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 - **Zweck:** Auswahlwerte der Benutzerseite: Ensembles (Baum-Reihenfolge) und Rollen (nicht paginiert). Enthält nur Ensembles, in denen der Aufrufer Mitgliedschaften vergeben darf – die eigenen samt Nachfahren, beim Admin-Kennzeichen alle. Für die Elternauswahl im Ensemble-Baum dient `system/ensemble-options`. · S-1, R-1
 - **Recht:** `user.edit` · Verein
-- **Response 200:** `{ "ensembles": [{ "id": "ens-root", "name": "Verein", "depth": 0 }, { "id": "ens-1", "name": "Hauptorchester", "depth": 1 }], "roles": [{ "id": "role-mus", "name": "Musiker:in" }, { "id": "role-admin", "name": "Administrator:in" }] }`
+- **Response 200:** `{ "ensembles": [{ "id": "ens-root", "name": "Verein", "depth": 0 }, { "id": "ens-1", "name": "Hauptorchester", "depth": 1 }], "roles": [{ "id": "role-mus", "name": "Musiker:in" }, { "id": "role-admin", "name": "Vereinsverwaltung" }] }`
 
 #### `GET /internal/v1/system/users/{userId}/details`
 
@@ -1553,7 +1553,7 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 - **Zweck:** Konto sperren, laufende Sitzungen enden. · A-5
 - **Recht:** `user.edit` · Verein · **Body:** keiner
-- **Response:** `204` · **Fehler:** `404 not-found`, `409 last-admin` (letzter aktiver Admin oder man selbst)
+- **Response:** `204` · **Fehler:** `404 not-found`, `409 last-admin` (letzter aktiver Systemadmin oder man selbst)
 
 #### `POST /internal/v1/system/users/{userId}/unblock`
 
@@ -2222,7 +2222,7 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 - **Body:** `{ "noticeDate": "…" | null, "exitDate", "reasonKey", "deviationReason": "…" | null, "lockAccount": true }`
 - **Ablauf:** `exitDate` ist der letzte Tag der Mitgliedschaft; der vorige Status endet dort, `exited` gilt ab dem Folgetag (mit Grund, Kündigungsdatum, Begründung). Liegt `exitDate` vor `earliestExitDate`, ist `deviationReason` Pflicht und wird protokolliert. Braucht der Grund keine Kündigung (`requiresNotice: false`), werden `noticeDate` und `deviationReason` nicht gespeichert und keine Frist geprüft; sonst ist `noticeDate` Pflicht. `lockAccount` sperrt ein verknüpftes Konto in VM-Web (`users.status = blocked`); beim Identity-Server deaktivieren folgt in Scheibe 5. Ensemble-Zuordnungen bleiben.
-- **Response:** `200` wie `status-history` · **Fehler:** `409 notice-period-violated`, `409 already-exited`, `409 last-admin` (Konto der letzten aktiven Administrator:in), `400` (`/body/noticeDate`, `/body/reasonKey`, `/body/exitDate` vor dem letzten Status)
+- **Response:** `200` wie `status-history` · **Fehler:** `409 notice-period-violated`, `409 already-exited`, `409 last-admin` (Konto des letzten aktiven Systemadmins), `400` (`/body/noticeDate`, `/body/reasonKey`, `/body/exitDate` vor dem letzten Status)
 
 #### `POST /internal/v1/members/{memberId}/delete`
 

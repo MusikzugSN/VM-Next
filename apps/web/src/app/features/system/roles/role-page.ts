@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideTriangleAlert } from '@ng-icons/lucide';
-import { APP_ROUTES, apiUrl, permissionCatalogResponseSchema, permissionScope, roleDetailsResponseSchema, withImpliedPermissions, type Permission } from '@vm-web/shared';
+import { ALL_PERMISSIONS, APP_ROUTES, apiUrl, permissionCatalogResponseSchema, permissionScope, roleDetailsResponseSchema, withImpliedPermissions, type Permission } from '@vm-web/shared';
 
 import { VmButton, VmCard, VmCheckbox, VmTable } from '@vm-web/ui';
 
@@ -57,6 +57,7 @@ export class RolePage {
     const chosen = this.selected();
     return !sameMembers(saved, chosen);
   });
+  protected readonly grantsEverything = computed(() => this.selected().size === ALL_PERMISSIONS.length);
   protected readonly grantsClub = computed(() => [...this.selected()].some((p) => permissionScope(p) === 'club'));
 
   constructor() {

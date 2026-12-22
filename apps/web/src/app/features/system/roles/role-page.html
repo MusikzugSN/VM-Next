@@ -26,6 +26,10 @@
 
   <p class="text-muted-foreground">{{ 'system.role.intro' | transloco }}</p>
 
+  @if (grantsEverything()) {
+    <p class="text-muted-foreground">{{ 'system.role.notSystemAdmin' | transloco }}</p>
+  }
+
   @if (grantsClub()) {
     <div role="status" class="flex items-start gap-2 rounded-medium bg-destructive-soft p-4 text-destructive-ink">
       <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" aria-hidden="true" />

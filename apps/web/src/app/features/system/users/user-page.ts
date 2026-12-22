@@ -118,7 +118,7 @@ export class UserPage {
   protected async setAdmin(isAdmin: boolean): Promise<void> {
     const done = await this.actions.runOnce(
       () => this.api.postVoid(apiUrl('system', 'setAdmin', { userId: this.userId() }), { isAdmin }),
-      { success: { key: isAdmin ? 'system.user.adminOn' : 'system.user.adminOff' } },
+      { success: { key: isAdmin ? 'system.user.adminOn' : 'system.user.adminOff', params: { name: this.user()?.name ?? '' } } },
     );
     if (done) this.changed();
   }

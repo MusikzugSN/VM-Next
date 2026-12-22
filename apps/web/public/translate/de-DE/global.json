@@ -185,7 +185,7 @@
     "name-taken": "Dieser Name ist schon vergeben.",
     "in-use": "Das Element wird noch verwendet und kann nicht gelöscht werden.",
     "sheet-exists": "Für dieses Stück und diese Stimme gibt es bereits ein Notenblatt.",
-    "last-admin": "Es muss mindestens eine Administrator:in geben.",
+    "last-admin": "Es muss mindestens einen aktiven Systemadmin geben.",
     "not-default-role": "Nur Standardrollen lassen sich auf den Standard zurücksetzen.",
     "upload-not-pending": "Dieser Upload wurde bereits geprüft.",
     "root-ensemble": "Das oberste Ensemble kann nicht verändert oder archiviert werden.",
@@ -303,7 +303,7 @@
     "user": "Benutzer",
     "forbidden": {
       "title": "Kein Zugriff",
-      "text": "Für diesen Bereich fehlt dir in deiner Rolle das nötige Recht. Wenn du es brauchst, wende dich an eine:n Administrator:in deines Vereins."
+      "text": "Für diesen Bereich fehlt dir in deiner Rolle das nötige Recht. Wenn du es brauchst, wende dich an die Verwaltung deines Vereins."
     },
     "notFound": {
       "title": "Seite nicht gefunden",
