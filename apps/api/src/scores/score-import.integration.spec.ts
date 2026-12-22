@@ -251,4 +251,33 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     expect(statuses).toEqual([204, 400]);
     expect(await testDb.db.select().from(fieldOptions).where(eq(fieldOptions.fieldId, id))).toHaveLength(1);
   });
+
+  it('checks a changed field before its name and lets the change wait for a running import', async () => {
+    const headers: Record<string, string> = { ...(await t.loginAs({ userId: ids.lib })), 'content-type': 'application/json' };
+    const [id, option] = [uuidv7(), uuidv7()];
+    await testDb.db.insert(fieldDefinitions).values([
+      { id, entity: FIELD_ENTITY.score, name: 'Besetzung', type: 'select', required: false, position: 91 },
+      { id: uuidv7(), entity: FIELD_ENTITY.score, name: 'Belegt', type: 'text', required: false, position: 92 },
+    ]);
+    await testDb.db.insert(fieldOptions).values({ id: option, fieldId: id, label: 'klein', position: 0 });
+    const update = async (fieldId: string, name: string, options: { id: string; label: string }[]) => {
+      const res = await fetch(`${t.baseUrl}/${API_ROUTES.scores.base}/${API_ROUTES.scores.updateField.path.replace(':fieldId', fieldId)}`, { method: 'POST', headers, body: JSON.stringify({ name, required: false, options }) });
+      return res.status === 204 ? 'ok' : ((await res.json()) as { code: string }).code;
+    };
+    const known = [{ id: option, label: 'klein' }];
+    expect(await update(uuidv7(), 'Belegt', known)).toBe('not-found');
+    expect(await update(id, 'Belegt', [{ id: uuidv7(), label: 'klein' }])).toBe('validation-failed');
+    expect(await update(id, 'Belegt', known)).toBe('name-taken');
+
+    let changed = false;
+    let waiting: Promise<unknown> = Promise.resolve();
+    await testDb.db.transaction(async (tx) => {
+      await tx.select().from(scoreImportLock).for('update');
+      waiting = update(id, 'Besetzung neu', known).then(() => (changed = true));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(changed).toBe(false);
+    });
+    await waiting;
+    expect(changed).toBe(true);
+  });
 });

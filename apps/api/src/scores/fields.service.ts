@@ -25,9 +25,9 @@ export class FieldsService {
   }
 
   async update(fieldId: string, body: UpdateFieldBody): Promise<void> {
-    if (await this.repo.nameTaken(body.name, fieldId)) throw ProblemException.conflict('name-taken');
-    const updated = await withNameTaken(() => this.repo.update(fieldId, body, (current) => this.checkUpdate(current, body)));
-    if (!updated) throw ProblemException.notFound();
+    const result = await withNameTaken(() => this.repo.update(fieldId, body, (current) => this.checkUpdate(current, body)));
+    if (result === 'not-found') throw ProblemException.notFound();
+    if (result === 'name-taken') throw ProblemException.conflict('name-taken');
   }
 
   async usage(fieldId: string): Promise<FieldUsageResponse> {

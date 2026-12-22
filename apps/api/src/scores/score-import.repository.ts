@@ -1,13 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, inArray } from 'drizzle-orm';
-import { ProblemException } from '../common/problem-details/problem.exception';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { isLockTimeout } from '../db/db-errors';
-import { FIELD_ENTITY, fieldDefinitions, fieldOptions, folderEntries, folders, scoreImportLock, scores } from '../db/schema';
+import { FIELD_ENTITY, fieldDefinitions, fieldOptions, folderEntries, folders, scores } from '../db/schema';
 import { nextPosition } from '../db/table-helpers';
 import { folderNumberSortKey } from '../folders/folder-number';
 import { assertActiveEnsemble } from '../library/library-helpers';
 import { FieldsRepository } from './fields.repository';
+import { lockImports } from './import-lock';
 import type { FieldPlan, FolderPlan, FolderRequest, ImportPlan, ImportSource, ScoreState, StoredFolder } from './score-import-plan';
 import { matchKey } from './score-import-values';
 import { ScoresRepository } from './scores.repository';
@@ -102,14 +101,5 @@ export class ScoreImportRepository {
       }
       await tx.update(folders).set({ updatedAt: new Date() }).where(eq(folders.id, folder.id));
     }
-  }
-}
-
-async function lockImports(tx: Tx): Promise<void> {
-  try {
-    await tx.select({ id: scoreImportLock.id }).from(scoreImportLock).where(eq(scoreImportLock.id, 1)).for('update');
-  } catch (error) {
-    if (isLockTimeout(error)) throw ProblemException.conflict('import-busy', 'Another score import is still running');
-    throw error;
   }
 }

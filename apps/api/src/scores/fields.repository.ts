@@ -6,8 +6,11 @@ import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { FIELD_ENTITY, fieldDefinitions, fieldOptions, scoreFieldValues } from '../db/schema';
 import { assertPermutation, nextPosition, replaceRows } from '../db/table-helpers';
+import { lockImports } from './import-lock';
 
 const SCORE_FIELD = eq(fieldDefinitions.entity, FIELD_ENTITY.score);
+
+export type FieldUpdateResult = 'updated' | 'not-found' | 'name-taken';
 
 @Injectable()
 export class FieldsRepository {
@@ -31,8 +34,8 @@ export class FieldsRepository {
     }));
   }
 
-  async nameTaken(name: string, exceptId?: string): Promise<boolean> {
-    const [row] = await this.db
+  async nameTaken(name: string, exceptId?: string, db: Database | Tx = this.db): Promise<boolean> {
+    const [row] = await db
       .select({ id: fieldDefinitions.id })
       .from(fieldDefinitions)
       .where(and(SCORE_FIELD, sql`lower(${fieldDefinitions.name}) = lower(${name})`, exceptId ? ne(fieldDefinitions.id, exceptId) : undefined));
@@ -57,24 +60,31 @@ export class FieldsRepository {
     });
   }
 
-  async update(fieldId: string, body: UpdateFieldBody, assertAllowed: (current: FieldDef) => void): Promise<boolean> {
+  async update(fieldId: string, body: UpdateFieldBody, assertAllowed: (current: FieldDef) => void): Promise<FieldUpdateResult> {
     return this.db.transaction(async (tx) => {
+      await lockImports(tx);
       await tx.select({ id: fieldDefinitions.id }).from(fieldDefinitions).where(and(eq(fieldDefinitions.id, fieldId), SCORE_FIELD)).for('update');
       const current = (await this.list(tx)).find((f) => f.id === fieldId);
-      if (!current) return false;
+      if (!current) return 'not-found';
       assertAllowed(current);
+      if (await this.nameTaken(body.name, fieldId, tx)) return 'name-taken';
 
       await tx.update(fieldDefinitions).set({ name: body.name, required: body.required }).where(eq(fieldDefinitions.id, fieldId));
       const options = body.options.map((o, position) => ({ id: o.id ?? uuidv7(), label: o.label, position }));
       await replaceRows(tx, fieldOptions, eq(fieldOptions.fieldId, fieldId), options.map((o) => ({ ...o, fieldId })));
-      if (options.length) await this.pruneRemovedOptions(tx, { ...current, name: body.name, required: body.required, options });
-      return true;
+      const kept = new Set(options.map((o) => o.id));
+      const removed = current.options.some((o) => !kept.has(o.id));
+      if (removed && options.length) await this.pruneRemovedOptions(tx, { ...current, name: body.name, required: body.required, options });
+      return 'updated';
     });
   }
 
   async delete(fieldId: string): Promise<boolean> {
-    const [result] = await this.db.delete(fieldDefinitions).where(and(eq(fieldDefinitions.id, fieldId), SCORE_FIELD));
-    return result.affectedRows > 0;
+    return this.db.transaction(async (tx) => {
+      await lockImports(tx);
+      const [result] = await tx.delete(fieldDefinitions).where(and(eq(fieldDefinitions.id, fieldId), SCORE_FIELD));
+      return result.affectedRows > 0;
+    });
   }
 
   async reorder(fieldIds: readonly string[]): Promise<void> {

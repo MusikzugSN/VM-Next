@@ -1000,7 +1000,7 @@ CSV-Import von Stücken mit Spaltenzuordnung, Vorschau und Mappen-Einträgen. ·
 - **Aktion je Zeile** (`action`, sonst automatisch): `create` · `link` (Standard bei Treffer: Mappen-Eintrag ergänzen, nur leere Felder füllen) · `overwrite` (alle zugeordneten, nicht leeren Werte setzen) · `skip`.
 - **Mappen:** Name ohne Groß-/Kleinschreibung im Ensemble `folderEnsembleId` gesucht, fehlende werden angelegt. Steht das Stück schon in der Mappe, bleibt die Nummer (`folder-other-number`); eine belegte Nummer wird nicht vergeben (`folder-number-taken`). Beides sind Warnungen, das Stück wird trotzdem importiert.
 - `dryRun: true` liefert nur die Vorschau; `false` schreibt alles in **einer** Transaktion. Zeilen mit Fehler (`level: "error"`) werden nicht importiert, die übrigen schon.
-- Schreibende Importe laufen nacheinander (Sperrzeile `score_import_lock`): Der zweite plant auf dem Stand nach dem ersten. Wartet er zu lange, antwortet er mit `409 import-busy`. Die Vorschau wartet nicht. Stücke, die jemand während eines Imports von Hand anlegt oder ändert, sperrt das nicht.
+- Schreibende Importe laufen nacheinander (Sperrzeile `score_import_lock`): Der zweite plant auf dem Stand nach dem ersten. Wartet er zu lange, antwortet er mit `409 import-busy`. Die Vorschau wartet nicht. Stücke, die jemand während eines Imports von Hand anlegt oder ändert, sperrt das nicht. Wer ein Feld ändert oder löscht, wartet ebenso auf einen laufenden Import.
 - **Body** (max. 5000 Zeilen):
 
 ```json
