@@ -1,0 +1,55 @@
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
+
+const PDFJS_BASE = '/pdfjs';
+
+export const PDFJS_ASSETS = {
+  wasmUrl: `${PDFJS_BASE}/wasm/`,
+  standardFontDataUrl: `${PDFJS_BASE}/standard_fonts/`,
+  cMapUrl: `${PDFJS_BASE}/cmaps/`,
+};
+
+type PdfJs = typeof import('pdfjs-dist');
+let pdfjs: Promise<PdfJs> | undefined;
+
+export function loadPdfJs(): Promise<PdfJs> {
+  pdfjs ??= import('pdfjs-dist').then((lib) => {
+    lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
+    return lib;
+  });
+  return pdfjs;
+}
+
+export class PdfSession {
+  private task: PDFDocumentLoadingTask | undefined;
+  private version = 0;
+
+  constructor(private readonly loadLibrary: () => Promise<Pick<PdfJs, 'getDocument'>> = loadPdfJs) {}
+
+  async open(source: string | Uint8Array): Promise<PDFDocumentProxy | null> {
+    const version = ++this.version;
+    const outdated = () => version !== this.version;
+    try {
+      await this.release();
+      const lib = await this.loadLibrary();
+      if (outdated()) return null;
+      const input = typeof source === 'string' ? { url: source, withCredentials: true } : { data: source.slice() };
+      this.task = lib.getDocument({ ...input, ...PDFJS_ASSETS });
+      const doc = await this.task.promise;
+      return outdated() ? null : doc;
+    } catch (error) {
+      if (outdated()) return null;
+      throw error;
+    }
+  }
+
+  close(): Promise<void> {
+    this.version++;
+    return this.release();
+  }
+
+  private async release(): Promise<void> {
+    const task = this.task;
+    this.task = undefined;
+    await task?.destroy();
+  }
+}

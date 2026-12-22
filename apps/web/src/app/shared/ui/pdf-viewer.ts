@@ -13,33 +13,12 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
 import { VmIconButton } from '@vm-web/ui';
 
 import { observeWidth } from './observe-width';
-
-/** Where the pdf.js worker and its resources are served (copied by the build, see project.json). */
-const PDFJS_BASE = '/pdfjs';
-
-/** The runtime files of pdf.js; part of every `getDocument` call. */
-export const PDFJS_ASSETS = {
-  wasmUrl: `${PDFJS_BASE}/wasm/`,
-  standardFontDataUrl: `${PDFJS_BASE}/standard_fonts/`,
-  cMapUrl: `${PDFJS_BASE}/cmaps/`,
-};
-
-type PdfJs = typeof import('pdfjs-dist');
-let pdfjs: Promise<PdfJs> | undefined;
-
-/** pdf.js is loaded on first use only (≈ 400 kB), never in the initial bundle. */
-export function loadPdfJs(): Promise<PdfJs> {
-  pdfjs ??= import('pdfjs-dist').then((lib) => {
-    lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
-    return lib;
-  });
-  return pdfjs;
-}
+import { PdfSession } from './pdf-session';
 
 /** Page buttons are shown up to this count; above it only previous/next. */
 export const MAX_PAGE_BUTTONS = 10;
@@ -72,10 +51,8 @@ export class PdfViewer {
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private doc: PDFDocumentProxy | undefined;
-  /** The loading task owns the document; destroying it frees the worker resources (pdf.js 6). */
-  private task: PDFDocumentLoadingTask | undefined;
+  private readonly pdf = new PdfSession();
   private renderTask: RenderTask | undefined;
-  private loadId = 0;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
@@ -87,8 +64,8 @@ export class PdfViewer {
       this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => void this.render()));
     });
     this.destroyRef.onDestroy(() => {
-      this.renderTask?.cancel();
-      void this.task?.destroy();
+      this.reset();
+      void this.pdf.close();
     });
   }
 
@@ -100,40 +77,33 @@ export class PdfViewer {
   }
 
   private async load(src: string): Promise<void> {
-    const id = ++this.loadId;
     this.state.set('loading');
-    this.renderTask?.cancel();
-    await this.task?.destroy();
-    this.task = undefined;
-    this.doc = undefined;
+    this.reset();
+    let doc: PDFDocumentProxy | null = null;
     try {
-      const lib = await loadPdfJs();
-      const task = lib.getDocument({
-        url: src,
-        withCredentials: true,
-        ...PDFJS_ASSETS,
-      });
-      this.task = task;
-      const doc = await task.promise;
-      if (id !== this.loadId) {
-        await task.destroy();
-        return;
-      }
+      doc = await this.pdf.open(src);
+      if (!doc) return;
       this.doc = doc;
       this.pageCount.set(doc.numPages);
       this.pages.set(Array.from({ length: doc.numPages }, (_, i) => i + 1));
       this.page.set(1);
       await this.render();
-      this.state.set('ready');
+      if (this.doc === doc) this.state.set('ready');
     } catch {
-      if (id === this.loadId) this.state.set('error');
+      if (!doc || this.doc === doc) this.state.set('error');
     }
+  }
+
+  private reset(): void {
+    this.renderTask?.cancel();
+    this.doc = undefined;
   }
 
   private async render(): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
     const page = await doc.getPage(this.page());
+    if (doc !== this.doc) return;
     const frameWidth = this.frame().nativeElement.clientWidth - 32;
     const base = page.getViewport({ scale: 1 });
     const scale = Math.max(0.25, Math.min(frameWidth / base.width, 2.5));

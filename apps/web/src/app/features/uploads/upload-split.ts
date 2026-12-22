@@ -15,16 +15,16 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert } from '@ng-icons/lucide';
-import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 import { VmButton, VmCheckbox } from '@vm-web/ui';
 
 import { SessionStore } from '../../core/auth/session.store';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
 import { PluralPipe } from '../../core/i18n/plural.pipe';
-import { loadPdfJs, PDFJS_ASSETS } from '../../shared/ui/pdf-viewer';
+import { PdfSession } from '../../shared/ui/pdf-session';
 import { ScoreSearchSelect, type ChosenScore } from '../../shared/ui/score-search-select';
 import { VoiceSelect } from '../../shared/ui/voice-select';
+import { PageCanvases } from './page-canvases';
 import { takenVoices } from './upload-model';
 import {
   firstSection,
@@ -88,7 +88,7 @@ export class UploadSplit {
   protected readonly working = signal(false);
   protected readonly error = signal(false);
   protected readonly canCreateScore = computed(() => this.session.can('score.create'));
-  private readonly sizes = signal(new Map<number, number>());
+  private readonly ratios = signal(new Map<number, number>());
 
   protected readonly ranges = computed(() => sectionRanges(this.sections(), this.pageCount()));
   protected readonly current = computed<SplitRange | null>(() => this.ranges()[sectionIndexAt(this.sections(), this.currentPage())] ?? null);
@@ -103,9 +103,9 @@ export class UploadSplit {
   );
 
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
-  private doc: PDFDocumentProxy | undefined;
+  private readonly pdf = new PdfSession();
+  private canvases: PageCanvases | undefined;
   private bytes: ArrayBuffer | undefined;
-  private readonly rendered = new Set<number>();
   private observer: IntersectionObserver | undefined;
   private frame = 0;
   private pinnedUntil = 0;
@@ -115,7 +115,8 @@ export class UploadSplit {
     this.destroyRef.onDestroy(() => {
       this.observer?.disconnect();
       cancelAnimationFrame(this.frame);
-      void this.doc?.loadingTask.destroy();
+      this.canvases?.clear();
+      void this.pdf.close();
     });
   }
 
@@ -135,7 +136,7 @@ export class UploadSplit {
   }
 
   protected ratio(page: number): string {
-    return String(this.sizes().get(page) ?? 1 / Math.SQRT2);
+    return String(this.ratios().get(page) ?? 1 / Math.SQRT2);
   }
 
   protected chosen(section: SplitSection): ChosenScore | null {
@@ -212,51 +213,31 @@ export class UploadSplit {
   private async load(): Promise<void> {
     try {
       this.bytes = await this.file().arrayBuffer();
-      const lib = await loadPdfJs();
-      // pdf.js takes over (detaches) the buffer it gets, so it reads a copy.
-      this.doc = await lib.getDocument({
-        data: new Uint8Array(this.bytes.slice(0)),
-        ...PDFJS_ASSETS,
-      }).promise;
+      const doc = await this.pdf.open(new Uint8Array(this.bytes));
+      if (!doc) return;
+      this.canvases = new PageCanvases(PAGE_WIDTH, (page) => doc.getPage(page), (page, ratio) => this.ratios.update((known) => new Map(known).set(page, ratio)));
       this.sections.set(firstSection(this.preset()));
-      this.pageCount.set(this.doc.numPages);
+      this.pageCount.set(doc.numPages);
       this.state.set('ready');
-      // Pages are rendered when they come close to the visible area.
-      afterNextRender(() => this.observe(), { injector: this.injector });
+      afterNextRender(() => this.observe(this.canvases), { injector: this.injector });
     } catch {
       this.state.set('error');
     }
   }
 
-  private observe(): void {
+  private observe(canvases: PageCanvases | undefined): void {
     const root = this.scroller().nativeElement;
-    const observer = new IntersectionObserver(
+    this.observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) void this.render(Number((entry.target as HTMLElement).dataset['canvas']), entry.target as HTMLCanvasElement);
+        for (const { target, isIntersecting } of entries) {
+          const canvas = target as HTMLCanvasElement;
+          const page = Number(canvas.dataset['canvas']);
+          if (isIntersecting) void canvases?.show(page, canvas);
+          else canvases?.hide(page);
         }
       },
       { root, rootMargin: '800px 0px' },
     );
-    root.querySelectorAll('canvas[data-canvas]').forEach((canvas) => observer.observe(canvas));
-    this.observer = observer;
-  }
-
-  private async render(pageNumber: number, canvas: HTMLCanvasElement): Promise<void> {
-    if (!this.doc || this.rendered.has(pageNumber)) return;
-    this.rendered.add(pageNumber);
-    this.observer?.unobserve(canvas);
-    try {
-      const page = await this.doc.getPage(pageNumber);
-      const base = page.getViewport({ scale: 1 });
-      this.sizes.update((m) => new Map(m).set(pageNumber, base.width / base.height));
-      const scale = (PAGE_WIDTH / base.width) * (window.devicePixelRatio || 1);
-      const viewport = page.getViewport({ scale });
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      await page.render({ canvas, viewport }).promise;
-    } catch {
-      this.rendered.delete(pageNumber);
-    }
+    for (const canvas of root.querySelectorAll('canvas[data-canvas]')) this.observer.observe(canvas);
   }
 }

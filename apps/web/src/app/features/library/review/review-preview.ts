@@ -13,10 +13,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
 import { observeWidth } from '../../../shared/ui/observe-width';
-import { loadPdfJs, PDFJS_ASSETS } from '../../../shared/ui/pdf-viewer';
+import { PdfSession } from '../../../shared/ui/pdf-session';
 import type { CropMargins, Rotation } from './review-model';
 
 @Component({
@@ -39,10 +39,9 @@ export class ReviewPreview {
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly destroyRef = inject(DestroyRef);
-  private task: PDFDocumentLoadingTask | undefined;
+  private readonly pdf = new PdfSession();
   private doc: PDFDocumentProxy | undefined;
   private renderTask: RenderTask | undefined;
-  private loadId = 0;
   private rendered = false;
 
   constructor() {
@@ -62,34 +61,30 @@ export class ReviewPreview {
       void this.render();
     });
     this.destroyRef.onDestroy(() => {
-      this.renderTask?.cancel();
-      void this.task?.destroy();
+      this.reset();
+      void this.pdf.close();
     });
   }
 
   private async load(src: string | Uint8Array): Promise<void> {
-    const id = ++this.loadId;
     this.state.set('loading');
-    this.renderTask?.cancel();
-    await this.task?.destroy();
-    this.task = undefined;
-    this.doc = undefined;
+    this.reset();
+    let doc: PDFDocumentProxy | null = null;
     try {
-      const lib = await loadPdfJs();
-      const task = lib.getDocument(typeof src === 'string' ? { url: src, withCredentials: true, ...PDFJS_ASSETS } : { data: src.slice(), ...PDFJS_ASSETS });
-      this.task = task;
-      const doc = await task.promise;
-      if (id !== this.loadId) {
-        await task.destroy();
-        return;
-      }
+      doc = await this.pdf.open(src);
+      if (!doc) return;
       this.doc = doc;
       this.pageCount.emit(doc.numPages);
       await this.render();
-      this.state.set('ready');
+      if (this.doc === doc) this.state.set('ready');
     } catch {
-      if (id === this.loadId) this.state.set('error');
+      if (!doc || this.doc === doc) this.state.set('error');
     }
+  }
+
+  private reset(): void {
+    this.renderTask?.cancel();
+    this.doc = undefined;
   }
 
   private async render(): Promise<void> {
@@ -97,6 +92,7 @@ export class ReviewPreview {
     if (!doc || !this.rendered) return;
     const pageNumber = Math.min(Math.max(1, this.page()), doc.numPages);
     const page = await doc.getPage(pageNumber);
+    if (doc !== this.doc) return;
     const rotation = (page.rotate + this.rotation()) % 360;
     const base = page.getViewport({ scale: 1, rotation });
     const available = this.frame().nativeElement.clientWidth - 32;
