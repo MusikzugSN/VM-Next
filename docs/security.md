@@ -88,3 +88,11 @@ Betrifft V-23, V-25, D-1, S-6. Stand: Dezember 2026.
 - Das Token eines Druckauftrags erscheint weder im Log noch im Feld `instance` der Fehlerantwort, sondern als `:token`.
 - Passt eine Antwort nicht zu ihrem Schema, stehen nur Feldpfad und Fehlerart im Log.
 - Das Zugriffslog von nginx enthält keine Query-Parameter, keinen Referrer und keine Tokens aus Pfaden. Das Fehlerlog von nginx nennt bei nicht erreichbarer API weiterhin die ganze Anfragezeile; das lässt sich in nginx nicht ändern.
+
+## Verbindung zur Datenbank
+
+Betrifft S-5. Stand: Dezember 2026.
+
+`mysql2` steht fest auf `~3.25.0`. Ab 3.26 lehnt der Treiber die Anmeldung mit `caching_sha2_password` (Standard von MySQL 8.4) ab, wenn die Verbindung kein TLS nutzt und kein RSA-Schlüssel des Servers hinterlegt ist. `deploy/docker-compose.yml` verbindet API und Datenbank ohne TLS im internen Netz; die API käme dort nicht mehr hoch. Die Tests in der CI zeigen das nicht unbedingt, weil MySQL eine frühere Anmeldung zwischenspeichert.
+
+Vor einem Update muss feststehen, wie sich die API anmeldet: über TLS, mit hinterlegtem Schlüssel oder mit `allowPublicKeyRetrieval`. Das Update danach mit einem frisch gestarteten MySQL prüfen.
