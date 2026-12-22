@@ -27,10 +27,10 @@ async function bootstrap() {
 
   if (process.env['NX_READY_SIGNAL_SOCKET']) {
     try {
-      const load = new Function('s', 'return import(s)') as (
+      const importWithoutBundling = new Function('s', 'return import(s)') as (
         s: string,
       ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
-      (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
+      (await importWithoutBundling('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
     } catch {
       Logger.debug('Nx ready signal not available', 'Bootstrap');
     }

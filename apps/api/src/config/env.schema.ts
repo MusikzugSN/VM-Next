@@ -27,7 +27,10 @@ const envSchema = z.object({
 
   PUBLIC_BASE_URL: z.url(),
 
-  DATABASE_URL: z.string().regex(/^mysql:\/\//, 'must be a mysql:// URL'),
+  DATABASE_URL: z
+    .string()
+    .regex(/^mysql:\/\//, 'must be a mysql:// URL')
+    .refine((url) => URL.canParse(url), 'is no valid URL; percent-encode special characters like / # ? in the password'),
   DB_MIGRATE_ON_START: booleanString.default(true),
 
   FILE_STORAGE_PATH: z.string().min(1),

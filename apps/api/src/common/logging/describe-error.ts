@@ -58,10 +58,10 @@ function isDatabaseError(error: unknown): error is { code: string; sqlMessage: s
 
 const NAMES_IN_DATABASE_ERRORS = [
   /for key '([^']+)'$/,
-  /CONSTRAINT `([^`]+)`/,
   /^Check constraint '([^']+)'/,
   /^(?:Unknown column|Column|Field) '([^']+)'/,
   /for column '([^']+)' at row \d+$/,
+  /CONSTRAINT `([^`]+)`/,
 ];
 
 function nameIn(sqlMessage: string): string {
