@@ -31,7 +31,8 @@ export class CodeScanner {
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private stream: MediaStream | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private run = 0;
   protected readonly failed = signal(false);
 
   constructor() {
@@ -44,31 +45,46 @@ export class CodeScanner {
   }
 
   private async start(video: HTMLVideoElement): Promise<void> {
+    this.stop();
     const Detector = barcodeDetector();
-    if (!Detector || this.stream) return;
+    if (!Detector) return;
+    const run = this.run;
     this.failed.set(false);
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      video.srcObject = this.stream;
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (run !== this.run) return stopTracks(stream);
+      this.stream = stream;
+      video.srcObject = stream;
       await video.play();
-      const detector = new Detector({ formats: ['qr_code'] });
-      this.timer = setInterval(async () => {
-        const [found] = await detector.detect(video).catch(() => []);
-        const code = found ? formCodeFromUrl(found.rawValue) : null;
-        if (!code) return;
-        this.open.set(false);
-        this.scanned.emit(code);
-      }, SCAN_INTERVAL_MS);
+      if (run === this.run) void this.scan(new Detector({ formats: ['qr_code'] }), video, run);
     } catch {
+      if (run !== this.run) return;
       this.failed.set(true);
       this.stop();
     }
   }
 
+  private async scan(detector: Detector, video: HTMLVideoElement, run: number): Promise<void> {
+    const [found] = await detector.detect(video).catch(() => []);
+    if (run !== this.run) return;
+    const code = found ? formCodeFromUrl(found.rawValue) : null;
+    if (!code) {
+      this.timer = setTimeout(() => void this.scan(detector, video, run), SCAN_INTERVAL_MS);
+      return;
+    }
+    this.stop();
+    this.open.set(false);
+    this.scanned.emit(code);
+  }
+
   private stop(): void {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
-    this.stream?.getTracks().forEach((track) => track.stop());
+    this.run++;
+    clearTimeout(this.timer);
+    if (this.stream) stopTracks(this.stream);
     this.stream = null;
   }
+}
+
+function stopTracks(stream: MediaStream): void {
+  stream.getTracks().forEach((track) => track.stop());
 }
