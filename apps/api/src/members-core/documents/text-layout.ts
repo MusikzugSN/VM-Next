@@ -34,7 +34,7 @@ export function germanDate(isoDate: string): string {
 }
 
 export function excelSheetName(name: string, taken: ReadonlySet<string>): string {
-  const base = name.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31) || 'Tabelle';
+  const base = name.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31).replace(/^[' ]+|[' ]+$/g, '') || 'Tabelle';
   let candidate = base;
   for (let n = 2; taken.has(candidate.toLowerCase()); n++) candidate = `${base.slice(0, 31 - String(n).length - 1)} ${n}`;
   return candidate;
