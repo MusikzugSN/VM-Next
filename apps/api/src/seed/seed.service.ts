@@ -4,12 +4,14 @@ import { lineupTemplateFile, rolesFile } from './defaults';
 import { SESSION_KEY_PREFIX } from '../access/session.store';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { cacheEntries, clubSettings, ensembles, rolePermissions, roles, seedLock, systemState } from '../db/schema';
+import { accountingCategories, cacheEntries, clubSettings, ensembles, rolePermissions, roles, seedLock, systemState } from '../db/schema';
+import { DEFAULT_ACCOUNTING_CATEGORIES } from './default-accounting-categories';
 import { loadDefaultRoles, type DefaultRole } from './default-roles';
 import { importLineupTemplate, loadLineupTemplate } from './lineup-template';
 
 export const INITIAL_SEED_KEY = 'seed.initial';
 export const LINEUP_SEED_KEY = 'seed.lineup-template';
+export const ACCOUNTING_SEED_KEY = 'seed.accounting-categories';
 export const ADMIN_ROLE_NAME_KEY = 'seed.admin-role-name';
 export const SESSIONS_WITHOUT_TOKENS_KEY = 'auth.sessions-without-idp-tokens';
 export const FORMER_ADMIN_ROLE_NAME = 'Administrator:in';
@@ -25,7 +27,19 @@ export class SeedService implements OnApplicationBootstrap {
     await this.runInitialSeed(rolesFile());
     await this.runAdminRoleRename(rolesFile());
     await this.runLineupTemplateSeed(lineupTemplateFile());
+    await this.runAccountingSeed();
     await this.endSessionsWithIdpTokens();
+  }
+
+  async runAccountingSeed(): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      await tx.select().from(seedLock).where(eq(seedLock.id, 1)).for('update');
+      const [done] = await tx.select().from(systemState).where(eq(systemState.key, ACCOUNTING_SEED_KEY));
+      if (done) return false;
+      await tx.insert(accountingCategories).values(DEFAULT_ACCOUNTING_CATEGORIES.map(([name, direction, sphere]) => ({ id: uuidv7(), name, direction, sphere })));
+      await tx.insert(systemState).values({ key: ACCOUNTING_SEED_KEY, value: { categories: DEFAULT_ACCOUNTING_CATEGORIES.length, at: new Date().toISOString() } });
+      return true;
+    });
   }
 
   async endSessionsWithIdpTokens(): Promise<boolean> {

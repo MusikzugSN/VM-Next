@@ -58,6 +58,14 @@ const TITLES: Record<ProblemCode, string> = {
   'import-not-ready': 'Import not ready',
   'import-rollback-blocked': 'Import cannot be rolled back',
   'import-rollback-expired': 'Import rollback period has ended',
+  'entry-posted': 'Entry is posted',
+  'entry-incomplete': 'Entry is incomplete',
+  'entry-already-reversed': 'Entry is already reversed',
+  'period-closed': 'Period is closed',
+  'account-in-use': 'Account is in use',
+  'closing-blocked': 'Closing is blocked',
+  'audit-finished': 'Cash audit is finished',
+  'audit-incomplete': 'Cash audit is incomplete',
   'internal-error': 'Internal error',
 };
 

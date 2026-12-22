@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "roles": [
     {
       "key": "admin",
@@ -20,6 +20,16 @@
       "key": "board",
       "name": "Vorstand",
       "permissions": ["member.view", "event.*", "member.read", "member.create", "member.write", "member.delete", "member.criminal-record-read", "member.criminal-record", "member.applications", "member.reports", "member.settings-read", "member.settings"]
+    },
+    {
+      "key": "treasurer",
+      "name": "Kassierer:in",
+      "permissions": ["accounting.view", "accounting.book", "accounting.receipts", "accounting.close", "accounting.settings"]
+    },
+    {
+      "key": "auditor",
+      "name": "Kassenprüfer:in",
+      "permissions": ["accounting.audit"]
     }
   ]
 }

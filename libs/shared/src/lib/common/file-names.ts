@@ -11,6 +11,8 @@ export function sanitizeFileName(name: string): string {
   return cleaned || 'Dokument';
 }
 
-export function downloadFileName(base: string, extension: 'pdf' | 'zip'): string {
+export type DownloadExtension = 'pdf' | 'zip' | 'jpg' | 'png' | 'xml';
+
+export function downloadFileName(base: string, extension: DownloadExtension): string {
   return `${sanitizeFileName(base).slice(0, FILE_NAME_MAX).trim()}.${extension}`;
 }

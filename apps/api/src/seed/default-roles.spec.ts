@@ -35,7 +35,7 @@ describe('default roles', () => {
   it('loads the shipped file (R-5, F-2, F-3)', async () => {
     const { roles } = await loadDefaultRoles(join(__dirname, '../../defaults/roles.default.json'));
     const byKey = Object.fromEntries(roles.map((r) => [r.key, r.permissions]));
-    expect(Object.keys(byKey)).toEqual(['admin', 'musician', 'librarian', 'board']);
+    expect(Object.keys(byKey)).toEqual(['admin', 'musician', 'librarian', 'board', 'treasurer', 'auditor']);
     expect(byKey['admin']).toEqual(ALL_PERMISSIONS);
     expect(byKey['musician']).toEqual(['sheet.upload']);
     expect(byKey['librarian']).toEqual(expect.arrayContaining(['score.delete', 'sheet.approve', 'sheet.upload', 'ensemble.print-setup', 'member.view']));

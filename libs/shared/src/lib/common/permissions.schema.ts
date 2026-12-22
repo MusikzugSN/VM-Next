@@ -35,6 +35,12 @@ export const SINGLE_PERMISSIONS = {
   'member.settings-read': 'club',
   'member.settings': 'club',
   'ensemble.print-setup': 'ensemble',
+  'accounting.view': 'ensemble',
+  'accounting.book': 'ensemble',
+  'accounting.receipts': 'ensemble',
+  'accounting.close': 'club',
+  'accounting.audit': 'club',
+  'accounting.settings': 'club',
 } as const satisfies Record<string, PermissionScope>;
 
 type AreaPermission = `${PermissionArea}.${PermissionAction}`;
@@ -55,6 +61,7 @@ export const IMPLIED_PERMISSIONS: Partial<Record<Permission, readonly Permission
   'member.delete': ['member.write', 'member.read'],
   'member.criminal-record': ['member.criminal-record-read'],
   'member.settings': ['member.settings-read'],
+  'accounting.book': ['accounting.view', 'accounting.receipts'],
 };
 
 type MatrixCells = Partial<Record<PermissionAction, Permission>>;
@@ -90,6 +97,16 @@ export const PERMISSION_MODULES: readonly { module: string; rows: readonly Permi
       { row: 'criminal-record', cells: { view: 'member.criminal-record-read', edit: 'member.criminal-record' } },
       { row: 'reports', cells: { view: 'member.reports' } },
       { row: 'member-settings', cells: { view: 'member.settings-read', edit: 'member.settings' } },
+    ],
+  },
+  {
+    module: 'accounting',
+    rows: [
+      { row: 'accounting', cells: { view: 'accounting.view', edit: 'accounting.book' } },
+      { row: 'accounting-receipts', cells: { create: 'accounting.receipts' } },
+      { row: 'accounting-closing', cells: { edit: 'accounting.close' } },
+      { row: 'accounting-audit', cells: { edit: 'accounting.audit' } },
+      { row: 'accounting-settings', cells: { edit: 'accounting.settings' } },
     ],
   },
   {

@@ -425,13 +425,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
   describe('roles (S-3, R-3, R-5, R-7)', () => {
     it('lists default roles with markers and returns the matrix structure', async () => {
       const items = (await api('sara', 'role-list')).body.items;
-      expect(names(items)).toEqual(['Musiker:in', 'Notenwart:in', 'Vereinsverwaltung', 'Vorstand']);
+      expect(names(items)).toEqual(['Kassenprüfer:in', 'Kassierer:in', 'Musiker:in', 'Notenwart:in', 'Vereinsverwaltung', 'Vorstand']);
       const byKey = (key: string) => items.find((item: { defaultKey: string }) => item.defaultKey === key);
       expect(byKey('admin')).toMatchObject({ hasClubPermissions: true, modifiedFromDefault: false, assignmentCount: 1 });
       expect(byKey('musician')).toMatchObject({ hasClubPermissions: false });
       const catalog = (await api('sara', 'permission-catalog')).body;
       expect(catalog.actions).toEqual(['view', 'create', 'edit', 'delete']);
-      expect(catalog.modules.map((m: { module: string }) => m.module)).toEqual(['library', 'members', 'system']);
+      expect(catalog.modules.map((m: { module: string }) => m.module)).toEqual(['library', 'members', 'accounting', 'system']);
       const rows = catalog.modules.flatMap((m: { rows: { row: string; scope: string; cells: Record<string, string> }[] }) => m.rows);
       expect(rows.find((r: { row: string }) => r.row === 'member-settings')).toEqual({ row: 'member-settings', scope: 'club', cells: { view: 'member.settings-read', edit: 'member.settings' } });
       expect(rows.flatMap((r: { cells: Record<string, string> }) => Object.values(r.cells)).sort()).toEqual([...ALL_PERMISSIONS].sort());
@@ -461,8 +461,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
     it('re-creates deleted default roles and resets the others (R-5)', async () => {
       expect((await api('sara', `roles/${ids.role_librarian}/delete`, {})).status).toBe(204);
       await api('sara', `roles/${ids.role_board}/rename`, { name: 'Vorstandschaft' });
-      expect((await api('sara', 'roles/reset-defaults', {})).body).toEqual({ reset: 3, recreated: 1 });
-      expect(names((await api('sara', 'role-list')).body.items)).toEqual(['Musiker:in', 'Notenwart:in', 'Vereinsverwaltung', 'Vorstand']);
+      expect((await api('sara', 'roles/reset-defaults', {})).body).toEqual({ reset: 5, recreated: 1 });
+      expect(names((await api('sara', 'role-list')).body.items)).toEqual(['Kassenprüfer:in', 'Kassierer:in', 'Musiker:in', 'Notenwart:in', 'Vereinsverwaltung', 'Vorstand']);
     });
   });
 

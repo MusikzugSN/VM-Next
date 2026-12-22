@@ -78,6 +78,18 @@ export const APP_ROUTES = {
     membership: '/members/memberships/:membershipId',
     member: '/members/:memberId',
   },
+
+  accounting: {
+    root: '/accounting',
+    entries: '/accounting/entries',
+    entry: '/accounting/entries/:entryId',
+    receipts: '/accounting/receipts',
+    accounts: '/accounting/accounts',
+    reports: '/accounting/reports',
+    closing: '/accounting/closing',
+    audit: '/accounting/audit',
+    settings: '/accounting/settings',
+  },
 } as const;
 
 export const DEFAULT_APP_PATH = APP_ROUTES.me.root;

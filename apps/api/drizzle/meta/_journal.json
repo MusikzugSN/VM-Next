@@ -190,6 +190,20 @@
       "when": 1797947454720,
       "tag": "0026_score_import_lock_row",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1797974872381,
+      "tag": "0027_common_thunderbolts",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1797974878833,
+      "tag": "0028_accounting_settings_row",
+      "breakpoints": true
     }
   ]
 }

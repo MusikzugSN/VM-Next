@@ -24,6 +24,7 @@ import { MailModule } from '../mail/mail.module';
 import { MaintenanceModule } from '../maintenance/maintenance.module';
 import { JoinModule } from '../join/join.module';
 import { MemberImportModule } from '../member-import/member-import.module';
+import { AccountingModule } from '../accounting/accounting.module';
 import { MailingModule } from '../mailing/mailing.module';
 import { ReportsModule } from '../reports/reports.module';
 import { MembersCoreModule } from '../members-core/members-core.module';
@@ -70,6 +71,7 @@ import { SystemModule } from '../system/system.module';
     MemberImportModule,
     ReportsModule,
     MailingModule,
+    AccountingModule,
   ],
   controllers: [HealthController],
   providers: [

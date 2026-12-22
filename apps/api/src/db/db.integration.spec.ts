@@ -46,7 +46,7 @@ describe.skipIf(!TEST_DATABASE_URL)('database integration: auth and seed (TEST_D
     expect(await seed.runInitialSeed(ROLES_FILE)).toBe(false);
 
     const roles = await db.select().from(schema.roles);
-    expect(roles.map((r) => r.defaultKey).sort()).toEqual(['admin', 'board', 'librarian', 'musician']);
+    expect(roles.map((r) => r.defaultKey).sort()).toEqual(['admin', 'auditor', 'board', 'librarian', 'musician', 'treasurer']);
     const [admin] = roles.filter((r) => r.defaultKey === 'admin');
     const adminPermissions = await db.select().from(schema.rolePermissions).where(eq(schema.rolePermissions.roleId, admin.id));
     expect(adminPermissions).toHaveLength(ALL_PERMISSIONS.length);

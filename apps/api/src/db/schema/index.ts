@@ -17,3 +17,4 @@ export * from './score-import-lock';
 export * from './seed-lock';
 export * from './legal';
 export * from './members';
+export * from './accounting';
