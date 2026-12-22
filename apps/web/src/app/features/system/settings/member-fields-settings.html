@@ -20,7 +20,7 @@
             @if (field.options.length) {
               · {{ optionLabels(field) }}
             }
-            · {{ 'system.settings.memberFields.valueCount' | transloco: { count: field.valueCount } }}
+            · {{ 'system.settings.memberFields.valueCount' | tPlural: field.valueCount }}
           </span>
           <span class="text-body-medium">{{ 'system.settings.memberFields.purpose' | transloco: { purpose: field.purpose } }}</span>
         </span>

@@ -657,7 +657,10 @@
       "select": "{{ name }} auswählen",
       "selectAll": "Alle auswählen",
       "award": "Ausgewählte vergeben",
-      "awardTitle": "{{ count }} Ehrungen als vergeben eintragen",
+      "awardTitle": {
+        "one": "1 Ehrung als vergeben eintragen",
+        "other": "{{ count }} Ehrungen als vergeben eintragen"
+      },
       "awarded": "Ehrungen eingetragen.",
       "consentHint": "Verbandsehrungen ohne Einwilligung zur Weitergabe erscheinen nicht im Export für den Verband.",
       "emptyDue": "In diesem Jahr sind keine Ehrungen fällig.",
@@ -1489,7 +1492,10 @@
         "birthday": "{{ years }}. Geburtstag",
         "anniversary": "{{ years }} Jahre im Verein"
       },
-      "withoutConsent": "{{ count }} weitere Personen haben ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste."
+      "withoutConsent": {
+        "one": "1 weitere Person hat ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste.",
+        "other": "{{ count }} weitere Personen haben ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste."
+      }
     },
     "voting": {
       "summary": "{{ count }} stimmberechtigt (ab {{ minAge }} Jahren)",
@@ -1546,7 +1552,10 @@
     "recipients": {
       "title": "1 · Empfänger",
       "resolve": "Empfänger ermitteln",
-      "count": "{{ count }} Empfänger:innen",
+      "count": {
+        "one": "1 Empfänger:in",
+        "other": "{{ count }} Empfänger:innen"
+      },
       "incomplete": "Nur aus den Ensembles, für die du das Recht hast.",
       "excluded": "{{ count }} ausgenommen – ansehen",
       "show": "Empfänger:innen anzeigen",
@@ -1557,7 +1566,10 @@
         "invalid-email": "ungültige E-Mail-Adresse"
       },
       "copy": "Adressen kopieren",
-      "copied": "{{ count }} Adressen sind kopiert."
+      "copied": {
+        "one": "1 Adresse ist kopiert.",
+        "other": "{{ count }} Adressen sind kopiert."
+      }
     },
     "lists": {
       "label": "Gespeicherte Liste",
@@ -1588,9 +1600,15 @@
       "testSent": "Testmail an {{ email }} geschickt.",
       "sendTo": "An {{ count }} senden",
       "resolveFirst": "Ermittle zuerst die Empfänger:innen.",
-      "confirmTitle": "E-Mail an {{ count }} Empfänger:innen senden?",
+      "confirmTitle": {
+        "one": "E-Mail an 1 Empfänger:in senden?",
+        "other": "E-Mail an {{ count }} Empfänger:innen senden?"
+      },
       "confirmText": "„{{ subject }}“ wird jetzt verschickt. Das lässt sich nicht zurücknehmen.",
-      "queued": "Die E-Mail an {{ count }} Empfänger:innen wird verschickt."
+      "queued": {
+        "one": "Die E-Mail an 1 Empfänger:in wird verschickt.",
+        "other": "Die E-Mail an {{ count }} Empfänger:innen wird verschickt."
+      }
     },
     "history": {
       "title": "Verlauf",

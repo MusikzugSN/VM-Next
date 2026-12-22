@@ -99,7 +99,10 @@
     "present": "Vorhanden",
     "substituted": "Mit Ersatz",
     "missing": "Fehlen",
-    "lineupHint": "Besetzung {{ ensemble }}: {{ count }} Stimmen. Fehlende Stimmen sehen Musiker:innen als „Stimme fehlt“ oder mit Ersatzstimme.",
+    "lineupHint": {
+      "one": "Besetzung {{ ensemble }}: 1 Stimme. Fehlende Stimmen sehen Musiker:innen als „Stimme fehlt“ oder mit Ersatzstimme.",
+      "other": "Besetzung {{ ensemble }}: {{ count }} Stimmen. Fehlende Stimmen sehen Musiker:innen als „Stimme fehlt“ oder mit Ersatzstimme."
+    },
     "noLineup": "Für „{{ ensemble }}“ ist noch keine Besetzung festgelegt. Deshalb lässt sich nicht zeigen, welche Stimmen fehlen.",
     "setLineup": "Besetzung festlegen",
     "askLineup": "Wende dich an die Notenwart:in.",
@@ -175,7 +178,10 @@
       "other": "{{ count }} Stücke"
     },
     "deleteTitle": "Tag „{{ name }}“ löschen?",
-    "deleteText": "Der Tag wird von {{ count }} Stücken entfernt. Das lässt sich nicht rückgängig machen.",
+    "deleteText": {
+      "one": "Der Tag wird von 1 Stück entfernt. Das lässt sich nicht rückgängig machen.",
+      "other": "Der Tag wird von {{ count }} Stücken entfernt. Das lässt sich nicht rückgängig machen."
+    },
     "created": "Der Tag „{{ name }}“ ist angelegt.",
     "renamed": "Der Tag heißt jetzt „{{ name }}“.",
     "deleted": "Der Tag „{{ name }}“ ist gelöscht.",
@@ -246,7 +252,10 @@
     "archiveHint": "Vergangene Events wandern am Folgetag ins Archiv."
   },
   "event": {
-    "setlistCount": "{{ count }} Stücke in der Setlist",
+    "setlistCount": {
+      "one": "1 Stück in der Setlist",
+      "other": "{{ count }} Stücke in der Setlist"
+    },
     "setlist": "Setlist ({{ count }})",
     "orderHint": "Reihenfolge per Ziehen oder mit den Pfeil-Buttons ändern, dann speichern.",
     "discard": "Änderungen verwerfen",

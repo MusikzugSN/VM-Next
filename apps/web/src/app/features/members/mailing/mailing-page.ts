@@ -26,13 +26,14 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { saveBlob } from '../../../core/util/save-blob';
 import { NameDialog } from '../../../shared/ui/name-dialog';
+import { PluralPipe, pluralKey } from '../../../core/i18n/plural.pipe';
 import { SectionProblem } from '../../../shared/ui/section-problem';
 import { RecipientFilterForm } from './recipient-filter';
 import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'vm-mailing-page',
-  imports: [NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, NameDialog, SectionProblem, RecipientFilterForm],
+  imports: [PluralPipe, NgIcon, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, NameDialog, SectionProblem, RecipientFilterForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mailing-page.html',
 })
@@ -99,7 +100,7 @@ export class MailingPage {
 
   protected async copyAddresses(): Promise<void> {
     const addresses = this.resolved()?.recipients.map((r) => r.email) ?? [];
-    await this.actions.run(() => navigator.clipboard.writeText(addresses.join('; ')), { success: { key: 'members.mailing.recipients.copied', params: { count: addresses.length } } });
+    await this.actions.run(() => navigator.clipboard.writeText(addresses.join('; ')), { success: { key: pluralKey('members.mailing.recipients.copied', addresses.length), params: { count: addresses.length } } });
   }
 
   protected async exportXlsx(): Promise<void> {
@@ -163,13 +164,13 @@ export class MailingPage {
 
   protected async send(): Promise<void> {
     const count = this.resolved()?.recipients.length ?? 0;
-    if (!count || !(await this.confirm.confirm('members.mailing.message.confirmTitle', 'members.mailing.message.confirmText', { count, subject: this.subject() }, 'common.actions.send'))) return;
+    if (!count || !(await this.confirm.confirm(pluralKey('members.mailing.message.confirmTitle', count), 'members.mailing.message.confirmText', { count, subject: this.subject() }, 'common.actions.send'))) return;
     const result = await this.actions.runOnce(
       () => this.api.post(apiUrl('mailing', 'send'), { filter: this.filter(), listId: this.listId(), subject: this.subject(), body: this.body(), necessary: this.necessary() }, sendMailResponseSchema),
       { busy: this.sending },
     );
     if (!result) return;
-    this.actions.notify('members.mailing.message.queued', { count: result.value.recipients });
+    this.actions.notify(pluralKey('members.mailing.message.queued', result.value.recipients), { count: result.value.recipients });
     this.history.reload();
   }
 }

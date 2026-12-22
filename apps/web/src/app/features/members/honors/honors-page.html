@@ -188,7 +188,7 @@
   }
 }
 
-<vm-form-dialog [(open)]="awarding" titleKey="members.honors.page.awardTitle" [titleParams]="{ count: selected().size }" [canSubmit]="!!awardedOn()" [busy]="busy()" (submitted)="award()">
+<vm-form-dialog [(open)]="awarding" [titleKey]="selected().size === 1 ? 'members.honors.page.awardTitle.one' : 'members.honors.page.awardTitle.other'" [titleParams]="{ count: selected().size }" [canSubmit]="!!awardedOn()" [busy]="busy()" (submitted)="award()">
   <div class="grid gap-3 sm:grid-cols-2">
     <label vm-field>
       <span vm-field-label>{{ 'members.honors.awardedOn' | transloco }} *</span>

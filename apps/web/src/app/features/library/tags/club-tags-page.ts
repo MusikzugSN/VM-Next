@@ -10,7 +10,7 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { cursorList } from '../../../core/api/cursor-list';
 import { SessionStore } from '../../../core/auth/session.store';
-import { PluralPipe } from '../../../core/i18n/plural.pipe';
+import { PluralPipe, pluralKey } from '../../../core/i18n/plural.pipe';
 import { debounced } from '../../../core/util/debounced';
 import { ListState } from '../../../shared/ui/list-state';
 import { NameDialog } from '../../../shared/ui/name-dialog';
@@ -74,7 +74,7 @@ export class ClubTagsPage {
   }
 
   protected async remove(tag: ClubTagItem): Promise<void> {
-    const done = await this.confirm.confirmedDelete('library.tags.deleteTitle', 'library.tags.deleteText', { name: tag.name, count: tag.scoreCount }, () => this.api.postVoid(apiUrl('tags', 'deleteTag', { tagId: tag.id })), {
+    const done = await this.confirm.confirmedDelete('library.tags.deleteTitle', pluralKey('library.tags.deleteText', tag.scoreCount), { name: tag.name, count: tag.scoreCount }, () => this.api.postVoid(apiUrl('tags', 'deleteTag', { tagId: tag.id })), {
       success: { key: 'library.tags.deleted', params: { name: tag.name } },
     });
     if (done) this.changed();

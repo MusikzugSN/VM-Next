@@ -118,7 +118,7 @@
               </div>
             </dl>
             @if (c.ensemble) {
-              <p class="text-muted-foreground">{{ 'library.score.lineupHint' | transloco: { ensemble: c.ensemble.name, count: c.summary.total } }}</p>
+              <p class="text-muted-foreground">{{ 'library.score.lineupHint' | tPlural: c.summary.total : { ensemble: c.ensemble.name } }}</p>
             }
             <p class="text-muted-foreground">
               {{ 'library.score.substituteHint' | transloco }}

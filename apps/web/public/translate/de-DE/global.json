@@ -573,9 +573,18 @@
     },
     "queue": {
       "list": "Stücke des Druckauftrags",
-      "browserIntro": "Der Auftrag hat {{ count }} Stücke. Du druckst sie nacheinander, jedes über den Druckdialog des Browsers.",
-      "deviceIntro": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln oder teile alle auf einmal.",
-      "deviceIntroOpen": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln.",
+      "browserIntro": {
+        "one": "Der Auftrag hat 1 Stück. Du druckst es über den Druckdialog des Browsers.",
+        "other": "Der Auftrag hat {{ count }} Stücke. Du druckst sie nacheinander, jedes über den Druckdialog des Browsers."
+      },
+      "deviceIntro": {
+        "one": "Der Auftrag hat 1 Stück. Öffne oder teile es.",
+        "other": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln oder teile alle auf einmal."
+      },
+      "deviceIntroOpen": {
+        "one": "Der Auftrag hat 1 Stück. Öffne es.",
+        "other": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln."
+      },
       "printNext": "Stück {{ current }} von {{ total }} drucken",
       "printed": "Gedruckt",
       "opened": "Geöffnet",
@@ -599,7 +608,10 @@
       },
       "summary": "Marschbuch: {{ cards }} auf {{ sheets }}",
       "cut": "Schneide an den Marken auf {{ width }} × {{ height }} cm und lege die untere Hälfte des Stapels unter die obere – dann stimmt die Reihenfolge.",
-      "stacks": "Der Druck kommt in {{ count }} Stapeln zu höchstens 10 Blättern; schneide jeden Stapel für sich.",
+      "stacks": {
+        "one": "Der Druck kommt in 1 Stapel zu höchstens 10 Blättern.",
+        "other": "Der Druck kommt in {{ count }} Stapeln zu höchstens 10 Blättern; schneide jeden Stapel für sich."
+      },
       "browser": "Drucke einseitig in Originalgröße (100 %) – sonst stimmt das Kartenmaß nicht.",
       "block": "Marschbuch, Blätter {{ first }}–{{ last }}",
       "blockOne": "Marschbuch, Blatt {{ first }}"

@@ -38,7 +38,7 @@
       <div class="flex flex-col gap-3 border-t pt-4">
         @if (resolved(); as r) {
           <div>
-            <div class="text-title-large">{{ 'members.mailing.recipients.count' | transloco: { count: r.recipients.length } }}</div>
+            <div class="text-title-large">{{ 'members.mailing.recipients.count' | tPlural: r.recipients.length }}</div>
             @if (!r.complete) {
               <p class="text-body-small text-muted-foreground">{{ 'members.mailing.recipients.incomplete' | transloco }}</p>
             }

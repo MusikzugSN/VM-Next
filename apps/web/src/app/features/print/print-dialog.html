@@ -14,7 +14,7 @@
       <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto md:max-h-[65dvh] md:flex-none">
         <p role="note" class="flex items-start gap-2 rounded-small bg-primary-soft p-4 text-primary">
           <ng-icon name="lucidePrinter" class="mt-0.5 shrink-0" aria-hidden="true" />
-          {{ (q.kind === 'browser' ? 'print.queue.browserIntro' : canShare ? 'print.queue.deviceIntro' : 'print.queue.deviceIntroOpen') | transloco: { count: q.job.documents.length } }}
+          {{ (q.kind === 'browser' ? 'print.queue.browserIntro' : canShare ? 'print.queue.deviceIntro' : 'print.queue.deviceIntroOpen') | tPlural: q.job.documents.length }}
         </p>
         <ul class="flex flex-col rounded-small border text-body-medium" [attr.aria-label]="'print.queue.list' | transloco">
           @for (piece of q.job.documents; track piece.index; let first = $first) {
@@ -315,7 +315,7 @@
                 <p class="text-muted-foreground">
                   {{ 'print.march.cut' | transloco: { width: m.card.widthMm / 10 | number: '1.0-1', height: m.card.heightMm / 10 | number: '1.0-1' } }}
                   @if (m.blocks > 1) {
-                    {{ 'print.march.stacks' | transloco: { count: m.blocks } }}
+                    {{ 'print.march.stacks' | tPlural: m.blocks }}
                   }
                 </p>
               </div>

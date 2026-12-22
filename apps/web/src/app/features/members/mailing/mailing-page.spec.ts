@@ -73,7 +73,7 @@ describe('MailingPage (V-44, V-45)', () => {
     await fixture.whenStable();
     expect(posts[0]).toEqual({ url: '/internal/v1/mailing/recipients/resolve', body: { filter: { ...EMPTY_RECIPIENT_FILTER, ensembleIds: [YOUTH] }, necessary: false } });
     const text = el.textContent ?? '';
-    expect(text).toContain('1 Empfänger:innen');
+    expect(text).toContain('1 Empfänger:in');
     expect(text).toContain('1 ausgenommen');
     expect(text).toContain('Ben Becker – keine E-Mail-Adresse');
     expect(text).toContain('für Yvo');

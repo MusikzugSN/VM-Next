@@ -249,7 +249,7 @@
           <vm-section-problem [error]="birthdays.error()" (retry)="birthdays.reload()" />
         } @else if (birthdays.value(); as b) {
           @if (b.withoutConsent) {
-            <p class="text-muted-foreground">{{ 'members.reports.birthdays.withoutConsent' | transloco: { count: b.withoutConsent } }}</p>
+            <p class="text-muted-foreground">{{ 'members.reports.birthdays.withoutConsent' | tPlural: b.withoutConsent }}</p>
           }
           @if (b.items.length) {
             <div vm-card class="overflow-x-auto">

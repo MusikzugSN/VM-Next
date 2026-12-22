@@ -109,4 +109,13 @@ describe.each(AVAILABLE_LANGS)('translations %s', (lang) => {
     }
     expect(unresolved).toEqual([]);
   });
+
+  it('has a singular for every counted noun', () => {
+    const counted = (tree: Json, path: string): string[] =>
+      Object.entries(tree).flatMap(([key, value]) => {
+        if (typeof value === 'string') return key !== 'one' && key !== 'other' && /\{\{ count \}\} \p{Lu}/u.test(value) ? [`${path}.${key}`] : [];
+        return counted(value, `${path}.${key}`);
+      });
+    expect([['global', global] as const, ...scopes].flatMap(([name, tree]) => counted(tree, name))).toEqual([]);
+  });
 });

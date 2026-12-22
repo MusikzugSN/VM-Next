@@ -11,7 +11,7 @@
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
     <div>
       <h1 class="text-headline-small">{{ 'pages.editEvent' | transloco }}</h1>
-      <p class="mt-2 text-muted-foreground">{{ event.name }} · {{ event.ensemble.name }} · {{ 'library.event.setlistCount' | transloco: { count: items().length } }}</p>
+      <p class="mt-2 text-muted-foreground">{{ event.name }} · {{ event.ensemble.name }} · {{ 'library.event.setlistCount' | tPlural: items().length }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="print()">
