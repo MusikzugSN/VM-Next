@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@vm-web/shared';
 import { AppModule } from './app/app.module';
 import { useBodyParsers } from './app/body-parsers';
+import { describeErrorWithStack } from './common/logging/describe-error';
 import { AppConfig } from './config/app-config.service';
 
 const LOG_LEVELS: LogLevel[] = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'];
@@ -24,23 +25,24 @@ async function bootstrap() {
   const port = config.get('PORT');
   await app.listen(port, host);
 
-  // Set when Nx waits for this server to be ready
   if (process.env['NX_READY_SIGNAL_SOCKET']) {
     try {
-      // Function keeps TypeScript and bundlers from rewriting or bundling the import
-      const load = new Function('s', 'return import(s)') as (
+      const importWithoutBundling = new Function('s', 'return import(s)') as (
         s: string,
       ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
-      (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
+      (await importWithoutBundling('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
     } catch {
-      // @nx/js isn't installed
+      Logger.debug('Nx ready signal not available', 'Bootstrap');
     }
   }
   const build = `${config.get('APP_VERSION')} (${config.get('APP_REVISION')})`;
   Logger.log(`VM-Next ${build} listening on http://${host}:${port}${API_PREFIX}`, 'Bootstrap');
 }
 
-bootstrap().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+function exitWith(error: unknown): void {
+  console.error(describeErrorWithStack(error));
   process.exit(1);
-});
+}
+
+process.on('uncaughtException', exitWith);
+bootstrap().catch(exitWith);

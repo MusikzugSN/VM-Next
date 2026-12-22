@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { API_PREFIX } from '@vm-web/shared';
 import * as oidc from 'openid-client';
 import { AppConfig } from '../config/app-config.service';
+import { describeError } from '../common/logging/describe-error';
 
 interface LoginRequest {
   url: string;
@@ -95,7 +96,7 @@ export class OpenIdClient implements IOidcClient {
         .buildEndSessionUrl(configuration, { post_logout_redirect_uri: postLogoutRedirectUri, ...(idToken ? { id_token_hint: idToken } : {}) })
         .toString();
     } catch (error) {
-      this.logger.warn(`No logout at the identity server: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.warn(`No logout at the identity server: ${describeError(error)}`);
       return null;
     }
   }

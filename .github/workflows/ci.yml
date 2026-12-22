@@ -40,17 +40,23 @@ jobs:
       # API integration tests create their own databases next to this one; root has the
       # CREATE/DROP privilege that needs (the auto-created `vmweb` user only has it on vmweb_test).
       TEST_DATABASE_URL: mysql://root:vmweb@localhost:3306/vmweb_test
+      # Pull requests check the projects they touch: HEAD is GitHub's merge commit, its first parent the target branch
+      NX_RUN: ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }}
+      NX_BASE: HEAD^1
+      NX_HEAD: HEAD
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm nx run-many -t lint typecheck --output-style=static
-      - run: pnpm nx run-many -t test --output-style=static
-      - run: pnpm nx run-many -t build --configuration=production --output-style=static
+      - run: pnpm nx $NX_RUN -t lint typecheck --output-style=static
+      - run: pnpm nx $NX_RUN -t test --output-style=static
+      - run: pnpm nx $NX_RUN -t build --configuration=production --output-style=static
 
   migrations:
     name: Migrations match master
@@ -83,4 +89,21 @@ jobs:
           file: apps/${{ matrix.app }}/Dockerfile
           platforms: linux/amd64
           push: false
+          load: true
+          tags: vm-next-${{ matrix.app }}:pr
           cache-from: type=gha,scope=vm-next-${{ matrix.app }}
+      - name: Start nginx, check headers and access log
+        if: matrix.app == 'web'
+        run: |
+          docker run -d --name web -p 8080:8080 -e API_UPSTREAM=http://127.0.0.1:9 vm-next-web:pr
+          for _ in $(seq 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && break; sleep 0.5; done
+          bash .github/scripts/check-web-headers.sh http://127.0.0.1:8080
+          for path in abbestellen/SECRET einwilligung/SECRET internal/v1/consent-code/SECRET/verify internal/v1/print-job/SECRET/close internal/v1/forms/SECRET/invalidate; do
+            curl -sS -o /dev/null "http://127.0.0.1:8080/$path?q=SECRET"
+          done
+          log=$(docker logs web 2>/dev/null)
+          test "$(grep -c ':token' <<<"$log")" = 5
+          ! grep SECRET <<<"$log"
+      - name: Logs
+        if: failure() && matrix.app == 'web'
+        run: docker logs web

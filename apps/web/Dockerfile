@@ -29,6 +29,7 @@ LABEL org.opencontainers.image.title="vm-next-web" \
 # Rendered into /etc/nginx/conf.d/default.conf by the image's envsubst entrypoint
 ENV API_UPSTREAM=http://api:3000 \
     CLIENT_MAX_BODY_SIZE=60m
+COPY apps/web/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /src/dist/apps/web/browser/ /usr/share/nginx/html/
 EXPOSE 8080

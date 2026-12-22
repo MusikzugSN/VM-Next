@@ -58,3 +58,43 @@ Betrifft A-1, A-6, V-22, V-27, V-28. Stand: Dezember 2026.
 
 12. **ID-Token:** Es wird gebraucht, seit A-6 umgesetzt ist.
 13. **Widerruf beim Abmelden:** Er ist nicht nötig, weil VM-Web kein Refresh-Token behält. Das beim Login verworfene Token kennt danach nur der Identity-Server.
+
+## Header der Web-App
+
+Betrifft A-2, A-4, D-2, D-3, S-7. Stand: Dezember 2026.
+
+nginx im Web-Image setzt für alle Dateien der Web-App eine Content-Security-Policy, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy` und `Permissions-Policy`. Sie stehen einmal in `apps/web/nginx/security-headers.conf`. Der Reverse Proxy des Vereins muss dafür nichts einstellen.
+
+Ein `add_header` in einem `location`-Block ersetzt alle Header von außen. Deshalb bindet jeder Block mit eigenem `add_header` diese Datei ein. Antworten der API erhalten nur `X-Content-Type-Options`, `Referrer-Policy` und den Schutz vor Einbetten; Endpunkte mit eigener Policy (Logo) behalten sie zusätzlich.
+
+| Ausnahme | Grund |
+| --- | --- |
+| `script-src 'wasm-unsafe-eval'`, `worker-src blob:` | pdf.js nutzt WebAssembly; sein Worker wird einmal geladen und aus einem `blob:` gestartet, damit ein Netzfehler die PDF-Ansicht nicht bis zum Neuladen stört |
+| `style-src 'unsafe-inline'` | Angular fügt Komponenten-Styles als `<style>` ein |
+| `img-src http: https:` | Profilbilder kommen vom Identity-Server, dessen Adresse das Image nicht kennt |
+| `connect-src http://127.0.0.1:17631` | Druckservice auf dem eigenen Rechner |
+| `frame-src blob:`, `object-src blob:` | Drucken über den Browser |
+
+Kritisches CSS wird nicht eingebettet (`inlineCritical: false`), weil es ein Inline-Skript braucht, das die Policy blockiert. `upgrade-insecure-requests` ist bewusst nicht gesetzt: Installationen ohne TLS und der Druckservice würden sonst nicht mehr funktionieren.
+
+Zod prüft beim Laden, ob `new Function` erlaubt ist. Die Policy blockiert das, und die Entwicklertools können dafür einen Verstoß (`eval`) zeigen. Er ist folgenlos.
+
+Die CI prüft Header und Zugriffslog in jedem Pull Request am gestarteten Image, der Release-Workflow noch einmal die Header.
+
+## Was im Log steht
+
+Betrifft V-23, V-25, D-1, S-6. Stand: Dezember 2026.
+
+- Fehler kommen nur über `describeError` oder `describeErrorWithStack` (`apps/api/src/common/logging/describe-error.ts`) ins Log. Bei Datenbankfehlern stehen dort die Anweisung ohne Werte, der Fehlercode und der Name des Schlüssels oder der Spalte. Ein direkter Zugriff auf `.stack` ist ein Lint-Fehler. Ausnahme: Scheitert beim Start der Aufbau eines Moduls, schreibt Nest den Fehler selbst. Deshalb prüft `env.schema.ts` die Adresse der Datenbank vorher, ohne sie auszugeben.
+- Von E-Mail-Adressen bleibt nur die Domain.
+- Das Token eines Druckauftrags und der Code eines Formulars erscheinen weder im Log noch im Feld `instance` der Fehlerantwort, sondern als `:token` und `:code`.
+- Passt eine Antwort nicht zu ihrem Schema, stehen nur Feldpfad und Fehlerart im Log.
+- Das Zugriffslog von nginx enthält keine Query-Parameter, keinen Referrer und keine Tokens oder Formular-Codes aus Pfaden. Das Fehlerlog von nginx nennt bei nicht erreichbarer API weiterhin die ganze Anfragezeile und den Referrer. Sein Format lässt sich nicht ändern, und abgeschaltet würde auch der Grund des Ausfalls fehlen.
+
+## Verbindung zur Datenbank
+
+Betrifft S-5. Stand: Dezember 2026.
+
+`mysql2` steht fest auf `~3.25.0`. Ab 3.26 lehnt der Treiber die Anmeldung mit `caching_sha2_password` (Standard von MySQL 8.4) ab, wenn die Verbindung kein TLS nutzt und kein RSA-Schlüssel des Servers hinterlegt ist. `deploy/docker-compose.yml` verbindet API und Datenbank ohne TLS im internen Netz; die API käme dort nicht mehr hoch. Die Tests in der CI zeigen das nicht unbedingt, weil MySQL eine frühere Anmeldung zwischenspeichert.
+
+Vor einem Update muss feststehen, wie sich die API anmeldet: über TLS, mit hinterlegtem Schlüssel oder mit `allowPublicKeyRetrieval`. Das Update danach mit einem frisch gestarteten MySQL prüfen.

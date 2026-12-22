@@ -158,6 +158,8 @@ jobs:
           echo "$body"
           echo "$body" | grep -q '"version":"${{ inputs.version }}"'
           curl -fsS -o /dev/null http://127.0.0.1:8080/index.html
+      - name: Check security headers and missing files
+        run: bash .github/scripts/check-web-headers.sh http://127.0.0.1:8080
       - name: Logs
         if: failure()
         working-directory: deploy

@@ -223,6 +223,7 @@
     "mail-no-address": "Zu deinem Konto ist keine E-Mail-Adresse hinterlegt.",
     "rate-limited": "Es kamen zu viele Anfragen in kurzer Zeit. Versuche es in einer Minute erneut.",
     "import-invalid-file": "Die Datei enthält keine Zeile mit Daten. Nutze eine CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
+    "import-busy": "Es läuft schon ein Import. Versuche es in einer Minute erneut.",
     "import-not-ready": "Der Import ist noch nicht bereit. Prüfe die Zuordnung und die Vorschau.",
     "import-rollback-blocked": "Der Import lässt sich nicht zurücknehmen, weil Mitglieder danach geändert wurden.",
     "import-rollback-expired": "Der Import lässt sich nicht zurücknehmen, weil die Frist abgelaufen ist.",

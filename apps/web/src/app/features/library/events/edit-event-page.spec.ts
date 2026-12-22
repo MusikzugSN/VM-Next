@@ -17,7 +17,7 @@ const piece = (n: number) => ({ scoreId: `s${n}`, title: `Stück ${n}`, composer
 
 describe('EditEventPage (N-5, N-15, N-16)', () => {
   const dismissUndo = vi.fn();
-  const notify = vi.fn((..._: unknown[]) => dismissUndo);
+  const notify = vi.fn<(...args: unknown[]) => typeof dismissUndo>(() => dismissUndo);
   let respond: () => Observable<unknown>;
   const postVoid = vi.fn<(...args: unknown[]) => ReturnType<typeof respond>>(() => respond());
 

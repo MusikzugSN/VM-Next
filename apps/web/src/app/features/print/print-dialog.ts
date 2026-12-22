@@ -450,7 +450,7 @@ export class PrintDialog {
   }
 
   private closeJob(token: string): void {
-    this.api.postVoid(apiUrl('print', 'closePrintJob', { token })).subscribe({ error: () => undefined });
+    firstValueFrom(this.api.postVoid(apiUrl('print', 'closePrintJob', { token }))).catch(() => undefined);
   }
 
   private voiceNames(): string[] {

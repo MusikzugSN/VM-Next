@@ -43,6 +43,13 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...minimal, OIDC_CLIENT_ID: '' })).toThrow(/- OIDC_CLIENT_ID:/);
   });
 
+  it('rejects a database URL that breaks because of its password, without showing it', () => {
+    const run = () => validateEnv({ ...minimal, DATABASE_URL: 'mysql://vm:geheim/pw@db:3306/x' });
+    expect(run).toThrow(/- DATABASE_URL: is no valid URL/);
+    expect(run).not.toThrow(/geheim/);
+    expect(() => validateEnv({ ...minimal, DATABASE_URL: 'mysql://vm:geheim%2Fpw@db:3306/x' })).not.toThrow();
+  });
+
   it('lists every invalid variable in one error', () => {
     const run = () => validateEnv({ ...minimal, DATABASE_URL: 'postgres://x', OIDC_ISSUER_URL: undefined, PORT: '-1' });
     expect(run).toThrow(/^Invalid environment configuration/);

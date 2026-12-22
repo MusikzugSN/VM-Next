@@ -14,7 +14,7 @@ Stufenplan für das Angular-Frontend von VM-Web.
 **Arbeitsweise wie bei der API:**
 
 - Gebaut wird in Stufen.
-- Nach jeder Stufe muss `pnpm nx run-many -t lint test build -p web shared` grün sein.
+- Nach jeder Stufe muss `pnpm nx run-many -t lint typecheck test build -p web shared` grün sein.
 - Danach folgen eine Zusammenfassung, ein Commit-Vorschlag und ein Stopp bis zur Freigabe.
 - `apps/api` bleibt unverändert. Fehlt etwas an der API, wird es vorher in `docs/api.md` und `libs/shared` nachgezogen und dir gemeldet.
 

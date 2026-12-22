@@ -48,6 +48,7 @@ export const problemCodeSchema = z.enum([
   'mail-no-address',
   'rate-limited',
   'import-invalid-file',
+  'import-busy',
   'import-not-ready',
   'import-rollback-blocked',
   'import-rollback-expired',

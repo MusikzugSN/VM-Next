@@ -1,15 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CreateScoreFolder, CustomFieldType, EnsembleOption, ScoreFixedFields, ScoreTableFolder, VoiceRef } from '@vm-web/shared';
-import { and, asc, count, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import type { CreateScoreFolder, EnsembleOption, ScoreFixedFields, ScoreTableFolder, VoiceRef } from '@vm-web/shared';
+import { and, asc, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { DATABASE, type Database, type Tx } from '../db/database';
+import { retryDeadlock } from '../db/db-errors';
 import {
   clubTags,
   ensembleLineupVoices,
   ensembles,
-  FIELD_ENTITY,
-  fieldDefinitions,
-  fieldOptions,
   folderEntries,
   folders,
   instruments,
@@ -21,7 +19,6 @@ import {
   users,
   voices,
 } from '../db/schema';
-import type { FieldDef } from '../common/custom-fields';
 import type { SortPlan } from './score-query';
 import { replaceRows } from '../db/table-helpers';
 import { appendTo } from '../common/collections';
@@ -41,47 +38,9 @@ export type ScoreRow = typeof scores.$inferSelect & { customValues: Record<strin
 @Injectable()
 export class ScoresRepository {
   constructor(
-    @Inject(DATABASE) readonly db: Database,
+    @Inject(DATABASE) private readonly db: Database,
     @Inject(FoldersRepository) private readonly folderEntriesRepo: FoldersRepository,
   ) {}
-
-  async fields(): Promise<FieldDef[]> {
-    const [defs, options] = await Promise.all([
-      this.db.select().from(fieldDefinitions).where(eq(fieldDefinitions.entity, FIELD_ENTITY.score)).orderBy(asc(fieldDefinitions.position), asc(fieldDefinitions.name)),
-      this.db
-        .select({ id: fieldOptions.id, fieldId: fieldOptions.fieldId, label: fieldOptions.label })
-        .from(fieldOptions)
-        .innerJoin(fieldDefinitions, eq(fieldDefinitions.id, fieldOptions.fieldId))
-        .where(eq(fieldDefinitions.entity, FIELD_ENTITY.score))
-        .orderBy(asc(fieldOptions.position)),
-    ]);
-    return defs.map((d) => ({
-      id: d.id,
-      name: d.name,
-      type: d.type as CustomFieldType,
-      required: d.required,
-      position: d.position,
-      options: options.filter((o) => o.fieldId === d.id).map((o) => ({ id: o.id, label: o.label })),
-    }));
-  }
-
-  async fieldNameTaken(name: string, exceptId?: string): Promise<boolean> {
-    const [row] = await this.db
-      .select({ id: fieldDefinitions.id })
-      .from(fieldDefinitions)
-      .where(and(eq(fieldDefinitions.entity, FIELD_ENTITY.score), sql`lower(${fieldDefinitions.name}) = lower(${name})`, exceptId ? ne(fieldDefinitions.id, exceptId) : undefined));
-    return !!row;
-  }
-
-  async countScoresWithField(fieldId: string): Promise<number | null> {
-    const [row] = await this.db
-      .select({ scoreCount: count(scoreFieldValues.scoreId) })
-      .from(fieldDefinitions)
-      .leftJoin(scoreFieldValues, eq(scoreFieldValues.fieldId, fieldDefinitions.id))
-      .where(and(eq(fieldDefinitions.id, fieldId), eq(fieldDefinitions.entity, FIELD_ENTITY.score)))
-      .groupBy(fieldDefinitions.id);
-    return row?.scoreCount ?? null;
-  }
 
   async scoreTable(where: SQL[], plan: SortPlan, limit: number) {
     const rows = await this.db
@@ -106,10 +65,10 @@ export class ScoresRepository {
     return { ...row, customValues: customValues.get(id) ?? {} };
   }
 
-  async customValuesOf(scoreIds: readonly string[]): Promise<Map<string, Record<string, unknown>>> {
+  async customValuesOf(scoreIds: readonly string[], db: Database | Tx = this.db): Promise<Map<string, Record<string, unknown>>> {
     const result = new Map<string, Record<string, unknown>>();
     if (!scoreIds.length) return result;
-    const rows = await this.db
+    const rows = await db
       .select({ scoreId: scoreFieldValues.scoreId, fieldId: scoreFieldValues.fieldId, value: scoreFieldValues.value })
       .from(scoreFieldValues)
       .where(inArray(scoreFieldValues.scoreId, [...scoreIds]));
@@ -150,7 +109,7 @@ export class ScoresRepository {
     try {
       await this.db.transaction(async (tx) => {
         await tx.insert(scores).values({ id, ...fixed });
-        await this.writeCustomValues(tx, id, customValues);
+        await this.insertCustomValues(tx, id, customValues);
         if (tagIds.length) await tx.insert(scoreClubTags).values(tagIds.map((tagId) => ({ scoreId: id, tagId })));
         for (const [index, folder] of folderEntries.entries()) {
           const result = await this.folderEntriesRepo.insertNumberedEntries(tx, folder.folderId, [{ scoreId: id, number: folder.number, numberSuffix: folder.numberSuffix }]);
@@ -166,16 +125,30 @@ export class ScoresRepository {
   }
 
   async updateScore(id: string, fixed: ScoreFixedFields, customValues: Record<string, unknown>, tagIds: readonly string[]): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await tx.update(scores).set({ ...fixed, updatedAt: new Date() }).where(eq(scores.id, id));
-      await this.writeCustomValues(tx, id, customValues);
-      await replaceRows(tx, scoreClubTags, eq(scoreClubTags.scoreId, id), tagIds.map((tagId) => ({ scoreId: id, tagId })));
-    });
+    await retryDeadlock(() =>
+      this.db.transaction(async (tx) => {
+        await tx.update(scores).set({ ...fixed, updatedAt: new Date() }).where(eq(scores.id, id));
+        await this.writeCustomValues(tx, id, customValues);
+        await replaceRows(tx, scoreClubTags, eq(scoreClubTags.scoreId, id), tagIds.map((tagId) => ({ scoreId: id, tagId })));
+      }),
+    );
   }
 
   async writeCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
     const rows = Object.entries(values).map(([fieldId, value]) => ({ scoreId, fieldId, value }));
     await replaceRows(tx, scoreFieldValues, eq(scoreFieldValues.scoreId, scoreId), rows);
+  }
+
+  async insertCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
+    const rows = Object.entries(values).map(([fieldId, value]) => ({ scoreId, fieldId, value }));
+    if (rows.length) await tx.insert(scoreFieldValues).values(rows);
+  }
+
+  async writeChangedCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
+    const fieldIds = Object.keys(values);
+    if (!fieldIds.length) return;
+    const rows = fieldIds.map((fieldId) => ({ scoreId, fieldId, value: values[fieldId] }));
+    await replaceRows(tx, scoreFieldValues, and(eq(scoreFieldValues.scoreId, scoreId), inArray(scoreFieldValues.fieldId, fieldIds)), rows);
   }
 
   async deleteScore(id: string): Promise<string[]> {
@@ -301,9 +274,5 @@ export class ScoresRepository {
   async folderEnsemble(folderId: string): Promise<string | null> {
     const [row] = await this.db.select({ ensembleId: folders.ensembleId }).from(folders).where(eq(folders.id, folderId));
     return row?.ensembleId ?? null;
-  }
-
-  inFolder(folderId: string): SQL {
-    return sql`exists (select 1 from folder_entries x where x.score_id = ${scores.id} and x.folder_id = ${folderId})`;
   }
 }

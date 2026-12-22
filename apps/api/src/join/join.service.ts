@@ -11,7 +11,7 @@ import { JoinSettingsService } from '../member-settings/join-settings.service';
 import { StatuteService } from '../member-settings/statute.service';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { MemberScopeService } from '../members-core/member-scope.service';
-import { MaintenanceService } from '../privacy/maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { ApplicationsRepository, type ApplicationRow } from './applications.repository';
 import { JOIN_TEXTS } from './join-texts';

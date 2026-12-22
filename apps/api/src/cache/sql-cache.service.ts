@@ -4,6 +4,7 @@ import { and, eq, gt, lte } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
 import { cacheEntries } from '../db/schema';
 import type { ICacheService } from './cache.service';
+import { describeError } from '../common/logging/describe-error';
 
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 
@@ -42,7 +43,7 @@ export class SqlCacheService implements ICacheService, OnModuleDestroy {
       const [result] = await this.db.delete(cacheEntries).where(lte(cacheEntries.expiresAt, new Date()));
       return result.affectedRows;
     } catch (error) {
-      this.logger.warn(`Sweeping expired cache entries failed: ${String(error)}`);
+      this.logger.warn(`Sweeping expired cache entries failed: ${describeError(error)}`);
       return 0;
     }
   }

@@ -14,7 +14,7 @@ describe('ReleaseUpdater', () => {
   let dir: string;
   let binary: string;
   let requested: string[];
-  let files: Map<string, Uint8Array | string>;
+  let files: Map<string, Uint8Array<ArrayBuffer> | string>;
   let extracted: string;
 
   beforeEach(async () => {
@@ -23,7 +23,7 @@ describe('ReleaseUpdater', () => {
     await writeFile(binary, 'old');
     requested = [];
     extracted = 'new';
-    files = new Map<string, Uint8Array | string>([
+    files = new Map<string, Uint8Array<ArrayBuffer> | string>([
       [`${RELEASES}/download/v1.2.0/SHA256SUMS`, `${sha(ARCHIVE)}  ${NAME}.tar.gz\n${'0'.repeat(64)}  docker-compose.yml\n`],
       [`${RELEASES}/download/v1.2.0/${NAME}.tar.gz`, ARCHIVE],
     ]);
@@ -42,7 +42,6 @@ describe('ReleaseUpdater', () => {
         const body = files.get(url);
         return body === undefined ? new Response('not found', { status: 404 }) : new Response(body);
       }) as typeof fetch,
-      // Stands in for `tar -xzf <archive> -C <dir>`: puts the binary where the archive would.
       run: async (_command, args) => {
         const target = join(args[args.indexOf('-C') + 1], NAME);
         await mkdir(target, { recursive: true });

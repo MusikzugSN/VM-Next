@@ -63,4 +63,17 @@ describe('UploadDialog (N-11)', () => {
       fixture.detectChanges();
     }
   });
+
+  it('ends splitting a PDF when it closes', () => {
+    const { fixture } = setup();
+    const dialog = fixture.componentInstance as unknown as { open: { set(open: boolean): void }; splitKey: { (): string | null; set(key: string): void } };
+    TestBed.inject(UploadLauncher).open();
+    fixture.detectChanges();
+    dialog.splitKey.set('a');
+    fixture.detectChanges();
+    expect(dialog.splitKey()).toBe('a');
+    dialog.open.set(false);
+    fixture.detectChanges();
+    expect(dialog.splitKey()).toBeNull();
+  });
 });

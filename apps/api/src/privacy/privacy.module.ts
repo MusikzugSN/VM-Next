@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { MaintenanceModule } from '../maintenance/maintenance.module';
 import { MemberSettingsModule } from '../member-settings/member-settings.module';
 import { AccountRepository } from './account.repository';
 import { AccountService } from './account.service';
@@ -13,18 +14,18 @@ import { ChangeRequestsService } from './change-requests.service';
 import { DataExportRepository } from './data-export.repository';
 import { DataExportService } from './data-export.service';
 import { IDP_FETCH, IdentityProviderService } from './idp/identity-provider.service';
-import { MaintenanceService } from './maintenance.service';
 import { MeMemberService } from './me-member.service';
 import { MePrivacyController } from './me-privacy.controller';
 import { MemberArchiveController } from './member-archive.controller';
 import { MemberConsentsService } from './member-consents.service';
 import { MemberPrivacyController } from './member-privacy.controller';
+import { PrivacyMaintenanceService } from './privacy-maintenance.service';
 import { PrivacyRepository } from './privacy.repository';
 import { RequestsController } from './requests.controller';
 import { VisibilityRepository } from './visibility.repository';
 
 @Module({
-  imports: [AuthModule, MemberSettingsModule],
+  imports: [AuthModule, MemberSettingsModule, MaintenanceModule],
   controllers: [MemberPrivacyController, MePrivacyController, RequestsController, MemberArchiveController, AuditController],
   providers: [
     { provide: IDP_FETCH, useValue: (input: string, init?: RequestInit) => fetch(input, init) },
@@ -43,8 +44,8 @@ import { VisibilityRepository } from './visibility.repository';
     DataExportRepository,
     DataExportService,
     MeMemberService,
-    MaintenanceService,
+    PrivacyMaintenanceService,
   ],
-  exports: [ChangeRequestsService, MaintenanceService, MemberConsentsService, AccountRepository, PrivacyRepository],
+  exports: [ChangeRequestsService, MemberConsentsService, AccountRepository, PrivacyRepository],
 })
 export class PrivacyModule {}

@@ -7,6 +7,7 @@ import {
 } from '@vm-web/shared';
 import type { Request, Response } from 'express';
 import { ProblemException } from './problem.exception';
+import { describeErrorWithStack } from '../logging/describe-error';
 
 const TITLES: Record<ProblemCode, string> = {
   'validation-failed': 'Validation failed',
@@ -53,6 +54,7 @@ const TITLES: Record<ProblemCode, string> = {
   'mail-no-address': 'No e-mail address for the test mail',
   'rate-limited': 'Too many requests',
   'import-invalid-file': 'Import file not readable',
+  'import-busy': 'Another import is running',
   'import-not-ready': 'Import not ready',
   'import-rollback-blocked': 'Import cannot be rolled back',
   'import-rollback-expired': 'Import rollback period has ended',
@@ -122,6 +124,16 @@ function isHttpError(e: unknown): e is { status: number; message: string } {
   );
 }
 
+const SECRET_PARAMS = ['token', 'code'];
+
+function pathWithoutSecrets(req: Request): string {
+  const path = (req.originalUrl ?? req.url ?? '').split('?')[0];
+  return SECRET_PARAMS.reduce((masked, name) => {
+    const value = req.params?.[name];
+    return typeof value === 'string' && value ? masked.replace(`/${encodeURIComponent(value)}`, `/:${name}`) : masked;
+  }, path);
+}
+
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ProblemDetails');
@@ -130,11 +142,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const req = http.getRequest<Request>();
     const res = http.getResponse<Response>();
-    const instance = (req.originalUrl ?? req.url ?? '').split('?')[0];
+    const instance = pathWithoutSecrets(req);
     const body = toProblemDetails(exception, instance);
 
     if (body.status >= 500) {
-      this.logger.error(`${req.method} ${instance}`, exception instanceof Error ? exception.stack : String(exception));
+      this.logger.error(`${req.method} ${instance}`, describeErrorWithStack(exception));
     }
     if (res.headersSent) {
       res.destroy();

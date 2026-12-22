@@ -3,6 +3,19 @@ import baseConfig from "../../eslint.config.mjs";
 export default [
     ...baseConfig,
     {
+        files: ["src/**/*.ts"],
+        ignores: ["src/**/*.spec.ts", "src/common/logging/describe-error.ts"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector: "MemberExpression[property.name='stack']",
+                    message: "Error stacks contain personal data: use describeError or describeErrorWithStack."
+                }
+            ]
+        }
+    },
+    {
         // apps/api/package.json is not a pnpm workspace package: locally everything resolves from the
         // root node_modules, but the Docker image installs ONLY what this file lists (nx prune).
         // A missing runtime dependency (e.g. mysql2 in 1.1.0) therefore only shows up in the image.

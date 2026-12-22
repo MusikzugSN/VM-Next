@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import ExcelJS from 'exceljs';
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
 import { ClubSettingsRepository } from '../../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../../storage/file-storage';
 import { streamToBuffer } from '../../storage/stream-utils';
 import { DOCUMENT_TEXTS } from './document-texts';
 import { excelSheetName, germanDate, replaceUnsupported, wrapText } from './text-layout';
+import { writeXlsx, type XlsxTable } from './xlsx-writer';
 
 export type DocumentBlock =
   | { kind: 'heading'; text: string }
@@ -181,18 +181,13 @@ export class DocumentService {
   }
 
   async xlsx(sheets: readonly XlsxSheet[]): Promise<Buffer> {
-    const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'VM-Web';
     const taken = new Set<string>();
-    for (const sheet of sheets) {
+    const tables = sheets.map((sheet): XlsxTable => {
       const name = excelSheetName(sheet.name, taken);
       taken.add(name.toLowerCase());
-      const worksheet = workbook.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
-      worksheet.columns = sheet.columns.map((c) => ({ header: c.header, width: c.width ?? Math.max(10, c.header.length + 2) }));
-      worksheet.getRow(1).font = { bold: true };
-      worksheet.addRows(sheet.rows.map((row) => [...row]));
-    }
-    return Buffer.from(await workbook.xlsx.writeBuffer());
+      return { name, rows: sheet.rows, columns: sheet.columns.map((c) => ({ header: c.header, width: c.width ?? Math.max(10, c.header.length + 2) })) };
+    });
+    return writeXlsx(tables, 'VM-Web');
   }
 
   private async embedLogo(doc: PDFDocument, key: string | null, mime: string | null): Promise<PDFImage | null> {

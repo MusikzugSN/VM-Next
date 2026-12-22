@@ -34,5 +34,6 @@ describe('excelSheetName', () => {
     expect(excelSheetName('x'.repeat(40), new Set())).toHaveLength(31);
     expect(excelSheetName('Liste', new Set(['liste']))).toBe('Liste 2');
     expect(excelSheetName('[]', new Set())).toBe('Tabelle');
+    expect(excelSheetName("'Liste'", new Set())).toBe('Liste');
   });
 });

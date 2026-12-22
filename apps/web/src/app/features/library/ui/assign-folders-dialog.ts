@@ -113,7 +113,8 @@ export class AssignFoldersDialog {
   protected setNumber(folderId: string, scoreId: string, value: string): void {
     const plan = this.plans()[folderId];
     if (!plan) return;
-    const { [scoreId]: _removed, ...errors } = plan.errors;
+    const errors = { ...plan.errors };
+    delete errors[scoreId];
     this.patch(folderId, { manual: { ...plan.manual, [scoreId]: value }, errors });
   }
 

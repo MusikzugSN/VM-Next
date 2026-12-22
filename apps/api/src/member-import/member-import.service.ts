@@ -46,7 +46,7 @@ import { MemberScopeService } from '../members-core/member-scope.service';
 import { toImportTable } from './import-table';
 import { countGaps, evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
 import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, consentHeader } from './import-texts';
-import { MaintenanceService } from '../privacy/maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import type { FieldDef } from '../common/custom-fields';
 import { MemberFieldsRepository, type MemberFieldDef } from '../member-settings/member-fields.repository';
 import { MemberFieldsService } from '../member-settings/member-fields.service';

@@ -164,6 +164,10 @@ export function buildFilters(filters: readonly ScoreFilter[], fields: ReadonlyMa
   });
 }
 
+export function inFolder(folderId: string): SQL {
+  return sql`exists (select 1 from folder_entries x where x.score_id = ${scores.id} and x.folder_id = ${folderId})`;
+}
+
 export function searchSql(q: string): SQL {
   const p = likePattern(q);
   return sql`(${scores.title} like ${p} or ${scores.composer} like ${p} or ${scores.arranger} like ${p}

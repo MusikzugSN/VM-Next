@@ -3,7 +3,7 @@ import type { UploadImageMode } from '@vm-web/shared';
 import type { PDFDocument } from 'pdf-lib';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 
-import { loadPdfJs, PDFJS_ASSETS } from '../../../shared/ui/pdf-viewer';
+import { loadPdfJs, PDFJS_ASSETS } from '../../../shared/ui/pdf-session';
 import { addBitonalPage, addJpegPage, type PageSize } from './pdf-page-image';
 import { grayToRgba, otsuThreshold, packBits, toGray } from './raster';
 import { isScanPage, type ScanOps } from './scan-detect';

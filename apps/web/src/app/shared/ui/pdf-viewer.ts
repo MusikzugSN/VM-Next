@@ -13,45 +13,19 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
 import { VmIconButton } from '@vm-web/ui';
 
 import { observeWidth } from './observe-width';
+import { PdfSession } from './pdf-session';
 
-/** Where the pdf.js worker and its resources are served (copied by the build, see project.json). */
-const PDFJS_BASE = '/pdfjs';
-
-/** The runtime files of pdf.js; part of every `getDocument` call. */
-export const PDFJS_ASSETS = {
-  wasmUrl: `${PDFJS_BASE}/wasm/`,
-  standardFontDataUrl: `${PDFJS_BASE}/standard_fonts/`,
-  cMapUrl: `${PDFJS_BASE}/cmaps/`,
-};
-
-type PdfJs = typeof import('pdfjs-dist');
-let pdfjs: Promise<PdfJs> | undefined;
-
-/** pdf.js is loaded on first use only (≈ 400 kB), never in the initial bundle. */
-export function loadPdfJs(): Promise<PdfJs> {
-  pdfjs ??= import('pdfjs-dist').then((lib) => {
-    lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
-    return lib;
-  });
-  return pdfjs;
-}
-
-/** Page buttons are shown up to this count; above it only previous/next. */
 export const MAX_PAGE_BUTTONS = 10;
 
 export function clampPage(page: number, count: number): number {
   return Math.min(Math.max(1, Math.round(page)), Math.max(1, count));
 }
 
-/**
- * PDF preview with pdf.js (M-6, N-12): one page at a time, fitted to the width, with
- * previous/next, page buttons and arrow keys. The current page is announced politely.
- */
 @Component({
   selector: 'vm-pdf-viewer',
   imports: [NgIcon, TranslocoPipe, VmIconButton],
@@ -60,7 +34,6 @@ export function clampPage(page: number, count: number): number {
   templateUrl: './pdf-viewer.html',
 })
 export class PdfViewer {
-  /** URL of the PDF (same origin, cookie session). */
   readonly src = input.required<string>();
 
   protected readonly maxPageButtons = MAX_PAGE_BUTTONS;
@@ -72,10 +45,9 @@ export class PdfViewer {
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private doc: PDFDocumentProxy | undefined;
-  /** The loading task owns the document; destroying it frees the worker resources (pdf.js 6). */
-  private task: PDFDocumentLoadingTask | undefined;
+  private readonly pdf = new PdfSession();
   private renderTask: RenderTask | undefined;
-  private loadId = 0;
+  private renderRun = 0;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
@@ -87,8 +59,8 @@ export class PdfViewer {
       this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => void this.render()));
     });
     this.destroyRef.onDestroy(() => {
-      this.renderTask?.cancel();
-      void this.task?.destroy();
+      this.reset();
+      void this.pdf.dispose();
     });
   }
 
@@ -100,56 +72,51 @@ export class PdfViewer {
   }
 
   private async load(src: string): Promise<void> {
-    const id = ++this.loadId;
     this.state.set('loading');
-    this.renderTask?.cancel();
-    await this.task?.destroy();
-    this.task = undefined;
-    this.doc = undefined;
+    this.reset();
     try {
-      const lib = await loadPdfJs();
-      const task = lib.getDocument({
-        url: src,
-        withCredentials: true,
-        ...PDFJS_ASSETS,
-      });
-      this.task = task;
-      const doc = await task.promise;
-      if (id !== this.loadId) {
-        await task.destroy();
-        return;
-      }
+      const doc = await this.pdf.open(src);
+      if (!doc) return;
       this.doc = doc;
       this.pageCount.set(doc.numPages);
       this.pages.set(Array.from({ length: doc.numPages }, (_, i) => i + 1));
       this.page.set(1);
-      await this.render();
-      this.state.set('ready');
     } catch {
-      if (id === this.loadId) this.state.set('error');
+      this.state.set('error');
+      return;
     }
+    await this.render();
+  }
+
+  private reset(): void {
+    this.renderTask?.cancel();
+    this.doc = undefined;
   }
 
   private async render(): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
-    const page = await doc.getPage(this.page());
-    const frameWidth = this.frame().nativeElement.clientWidth - 32;
-    const base = page.getViewport({ scale: 1 });
-    const scale = Math.max(0.25, Math.min(frameWidth / base.width, 2.5));
-    const ratio = window.devicePixelRatio || 1;
-    const viewport = page.getViewport({ scale: scale * ratio });
-    const canvas = this.canvas().nativeElement;
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
-    canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
-    this.renderTask?.cancel();
-    this.renderTask = page.render({ canvas, viewport });
+    const run = ++this.renderRun;
+    const current = () => doc === this.doc && run === this.renderRun;
     try {
+      const page = await doc.getPage(this.page());
+      if (!current()) return;
+      const frameWidth = this.frame().nativeElement.clientWidth - 32;
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.max(0.25, Math.min(frameWidth / base.width, 2.5));
+      const ratio = window.devicePixelRatio || 1;
+      const viewport = page.getViewport({ scale: scale * ratio });
+      const canvas = this.canvas().nativeElement;
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
+      canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
+      this.renderTask?.cancel();
+      this.renderTask = page.render({ canvas, viewport });
       await this.renderTask.promise;
+      if (current()) this.state.set('ready');
     } catch {
-      // Cancelled by a newer render (resize, page change).
+      if (current()) this.state.set('error');
     }
   }
 }

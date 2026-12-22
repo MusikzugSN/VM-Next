@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -47,6 +47,12 @@ describe('downloadPdf (D-3)', () => {
     );
     await downloadPdf('https://x/doc/0', target, { maxBytes: 1024, fetch, wait: async (ms) => void waits.push(ms) });
     expect(waits).toEqual([1000, 2000]);
+  });
+
+  it('reports a file that cannot be written instead of ending the service', async () => {
+    await mkdir(target, { recursive: true });
+    const large = () => new Response(Buffer.concat([PDF, Buffer.alloc(300_000)]));
+    await expect(downloadPdf('https://x/doc/0', target, { maxBytes: 1_000_000, fetch: respond(large) })).rejects.toThrow(/EISDIR|directory/);
   });
 
   it('keeps nothing of failed, oversized or non-PDF downloads', async () => {

@@ -1,4 +1,4 @@
-import { addDays, describeAudit, EXITED_STATUS_KEY, type AuditEntry } from '@vm-web/shared';
+import { addDays, addYears, describeAudit, EXITED_STATUS_KEY, type AuditEntry } from '@vm-web/shared';
 import { AUDIT_EXPORT_TEXTS } from './audit-export-texts';
 import { AuditViewService } from './audit-view.service';
 import { eq, inArray } from 'drizzle-orm';
@@ -19,7 +19,7 @@ import { DocumentService } from '../members-core/documents/document.service';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { AuditController } from './audit.controller';
-import { MaintenanceService } from './maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { MePrivacyController } from './me-privacy.controller';
 import { MemberArchiveController } from './member-archive.controller';
 import { MemberPrivacyController } from './member-privacy.controller';
@@ -115,7 +115,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
     await exit(m.ancient, `${year - 20}-01-01`);
     m.soon = await insertMember('Bald', null);
     const soonDue = addDays(today, 15);
-    await exit(m.soon, `${Number(soonDue.slice(0, 4)) - 10}${soonDue.slice(4)}`);
+    await exit(m.soon, addYears(soonDue, -10));
 
     t = await createTestApp(
       {
@@ -377,7 +377,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect((await api('oskar', `requests/changes/${later.id}/apply`, {})).body.state).toBe('scheduled');
       expect((await api('anna', 'me/member-data')).body.member.lastName).toBe('Daten');
       const result = await t.app.get(MaintenanceService).run(addDays(today, 10));
-      expect(result).toMatchObject({ applied: 1, reduced: 1 });
+      expect(result).toMatchObject({ results: { changeRequestsApplied: 1, membersReduced: 1 }, failed: [] });
       const [renamed] = await testDb.db.select({ lastName: members.lastName }).from(members).where(eq(members.id, m.anna));
       expect(renamed.lastName).toBe('Später');
       const [jobEntry] = await testDb.db.select().from(auditEntries).where(eq(auditEntries.newValue, 'Später'));
@@ -534,8 +534,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect(ex.reducedAt).not.toBeNull();
       expect((await api('dora', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(409);
 
-      expect((await t.app.get(MaintenanceService).run(today)).reduced).toBe(0);
-      expect((await t.app.get(MaintenanceService).run(addDays(today, 20))).reduced).toBe(1);
+      expect((await t.app.get(MaintenanceService).run(today)).results.membersReduced).toBe(0);
+      expect((await t.app.get(MaintenanceService).run(addDays(today, 20))).results.membersReduced).toBe(1);
       const [soon] = await testDb.db.select({ reducedAt: members.reducedAt, email: members.email }).from(members).where(eq(members.id, m.soon));
       expect(soon).toMatchObject({ email: null });
       expect(soon.reducedAt).not.toBeNull();
@@ -557,7 +557,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
 
       expect((await api('dora', `member-archive/${planned}/reduce-now`, {})).status).toBe(409);
       expect((await api('dora', `member-archive/${returning}/reduce-now`, {})).status).toBe(409);
-      expect((await t.app.get(MaintenanceService).run(today)).reduced).toBe(0);
+      expect((await t.app.get(MaintenanceService).run(today)).results.membersReduced).toBe(0);
       const kept = await testDb.db.select({ reducedAt: members.reducedAt, email: members.email }).from(members).where(inArray(members.id, [planned, returning]));
       expect(kept.every((k) => k.reducedAt === null && k.email !== null)).toBe(true);
       expect((await api('dora', `member-archive/${leaving}/reduce-now`, {})).status).toBe(204);
@@ -569,7 +569,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       const saved = await api('set', 'member-settings/retention/save', { archiveYears: 5, auditMonths: 1, keepOffices: true });
       expect(saved.body).toEqual({ archiveYears: 5, auditMonths: 1, keepOffices: true, importRollbackDays: 7 });
       await testDb.db.insert(auditEntries).values({ id: uuidv7(), at: new Date(Date.now() - 90 * 86_400_000), kind: 'read', userId: null, userName: 'Alt', memberId: null, block: 'old', field: null, oldValue: null, newValue: null });
-      expect((await t.app.get(MaintenanceService).run(today)).pruned).toBe(1);
+      expect((await t.app.get(MaintenanceService).run(today)).results.auditEntriesPruned).toBe(1);
       expect(await testDb.db.select().from(changeRequests).where(eq(changeRequests.memberId, m.exited))).toEqual([]);
     });
   });

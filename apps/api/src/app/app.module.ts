@@ -21,6 +21,7 @@ import { HonorsModule } from '../honors/honors.module';
 import { PrivacyModule } from '../privacy/privacy.module';
 import { FormsModule } from '../forms/forms.module';
 import { MailModule } from '../mail/mail.module';
+import { MaintenanceModule } from '../maintenance/maintenance.module';
 import { JoinModule } from '../join/join.module';
 import { MemberImportModule } from '../member-import/member-import.module';
 import { MailingModule } from '../mailing/mailing.module';
@@ -64,6 +65,7 @@ import { SystemModule } from '../system/system.module';
     PrivacyModule,
     FormsModule,
     MailModule,
+    MaintenanceModule,
     JoinModule,
     MemberImportModule,
     ReportsModule,

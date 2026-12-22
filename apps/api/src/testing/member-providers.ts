@@ -54,9 +54,10 @@ import { DataExportRepository } from '../privacy/data-export.repository';
 import { DataExportService } from '../privacy/data-export.service';
 import type { FetchLike } from '../privacy/idp/identity-provider';
 import { IDP_FETCH, IdentityProviderService } from '../privacy/idp/identity-provider.service';
-import { MaintenanceService } from '../privacy/maintenance.service';
+import { MaintenanceService } from '../maintenance/maintenance.service';
 import { MeMemberService } from '../privacy/me-member.service';
 import { MemberConsentsService } from '../privacy/member-consents.service';
+import { PrivacyMaintenanceService } from '../privacy/privacy-maintenance.service';
 import { PrivacyRepository } from '../privacy/privacy.repository';
 import { VisibilityRepository } from '../privacy/visibility.repository';
 import { JoinSettingsRepository } from '../member-settings/join-settings.repository';
@@ -80,6 +81,7 @@ export const MEMBER_TEST_PROVIDERS = [
   ChecksService,
   ChecksRepository,
   ApplicationsRepository,
+  MaintenanceService,
   ChangeRequestsService,
   ChangeRequestsRepository,
   PrivacyRepository,
@@ -159,8 +161,7 @@ export function privacyTestProviders(fetcher: FetchLike) {
     DataExportRepository,
     DataExportService,
     MeMemberService,
-    MaintenanceService,
-    ApplicationsRepository,
+    PrivacyMaintenanceService,
     JoinService,
     ApplicationsService,
   ];

@@ -17,7 +17,12 @@
       "!{projectRoot}/.eslintrc.json",
       "!{projectRoot}/eslint.config.mjs"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/.nvmrc",
+      "{workspaceRoot}/.github/workflows/ci.yml",
+      { "env": "TEST_DATABASE_URL" }
+    ]
   },
   "plugins": [
     {
@@ -31,9 +36,7 @@
     {
       "plugin": "@nx/js/typescript",
       "options": {
-        "typecheck": {
-          "targetName": "typecheck"
-        },
+        "typecheck": false,
         "build": {
           "targetName": "build",
           "configName": "tsconfig.lib.json",
@@ -62,6 +65,11 @@
     }
   ],
   "targetDefaults": {
+    "lint": {
+      "options": {
+        "max-warnings": 0
+      }
+    },
     "@nx/esbuild:esbuild": {
       "cache": true,
       "dependsOn": [

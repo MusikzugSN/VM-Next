@@ -21,6 +21,7 @@ import { streamToBuffer } from '../storage/stream-utils';
 import { buildSheetPdf, InvalidPdfError, inspectPdf } from './pdf-tools';
 import { ReviewRepository, type ApproveOutcome, type ReplaceFileOutcome, type UploadState } from './review.repository';
 import { sheetKey, uploadKey } from './uploads.service';
+import { describeError } from '../common/logging/describe-error';
 
 @Injectable()
 export class ReviewService {
@@ -117,7 +118,7 @@ export class ReviewService {
         if (outcome.kind === 'page-count-mismatch') throw ProblemException.validation([{ path: '/file', code: 'page_count_mismatch' }]);
         throw uploadStateProblem(outcome.kind);
       }
-      if (outcome.oldFileKey) await this.storage.delete(outcome.oldFileKey).catch((e: unknown) => this.logger.warn(`Could not delete replaced upload file: ${String(e)}`));
+      if (outcome.oldFileKey) await this.storage.delete(outcome.oldFileKey).catch((e: unknown) => this.logger.warn(`Could not delete replaced upload file: ${describeError(e)}`));
       return { pageCount, sizeBytes: bytes.length };
     } finally {
       await rm(tempPath, { force: true });

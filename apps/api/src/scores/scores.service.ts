@@ -28,10 +28,12 @@ import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { completenessOf } from './completeness';
 import { displayValue, validateCustomValues, type FieldDef } from '../common/custom-fields';
-import { afterCursor, buildFilters, buildSort, searchSql } from './score-query';
+import { afterCursor, buildFilters, buildSort, inFolder, searchSql } from './score-query';
 import { hasClubTag } from '../common/sql';
+import { FieldsRepository } from './fields.repository';
 import { ScoresRepository, type ScoreRow } from './scores.repository';
 import { readOrNotFound } from '../storage/read-or-not-found';
+import { describeError } from '../common/logging/describe-error';
 
 const EXPORT_MAX_ROWS = 10_000;
 
@@ -41,13 +43,14 @@ export class ScoresService {
 
   constructor(
     @Inject(ScoresRepository) private readonly repo: ScoresRepository,
+    @Inject(FieldsRepository) private readonly fields: FieldsRepository,
     @Inject(MeRepository) private readonly voices: MeRepository,
     @Inject(ClubSettingsRepository) private readonly settings: ClubSettingsRepository,
     @Inject(FILE_STORAGE) private readonly storage: IFileStorage,
   ) {}
 
   async table(query: ScoreTableQuery, access: AccessContext): Promise<ScoreTableResponse> {
-    const fields = await this.repo.fields();
+    const fields = await this.fields.list();
     const ensemble = await this.completenessEnsemble(query.ensembleId);
     const { where, plan } = await this.plan(query, fields, ensemble?.id ?? null, access);
     const cursor = decodeCursor(query.cursor, 3);
@@ -68,7 +71,7 @@ export class ScoresService {
   }
 
   async export(query: ScoreTableExportQuery, access: AccessContext): Promise<string> {
-    const fields = await this.repo.fields();
+    const fields = await this.fields.list();
     const ensemble = await this.completenessEnsemble(query.ensembleId);
     const { where, plan } = await this.plan(query, fields, ensemble?.id ?? null, access);
     const rows = await this.repo.scoreTable(where, plan, EXPORT_MAX_ROWS);
@@ -199,7 +202,7 @@ export class ScoresService {
     if (query.tagId) where.push(hasClubTag(query.tagId));
     if (query.folderId) {
       await this.requireVisibleFolder(query.folderId, access);
-      where.push(this.repo.inFolder(query.folderId));
+      where.push(inFolder(query.folderId));
     }
     return { where, plan: buildSort(query.sort, query.dir, byId, ensembleId) };
   }
@@ -246,7 +249,7 @@ export class ScoresService {
   }
 
   private async validate(body: UpdateScoreDetailsBody) {
-    const { values, errors } = validateCustomValues(await this.repo.fields(), body.customFields);
+    const { values, errors } = validateCustomValues(await this.fields.list(), body.customFields);
     if (errors.length) throw ProblemException.validation(errors);
     const tagIds = [...new Set(body.tagIds)];
     const existing = await this.repo.existingTagIds(tagIds);
@@ -256,7 +259,7 @@ export class ScoresService {
 
   private async removeFiles(keys: string[]): Promise<void> {
     for (const key of keys) {
-      await this.storage.delete(key).catch((error: unknown) => this.logger.warn(`Could not delete ${key}: ${String(error)}`));
+      await this.storage.delete(key).catch((error: unknown) => this.logger.warn(`Could not delete ${key}: ${describeError(error)}`));
     }
   }
 }

@@ -30,6 +30,23 @@ export default [
     },
     {
         files: [
+            "src/app/features/**/*.ts"
+        ],
+        ignores: [
+            "**/*.spec.ts"
+        ],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector: "CallExpression[callee.property.name='subscribe']",
+                    message: "In Features kein subscribe(): ActionRunner, httpResource, toSignal oder firstValueFrom verwenden."
+                }
+            ]
+        }
+    },
+    {
+        files: [
             "**/*.html"
         ],
         // Override or add rules here
