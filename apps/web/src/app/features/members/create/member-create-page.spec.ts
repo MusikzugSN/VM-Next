@@ -95,6 +95,14 @@ describe('MemberCreatePage – Mitgliedschaft (V-11)', () => {
     expect(posts).toEqual([]);
   });
 
+  it('creates a member without birth date and address (V-1)', async () => {
+    const { el, posts, submit } = await render(false);
+    const birthDate = el.querySelector<HTMLInputElement>('[data-section="field-birthDate"]');
+    expect(birthDate?.value).toBe('');
+    await submit();
+    expect(posts).toHaveLength(1);
+  });
+
   it('suggests an own membership when the chosen group is full', async () => {
     const { el, submit } = await render(true);
     await submit();

@@ -1,0 +1,18 @@
+<nav [attr.aria-label]="label()" class="flex gap-x-1 overflow-x-auto border-b md:flex-wrap md:overflow-visible">
+  @for (tab of tabs(); track tab.id) {
+    @let active = tab.id === current();
+    <a
+      [routerLink]="path()"
+      [queryParams]="query(tab)"
+      queryParamsHandling="merge"
+      [attr.aria-current]="active ? 'page' : null"
+      class="inline-flex min-h-target shrink-0 items-center gap-2 border-b-2 px-3 font-medium whitespace-nowrap no-underline focus-visible:-outline-offset-2"
+      [class]="active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+    >
+      {{ tab.labelKey | transloco: (tab.params ?? {}) }}
+      @if (tab.count) {
+        <span vm-badge>{{ tab.count }}</span>
+      }
+    </a>
+  }
+</nav>

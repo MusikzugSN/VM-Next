@@ -331,6 +331,10 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 8. **Verbindliches prüfen lassen (3.3.4):** Was rechtlich bindet oder Personendaten an viele schickt (Aufnahmeantrag, Einwilligung, Rundmail), zeigt vor dem Senden eine Zusammenfassung oder lässt sich danach zurücknehmen (Bestätigungsmail, Zurückziehen, Widerruf).
 9. **Anmeldung (3.3.8):** VM-Web fragt selbst keine Passwörter ab; der Identity-Server ist dafür zuständig. Codes (Formular-Code auf `/einwilligung`) lassen sich einfügen und per Kamera scannen; Einfügen ist nie gesperrt.
 
+### Aktionen auf Formularseiten
+
+„Speichern“ und „Abbrechen“ stehen am Ende des Formulars, auf dem Desktop rechts; auf dem Handy untereinander mit der Hauptaktion oben. Bei langen Formularen bleibt die Leiste auf dem Desktop sichtbar (`sticky`). `*` tragen nur Felder, ohne die das Speichern nicht geht; Pflichtangaben, die nachgetragen werden dürfen, nennt ein Satz unter den Feldern.
+
 ### Automatisch speichern
 
 Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch einen bewussten Abschluss gelten darf.

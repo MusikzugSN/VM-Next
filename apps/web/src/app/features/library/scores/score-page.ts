@@ -43,6 +43,7 @@ import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
+import { TabNav } from '../../../shared/ui/tab-nav';
 
 export type ScoreTab = 'details' | 'voices' | 'folders';
 
@@ -85,7 +86,7 @@ export function sheetsOutsideLineup(
 
 @Component({
   selector: 'vm-library-score-page',
-  imports: [AutoSaveForm, SaveState, VmTable, VmCard, TreeLabelPipe, 
+  imports: [TabNav, AutoSaveForm, SaveState, VmTable, VmCard, TreeLabelPipe, 
     RouterLink,
     NgIcon,
     TranslocoPipe,

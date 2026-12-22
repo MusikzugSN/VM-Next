@@ -11,13 +11,14 @@ import { ApiClient } from '../../core/api/api-client';
 import { cursorList } from '../../core/api/cursor-list';
 import { EventDate } from './ui/event-date';
 import { ListState } from '../../shared/ui/list-state';
+import { TabNav } from '../../shared/ui/tab-nav';
 
 export type EventsTab = 'upcoming' | 'archive';
 
 /** Events (M-5): tabs „Kommende“ and „Archiv“ as query parameter `?tab=archive`. */
 @Component({
   selector: 'vm-me-events-page',
-  imports: [VmCard, PluralPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, EventDate, ListState],
+  imports: [TabNav, VmCard, PluralPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, EventDate, ListState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events-page.html',
 })
@@ -29,8 +30,8 @@ export class EventsPage {
 
   protected readonly eventsPath = APP_ROUTES.me.events;
   protected readonly tabs = [
-    { value: 'upcoming' as const, labelKey: 'me.events.upcoming' },
-    { value: 'archive' as const, labelKey: 'me.events.archive' },
+    { id: 'upcoming', labelKey: 'me.events.upcoming' },
+    { id: 'archive', labelKey: 'me.events.archive' },
   ];
   protected readonly current = computed<EventsTab>(() => (this.tab() === 'archive' ? 'archive' : 'upcoming'));
 

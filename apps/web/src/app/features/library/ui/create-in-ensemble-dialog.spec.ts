@@ -35,6 +35,10 @@ describe('CreateInEnsembleDialog', () => {
 
     const input = document.body.querySelector<HTMLInputElement>('input[type="text"]');
     if (!input) throw new Error('name field missing');
+    const submit = [...document.body.querySelectorAll<HTMLButtonElement>('button[type="submit"]')].at(-1);
+    expect(submit?.disabled).toBe(false);
+    submit?.click();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
     input.value = 'Konzertmappe';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();

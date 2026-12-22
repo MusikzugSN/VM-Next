@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_ROUTES, apiUrl, appPath, IMPORT_FILTERS, IMPORT_PERSON_FIELD, importCommitResponseSchema, importPreviewResponseSchema, type ImportCommitResponse, type ImportPreviewResponse, type ImportRow } from '@vm-web/shared';
-import { VmBadge, VmButton, VmCard, VmCheckbox, VmSwitch, VmTable } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCard, VmCheckbox, VmChip, VmSwitch, VmTable } from '@vm-web/ui';
 import { firstValueFrom } from 'rxjs';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
@@ -21,7 +21,7 @@ export function rowTone(state: ImportRow['state']): 'success' | 'error' | 'warni
 
 @Component({
   selector: 'vm-import-preview',
-  imports: [NgIcon, TranslocoPipe, RouterLink, VmBadge, VmButton, VmCard, VmCheckbox, VmSwitch, VmTable, PluralPipe, ImportDefaultsBox, ImportRowDialog],
+  imports: [NgIcon, TranslocoPipe, RouterLink, VmBadge, VmButton, VmCard, VmCheckbox, VmChip, VmSwitch, VmTable, PluralPipe, ImportDefaultsBox, ImportRowDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './import-preview.html',

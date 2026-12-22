@@ -2,21 +2,15 @@
 <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-preview">
   <h2 id="h-preview" class="text-title-large">{{ 'members.import.preview.title' | transloco }}</h2>
   <p class="text-muted-foreground">{{ (p.mode === 'create' ? 'members.import.preview.introCreate' : 'members.import.preview.introUpdate') | transloco }}</p>
-  <nav class="flex flex-wrap gap-1" [attr.aria-label]="'common.actions.filter' | transloco">
+  <div role="group" class="flex flex-wrap gap-2" [attr.aria-label]="'common.actions.filter' | transloco">
     @for (f of filters; track f) {
       @if (f === 'all' || count(f)) {
-        <button
-          type="button"
-          class="inline-flex min-h-target items-center gap-2 rounded-full border px-3 text-body-medium"
-          [class]="filter() === f ? 'border-primary bg-primary-soft text-primary' : 'text-muted-foreground'"
-          [attr.aria-pressed]="filter() === f"
-          (click)="filter.set(f)"
-        >
+        <button vm-chip [selected]="filter() === f" (click)="filter.set(f)">
           {{ 'members.import.filters.' + f | transloco }} <span class="tabular-nums">{{ count(f) }}</span>
         </button>
       }
     }
-  </nav>
+  </div>
 </section>
 
 @if (p.mode === 'create' && p.state === 'validated') {

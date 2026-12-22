@@ -85,4 +85,12 @@ describe('Create, add and edit in VM-Web', () => {
     const offenders = templates(root).filter((file) => pattern.test(readFileSync(file, 'utf8')));
     expect(offenders.map((f) => relative(root, f))).toEqual([]);
   });
+
+  it('leaves tabs to vm-tab-nav', () => {
+    const own = templates(join(appRoot(), 'features')).filter((file) => {
+      const text = readFileSync(file, 'utf8');
+      return /<a\b[^>]*aria-current[^>]*(border-b-2|shadow-sm)/s.test(text);
+    });
+    expect(own.map((file) => relative(appRoot(), file))).toEqual([]);
+  });
 });

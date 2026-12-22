@@ -65,20 +65,14 @@
     <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="h-upload">
       <h2 id="h-upload" class="text-title-large">{{ 'members.import.upload.title' | transloco }}</h2>
       <div class="flex flex-col gap-2">
-        <span id="import-mode" class="text-label-large">{{ 'members.import.upload.mode' | transloco }}</span>
-        <div role="group" aria-labelledby="import-mode" class="flex w-full overflow-hidden rounded-small border border-input md:w-fit">
-          @for (m of modes(); track m; let first = $first) {
-            <button
-              type="button"
-              class="inline-flex min-h-target flex-1 items-center justify-center px-4 font-medium md:flex-none xl:min-h-9"
-              [class]="(first ? '' : 'border-s border-input ') + (mode() === m ? 'bg-primary-soft text-primary' : 'hover:bg-muted')"
-              [attr.aria-pressed]="mode() === m"
-              (click)="mode.set(m)"
-            >
-              {{ 'members.import.modes.' + m + '.title' | transloco }}
-            </button>
+        <fieldset class="flex flex-wrap gap-2">
+          <legend class="mb-2 text-label-large">{{ 'members.import.upload.mode' | transloco }}</legend>
+          @for (m of modes(); track m) {
+            <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="mode() === m">
+              <input type="radio" name="import-mode" class="accent-primary" [checked]="mode() === m" (change)="mode.set(m)" />{{ 'members.import.modes.' + m + '.title' | transloco }}
+            </label>
           }
-        </div>
+        </fieldset>
         <p class="text-body-small text-muted-foreground">{{ 'members.import.modes.' + mode() + '.text' | transloco }}</p>
       </div>
       <div class="flex flex-col gap-2">

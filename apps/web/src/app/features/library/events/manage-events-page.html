@@ -20,25 +20,7 @@
   />
 }
 
-<nav [attr.aria-label]="'library.events.period' | transloco" class="inline-flex self-start rounded-medium bg-muted p-1">
-  <a
-    [routerLink]="eventsPath"
-    [attr.aria-current]="period() === 'upcoming' ? 'page' : null"
-    class="inline-flex min-h-target items-center rounded-small px-4 font-medium text-foreground no-underline xl:min-h-target-compact"
-    [class.bg-background]="period() === 'upcoming'"
-    [class.shadow-sm]="period() === 'upcoming'"
-    >{{ 'library.events.upcoming' | transloco }}</a
-  >
-  <a
-    [routerLink]="eventsPath"
-    [queryParams]="{ tab: 'archive' }"
-    [attr.aria-current]="period() === 'past' ? 'page' : null"
-    class="inline-flex min-h-target items-center rounded-small px-4 font-medium text-foreground no-underline xl:min-h-target-compact"
-    [class.bg-background]="period() === 'past'"
-    [class.shadow-sm]="period() === 'past'"
-    >{{ 'library.events.archive' | transloco }}</a
-  >
-</nav>
+<vm-tab-nav [label]="'library.events.period' | transloco" [path]="eventsPath" [tabs]="tabs" [current]="period() === 'past' ? 'archive' : 'upcoming'" />
 
 <div class="flex flex-col gap-2 md:flex-row md:items-end">
   @if (filterOptions().length > 1) {

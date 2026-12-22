@@ -21,13 +21,14 @@ import { AuditLog } from '../audit/audit-log';
 import { MemberPrivacy } from '../privacy/member-privacy';
 import { MemberMembership } from './member-membership';
 import { StatusHistory } from './status-history';
+import { TabNav } from '../../../shared/ui/tab-nav';
 
 export const MEMBER_TABS = ['master-data', 'membership', 'honors', 'privacy', 'audit'] as const;
 export type MemberTab = (typeof MEMBER_TABS)[number];
 
 @Component({
   selector: 'vm-member-page',
-  imports: [RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, MemberPrivacy, AuditLog, ExitDialog, DeleteMemberDialog],
+  imports: [TabNav, RouterLink, TranslocoPipe, NgIcon, PageProblem, MemberHead, MemberMasterData, MemberEnsembles, StatusHistory, MemberMembership, MemberAchievements, MemberPrivacy, AuditLog, ExitDialog, DeleteMemberDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-page.html',
 })
@@ -40,10 +41,11 @@ export class MemberPage {
   readonly tab = input<string>();
 
   protected readonly listPath = APP_ROUTES.members.root;
-  protected readonly tabs: readonly MemberTab[] = this.session.access()?.isAdmin ? MEMBER_TABS : MEMBER_TABS.filter((t) => t !== 'audit');
+  private readonly tabIds: readonly MemberTab[] = this.session.access()?.isAdmin ? MEMBER_TABS : MEMBER_TABS.filter((t) => t !== 'audit');
+  protected readonly tabs = this.tabIds.map((id) => ({ id, labelKey: `members.detail.tabs.${id}` }));
   protected readonly current = computed<MemberTab>(() => {
     const wanted = this.tab() as MemberTab;
-    return this.tabs.includes(wanted) ? wanted : this.tabs[0];
+    return this.tabIds.includes(wanted) ? wanted : this.tabIds[0];
   });
   protected readonly selfPath = computed(() => appPath(APP_ROUTES.members.member, { memberId: this.memberId() }));
   protected readonly header = rxResource({

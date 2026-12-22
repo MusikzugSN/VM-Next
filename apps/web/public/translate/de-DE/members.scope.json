@@ -152,7 +152,7 @@
     "postalCode": "PLZ",
     "city": "Ort",
     "missing": "Diese Pflichtangabe fehlt.",
-    "voluntary": "Geburtsdatum, Eintritt und Anschrift sind Pflichtangaben; fehlende Werte sind markiert."
+    "voluntary": "Geburtsdatum, Eintritt und Anschrift sind Pflichtangaben. Du kannst sie auch später nachtragen."
   },
   "create": {
     "numberHint": "Bekommt die Mitgliedsnummer {{ number }} (oder die nächste freie).",
@@ -640,7 +640,6 @@
         "proposals": "Vorschläge",
         "awarded": "Vergeben"
       },
-      "tabCount": "{{ label }} · {{ count }}",
       "year": "Jahr",
       "member": "Mitglied",
       "honor": "Ehrung",

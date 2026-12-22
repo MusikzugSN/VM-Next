@@ -32,13 +32,14 @@ import { usePageName } from '../../../core/layout/page';
 import { LineupEditor } from '../../print-setup/lineup-editor';
 import { PrintRulesEditor } from '../../print-setup/print-rules-editor';
 import { valueOr } from '../../../core/util/resource-value';
+import { TabNav } from '../../../shared/ui/tab-nav';
 
 type EnsembleTab = 'details' | 'lineup' | 'members' | 'print';
 const TABS: readonly EnsembleTab[] = ['details', 'lineup', 'members', 'print'];
 
 @Component({
   selector: 'vm-system-ensemble-page',
-  imports: [VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmSelect, ListState, NameDialog, PageProblem, SearchField, PrintRulesEditor, LineupEditor],
+  imports: [TabNav, VmCard, VmField, VmFieldLabel, TreeLabelPipe, DatePipe, RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmSelect, ListState, NameDialog, PageProblem, SearchField, PrintRulesEditor, LineupEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ensemble-page.html',
 })

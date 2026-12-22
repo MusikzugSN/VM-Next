@@ -74,6 +74,20 @@ Die shadcn-Namen wie `bg-muted` oder `text-muted-foreground` bestehen nur noch a
 | `[vmScrollHint]` (`apps/web/src/app/shared/ui/`) | scrollbarer Bereich mit Verlauf am Rand, solange dort noch Inhalt folgt; die Seitenleiste nutzt ihn |
 | `table[vm-table]` | Datentabelle mit Kopf, Trennlinien und Zeilen-Hover |
 
+## Reiter und Filter
+
+| Aufgabe | Baustein |
+| --- | --- |
+| Teile einer Seite oder eine andere Ansicht derselben Liste | `vm-tab-nav`: unterstrichene Links mit `?tab=`, der erste Reiter ohne Parameter |
+| Dieselbe Liste mit weniger Einträgen | Filter-Chips `vm-chip` in einer `role="group"` |
+| Eine Eingabe mit wenigen Möglichkeiten, z. B. die Art des Imports | Radiogruppe (`fieldset` mit `legend`) |
+
+```html
+<vm-tab-nav [label]="'library.score.sections' | transloco" [path]="scorePath()" [tabs]="tabs" [current]="current()" />
+```
+
+`tabs` enthält je Reiter `id`, `labelKey` und bei Bedarf `params` und `count`. Andere Query-Parameter bleiben erhalten. Auf dem Handy bleibt die Leiste einzeilig und lässt sich waagerecht scrollen. `zard-conventions.spec.ts` prüft, dass keine Seite Reiter selbst baut.
+
 ## Stimmenauswahl
 
 - Stimmen wählt man immer über Chips (`button[vm-chip]`), nie über ein Dropdown.

@@ -35,19 +35,7 @@
     </div>
   </div>
 
-  <nav [attr.aria-label]="'library.score.sections' | transloco" class="flex flex-wrap gap-x-1 border-b">
-    @for (t of tabs; track t.id) {
-      <a
-        [routerLink]="scorePath()"
-        [queryParams]="{ tab: t.id === 'details' ? null : t.id }"
-        queryParamsHandling="merge"
-        [attr.aria-current]="current() === t.id ? 'page' : null"
-        class="-mb-px inline-flex min-h-target items-center border-b-2 px-3 font-medium whitespace-nowrap no-underline"
-        [class]="current() === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
-        >{{ t.labelKey | transloco }}</a
-      >
-    }
-  </nav>
+  <vm-tab-nav [label]="'library.score.sections' | transloco" [path]="scorePath()" [tabs]="tabs" [current]="current()" />
 
   @switch (current()) {
     @case ('details') {

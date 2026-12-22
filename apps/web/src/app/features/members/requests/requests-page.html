@@ -5,21 +5,7 @@
 </div>
 
 <div class="flex flex-wrap items-end justify-between gap-3">
-  <nav [attr.aria-label]="'members.requests.states' | transloco" class="flex gap-1 border-b">
-    @for (s of states; track s) {
-      <a
-        [routerLink]="path"
-        [queryParams]="{ tab: s === 'open' ? null : s }"
-        [attr.aria-current]="state() === s ? 'page' : null"
-        class="-mb-px inline-flex min-h-target items-center gap-2 border-b-2 px-3 font-medium whitespace-nowrap no-underline"
-        [class]="state() === s ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
-        >{{ 'members.requests.stateTabs.' + s | transloco }}
-        @if (s === 'open' && inbox.hasValue() && inbox.value().counts.open) {
-          <span vm-badge tone="warning">{{ inbox.value().counts.open }}</span>
-        }
-      </a>
-    }
-  </nav>
+  <vm-tab-nav [label]="'members.requests.states' | transloco" [path]="path" [tabs]="tabs()" [current]="state()" />
   <label vm-field class="w-52">
     <span vm-field-label>{{ 'members.requests.type' | transloco }}</span>
     <select vm-select [value]="type()" (change)="type.set($any($event.target).value)">
