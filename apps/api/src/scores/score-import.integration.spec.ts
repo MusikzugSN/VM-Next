@@ -300,6 +300,20 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     expect(await testDb.db.select({ number: folderEntries.number }).from(folderEntries).where(eq(folderEntries.folderId, folderId))).toEqual([{ number: '7' }]);
   });
 
+  it('uses a folder that somebody creates while the import runs', async () => {
+    const folderId = uuidv7();
+    let importing: ReturnType<typeof post> | undefined;
+    await testDb.db.transaction(async (tx) => {
+      await tx.insert(folders).values({ id: folderId, ensembleId: ids.orchestra, name: 'Zwischendurchmappe' });
+      importing = post('lib', { dryRun: false, folderEnsembleId: ids.orchestra, rows: [{ line: 2, fixed: { title: 'Parallelstück' }, folder: { name: 'Zwischendurchmappe', number: '1' } }] });
+      void importing.catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    expect((await importing)?.status).toBe(200);
+    expect(await testDb.db.select({ number: folderEntries.number }).from(folderEntries).where(eq(folderEntries.folderId, folderId))).toEqual([{ number: '1' }]);
+    expect(await testDb.db.select().from(scores).where(eq(scores.title, 'Parallelstück'))).toHaveLength(1);
+  });
+
   it('keeps both of two parallel changes of one field consistent', async () => {
     const headers: Record<string, string> = { ...(await t.loginAs({ userId: ids.lib })), 'content-type': 'application/json' };
     const id = uuidv7();
