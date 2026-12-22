@@ -4,6 +4,7 @@ import { and, asc, count, eq, ne, sql } from 'drizzle-orm';
 import { pruneValues, type FieldDef } from '../common/custom-fields';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
+import { retryDeadlock } from '../db/db-errors';
 import { FIELD_ENTITY, fieldDefinitions, fieldOptions, scoreFieldValues } from '../db/schema';
 import { assertPermutation, nextPosition, replaceRows } from '../db/table-helpers';
 import { lockImports } from './import-lock';
@@ -54,6 +55,7 @@ export class FieldsRepository {
 
   async create(id: string, body: CreateFieldBody): Promise<void> {
     await this.db.transaction(async (tx) => {
+      await lockImports(tx);
       await tx.insert(fieldDefinitions).values({ id, entity: FIELD_ENTITY.score, name: body.name, type: body.type, required: body.required, position: await nextPosition(tx, fieldDefinitions.position, SCORE_FIELD) });
       if (!body.options.length) return;
       await tx.insert(fieldOptions).values(body.options.map((o, position) => ({ id: uuidv7(), fieldId: id, label: o.label, position })));
@@ -61,7 +63,7 @@ export class FieldsRepository {
   }
 
   async update(fieldId: string, body: UpdateFieldBody, assertAllowed: (current: FieldDef) => void): Promise<FieldUpdateResult> {
-    return this.db.transaction(async (tx) => {
+    return retryDeadlock(() => this.db.transaction(async (tx) => {
       await lockImports(tx);
       await tx.select({ id: fieldDefinitions.id }).from(fieldDefinitions).where(and(eq(fieldDefinitions.id, fieldId), SCORE_FIELD)).for('update');
       const current = (await this.list(tx)).find((f) => f.id === fieldId);
@@ -76,19 +78,20 @@ export class FieldsRepository {
       const removed = current.options.some((o) => !kept.has(o.id));
       if (removed && options.length) await this.pruneRemovedOptions(tx, { ...current, name: body.name, required: body.required, options });
       return 'updated';
-    });
+    }));
   }
 
   async delete(fieldId: string): Promise<boolean> {
-    return this.db.transaction(async (tx) => {
+    return retryDeadlock(() => this.db.transaction(async (tx) => {
       await lockImports(tx);
       const [result] = await tx.delete(fieldDefinitions).where(and(eq(fieldDefinitions.id, fieldId), SCORE_FIELD));
       return result.affectedRows > 0;
-    });
+    }));
   }
 
   async reorder(fieldIds: readonly string[]): Promise<void> {
     await this.db.transaction(async (tx) => {
+      await lockImports(tx);
       const current = await tx.select({ id: fieldDefinitions.id }).from(fieldDefinitions).where(SCORE_FIELD).orderBy(asc(fieldDefinitions.position)).for('update');
       assertPermutation(current.map((c) => c.id), fieldIds, 'Field list incomplete or outdated');
       for (const [position, id] of fieldIds.entries()) {

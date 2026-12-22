@@ -239,6 +239,29 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     expect(importDone).toBe(true);
   });
 
+  it('keeps what someone else saves in a score while the import runs', async () => {
+    const [id, fieldA, fieldB] = [uuidv7(), uuidv7(), uuidv7()];
+    await testDb.db.insert(scores).values({ id, title: 'Nebenläufig', composer: 'Alt', publisher: 'Alt' });
+    await testDb.db.insert(fieldDefinitions).values([
+      { id: fieldA, entity: FIELD_ENTITY.score, name: 'Ablage', type: 'text', required: false, position: 93 },
+      { id: fieldB, entity: FIELD_ENTITY.score, name: 'Regal', type: 'text', required: false, position: 94 },
+    ]);
+    await testDb.db.insert(scoreFieldValues).values([{ scoreId: id, fieldId: fieldA, value: 'alt' }, { scoreId: id, fieldId: fieldB, value: 'alt' }]);
+    let importing: ReturnType<typeof post> | undefined;
+    await testDb.db.transaction(async (tx) => {
+      await tx.update(scores).set({ publisher: 'Hand' }).where(eq(scores.id, id));
+      await tx.update(scoreFieldValues).set({ value: 'Hand' }).where(eq(scoreFieldValues.fieldId, fieldB));
+      importing = post('lib', { dryRun: false, rows: [{ line: 2, action: 'overwrite', fixed: { title: 'Nebenläufig', arranger: 'Import' }, custom: { [fieldA]: 'Import' } }] });
+      void importing.catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    expect((await importing)?.status).toBe(200);
+    const [score] = await testDb.db.select().from(scores).where(eq(scores.id, id));
+    expect(score).toMatchObject({ composer: 'Alt', arranger: 'Import', publisher: 'Hand' });
+    const values = await testDb.db.select().from(scoreFieldValues).where(eq(scoreFieldValues.scoreId, id));
+    expect(Object.fromEntries(values.map((v) => [v.fieldId, v.value]))).toEqual({ [fieldA]: 'Import', [fieldB]: 'Hand' });
+  });
+
   it('keeps both of two parallel changes of one field consistent', async () => {
     const headers: Record<string, string> = { ...(await t.loginAs({ userId: ids.lib })), 'content-type': 'application/json' };
     const id = uuidv7();

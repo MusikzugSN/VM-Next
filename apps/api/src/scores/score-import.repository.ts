@@ -13,6 +13,13 @@ import { ScoresRepository } from './scores.repository';
 
 const INSERT_CHUNK = 500;
 
+type StoredValues = Pick<ScoreState, 'fixed' | 'custom'>;
+
+function changedValues<T extends object>(before: T, after: T): Partial<T> {
+  const changed = Object.entries(after).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify((before as Record<string, unknown>)[key]));
+  return Object.fromEntries(changed) as Partial<T>;
+}
+
 @Injectable()
 export class ScoreImportRepository {
   constructor(
@@ -40,10 +47,12 @@ export class ScoreImportRepository {
   async importExclusively<T extends ImportPlan>(folderRequest: FolderRequest | null, plan: (source: ImportSource) => T): Promise<T> {
     return this.db.transaction(async (tx) => {
       await lockImports(tx);
-      const planned = plan(await this.load(folderRequest, tx));
+      const source = await this.load(folderRequest, tx);
+      const before = new Map(source.scores.map((s) => [s.id, { fixed: { ...s.fixed }, custom: { ...s.custom } }]));
+      const planned = plan(source);
       await this.writeFields(tx, planned.fields);
       await this.writeNewFolders(tx, planned.folders);
-      await this.writeScores(tx, planned.states);
+      await this.writeScores(tx, planned.states, before);
       await this.writeFolderEntries(tx, planned.folders);
       return planned;
     });
@@ -78,16 +87,17 @@ export class ScoreImportRepository {
     if (created.length) await tx.insert(folders).values(created.map(({ id, ensembleId, name }) => ({ id, ensembleId, name })));
   }
 
-  private async writeScores(tx: Tx, states: readonly ScoreState[]): Promise<void> {
+  private async writeScores(tx: Tx, states: readonly ScoreState[], before: ReadonlyMap<string, StoredValues>): Promise<void> {
     const created = states.filter((s) => s.isNew);
     for (let i = 0; i < created.length; i += INSERT_CHUNK) {
       await tx.insert(scores).values(created.slice(i, i + INSERT_CHUNK).map((s) => ({ id: s.id, ...s.fixed })));
     }
     for (const state of created) await this.scoreRows.writeCustomValues(tx, state.id, state.custom);
     for (const state of states) {
-      if (state.isNew || !state.changed) continue;
-      await tx.update(scores).set({ ...state.fixed, updatedAt: new Date() }).where(eq(scores.id, state.id));
-      await this.scoreRows.writeCustomValues(tx, state.id, state.custom);
+      const stored = before.get(state.id);
+      if (!stored || !state.changed) continue;
+      await tx.update(scores).set({ ...changedValues(stored.fixed, state.fixed), updatedAt: new Date() }).where(eq(scores.id, state.id));
+      await this.scoreRows.writeChangedCustomValues(tx, state.id, changedValues(stored.custom, state.custom));
     }
   }
 

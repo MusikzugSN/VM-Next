@@ -3,6 +3,7 @@ import type { CreateScoreFolder, EnsembleOption, ScoreFixedFields, ScoreTableFol
 import { and, asc, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
 import { DATABASE, type Database, type Tx } from '../db/database';
+import { retryDeadlock } from '../db/db-errors';
 import {
   clubTags,
   ensembleLineupVoices,
@@ -124,16 +125,25 @@ export class ScoresRepository {
   }
 
   async updateScore(id: string, fixed: ScoreFixedFields, customValues: Record<string, unknown>, tagIds: readonly string[]): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await tx.update(scores).set({ ...fixed, updatedAt: new Date() }).where(eq(scores.id, id));
-      await this.writeCustomValues(tx, id, customValues);
-      await replaceRows(tx, scoreClubTags, eq(scoreClubTags.scoreId, id), tagIds.map((tagId) => ({ scoreId: id, tagId })));
-    });
+    await retryDeadlock(() =>
+      this.db.transaction(async (tx) => {
+        await tx.update(scores).set({ ...fixed, updatedAt: new Date() }).where(eq(scores.id, id));
+        await this.writeCustomValues(tx, id, customValues);
+        await replaceRows(tx, scoreClubTags, eq(scoreClubTags.scoreId, id), tagIds.map((tagId) => ({ scoreId: id, tagId })));
+      }),
+    );
   }
 
   async writeCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
     const rows = Object.entries(values).map(([fieldId, value]) => ({ scoreId, fieldId, value }));
     await replaceRows(tx, scoreFieldValues, eq(scoreFieldValues.scoreId, scoreId), rows);
+  }
+
+  async writeChangedCustomValues(tx: Tx, scoreId: string, values: Record<string, unknown>): Promise<void> {
+    const fieldIds = Object.keys(values);
+    if (!fieldIds.length) return;
+    const rows = fieldIds.map((fieldId) => ({ scoreId, fieldId, value: values[fieldId] }));
+    await replaceRows(tx, scoreFieldValues, and(eq(scoreFieldValues.scoreId, scoreId), inArray(scoreFieldValues.fieldId, fieldIds)), rows);
   }
 
   async deleteScore(id: string): Promise<string[]> {
