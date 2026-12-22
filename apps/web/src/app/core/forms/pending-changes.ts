@@ -1,9 +1,8 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, Injector } from '@angular/core';
 import type { ActivatedRouteSnapshot, CanDeactivateFn } from '@angular/router';
 import { APP_QUERY } from '@vm-web/shared';
 
-import { ConfirmService } from '../actions/action-runner';
 import { focusFirstInvalid } from '../util/focus-invalid';
 
 export interface PendingChange {
@@ -14,7 +13,7 @@ export interface PendingChange {
 
 @Injectable({ providedIn: 'root' })
 export class PendingChanges {
-  private readonly confirm = inject(ConfirmService);
+  private readonly injector = inject(Injector);
   private readonly focusInvalid = focusFirstInvalid();
   private readonly changes = new Set<PendingChange>();
   private leaving: Promise<boolean> | null = null;
@@ -47,10 +46,15 @@ export class PendingChanges {
     await Promise.all(this.open().map((change) => change.settle()));
     const unsaved = this.open();
     if (!unsaved.length) return true;
-    const discard = await this.confirm.confirm('common.save.leaveTitle', 'common.save.leaveText', {}, 'common.save.discard', 'common.save.stay');
+    const discard = await this.confirmDiscard();
     if (discard) unsaved.forEach((change) => change.discard());
     else this.focusInvalid();
     return discard;
+  }
+
+  private async confirmDiscard(): Promise<boolean> {
+    const { ConfirmService } = await import('../actions/action-runner');
+    return this.injector.get(ConfirmService).confirm('common.save.leaveTitle', 'common.save.leaveText', {}, 'common.save.discard', 'common.save.stay');
   }
 }
 
