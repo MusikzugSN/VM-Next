@@ -435,6 +435,8 @@
       },
       "failed": "Die PDF ließ sich nicht aufteilen."
     },
+    "cancel": "Hochladen abbrechen",
+    "cancelled": "Das Hochladen ist abgebrochen. Prüfe unter „Meine Uploads“, welche Dateien angekommen sind.",
     "imageMode": {
       "label": "Scans speichern als",
       "original": "Original",
