@@ -13,7 +13,8 @@ let pdfjs: Promise<PdfJs> | undefined;
 
 async function loadWithWorker(): Promise<PdfJs> {
   const [lib, worker] = await Promise.all([import('pdfjs-dist'), fetch(`${PDFJS_BASE}/pdf.worker.min.mjs`)]);
-  if (!worker.ok) throw new Error(`pdf.js worker answers ${worker.status}`);
+  const type = worker.headers.get('content-type') ?? '';
+  if (!worker.ok || !type.includes('javascript')) throw new Error(`pdf.js worker answers ${worker.status} ${type}`);
   const script = new Blob([await worker.arrayBuffer()], { type: 'text/javascript' });
   lib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(script);
   return lib;
