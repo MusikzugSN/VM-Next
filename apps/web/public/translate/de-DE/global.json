@@ -74,6 +74,7 @@
       "share": "Teilen",
       "copy": "Kopieren",
       "retry": "Erneut versuchen",
+      "reload": "Neu laden",
       "send": "Senden",
       "undo": "Rückgängig",
       "resetDefault": "Auf Standard zurücksetzen",
@@ -268,6 +269,9 @@
     "format": "Das Format dieses Werts stimmt nicht."
   },
   "shell": {
+    "pageLoad": {
+      "text": "Die Seite lässt sich nicht öffnen. Prüfe die Internetverbindung und lade VM-Web neu."
+    },
     "breadcrumbs": "Brotkrumen",
     "openNavigation": "Navigation öffnen",
     "mobileNavigation": "Hauptziele",
