@@ -1,6 +1,7 @@
 import { createWriteStream, type WriteStream } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 import { PRINT_MEDIA_HEADER, PRINT_SIDES_HEADER, printMediaSchema, printSidesSchema, type PrintMedia, type PrintSides } from '@vm-web/shared';
 
@@ -69,21 +70,17 @@ export async function downloadPdf(url: string, target: string, options: Download
   const out = createWriteStream(target);
   let bytes = 0;
   let head = '';
-  try {
-    const reader = response.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
+  async function* checked(body: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8Array> {
+    for await (const value of body) {
       bytes += value.byteLength;
-      if (bytes > options.maxBytes) {
-        await reader.cancel();
-        throw new DownloadError('download-too-large', 'Das PDF ist zu groß.');
-      }
+      if (bytes > options.maxBytes) throw new DownloadError('download-too-large', 'Das PDF ist zu groß.');
       if (head.length < PDF_MAGIC.length) head += String.fromCharCode(...value.subarray(0, PDF_MAGIC.length - head.length));
-      if (!out.write(value)) await new Promise<void>((resolve) => out.once('drain', () => resolve()));
+      yield value;
     }
     if (head !== PDF_MAGIC) throw new DownloadError('download-failed', 'Die Datei ist kein PDF.');
-    await new Promise<void>((resolve, reject) => out.end((error?: Error | null) => (error ? reject(error) : resolve())));
+  }
+  try {
+    await pipeline(checked(response.body), out);
   } catch (error) {
     await closeStream(out);
     await rm(target, { force: true });
