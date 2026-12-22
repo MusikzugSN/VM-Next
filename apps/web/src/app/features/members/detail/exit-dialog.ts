@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, model, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, DECEASED_REASON_KEY, exitPreviewResponseSchema, MEMBER_LIMITS, noticeDateProblem, statusHistoryResponseSchema, type ExitMemberBody } from '@vm-web/shared';
+import { apiUrl, DECEASED_REASON_KEY, exitPreviewResponseSchema, MEMBER_LIMITS, noticeDateProblem, statusHistoryResponseSchema, type ExitMemberBody, type ExitPreviewResponse } from '@vm-web/shared';
 import { VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, VmTextarea } from '@vm-web/ui';
 import { of } from 'rxjs';
 
@@ -33,6 +33,7 @@ export class ExitDialog {
   protected readonly noticeDate = signal('');
   private readonly noticeQuery = debounced(this.noticeDate, 200);
   protected readonly exitDate = signal('');
+  private readonly exitQuery = debounced(this.exitDate, 200);
   protected readonly reasonKey = signal('');
   protected readonly deviationReason = signal('');
   protected readonly lockAccount = signal(true);
@@ -40,11 +41,14 @@ export class ExitDialog {
   private proposed = '';
 
   protected readonly preview = rxResource({
-    params: () => (this.open() ? { memberId: this.memberId(), noticeDate: this.noticeQuery() || undefined } : null),
+    params: () => (this.open() ? { memberId: this.memberId(), noticeDate: this.noticeQuery() || undefined, exitDate: this.exitQuery() || undefined } : null),
     stream: ({ params }) =>
-      params ? this.api.get(apiUrl('members', 'exitPreview', { memberId: params.memberId }), exitPreviewResponseSchema, { noticeDate: params.noticeDate }) : of(null),
+      params ? this.api.get(apiUrl('members', 'exitPreview', { memberId: params.memberId }), exitPreviewResponseSchema, { noticeDate: params.noticeDate, exitDate: params.exitDate }) : of(null),
   });
-  protected readonly info = computed(() => (this.preview.hasValue() ? this.preview.value() : null));
+  protected readonly info = linkedSignal<ExitPreviewResponse | null | undefined, ExitPreviewResponse | null>({
+    source: () => (this.preview.isLoading() ? undefined : this.preview.hasValue() ? this.preview.value() : null),
+    computation: (loaded, previous) => (loaded === undefined ? (previous?.value ?? null) : loaded),
+  });
   protected readonly reason = computed(() => this.info()?.reasons.find((r) => r.key === this.reasonKey()) ?? null);
   protected readonly needsNotice = computed(() => this.reason()?.requiresNotice ?? true);
   protected readonly deceased = computed(() => this.reasonKey() === DECEASED_REASON_KEY);
@@ -60,12 +64,13 @@ export class ExitDialog {
     const info = this.info();
     return (
       !!info &&
+      !this.preview.isLoading() &&
       !info.alreadyExited &&
       (!this.needsNotice() || !!this.noticeDate()) &&
       !this.noticeProblem() &&
       !!this.exitDate() &&
       this.exitDate() >= info.minExitDate &&
-      !!this.reasonKey() &&
+      !!this.reason() &&
       (!this.shortened() || !!this.deviationReason().trim())
     );
   });

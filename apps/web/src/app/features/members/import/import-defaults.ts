@@ -8,6 +8,8 @@ import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
 
+const EARLIEST_ENTRY_DATE = '1900-01-01';
+
 interface GapRow {
   gap: ImportGap;
   count: number;
@@ -37,6 +39,15 @@ export class ImportDefaultsBox {
     const options = { membership: defaultOptions.models, ensemble: defaultOptions.ensembles, entryDate: [], status: defaultOptions.statuses };
     return IMPORT_GAPS.filter((gap) => gaps[gap] > 0 || values[gap]).map((gap) => ({ gap, count: gaps[gap], value: values[gap], options: options[gap] }));
   });
+
+  protected setEntryDate(value: string): void {
+    if (value && value < EARLIEST_ENTRY_DATE) return;
+    if (value !== (this.preview().defaults.entryDate ?? '')) this.set('entryDate', value);
+  }
+
+  protected resetIncompleteDate(input: HTMLInputElement, saved: string): void {
+    if (input.value && input.value < EARLIEST_ENTRY_DATE) input.value = saved;
+  }
 
   protected set(gap: ImportGap, value: string): void {
     const defaults: ImportDefaults = { ...this.preview().defaults };

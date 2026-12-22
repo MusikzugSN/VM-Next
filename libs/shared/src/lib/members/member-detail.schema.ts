@@ -119,6 +119,7 @@ export type ChangeStatusBody = z.infer<typeof changeStatusBodySchema>;
 
 export const exitPreviewQuerySchema = z.object({
   noticeDate: isoDateSchema.optional(),
+  exitDate: isoDateSchema.optional(),
 });
 export type ExitPreviewQuery = z.infer<typeof exitPreviewQuerySchema>;
 

@@ -21,7 +21,9 @@ export function sameLineup(a: LineupDraft, b: LineupDraft): boolean {
 }
 
 export function lineupBody(draft: LineupDraft, voiceOrder: readonly string[]): SetLineupBody {
-  return { voices: voiceOrder.filter((id) => draft.has(id)).map((voiceId) => ({ voiceId, copies: draft.get(voiceId) as number })) };
+  const known = new Set(voiceOrder);
+  const ordered = [...voiceOrder.filter((id) => draft.has(id)), ...[...draft.keys()].filter((id) => !known.has(id))];
+  return { voices: ordered.map((voiceId) => ({ voiceId, copies: draft.get(voiceId) as number })) };
 }
 
 export function totalCopies(draft: LineupDraft): number {

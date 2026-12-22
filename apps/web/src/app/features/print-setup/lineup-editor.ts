@@ -88,6 +88,7 @@ export class LineupEditor {
     const name = this.ensembleName();
     if (!(await this.confirm.confirm('print.setup.lineup.templateTitle', 'print.setup.lineup.templateText', { name }, 'print.setup.lineup.templateOk'))) return;
     await this.form.settle();
+    this.form.discard();
     const done = await this.actions.runOnce(() =>
       this.api.post(apiUrl('system', 'applyLineupTemplate', { ensembleId: this.ensembleId() }), {}, applyLineupTemplateResponseSchema),
     );

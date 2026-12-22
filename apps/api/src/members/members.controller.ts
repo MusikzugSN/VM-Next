@@ -253,7 +253,7 @@ export class MembersController {
   @AuditMember('read', 'exit')
   @ResponseSchema(exitPreviewResponseSchema)
   exitPreview(@Param(new Zod(memberParamsSchema)) p: MemberParams, @Query(new Zod(exitPreviewQuerySchema)) query: ExitPreviewQuery) {
-    return this.status.exitPreview(p.memberId, query.noticeDate);
+    return this.status.exitPreview(p.memberId, query);
   }
 
   @Write()

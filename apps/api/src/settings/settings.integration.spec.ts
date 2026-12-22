@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AuthController } from '../auth/auth.controller';
 import { AuthService } from '../auth/auth.service';
+import { IdpActionService } from '../auth/idp-action.service';
 import { OIDC_CLIENT } from '../auth/oidc.client';
 import { USERS_REPOSITORY } from '../auth/users.repository';
 import { LegalService } from '../legal/legal.service';
@@ -64,7 +65,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Vereinseinstellungen (TEST_DATABASE_URL)', 
       {
         imports: [MulterModule.registerAsync({ useFactory: logoMulterOptions })],
         controllers: [AuthController, SystemConfigController],
-        providers: [ClubSettingsRepository, AuthService, ConfigRepository, ConfigService],
+        providers: [ClubSettingsRepository, AuthService, IdpActionService, ConfigRepository, ConfigService],
       },
       {
         database: testDb.db,

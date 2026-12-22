@@ -1,12 +1,16 @@
 import { isMinorOn } from '@vm-web/shared';
 import type { EvaluatedRow, ImportContext } from './import-rows';
 
+const NAME_PARTICLES = new Set(['von', 'vom', 'van', 'vor', 'der', 'den', 'dem', 'des', 'del', 'della', 'dos', 'das', 'zum', 'zur', 'ter', 'ten', 'und', 'auf', 'aus', 'bin', 'ben', 'ibn', 'les', 'los', 'las', 'mac']);
+
 type Person = EvaluatedRow & { data: NonNullable<EvaluatedRow['data']> };
 
 const norm = (value: string) => value.trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 
 function nameParts(person: Person): string[] {
-  return norm(person.data.fields.lastName).split(/[\s-]+/).filter((part) => part.length > 2 || !/[\s-]/.test(person.data.fields.lastName));
+  const all = norm(person.data.fields.lastName).split(/[\s-]+/);
+  const significant = all.filter((part) => part.length > 2 && !NAME_PARTICLES.has(part));
+  return significant.length ? significant : [all.join(' ')];
 }
 
 function sharesName(a: Person, b: Person): boolean {

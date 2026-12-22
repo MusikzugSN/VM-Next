@@ -21,7 +21,12 @@ describe('UserPage (S-1, R-6)', () => {
     return answer;
   });
 
-  async function render() {
+  beforeEach(() => {
+    postVoid.mockClear();
+    answers.length = 0;
+  });
+
+  async function render(own: typeof voices = []) {
     const user = {
       id: USER_ID,
       name: 'Clara Brandt',
@@ -32,7 +37,7 @@ describe('UserPage (S-1, R-6)', () => {
       lastLoginAt: null,
       createdAt: '2026-01-01T00:00:00.000Z',
       memberships: [{ ensemble: { id: 'e1', name: 'Blasorchester' }, role: { id: 'r1', name: 'Vereinsverwaltung' } }],
-      voices: [],
+      voices: own,
     };
     TestBed.configureTestingModule({
       imports: [UserPage, TranslocoTestingModule.forRoot({ langs: { 'de-DE': global, 'system/de-DE': system }, translocoConfig: { availableLangs: ['de-DE'], defaultLang: 'de-DE' }, preloadLangs: true })],
@@ -56,6 +61,12 @@ describe('UserPage (S-1, R-6)', () => {
     answers[0].next(undefined);
     await fixture.whenStable();
     expect(postVoid.mock.calls.at(-1)?.[1]).toEqual({ voiceIds: ['v1', 'v2', 'v3'] });
+  });
+
+  it('keeps the order of the voices when one is added', async () => {
+    const { el } = await render([voices[2], voices[0]]);
+    el.querySelectorAll<HTMLButtonElement>('button[vm-chip]')[1].click();
+    expect(postVoid.mock.calls.at(-1)?.[1]).toEqual({ voiceIds: ['v3', 'v1', 'v2'] });
   });
 
   it('names the role and the admin switch differently', async () => {

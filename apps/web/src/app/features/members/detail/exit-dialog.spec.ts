@@ -31,6 +31,7 @@ const preview: ExitPreviewResponse = {
 
 async function openDialog() {
   const post = vi.fn(() => of({}));
+  const get = vi.fn((..._: unknown[]) => of(preview));
   await TestBed.configureTestingModule({
     imports: [
       ExitDialog,
@@ -40,7 +41,7 @@ async function openDialog() {
         preloadLangs: true,
       }),
     ],
-    providers: [provideRouter([]), { provide: ApiClient, useValue: { get: () => of(preview), post } }, { provide: LOCALE_ID, useValue: 'de-DE' }],
+    providers: [provideRouter([]), { provide: ApiClient, useValue: { get, post } }, { provide: LOCALE_ID, useValue: 'de-DE' }],
   }).compileComponents();
   const fixture = TestBed.createComponent(ExitDialog);
   fixture.componentRef.setInput('memberId', ANNA);
@@ -54,7 +55,7 @@ async function openDialog() {
     await fixture.whenStable();
   };
   const dates = () => [...document.querySelectorAll<HTMLInputElement>('input[type=date]')];
-  return { fixture, post, choose, dates };
+  return { fixture, get, post, choose, dates };
 }
 
 describe('ExitDialog (V-6)', () => {
@@ -76,6 +77,17 @@ describe('ExitDialog (V-6)', () => {
     document.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     await fixture.whenStable();
     expect(post).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ noticeDate: null, exitDate: '2026-12-01', reasonKey: 'deceased', deviationReason: null }), expect.anything());
+  });
+
+  it('asks for the reasons that apply on the exit date', async () => {
+    const { fixture, get, choose, dates } = await openDialog();
+    await choose('relocation');
+    dates()[1].value = '2027-06-30';
+    dates()[1].dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(get).toHaveBeenLastCalledWith(expect.any(String), expect.anything(), { noticeDate: '2026-12-12', exitDate: '2027-06-30' });
+    });
   });
 
   it('restores the proposal when a reason with notice is chosen again', async () => {

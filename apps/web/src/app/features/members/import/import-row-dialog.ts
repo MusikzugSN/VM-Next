@@ -26,11 +26,15 @@ export class ImportRowDialog {
   readonly open = model(false);
   readonly saved = output<ImportPreviewResponse>();
 
+  private readonly opened = computed(() => ({ open: this.open(), row: this.row() }));
   protected readonly busy = signal(false);
   protected readonly fieldKey = importFieldKey;
-  protected readonly current = linkedSignal(() => this.row());
+  protected readonly current = linkedSignal({ source: this.opened, computation: ({ row }) => row });
   protected readonly fields = computed(() => editableFields(this.current()));
-  protected readonly values = linkedSignal<Record<string, string>>(() => Object.fromEntries(editableFields(this.row()).map((field) => [field, this.row().values[field] ?? ''])));
+  protected readonly values = linkedSignal({
+    source: this.opened,
+    computation: ({ row }): Record<string, string> => Object.fromEntries(editableFields(row).map((field) => [field, row.values[field] ?? ''])),
+  });
   protected readonly rowErrors = computed(() => this.current().errors.filter((e) => e.field === IMPORT_PERSON_FIELD));
 
   protected isDate(field: string): boolean {

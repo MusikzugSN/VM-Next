@@ -160,6 +160,45 @@ describe('Import (V-52, V-53)', () => {
     expect(post).toHaveBeenCalledWith(expect.stringContaining('/set-defaults'), { ...NO_IMPORT_DEFAULTS, modelKey: 'active' }, expect.anything());
   });
 
+  it('waits for the whole year before it saves the default entry date (V-53)', async () => {
+    const post = await setup();
+    const fixture = TestBed.createComponent(ImportPreview);
+    fixture.componentRef.setInput('preview', { ...preview('ok'), gaps: { membership: 0, ensemble: 0, entryDate: 3, status: 0 } });
+    await fixture.whenStable();
+    const date = (fixture.nativeElement as HTMLElement).querySelector('input[type="date"]') as HTMLInputElement;
+    const enter = (value: string) => {
+      date.value = value;
+      date.dispatchEvent(new Event('change'));
+    };
+    enter('0002-01-01');
+    enter('0201-01-01');
+    expect(post).not.toHaveBeenCalled();
+    enter('2010-01-01');
+    expect(post).toHaveBeenCalledWith(expect.stringContaining('/set-defaults'), { ...NO_IMPORT_DEFAULTS, entryDate: '2010-01-01' }, expect.anything());
+  });
+
+  it('forgets what was typed when the correction is cancelled (V-53)', async () => {
+    await setup();
+    const broken = preview('error');
+    broken.rows[0].values = { firstName: 'Kim', lastName: 'Kind' };
+    const fixture = TestBed.createComponent(ImportPreview);
+    fixture.componentRef.setInput('preview', broken);
+    await fixture.whenStable();
+    const lastName = () => document.querySelectorAll<HTMLInputElement>('[role="dialog"] input')[1];
+    const open = async () => {
+      button(fixture.nativeElement as HTMLElement, 'Korrigieren').click();
+      await vi.waitFor(() => expect(lastName()).toBeDefined());
+    };
+    await open();
+    lastName().value = 'Test';
+    lastName().dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button(document.querySelector('[role="dialog"]') as HTMLElement, 'Abbrechen').click();
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+    await open();
+    expect(lastName().value).toBe('Kind');
+  });
+
   it('separates families from people at the same address and offers guardians (V-3, V-9)', async () => {
     const post = await setup();
     const fixture = TestBed.createComponent(ImportPreview);

@@ -146,6 +146,21 @@ describe('evaluateRows (V-53)', () => {
     ]);
   });
 
+  it('ignores name particles when it looks for families and guardians (V-3)', () => {
+    const rows = [person('Mia', 'von Berg', { ...home, 3: '15.05.2015' }), person('Karl', 'von Stein', { ...home, 3: '01.01.1980' })];
+    const [child, adult] = evaluateRows(rows, context());
+    expect([child.familyKind, adult.familyKind]).toEqual(['same-address', 'same-address']);
+    expect(child.guardianCandidates).toEqual([]);
+  });
+
+  it('leaves the gap when the default entry date is before the birth (V-53)', () => {
+    const defaults = { modelKey: null, ensembleIds: [], statusKey: null, entryDate: '2010-01-01' };
+    const [row] = evaluateRows([person('Mia', 'Berg', { ...home, 3: '15.05.2015' })], context({ defaults }));
+    expect(row.state).toBe('ok');
+    expect(row.gaps).toContain('entryDate');
+    expect(row.data?.fields.entryDate).toBeNull();
+  });
+
   it('suggests adults of the household as guardians, also without a family model (V-3)', () => {
     const rows = [person('Kim', 'Fam', { ...home, 3: '2015-01-01' }), person('Pia', 'Fam', { ...home, 3: '1985-01-01' }), person('Uwe', 'Fremd', { ...home, 3: '1985-01-01' })];
     const [child] = evaluateRows(rows, context({ familyModelKey: null }));

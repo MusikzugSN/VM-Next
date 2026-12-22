@@ -189,7 +189,8 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup): Ev
   const birthDate = date('birthDate');
   const defaults = context.mode === 'create' ? context.defaults : undefined;
   const ownEntryDate = date('entryDate');
-  const entryDate = ownEntryDate ?? (failed('entryDate') ? null : (defaults?.entryDate ?? null));
+  const defaultEntryDate = !failed('entryDate') && defaults?.entryDate && (!birthDate || birthDate <= defaults.entryDate) ? defaults.entryDate : null;
+  const entryDate = ownEntryDate ?? defaultEntryDate;
   const statusSince = date('statusSince');
   const consentDate = date('consentDate');
   const email = text('email');

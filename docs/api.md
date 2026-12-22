@@ -2216,8 +2216,8 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/{memberId}/exit-preview`
 
 - **Zweck:** Vorschlag für den Austritt. · V-6, V-8
-- **Query:** `noticeDate` (Eingang der Kündigung, Standard heute)
-- **Response:** `{ "noticeDate", "earliestExitDate", "minExitDate", "notice": { "amount", "unit", "until" }, "reasons": [{ "key", "name", "requiresNotice" }], "account": { "status": "none|active|blocked", "name" }, "alreadyExited" }`. Frist und Gründe aus der Fassung zum `noticeDate`. `earliestExitDate`: `noticeDate` plus Frist, dann bis zum Ende des Zeitraums (`month-end`, `quarter-end`, `half-year-end`, `year-end`; `any-day` ohne Aufrunden), siehe `earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`.
+- **Query:** `noticeDate` (Eingang der Kündigung, Standard heute), `exitDate` (Standard `earliestExitDate`)
+- **Response:** `{ "noticeDate", "earliestExitDate", "minExitDate", "notice": { "amount", "unit", "until" }, "reasons": [{ "key", "name", "requiresNotice" }], "account": { "status": "none|active|blocked", "name" }, "alreadyExited" }`. Die Frist kommt aus der Fassung zum `noticeDate`, die Gründe wie bei `exit` aus der Fassung zum `exitDate`. `earliestExitDate`: `noticeDate` plus Frist, dann bis zum Ende des Zeitraums (`month-end`, `quarter-end`, `half-year-end`, `year-end`; `any-day` ohne Aufrunden), siehe `earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`.
 
 #### `POST /internal/v1/members/{memberId}/exit`
 

@@ -131,11 +131,12 @@ export class AutoSave<Draft, Body = unknown, Result = unknown> {
         this.state.set(Object.keys(this.fieldErrors()).length ? 'invalid' : 'error');
         return false;
       }
-      if (this.timer) {
+      if (this.timer && this.differs(this.current(), this.savedDraft())) {
         this.state.set('dirty');
         return false;
       }
     }
+    this.stopTimer();
     this.state.set('saved');
     return true;
   }

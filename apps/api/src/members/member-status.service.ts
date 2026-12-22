@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { addDays, earliestExitDate, EXITED_STATUS_KEY, noticeDateProblem, reasonRequiresNotice, type ChangeStatusBody, type ExitMemberBody, type ExitPreviewResponse, type StatusHistoryResponse } from '@vm-web/shared';
+import { addDays, earliestExitDate, EXITED_STATUS_KEY, noticeDateProblem, reasonRequiresNotice, type ChangeStatusBody, type ExitMemberBody, type ExitPreviewQuery, type ExitPreviewResponse, type StatusHistoryResponse } from '@vm-web/shared';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { StatuteService } from '../member-settings/statute.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
@@ -58,19 +58,21 @@ export class MemberStatusService {
     return this.history(memberId);
   }
 
-  async exitPreview(memberId: string, noticeDate: string | undefined): Promise<ExitPreviewResponse> {
+  async exitPreview(memberId: string, { noticeDate, exitDate }: ExitPreviewQuery): Promise<ExitPreviewResponse> {
     if (!(await this.records.member(memberId))) throw ProblemException.notFound();
     const notice = noticeDate ?? this.scope.today();
     const content = await this.statute.at(notice);
+    const earliest = earliestExitDate(notice, content.notice);
+    const { exitReasons } = await this.statute.at(exitDate ?? earliest);
     const [latest] = await this.members.statusRows(memberId);
     const account = await this.records.accountOf(memberId);
     return {
       today: this.scope.today(),
       noticeDate: notice,
-      earliestExitDate: earliestExitDate(notice, content.notice),
+      earliestExitDate: earliest,
       minExitDate: latest ? latest.validFrom : notice,
       notice: content.notice,
-      reasons: content.exitReasons.map((r) => ({ key: r.key, name: r.name, requiresNotice: reasonRequiresNotice(r) })),
+      reasons: exitReasons.map((r) => ({ key: r.key, name: r.name, requiresNotice: reasonRequiresNotice(r) })),
       account: {
         status: account?.status ?? 'none',
         name: account?.name ?? null,

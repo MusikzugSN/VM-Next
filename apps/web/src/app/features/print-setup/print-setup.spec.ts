@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { NEVER, of, type Observable } from 'rxjs';
+import { NEVER, of, throwError, type Observable } from 'rxjs';
 
 import global from '../../../../public/translate/de-DE/global.json';
 import print from '../../../../public/translate/de-DE/print.scope.json';
-import { ActionRunner } from '../../core/actions/action-runner';
+import { ActionRunner, ConfirmService } from '../../core/actions/action-runner';
 import { ApiClient } from '../../core/api/api-client';
 import { SessionStore } from '../../core/auth/session.store';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
@@ -98,13 +98,14 @@ describe('LineupEditor (S-2)', () => {
   const voices = [{ id: 'v1', name: 'Flügelhorn 1' }, { id: 'v2', name: 'Flügelhorn 2' }];
   const postVoid = vi.fn(() => of(undefined));
 
-  async function render(lineup: Observable<unknown>, loads = true) {
+  async function render(lineup: Observable<unknown>, loads = true, extra: { options?: unknown[]; mayApply?: boolean } = {}) {
     TestBed.configureTestingModule({
       imports: [LineupEditor, transloco],
       providers: [
-        { provide: ApiClient, useValue: { get: () => lineup, postVoid } },
-        { provide: VoiceContextStore, useValue: { options: () => [{ instrument: { id: 'i1', name: 'Flügelhorn' }, voices }], reloadOptions: () => undefined } },
-        { provide: SessionStore, useValue: { can: () => false } },
+        { provide: ApiClient, useValue: { get: () => lineup, postVoid, post: () => of({ instruments: 0, voices: 0, lineup: 0 }) } },
+        { provide: ConfirmService, useValue: { confirm: async () => true } },
+        { provide: VoiceContextStore, useValue: { options: () => extra.options ?? [{ instrument: { id: 'i1', name: 'Flügelhorn' }, voices }], reloadOptions: () => undefined } },
+        { provide: SessionStore, useValue: { can: () => extra.mayApply ?? false } },
       ],
     });
     const fixture = TestBed.createComponent(LineupEditor);
@@ -120,6 +121,23 @@ describe('LineupEditor (S-2)', () => {
     (fixture.nativeElement.querySelectorAll('input[type="checkbox"]')[1] as HTMLInputElement).click();
     await settle(fixture);
     expect(postVoid).toHaveBeenCalledWith(expect.stringContaining(orchestra.id), { voices: [{ voiceId: 'v1', copies: 2 }, { voiceId: 'v2', copies: 1 }] });
+  });
+
+  it('shows a lineup that arrives before the list of voices', async () => {
+    const fixture = await render(of({ voices: [{ id: 'v1', copies: 2 }] }), true, { options: [] });
+    expect(fixture.componentInstance['draft']().get('v1')).toBe(2);
+  });
+
+  it('drops a failed change before it applies the template', async () => {
+    const fixture = await render(of({ voices: [{ id: 'v1', copies: 2 }] }), true, { mayApply: true });
+    postVoid.mockImplementationOnce(() => throwError(() => new Error('offline')));
+    fixture.componentInstance['toggleInstrument'](voices);
+    await settle(fixture);
+    expect(fixture.componentInstance['form'].status()).toBe('error');
+    await fixture.componentInstance['applyTemplate']();
+    await settle(fixture);
+    expect([...fixture.componentInstance['draft']()]).toEqual([['v1', 2]]);
+    expect(fixture.componentInstance['form'].status()).toBe('idle');
   });
 
   it('offers nothing to change while the lineup is unknown', async () => {

@@ -67,7 +67,7 @@ export class UserPage {
   protected readonly voiceForm = autoSave({
     initial: new Set<string>() as ReadonlySet<string>,
     key: (ids) => [...ids].sort(),
-    body: (ids: ReadonlySet<string>) => ({ voiceIds: [...ids].sort() }),
+    body: (ids: ReadonlySet<string>) => ({ voiceIds: [...ids] }),
     save: (body) => this.api.postVoid(apiUrl('system', 'setUserVoices', { userId: this.userId() }), body),
     saved: () => this.details.reload(),
   });

@@ -57,6 +57,17 @@ describe('autoSave', () => {
     expect(form.pending()).toBe(false);
   });
 
+  it('ends as saved when a change during the request is undone', async () => {
+    form.set({ name: 'Polka' }, 'now');
+    type('Polka 1');
+    type('Polka');
+    await answer(0);
+    expect(form.status()).toBe('saved');
+    await wait();
+    expect(form.status()).toBe('saved');
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it('never sends two requests at once and keeps what was typed meanwhile', async () => {
     form.set({ name: 'A' }, 'now');
     form.set({ name: 'B' }, 'now');
