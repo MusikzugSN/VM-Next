@@ -158,15 +158,15 @@ export class ConfirmService {
   confirm(titleKey: string, textKey: string, params: Record<string, unknown>, okKey: string, cancelKey = 'common.actions.cancel'): Promise<boolean> {
     this.actions.dismissPersistentErrors();
     return new Promise((resolve) => {
-      this.alerts.confirm({
+      const dialog = this.alerts.confirm({
         zTitle: this.transloco.translate(titleKey, params),
         zDescription: this.transloco.translate(textKey, params),
         zOkText: this.transloco.translate(okKey),
         zCancelText: this.transloco.translate(cancelKey),
         zOkDestructive: true,
         zOnOk: () => resolve(true),
-        zOnCancel: () => resolve(false),
       });
+      void dialog.closed.then(() => resolve(false));
     });
   }
 }

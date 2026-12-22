@@ -180,12 +180,15 @@ describe('VmConfirmDialogService', () => {
 
   it('closes on Escape and returns the focus', async () => {
     const ref = confirm();
+    let focusedWhenClosed: Element | null = null;
+    void ref.closed.then(() => (focusedWhenClosed = document.activeElement));
     await settle();
 
     pressKey(document.activeElement ?? document.body, 'Escape');
     await settle();
 
     expect(ref.isClosing()).toBe(true);
+    expect(focusedWhenClosed).toBe(opener);
     expect(panel('alertdialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
