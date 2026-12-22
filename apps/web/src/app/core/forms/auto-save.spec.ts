@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
 import { Subject, throwError, type Observable } from 'rxjs';
 
 import { ConfirmService } from '../actions/action-runner';
 import { ApiProblem } from '../api/api-problem';
 import { AUTO_SAVE_DELAY_MS, autoSave, type AutoSave } from './auto-save';
-import { PendingChanges } from './pending-changes';
+import { LOAD_CONFIRM_SERVICE, PendingChanges } from './pending-changes';
 
 interface Draft {
   name: string;
@@ -13,24 +14,30 @@ type Body = { name: string };
 
 describe('autoSave', () => {
   const confirm = vi.fn();
+  const loadConfirmService = vi.fn();
   let answers: Subject<string>[];
   let respond: () => Observable<string>;
   const save = vi.fn<(body: Body) => Observable<string>>(() => respond());
   const saved = vi.fn();
   let form: AutoSave<Draft, Body, string>;
 
+  const configure = () => {
+    TestBed.configureTestingModule({ providers: [{ provide: ConfirmService, useValue: { confirm } }, { provide: LOAD_CONFIRM_SERVICE, useValue: loadConfirmService }, { provide: TranslocoService, useValue: { translate: (key: string) => key } }] });
+    form = TestBed.runInInjectionContext(() => autoSave({ initial: { name: '' }, body: ({ name }: Draft) => (name.trim() ? { name: name.trim() } : null), save, saved }));
+    form.load({ name: 'Marsch' });
+  };
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
+    loadConfirmService.mockResolvedValue(ConfirmService);
     answers = [];
     respond = () => {
       const answer = new Subject<string>();
       answers.push(answer);
       return answer;
     };
-    TestBed.configureTestingModule({ providers: [{ provide: ConfirmService, useValue: { confirm } }] });
-    form = TestBed.runInInjectionContext(() => autoSave({ initial: { name: '' }, body: ({ name }: Draft) => (name.trim() ? { name: name.trim() } : null), save, saved }));
-    form.load({ name: 'Marsch' });
+    configure();
   });
 
   afterEach(() => vi.useRealTimers());
@@ -195,6 +202,29 @@ describe('autoSave', () => {
       expect(form.draft()).toEqual({ name: 'Marsch' });
       form.destroy();
       expect(save).not.toHaveBeenCalled();
+    });
+
+    it('has the question ready before the person leaves', async () => {
+      await wait(0);
+      expect(loadConfirmService).toHaveBeenCalledTimes(1);
+      confirm.mockResolvedValue(true);
+      type('');
+      expect(await leave()).toBe(true);
+      expect(loadConfirmService).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks with the dialog of the browser when the own one cannot be loaded', async () => {
+      TestBed.resetTestingModule();
+      loadConfirmService.mockReset().mockRejectedValue(new TypeError('Failed to fetch dynamically imported module'));
+      const native = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+      configure();
+      type('');
+      expect(await leave()).toBe(false);
+      expect(await leave()).toBe(true);
+      expect(native).toHaveBeenCalledWith('common.save.leaveTitle\n\ncommon.save.leaveText');
+      expect(loadConfirmService).toHaveBeenCalledTimes(3);
+      expect(confirm).not.toHaveBeenCalled();
+      native.mockRestore();
     });
 
     it('asks after a failed request without sending it again', async () => {

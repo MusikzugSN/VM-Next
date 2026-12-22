@@ -15,6 +15,9 @@ export function loadPdfJs(): Promise<PdfJs> {
   pdfjs ??= import('pdfjs-dist').then((lib) => {
     lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
     return lib;
+  }).catch((error: unknown) => {
+    pdfjs = undefined;
+    throw error;
   });
   return pdfjs;
 }
@@ -22,10 +25,12 @@ export function loadPdfJs(): Promise<PdfJs> {
 export class PdfSession {
   private task: PDFDocumentLoadingTask | undefined;
   private version = 0;
+  private disposed = false;
 
   constructor(private readonly loadLibrary: () => Promise<Pick<PdfJs, 'getDocument'>> = loadPdfJs) {}
 
   async open(source: string | Uint8Array): Promise<PDFDocumentProxy | null> {
+    if (this.disposed) return null;
     const version = ++this.version;
     const outdated = () => version !== this.version;
     try {
@@ -45,6 +50,11 @@ export class PdfSession {
   close(): Promise<void> {
     this.version++;
     return this.release();
+  }
+
+  dispose(): Promise<void> {
+    this.disposed = true;
+    return this.close();
   }
 
   private async release(): Promise<void> {

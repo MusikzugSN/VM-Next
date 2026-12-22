@@ -66,6 +66,14 @@ describe('PdfSession', () => {
     expect(tasks[1].destroy).not.toHaveBeenCalled();
   });
 
+  it('opens nothing after it was disposed', async () => {
+    const { session, getDocument, libraryReady } = setup();
+    libraryReady();
+    await session.dispose();
+    expect(await session.open('/a.pdf')).toBeNull();
+    expect(getDocument).not.toHaveBeenCalled();
+  });
+
   it('reports a document that cannot be read', async () => {
     const { session, tasks, libraryReady } = setup();
     libraryReady();

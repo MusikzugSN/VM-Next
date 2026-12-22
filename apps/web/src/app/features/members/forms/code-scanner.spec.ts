@@ -82,6 +82,20 @@ describe('CodeScanner', () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
+  it('reports a recognised code once, closes and stops the camera', async () => {
+    const scanned = vi.fn();
+    fixture.componentInstance.scanned.subscribe(scanned);
+    const { stop, media } = stream();
+    camera.resolve(media);
+    playing.resolve();
+    await setOpen(true);
+    detect.mockResolvedValue([{ rawValue: FORM_URL }]);
+    await wait(1000);
+    expect(scanned.mock.calls).toEqual([['EW-7K3Q-9M2D']]);
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
   it('does not report a code that is recognised after closing', async () => {
     const detected = deferred<{ rawValue: string }[]>();
     detect.mockReturnValue(detected.promise);

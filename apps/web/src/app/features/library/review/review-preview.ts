@@ -42,6 +42,7 @@ export class ReviewPreview {
   private readonly pdf = new PdfSession();
   private doc: PDFDocumentProxy | undefined;
   private renderTask: RenderTask | undefined;
+  private renderRun = 0;
   private rendered = false;
 
   constructor() {
@@ -53,16 +54,16 @@ export class ReviewPreview {
       this.page();
       this.rotation();
       this.zoom();
-      untracked(() => void this.render());
+      untracked(() => this.redraw());
     });
     afterNextRender(() => {
-      this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => void this.render()));
+      this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => this.redraw()));
       this.rendered = true;
-      void this.render();
+      this.redraw();
     });
     this.destroyRef.onDestroy(() => {
       this.reset();
-      void this.pdf.close();
+      void this.pdf.dispose();
     });
   }
 
@@ -87,12 +88,23 @@ export class ReviewPreview {
     this.doc = undefined;
   }
 
+  private redraw(): void {
+    const doc = this.doc;
+    if (!doc) return;
+    this.render()
+      .then(() => 'ready' as const, () => 'error' as const)
+      .then((state) => {
+        if (doc === this.doc && (state === 'error' || this.state() === 'error')) this.state.set(state);
+      });
+  }
+
   private async render(): Promise<void> {
     const doc = this.doc;
     if (!doc || !this.rendered) return;
     const pageNumber = Math.min(Math.max(1, this.page()), doc.numPages);
+    const run = ++this.renderRun;
     const page = await doc.getPage(pageNumber);
-    if (doc !== this.doc) return;
+    if (doc !== this.doc || run !== this.renderRun) return;
     const rotation = (page.rotate + this.rotation()) % 360;
     const base = page.getViewport({ scale: 1, rotation });
     const available = this.frame().nativeElement.clientWidth - 32;

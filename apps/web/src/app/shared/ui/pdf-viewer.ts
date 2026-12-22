@@ -47,6 +47,7 @@ export class PdfViewer {
   private doc: PDFDocumentProxy | undefined;
   private readonly pdf = new PdfSession();
   private renderTask: RenderTask | undefined;
+  private renderRun = 0;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
@@ -55,11 +56,11 @@ export class PdfViewer {
       untracked(() => void this.load(src));
     });
     afterNextRender(() => {
-      this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => void this.render()));
+      this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => this.redraw()));
     });
     this.destroyRef.onDestroy(() => {
       this.reset();
-      void this.pdf.close();
+      void this.pdf.dispose();
     });
   }
 
@@ -67,7 +68,7 @@ export class PdfViewer {
     const next = clampPage(page, this.pageCount());
     if (next === this.page()) return;
     this.page.set(next);
-    void this.render();
+    this.redraw();
   }
 
   private async load(src: string): Promise<void> {
@@ -93,11 +94,22 @@ export class PdfViewer {
     this.doc = undefined;
   }
 
+  private redraw(): void {
+    const doc = this.doc;
+    if (!doc) return;
+    this.render()
+      .then(() => 'ready' as const, () => 'error' as const)
+      .then((state) => {
+        if (doc === this.doc && (state === 'error' || this.state() === 'error')) this.state.set(state);
+      });
+  }
+
   private async render(): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
+    const run = ++this.renderRun;
     const page = await doc.getPage(this.page());
-    if (doc !== this.doc) return;
+    if (doc !== this.doc || run !== this.renderRun) return;
     const frameWidth = this.frame().nativeElement.clientWidth - 32;
     const base = page.getViewport({ scale: 1 });
     const scale = Math.max(0.25, Math.min(frameWidth / base.width, 2.5));

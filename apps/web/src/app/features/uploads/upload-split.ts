@@ -108,7 +108,7 @@ export class UploadSplit {
       this.observer?.disconnect();
       cancelAnimationFrame(this.frame);
       this.canvases?.clear();
-      void this.pdf.close();
+      void this.pdf.dispose();
     });
   }
 
