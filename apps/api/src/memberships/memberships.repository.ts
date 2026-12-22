@@ -163,7 +163,7 @@ export async function joinInTx(tx: Tx, input: JoinInput): Promise<AddPersonResul
     readable: true,
     writable: true,
   };
-  const [person] = await tx.select({ firstName: members.firstName, lastName: members.lastName, birthDate: members.birthDate, entryDate: members.entryDate, proofOn: members.trainingProofOn, proofUntil: members.trainingProofUntil }).from(members).where(eq(members.id, input.memberId));
+  const [person] = await tx.select({ firstName: members.firstName, lastName: members.lastName, birthDate: members.birthDate, proofOn: members.trainingProofOn, proofUntil: members.trainingProofUntil }).from(members).where(eq(members.id, input.memberId));
   const statuses = new Map(record.statuses);
   statuses.set(input.memberId, await statusPeriods(tx, [input.memberId]).then((m) => m.get(input.memberId) ?? []));
   if (input.check({ ...record, statuses, persons: [...record.persons, { ...candidate, ...person }] }) === 'limit-exceeded') return { status: 'limit-exceeded' };
@@ -255,7 +255,7 @@ export class MembershipsRepository {
 
   async member(memberId: string) {
     const [row] = await this.db
-      .select({ id: members.id, firstName: members.firstName, lastName: members.lastName, birthDate: members.birthDate, proofOn: members.trainingProofOn, proofUntil: members.trainingProofUntil })
+      .select({ id: members.id, firstName: members.firstName, lastName: members.lastName, birthDate: members.birthDate, entryDate: members.entryDate, proofOn: members.trainingProofOn, proofUntil: members.trainingProofUntil })
       .from(members)
       .where(eq(members.id, memberId));
     return row;

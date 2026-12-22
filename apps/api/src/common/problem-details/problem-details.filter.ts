@@ -55,6 +55,7 @@ const TITLES: Record<ProblemCode, string> = {
   'import-invalid-file': 'Import file not readable',
   'import-not-ready': 'Import not ready',
   'import-rollback-blocked': 'Import cannot be rolled back',
+  'import-rollback-expired': 'Import rollback period has ended',
   'internal-error': 'Internal error',
 };
 
