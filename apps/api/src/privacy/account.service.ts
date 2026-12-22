@@ -25,6 +25,7 @@ import { IdentityProviderService } from './idp/identity-provider.service';
 import { MemberConsentsService } from './member-consents.service';
 import { ACCOUNT_AUDIT_BLOCK } from './privacy-audit-blocks';
 import { ACCOUNT_ACCESS_TYPE } from './privacy-texts';
+import { describeError } from '../common/logging/describe-error';
 
 const INVITE_LINK_TTL_SECONDS = 600;
 const inviteKey = (userId: string, memberId: string) => `idp-invite:${userId}:${memberId}`;
@@ -111,14 +112,14 @@ export class AccountService {
     try {
       created = await admin.createUser(accessToken, { username, firstName, lastName, email }, invite);
     } catch (error) {
-      this.logger.warn(`Account at the identity server not created: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.warn(`Account at the identity server not created: ${describeError(error)}`);
       return error instanceof IdpRequestError && error.status < 500 ? 'rejected' : 'unavailable';
     }
     const entry = { kind: 'change', userId: user.id, userName: user.name, memberId, block: ACCOUNT_AUDIT_BLOCK, field: 'account.pending', oldValue: null, newValue: username } as const;
     try {
       await this.repo.markPending(memberId, { subject: created.subject, username }, [entry]);
     } catch (error) {
-      this.logger.error(`Account ${created.subject} exists at the identity server but was not saved: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(`Account ${created.subject} exists at the identity server but was not saved: ${describeError(error)}`);
       return 'not-saved';
     }
     const linkKept = !created.inviteLink || (await this.keepInvite(user.id, memberId, created.inviteLink));
@@ -130,7 +131,7 @@ export class AccountService {
       await this.cache.set(inviteKey(userId, memberId), inviteLink, INVITE_LINK_TTL_SECONDS);
       return true;
     } catch (error) {
-      this.logger.error(`Invite link not stored: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(`Invite link not stored: ${describeError(error)}`);
       return false;
     }
   }

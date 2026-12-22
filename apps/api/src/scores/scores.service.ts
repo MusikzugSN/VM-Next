@@ -33,6 +33,7 @@ import { hasClubTag } from '../common/sql';
 import { FieldsRepository } from './fields.repository';
 import { ScoresRepository, type ScoreRow } from './scores.repository';
 import { readOrNotFound } from '../storage/read-or-not-found';
+import { describeError } from '../common/logging/describe-error';
 
 const EXPORT_MAX_ROWS = 10_000;
 
@@ -258,7 +259,7 @@ export class ScoresService {
 
   private async removeFiles(keys: string[]): Promise<void> {
     for (const key of keys) {
-      await this.storage.delete(key).catch((error: unknown) => this.logger.warn(`Could not delete ${key}: ${String(error)}`));
+      await this.storage.delete(key).catch((error: unknown) => this.logger.warn(`Could not delete ${key}: ${describeError(error)}`));
     }
   }
 }

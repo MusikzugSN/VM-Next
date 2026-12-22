@@ -19,6 +19,7 @@ import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE, type IFileStorage } from '../storage/file-storage';
 import { ConfigRepository, type ClubSettingsUpdate } from './config.repository';
 import { imageSize } from './image-size';
+import { describeError } from '../common/logging/describe-error';
 
 const BOM = new RegExp('^' + String.fromCharCode(0xfeff));
 
@@ -115,7 +116,7 @@ export class ConfigService {
       await this.storage.write(key, bytes);
       const old = (await this.settings.get()).logoFileKey;
       await this.update({ logoFileKey: key, logoMime: image.mime });
-      if (old) await this.storage.delete(old).catch((e: unknown) => this.logger.warn(`Could not delete old logo: ${String(e)}`));
+      if (old) await this.storage.delete(old).catch((e: unknown) => this.logger.warn(`Could not delete old logo: ${describeError(e)}`));
     } finally {
       await rm(path, { force: true });
     }

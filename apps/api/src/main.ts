@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@vm-web/shared';
 import { AppModule } from './app/app.module';
 import { useBodyParsers } from './app/body-parsers';
+import { describeError } from './common/logging/describe-error';
 import { AppConfig } from './config/app-config.service';
 
 const LOG_LEVELS: LogLevel[] = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'];
@@ -41,6 +42,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(describeError(error));
   process.exit(1);
 });

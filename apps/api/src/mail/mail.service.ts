@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppConfig } from '../config/app-config.service';
 import { mailConfigured } from './mail-configured';
 import { sendSmtp, type MailMessage } from './smtp-client';
+import { describeError, maskEmails } from '../common/logging/describe-error';
 
 export const MAIL_TRANSPORT = Symbol('MailTransport');
 export type MailTransport = (message: MailMessage) => Promise<void>;
@@ -45,7 +46,7 @@ export class MailService {
       }
       return true;
     } catch (error) {
-      this.logger.warn(`Mail to ${mail.to.replace(/^[^@]{1,3}/, '***')} failed: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.warn(`Mail to ${maskEmails(mail.to)} failed: ${describeError(error)}`);
       return false;
     }
   }

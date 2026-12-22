@@ -38,7 +38,7 @@ export class ZodResponseInterceptor implements NestInterceptor {
         const result = schema.safeParse(value);
         if (result.success) return result.data;
         const handler = `${context.getClass().name}.${context.getHandler().name}`;
-        this.logger.error(`Response of ${handler} does not match its schema: ${JSON.stringify(result.error.issues)}`);
+        this.logger.error(`Response of ${handler} does not match its schema: ${result.error.issues.map((issue) => `${issue.path.join('.')} ${issue.code}`).join(', ')}`);
         throw new ProblemException(500, 'internal-error', 'Response does not match schema');
       }),
     );

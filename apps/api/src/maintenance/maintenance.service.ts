@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } f
 import { todayIn } from '../common/time/today';
 import { AppConfig } from '../config/app-config.service';
 import { MAINTENANCE_ORDER, type MaintenanceResult, type MaintenanceTask, type MaintenanceTaskName } from './maintenance-tasks';
+import { describeErrorWithStack } from '../common/logging/describe-error';
 
 const INTERVAL_MS = 60 * 60 * 1000;
 
@@ -51,7 +52,7 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
         this.doneOn.set(name, today);
       } catch (error) {
         result.failed.push(name);
-        this.logger.error(`maintenance task ${name} failed`, error instanceof Error ? error.stack : String(error));
+        this.logger.error(`maintenance task ${name} failed`, describeErrorWithStack(error));
       }
     }
     return result;

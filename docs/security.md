@@ -78,3 +78,13 @@ Ein `add_header` in einem `location`-Block ersetzt alle Header von außen. Desha
 Kritisches CSS wird nicht eingebettet (`inlineCritical: false`), weil es ein Inline-Skript braucht, das die Policy blockiert. `upgrade-insecure-requests` ist bewusst nicht gesetzt: Installationen ohne TLS und der Druckservice würden sonst nicht mehr funktionieren.
 
 Der Release-Workflow prüft die Header am gestarteten Image.
+
+## Was im Log steht
+
+Betrifft V-23, V-25, D-1, S-6. Stand: Dezember 2026.
+
+- Fehler kommen nur über `describeError` oder `describeErrorWithStack` (`apps/api/src/common/logging/describe-error.ts`) ins Log. Bei Datenbankfehlern stehen dort die Anweisung ohne Werte, der Fehlercode und der Name des Schlüssels. Ein direkter Zugriff auf `.stack` ist ein Lint-Fehler.
+- Von E-Mail-Adressen bleibt nur die Domain.
+- Das Token eines Druckauftrags erscheint weder im Log noch im Feld `instance` der Fehlerantwort, sondern als `:token`.
+- Passt eine Antwort nicht zu ihrem Schema, stehen nur Feldpfad und Fehlerart im Log.
+- Das Zugriffslog von nginx enthält keine Query-Parameter, keinen Referrer und keine Tokens aus Pfaden. Das Fehlerlog von nginx nennt bei nicht erreichbarer API weiterhin die ganze Anfragezeile; das lässt sich in nginx nicht ändern.

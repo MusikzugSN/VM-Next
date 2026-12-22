@@ -1,7 +1,8 @@
-import { Body, Controller, Get, INestApplication, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, INestApplication, Logger, Post, Query } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { cursorQuerySchema, type CursorQuery } from '@vm-web/shared';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { z } from 'zod';
 import { ProblemDetailsFilter } from './problem-details/problem-details.filter';
 import { ProblemException } from './problem-details/problem.exception';
@@ -23,6 +24,12 @@ class TestController {
   @ResponseSchema(listSchema)
   broken() {
     return { items: 'not an array' };
+  }
+
+  @Get('print-job/:token/documents')
+  failing() {
+    const cause = Object.assign(new Error("Duplicate entry 'Geheim' for key 'members.name'"), { code: 'ER_DUP_ENTRY', sqlMessage: "Duplicate entry 'Geheim' for key 'members.name'" });
+    throw new DrizzleQueryError('insert into `members` values (?)', ['Geheim'], cause);
   }
 
   @Post('create')
@@ -103,5 +110,18 @@ describe('HTTP pipeline (filter, pipe, response schema)', () => {
     const body = await res.json();
     expect(body).toMatchObject({ code: 'internal-error' });
     expect(body.detail).toBeUndefined();
+  });
+
+  it('writes neither query values nor the token of a print job to log or answer (V-23, D-1)', async () => {
+    const lines: string[] = [];
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation((...args: unknown[]) => void lines.push(args.join('\n')));
+    const res = await fetch(`${base}/print-job/abc-Token_1/documents?x=Geheim`);
+    error.mockRestore();
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ code: 'internal-error', instance: '/internal/v1/test/print-job/:token/documents' });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('GET /internal/v1/test/print-job/:token/documents');
+    expect(lines[0]).toContain('ER_DUP_ENTRY (members.name)');
+    expect(lines[0]).not.toMatch(/Geheim|abc-Token_1/);
   });
 });

@@ -7,6 +7,7 @@ import {
 } from '@vm-web/shared';
 import type { Request, Response } from 'express';
 import { ProblemException } from './problem.exception';
+import { describeErrorWithStack } from '../logging/describe-error';
 
 const TITLES: Record<ProblemCode, string> = {
   'validation-failed': 'Validation failed',
@@ -123,6 +124,12 @@ function isHttpError(e: unknown): e is { status: number; message: string } {
   );
 }
 
+function pathWithoutToken(req: Request): string {
+  const path = (req.originalUrl ?? req.url ?? '').split('?')[0];
+  const token = req.params?.['token'];
+  return typeof token === 'string' && token ? path.replace(`/${encodeURIComponent(token)}`, '/:token') : path;
+}
+
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ProblemDetails');
@@ -131,11 +138,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const req = http.getRequest<Request>();
     const res = http.getResponse<Response>();
-    const instance = (req.originalUrl ?? req.url ?? '').split('?')[0];
+    const instance = pathWithoutToken(req);
     const body = toProblemDetails(exception, instance);
 
     if (body.status >= 500) {
-      this.logger.error(`${req.method} ${instance}`, exception instanceof Error ? exception.stack : String(exception));
+      this.logger.error(`${req.method} ${instance}`, describeErrorWithStack(exception));
     }
     if (res.headersSent) {
       res.destroy();

@@ -8,7 +8,17 @@ map $http_x_forwarded_proto $vm_forwarded_proto {
     ''      $scheme;
 }
 
+# Access log without query strings, referrers and tokens (print jobs, links from mails)
+map $request_uri $vm_log_path {
+    "~^(?<vm_head>[^?]*/(?:print-job|bestaetigen|abbestellen)/)[^/?]+(?<vm_tail>[^?]*)" "$vm_head:token$vm_tail";
+    "~^(?<vm_path>[^?]*)" $vm_path;
+}
+
+log_format vm_web '$remote_addr [$time_local] "$request_method $vm_log_path" $status $body_bytes_sent $request_time "$http_user_agent"';
+
 server {
+    access_log /dev/stdout vm_web;
+
     listen 8080;
     listen [::]:8080;
     server_name _;

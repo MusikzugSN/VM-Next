@@ -24,6 +24,7 @@ import { IdpActionService } from './idp-action.service';
 import { MemberLinkRepository } from './member-link.repository';
 import { OIDC_CLIENT, type IdentityClaims, type IOidcClient } from './oidc.client';
 import { USERS_REPOSITORY, type IUsersRepository } from './users.repository';
+import { describeError } from '../common/logging/describe-error';
 
 type CallbackResult =
   | { kind: 'success'; redirect: string; sessionId: string; csrfToken: string }
@@ -83,7 +84,7 @@ export class AuthService {
     try {
       claims = await this.claimsOf(queryString, state, loginState);
     } catch (error) {
-      this.logger.warn(`Login failed: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.warn(`Login failed: ${describeError(error)}`);
       return fail('login-failed');
     }
 
@@ -112,7 +113,7 @@ export class AuthService {
     try {
       return end(await this.actions.finish(action, auth, await readClaims()));
     } catch (error) {
-      this.logger.error(`Identity server action failed: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(`Identity server action failed: ${describeError(error)}`);
       return end('unavailable');
     }
   }
