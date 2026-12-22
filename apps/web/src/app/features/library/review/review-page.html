@@ -41,7 +41,7 @@
     </div>
   }
 
-  <div #workspace data-review-workspace tabindex="-1" class="flex min-h-[70dvh] flex-col overflow-hidden rounded-medium border md:flex-row" [attr.aria-label]="'library.review.workspace' | transloco" role="region" (keydown)="onKey($event)">
+  <div #workspace data-review-workspace tabindex="-1" class="flex min-h-[70dvh] flex-col rounded-medium border md:flex-row md:overflow-hidden" [attr.aria-label]="'library.review.workspace' | transloco" role="region" (keydown)="onKey($event)">
     @if (!viewport.isMobile()) {
       <section [attr.aria-label]="'library.review.queue' | transloco" class="flex shrink-0 flex-col border-e bg-sidebar" [class]="queueOpen() ? 'w-64' : 'w-14 items-center'">
         <div class="flex items-center gap-2 border-b p-2">
@@ -71,9 +71,9 @@
                   class="flex flex-col gap-0.5 border-b px-4 py-3 text-foreground no-underline hover:bg-accent"
                   [class.bg-primary-soft]="item.uploadId === uploadId()"
                 >
-                  <span class="truncate font-medium">{{ item.score?.name ?? item.fileName }}</span>
-                  <span class="truncate text-body-small text-muted-foreground">{{ item.voice?.name ?? ('library.review.noVoice' | transloco) }}</span>
-                  <span class="truncate text-body-small text-muted-foreground">{{ item.uploadedBy?.name ?? '–' }} · {{ item.uploadedAt | date: 'dd.MM.' }}</span>
+                  <span class="truncate font-medium">{{ label(item).title }}</span>
+                  <span class="truncate text-body-small text-muted-foreground" [vmTooltip]="item.voice ? '' : item.fileName">{{ item.voice ? item.voice.name : ('library.review.noVoice' | transloco) }}@if (!item.voice && label(item).detail; as file) { · {{ file }}}</span>
+                  <span class="truncate text-body-small text-muted-foreground">{{ item.uploadedBy?.name ?? '–' }} · {{ item.uploadedAt | date: 'dd.MM.yyyy' }}</span>
                 </a>
               </li>
             }
@@ -251,7 +251,7 @@
           </div>
         }
 
-        <div class="mt-auto flex gap-2 md:flex-col-reverse" [class.sticky]="viewport.isMobile()" [class.bottom-16]="viewport.isMobile()">
+        <div [attr.data-action-bar]="viewport.isMobile() ? '' : null" class="mt-auto flex gap-2 max-md:sticky max-md:bottom-(--vm-bottom-nav-height) max-md:z-10 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-medium max-md:border-t max-md:bg-background max-md:px-4 max-md:py-2 md:flex-col-reverse">
           <button vm-button variant="outlined" type="button" class="flex-1 border-destructive text-destructive-ink md:flex-none" [zDisabled]="busy()" aria-keyshortcuts="R" (click)="reject()">
             <ng-icon name="lucideBan" aria-hidden="true" />{{ 'common.actions.reject' | transloco }}
           </button>

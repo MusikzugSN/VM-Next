@@ -23,6 +23,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { LegalStatusBanner } from '../../core/legal/legal-status-banner';
 import { SessionStore } from '../../core/auth/session.store';
 import { VoiceContextStore } from '../../core/voices/voice-context.store';
+import { uploadLabel } from '../uploads/upload-label';
 import { EventDate } from './ui/event-date';
 import { UploadStatusBadge } from './ui/upload-status-badge';
 import { VoiceSelectionDialog } from './ui/voice-selection-dialog';
@@ -52,6 +53,7 @@ export class StartPage {
   private readonly session = inject(SessionStore);
   private readonly uploads = inject(UploadLauncher);
   protected readonly voices = inject(VoiceContextStore);
+  protected readonly uploadLabel = uploadLabel;
 
   protected readonly routes = APP_ROUTES.me;
   protected readonly firstName = computed(() => (this.session.user()?.name ?? '').split(' ')[0]);

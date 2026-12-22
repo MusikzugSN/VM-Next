@@ -127,7 +127,7 @@ Regeln:
 | Zurück | „Alle {{Objekte}}“ bzw. Name der Elternseite | `arrow-left` | text/Link über dem Titel | Hierarchisch eine Ebene höher (M3: Arrow back). | „Zurück“ ohne Ziel, `chevron-left` |
 | Vorheriges / Nächstes | „Vorherige Seite“, „Nächster Upload“ … | `chevron-left` / `chevron-right` | Icon-Button | Blättern in einer Folge. | |
 | Weiter / Zurück im Ablauf | „Weiter“, „Zurück“ | – | filled / text | Schritte eines mehrstufigen Ablaufs (Import, Antrag). | |
-| Hochladen | „Hochladen“, „{{Objekt}} hochladen“ | `upload` | tonal/filled | Datei geht an VM-Web (Noten, Logo). | `image-up` |
+| Hochladen | „Hochladen“, „{{Objekt}} hochladen“ | `upload` | tonal/filled | Datei geht an VM-Web (Noten, Logo). Der Upload-Dialog für Noten heißt überall „Noten hochladen“; an einer einzelnen fehlenden Stimme steht deren Name. | `image-up` |
 | Datei wählen | „Datei wählen“ | `paperclip` | outlined | Öffnet die Dateiauswahl, ohne schon hochzuladen (CSV für Import). | „CSV-Datei wählen“ |
 | Herunterladen | „Herunterladen“ | `download` | outlined; mehrere Formate → Menü | Datei vom Server. Formate als Menüeinträge: „PDF“, „Excel“, „CSV“, „JSON“, „ZIP“. | Exportieren, „Als ZIP“, „XLSX“, „Als Excel“ |
 | Importieren | „Importieren“ | `file-spreadsheet` | outlined | Startet den Import-Ablauf. | |
@@ -274,7 +274,8 @@ Maßstab ist WCAG 2.2, Stufe AA (`requirements.md` › Nicht-funktionale Anforde
 
 | Ereignis | Fokus |
 | --- | --- |
-| Seitenwechsel | `h1` der neuen Seite |
+| Seitenwechsel | `h1` der neuen Seite, ohne Fokusrahmen: Überschriften bekommen den Fokus nur per Code |
+| Link auf einen Abschnitt (z. B. „Beheben“) | Überschrift oder Feld des Abschnitts, sobald er geladen ist |
 | Dialog öffnet | erstes Eingabefeld, ohne Feld der Dialogtitel; Bestätigungsdialog: „Abbrechen“ |
 | Dialog oder Menü schließt | das Element, das ihn geöffnet hat; gibt es das nicht mehr, wie „Zeile verschwindet“ |
 | Zeile verschwindet (Löschen, Entfernen, Archivieren) | nächste Zeile, sonst vorherige, sonst Überschrift der Liste |
@@ -363,6 +364,7 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 | Benutzer | Konto in der Systemverwaltung | User |
 | Stück | Werk mit Titel, Komponist … | Lied, Titel (als Objekt) |
 | Stimme | „Klarinette 2 in B“, immer mit Instrument | Part, Instrument allein |
+| Pflichtangabe | Wert, der bei jedem Mitglied stehen soll (Geburtsdatum, Eintritt, Anschrift …); das Speichern verhindert er nicht | Pflichtinformation, fehlende Angabe |
 | Notenblatt | PDF einer Stimme eines Stücks | Datei, Sheet |
 | Mappe | nummerierte Sammlung von Stücken | Ordner |
 | Event | Termin mit Setlist | Auftritt, Termin |

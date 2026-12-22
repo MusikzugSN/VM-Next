@@ -29,7 +29,7 @@
       </button>
       @if (canUpload()) {
         <button vm-button type="button" class="grow md:grow-0" (click)="upload()">
-          <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'library.score.uploadVoices' | transloco }}
+          <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'upload.title' | transloco }}
         </button>
       }
     </div>
@@ -120,8 +120,23 @@
             @if (c.ensemble) {
               <p class="text-muted-foreground">{{ 'library.score.lineupHint' | transloco: { ensemble: c.ensemble.name, count: c.summary.total } }}</p>
             }
+            <p class="text-muted-foreground">
+              {{ 'library.score.substituteHint' | transloco }}
+              <a [routerLink]="voicesPath" class="font-medium">{{ 'nav.library.voices' | transloco }}</a>
+            </p>
           } @else {
-            <p class="text-muted-foreground">{{ 'library.score.noLineup' | transloco }}</p>
+            @if (c.ensemble; as ensemble) {
+              <p class="text-muted-foreground">
+                {{ 'library.score.noLineup' | transloco: { ensemble: ensemble.name } }}
+                @if (lineupPath(ensemble.id); as path) {
+                  <a [routerLink]="path" class="font-medium">{{ 'library.score.setLineup' | transloco }}</a>
+                } @else {
+                  {{ 'library.score.askLineup' | transloco }}
+                }
+              </p>
+            } @else {
+              <p class="text-muted-foreground">{{ 'library.score.noEnsemble' | transloco }}</p>
+            }
           }
           @if (sheets.hasValue() && sheets.value().pendingUploadCount > 0) {
             <p class="rounded-small bg-warning-soft p-4 text-warning-ink">
@@ -145,34 +160,7 @@
                     @switch (entry.status) {
                       @case ('present') {
                         @if (entry.sheetId && sheetPages().get(entry.sheetId); as sheet) {
-                          <span class="text-muted-foreground">
-                            @if (sheet.uploadedBy) {
-                              {{ 'library.score.uploadedBy' | transloco: { name: sheet.uploadedBy.name } }} ·
-                            }
-                            {{ 'library.common.pages' | tPlural: sheet.pageCount }}
-                          </span>
-                        }
-                        @if (entry.sheetId) {
-                          <button
-                            vm-icon-button
-                           
-                            type="button"
-                            [attr.aria-label]="'library.score.preview' | transloco: { voice: entry.voice.name }"
-                            (click)="showSheet(entry.sheetId, entry.voice.name)"
-                          >
-                            <ng-icon name="lucideEye" aria-hidden="true" />
-                          </button>
-                          @if (canEdit()) {
-                            <button
-                              vm-icon-button
-                             
-                              type="button"
-                              [attr.aria-label]="'library.score.deleteSheet' | transloco: { voice: entry.voice.name }"
-                              (click)="deleteSheet(entry.sheetId, entry.voice.name)"
-                            >
-                              <ng-icon name="lucideTrash2" aria-hidden="true" />
-                            </button>
-                          }
+                          <vm-sheet-actions [sheet]="sheet" [canDelete]="canEdit()" (preview)="showSheet(sheet.sheetId, entry.voice.name)" (remove)="deleteSheet(sheet.sheetId, entry.voice.name)" />
                         }
                       }
                       @case ('substituted') {
@@ -199,7 +187,32 @@
             </section>
           }
         </div>
-        <p class="text-muted-foreground">{{ 'library.score.substituteHint' | transloco }}</p>
+
+        @if (outsideLineup().length) {
+          <section aria-labelledby="h-other-sheets" class="flex flex-col gap-4">
+            <h2 id="h-other-sheets" class="text-title-large">{{ (c.summary.total > 0 ? 'library.score.otherSheets' : 'library.score.allSheets') | transloco }}</h2>
+            @if (c.summary.total > 0) {
+              <p class="text-muted-foreground">{{ 'library.score.otherSheetsHint' | transloco }}</p>
+            }
+            <div class="grid gap-4 md:grid-cols-2">
+              @for (group of outsideLineup(); track group.instrumentId) {
+                <section vm-card class="flex flex-col gap-2 p-4">
+                  <h3 class="font-semibold">{{ group.name }}</h3>
+                  <ul class="flex flex-col">
+                    @for (sheet of group.sheets; track sheet.sheetId) {
+                      <li class="flex min-h-target flex-wrap items-center gap-2 border-t py-1.5 first:border-t-0">
+                        <span class="flex-1 font-medium">{{ sheet.voice.name }}</span>
+                        <vm-sheet-actions [sheet]="sheet" [canDelete]="canEdit()" (preview)="showSheet(sheet.sheetId, sheet.voice.name)" (remove)="deleteSheet(sheet.sheetId, sheet.voice.name)" />
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            </div>
+          </section>
+        } @else if (c.summary.total === 0 && sheets.hasValue()) {
+          <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ 'library.score.noSheets' | transloco }}</p>
+        }
       } @else if (completeness.isLoading()) {
         <p class="text-muted-foreground">{{ 'common.loading' | transloco }}</p>
       }

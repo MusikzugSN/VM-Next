@@ -11,7 +11,7 @@
         <vm-club-logo [size]="32" />
         <span class="truncate text-title-medium">{{ branding.clubName() ?? ('app.name' | transloco) }}</span>
       </div>
-      <div class="min-h-0 flex-1 overflow-y-auto">
+      <div vmScrollHint class="min-h-0 flex-1 overflow-y-auto">
         <vm-nav-list />
       </div>
       <div class="border-t border-outline-variant pt-2">
@@ -88,7 +88,7 @@
       <nav
         data-bottom-nav
         [attr.aria-label]="'shell.mobileNavigation' | transloco"
-        class="fixed inset-x-0 bottom-0 z-20 grid h-16 bg-surface-container-low shadow-level2"
+        class="fixed inset-x-0 bottom-0 z-20 grid h-(--vm-bottom-nav-height) bg-surface-container-low pb-[env(safe-area-inset-bottom)] shadow-level2"
         [style.grid-template-columns]="'repeat(' + mobileNav().length + ', minmax(0, 1fr))'"
       >
         @for (item of mobileNav(); track item.labelKey) {
@@ -128,7 +128,7 @@
         <span class="truncate">{{ branding.clubName() ?? ('app.name' | transloco) }}</span>
       </div>
     </vm-sheet-header>
-    <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+    <div vmScrollHint class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       <vm-nav-list (navigate)="navOpen.set(false)" />
     </div>
   </vm-sheet>

@@ -90,7 +90,6 @@
   "score": {
     "inFolders": "In Mappen",
     "number": "Nr. {{ number }}",
-    "uploadVoices": "Stimmen hochladen",
     "sections": "Bereiche des Stücks",
     "tabDetails": "Stammdaten",
     "tabVoices": "Stimmen & Vollständigkeit",
@@ -101,7 +100,14 @@
     "substituted": "Mit Ersatz",
     "missing": "Fehlen",
     "lineupHint": "Besetzung {{ ensemble }}: {{ count }} Stimmen. Fehlende Stimmen sehen Musiker:innen als „Stimme fehlt“ oder mit Ersatzstimme.",
-    "noLineup": "Für dieses Ensemble ist keine Besetzung hinterlegt. Lege sie in der Systemverwaltung unter Ensembles an.",
+    "noLineup": "Für „{{ ensemble }}“ ist noch keine Besetzung festgelegt. Deshalb lässt sich nicht zeigen, welche Stimmen fehlen.",
+    "setLineup": "Besetzung festlegen",
+    "askLineup": "Wende dich an die Notenwart:in.",
+    "noEnsemble": "Es gibt kein Ensemble, für das sich die Vollständigkeit prüfen lässt.",
+    "allSheets": "Vorhandene Stimmen",
+    "otherSheets": "Weitere Stimmen",
+    "otherSheetsHint": "Diese Stimmen gehören nicht zur Besetzung und zählen nicht zur Vollständigkeit.",
+    "noSheets": "Zu diesem Stück gibt es noch keine Notenblätter.",
     "pending": {
       "one": "1 Upload zu diesem Stück wartet auf die Prüfung.",
       "other": "{{ count }} Uploads zu diesem Stück warten auf die Prüfung."
@@ -112,7 +118,7 @@
     "deleteSheetTitle": "Notenblatt {{ voice }} löschen?",
     "deleteSheetText": "Das Notenblatt wird endgültig gelöscht. Musiker:innen sehen danach die Ersatzstimme oder „Stimme fehlt“.",
     "sheetDeleted": "Das Notenblatt {{ voice }} ist gelöscht.",
-    "substituteHint": "Ersatzstimmen legst du unter Noten / Stimmen & Instrumente fest.",
+    "substituteHint": "Ersatzstimmen legst du an anderer Stelle fest:",
     "foldersHint": "Die Nummer vergibst du in der jeweiligen Mappe.",
     "noFolders": "Das Stück ist in keiner Mappe.",
     "uploadVoice": "{{ voice }} hochladen"

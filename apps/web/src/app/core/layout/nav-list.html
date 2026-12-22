@@ -1,9 +1,34 @@
 <nav [attr.aria-label]="'nav.label' | transloco" class="flex flex-col gap-0.5">
   @for (section of sections(); track section.labelKey; let first = $first) {
-    <h2 class="px-spacing-md pb-1 text-label-medium text-on-surface-variant" [class.pt-3]="!first">
-      {{ section.labelKey | transloco }}
+    <h2 class="text-label-medium text-on-surface-variant" [class.mt-1]="!first">
+      @if (section.current) {
+        <span class="flex min-h-target items-center px-spacing-md xl:min-h-target-compact">{{ section.labelKey | transloco }}</span>
+      } @else {
+        <button
+          type="button"
+          class="flex min-h-target w-full items-center gap-2 rounded-full px-spacing-md text-start hover:bg-on-surface/8 xl:min-h-target-compact"
+          [attr.aria-expanded]="section.open"
+          [attr.aria-controls]="listId(section.labelKey)"
+          (click)="toggle(section.labelKey)"
+        >
+          <span class="flex-1">{{ section.labelKey | transloco }}</span>
+          @if (!section.open && section.reviews > 0) {
+            <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
+              <span aria-hidden="true">{{ section.reviews }}</span>
+              <span class="sr-only">{{ 'shell.pendingUploads' | tPlural: section.reviews }}</span>
+            </span>
+          }
+          @if (!section.open && section.tasks > 0) {
+            <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
+              <span aria-hidden="true">{{ section.tasks }}</span>
+              <span class="sr-only">{{ 'shell.openTasks' | tPlural: section.tasks }}</span>
+            </span>
+          }
+          <ng-icon [name]="section.open ? 'lucideChevronDown' : 'lucideChevronRight'" size="var(--mat-sys-icon-size-sm)" aria-hidden="true" />
+        </button>
+      }
     </h2>
-    <ul class="flex flex-col gap-0.5">
+    <ul class="flex flex-col gap-0.5" [id]="listId(section.labelKey)" [hidden]="!section.open" [class.hidden]="!section.open">
       @for (item of section.items; track item.path) {
         <li>
           <a

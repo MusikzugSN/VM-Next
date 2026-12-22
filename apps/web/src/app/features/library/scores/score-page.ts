@@ -15,9 +15,10 @@ import {
   voiceOptionsResponseSchema,
   type ScoreCompletenessResponse,
   type ScoreDetailsResponse,
+  type ScoreSheetsResponse,
 } from '@vm-web/shared';
 
-import { VmButton, VmCard, VmDialogImports, VmIconButton, VmSelect, VmTable } from '@vm-web/ui';
+import { VmButton, VmCard, VmDialogImports, VmSelect, VmTable } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { fieldProblemHandler } from '../../../core/actions/field-problem-handler';
@@ -33,6 +34,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { LibraryOptions } from '../library-options';
 import { CompletenessBadge } from '../ui/completeness-badge';
+import { SheetActions } from './sheet-actions';
 import { ScoreForm } from './score-form';
 import { buildScoreBody, scoreFormFromDetails, withCurrentFields, type ScoreFormErrors, type ScoreFormInput } from './score-form-model';
 import { formatDuration } from './score-query';
@@ -61,6 +63,25 @@ export function groupCompleteness(
   return groups;
 }
 
+type ScoreSheet = ScoreSheetsResponse['items'][number];
+
+export function sheetsOutsideLineup(
+  sheets: readonly ScoreSheet[],
+  completeness: Pick<ScoreCompletenessResponse, 'voices'>,
+  instruments: ReadonlyMap<string, string>,
+): { instrumentId: string; name: string; sheets: ScoreSheet[] }[] {
+  const inLineup = new Set(completeness.voices.map((entry) => entry.voice.id));
+  const groups = new Map<string, { instrumentId: string; name: string; sheets: ScoreSheet[] }>();
+  for (const sheet of sheets) {
+    if (inLineup.has(sheet.voice.id)) continue;
+    const instrumentId = sheet.voice.instrumentId;
+    const group = groups.get(instrumentId) ?? { instrumentId, name: instruments.get(instrumentId) ?? '', sheets: [] };
+    group.sheets.push(sheet);
+    groups.set(instrumentId, group);
+  }
+  return [...groups.values()];
+}
+
 @Component({
   selector: 'vm-library-score-page',
   imports: [VmTable, VmCard, TreeLabelPipe, 
@@ -68,7 +89,8 @@ export function groupCompleteness(
     NgIcon,
     TranslocoPipe,
     PluralPipe,
-    VmButton, VmIconButton,
+    VmButton,
+    SheetActions,
     VmDialogImports,
     VmSelect,
     PdfViewer,
@@ -133,11 +155,16 @@ export class LibraryScorePage {
     stream: () => this.api.get(apiUrl('me', 'voiceOptions'), voiceOptionsResponseSchema),
   });
 
+  private readonly instrumentNames = computed(() => new Map(selectOr(this.voiceOptions, (v) => v.groups, []).map((g) => [g.instrument.id, g.instrument.name] as const)));
   protected readonly groups = computed(() => {
     if (!this.completeness.hasValue()) return [];
-    const names = new Map((selectOr(this.voiceOptions, (v) => v.groups, [])).map((g) => [g.instrument.id, g.instrument.name]));
-    return groupCompleteness(this.completeness.value(), names);
+    return groupCompleteness(this.completeness.value(), this.instrumentNames());
   });
+  protected readonly outsideLineup = computed(() => {
+    if (!this.completeness.hasValue()) return [];
+    return sheetsOutsideLineup(selectOr(this.sheets, (v) => v.items, []), this.completeness.value(), this.instrumentNames());
+  });
+  protected readonly voicesPath = APP_ROUTES.library.voices;
   protected readonly sheetPages = computed(
     () => new Map((selectOr(this.sheets, (v) => v.items, [])).map((s) => [s.sheetId, s] as const)),
   );
@@ -180,6 +207,11 @@ export class LibraryScorePage {
 
   protected folderLink(id: string): string {
     return appPath(APP_ROUTES.library.folder, { folderId: id });
+  }
+
+  protected lineupPath(ensembleId: string): string | null {
+    const allowed = this.session.can('ensemble.print-setup', ensembleId) || this.session.can('ensemble.edit', ensembleId);
+    return allowed ? appPath(APP_ROUTES.library.printSetupEnsemble, { ensembleId }) : null;
   }
 
   protected chooseEnsemble(ensembleId: string): void {

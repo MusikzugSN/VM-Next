@@ -71,6 +71,7 @@ Die shadcn-Namen wie `bg-muted` oder `text-muted-foreground` bestehen nur noch a
 | `[vm-badge]`, `[vm-badge-count]` | `tone="neutral \| primary \| tertiary \| error \| success \| warning"`, Zähler |
 | `[vm-menu-trigger]`, `vm-menu-content`, `[vm-menu-item]` | Menü, Import über `VmMenuImports` |
 | `vm-toaster`, `VmToastService` | Snackbar |
+| `[vmScrollHint]` (`apps/web/src/app/shared/ui/`) | scrollbarer Bereich mit Verlauf am Rand, solange dort noch Inhalt folgt; die Seitenleiste nutzt ihn |
 | `table[vm-table]` | Datentabelle mit Kopf, Trennlinien und Zeilen-Hover |
 
 ## Stimmenauswahl

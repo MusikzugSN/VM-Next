@@ -119,7 +119,7 @@ describe('navigation', () => {
       const items = mobileNavFor('/library/scores', librarian);
       expect(items.find((item) => item.path === '/library/review')?.badge).toBe('review');
       expect(items.map((item) => item.labelKey)).toEqual([
-        'nav.me.section',
+        'nav.me.start',
         'nav.library.scores',
         'nav.library.review',
         'nav.me.folders',

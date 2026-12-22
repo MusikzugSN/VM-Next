@@ -191,6 +191,10 @@
   outline-offset: var(--mat-sys-focus-indicator-outer-offset);
 }
 
+:is(h1, h2, main)[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 /* M3-Textfelder: Der Ring liegt auf dem Rahmen, statt einen zweiten Rahmen zu zeichnen. */
 input[vm-input]:focus-visible,
 textarea[vm-textarea]:focus-visible,
@@ -229,12 +233,30 @@ body:has(> .cdk-drag-preview) * {
   }
 }
 
+[vmScrollHint] {
+  --vm-fade-above: 0px;
+  --vm-fade-below: 0px;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--vm-fade-above), #000 calc(100% - var(--vm-fade-below)), transparent);
+}
+[vmScrollHint][data-more-above] {
+  --vm-fade-above: 2rem;
+}
+[vmScrollHint][data-more-below] {
+  --vm-fade-below: 2.5rem;
+}
+
 html {
   scroll-padding-top: calc(var(--mat-sys-header-height) + var(--mat-sys-spacing-md));
   scroll-padding-bottom: var(--mat-sys-spacing-md);
 }
 html:has([data-bottom-nav]) {
-  scroll-padding-bottom: calc(4rem + var(--mat-sys-spacing-md));
+  --vm-bottom-nav-height: calc(4rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(var(--vm-bottom-nav-height) + var(--mat-sys-spacing-md));
+}
+html:has([data-bottom-nav]):has([data-action-bar]) {
+  scroll-padding-bottom: calc(var(--vm-bottom-nav-height) + 5rem);
 }
 html:has([data-selection-bar]) {
   scroll-padding-bottom: 7rem;

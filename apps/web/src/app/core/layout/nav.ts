@@ -129,7 +129,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   },
 ];
 
-const backToMe: NavItem = { labelKey: 'nav.me.section', path: APP_ROUTES.me.root, icon: 'lucideHouse', access: member, exact: true };
+const backToMe: NavItem = { labelKey: 'nav.me.start', path: APP_ROUTES.me.root, icon: 'lucideHouse', access: member, exact: true };
 
 export const MOBILE_NAV: Readonly<Record<NavContext, readonly NavItem[]>> = {
   me: [meStart, meFolders, meEvents, meProfile],

@@ -26,7 +26,6 @@
   "start": {
     "hello": "Hallo {{ name }}",
     "intro": "Deine Noten für {{ voices }}.",
-    "uploadVoice": "Stimme hochladen",
     "events": "Kommende Events",
     "allEvents": "Alle Events",
     "noEvents": "Es stehen keine Events an.",

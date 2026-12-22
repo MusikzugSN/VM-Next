@@ -24,6 +24,7 @@ import { CurrentPage } from './page';
 import { pageChanges } from './page-changes';
 import { LegalLinks } from '../legal/legal-links';
 import { UserMenu } from './user-menu';
+import { ScrollHint } from '../../shared/ui/scroll-hint';
 import { VoiceSwitcher } from './voice-switcher';
 
 @Component({
@@ -35,6 +36,7 @@ import { VoiceSwitcher } from './voice-switcher';
     TranslocoPipe,
     PluralPipe,
     VmSheetImports,
+    ScrollHint,
     ClubLogo,
     NavList,
     UserMenu,
