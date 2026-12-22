@@ -1,9 +1,14 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 
 const MAX_CAUSES = 5;
-const EMAIL = /[^\s<>@"'(),;:]+@([^\s<>@"'(),;:]+)/g;
+const WORD = /[^\s<>"'(),;:]+/g;
 
-export const maskEmails = (text: string): string => text.replace(EMAIL, '***@$1');
+export function maskEmails(text: string): string {
+  return text.replace(WORD, (word) => {
+    const at = word.lastIndexOf('@');
+    return at > 0 && at < word.length - 1 ? `***${word.slice(at)}` : word;
+  });
+}
 
 export function describeError(error: unknown): string {
   return causesOf(error).map(describeOne).join('; cause: ');

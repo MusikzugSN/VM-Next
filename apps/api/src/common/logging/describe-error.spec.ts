@@ -19,6 +19,13 @@ describe('describeError (V-23, V-25)', () => {
     expect(describeError('no reply from ben@example.org')).toBe('no reply from ***@example.org');
   });
 
+  it('masks very long texts without delay', () => {
+    const long = '!'.repeat(1_000_000);
+    const start = performance.now();
+    expect(describeError(`${long} anna@example.org`)).toBe(`${long} ***@example.org`);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it('follows causes without running in circles', () => {
     const error = new Error('fetch failed', { cause: Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }) });
     expect(describeError(error)).toBe('Error: fetch failed; cause: Error (ECONNREFUSED): refused');
