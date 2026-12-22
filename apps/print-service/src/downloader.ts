@@ -1,4 +1,4 @@
-import { createWriteStream } from 'node:fs';
+import { createWriteStream, type WriteStream } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
@@ -31,6 +31,14 @@ export interface DownloadOptions {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function closeStream(stream: WriteStream): Promise<void> {
+  if (stream.closed) return Promise.resolve();
+  return new Promise((resolve) => {
+    stream.once('close', resolve);
+    stream.destroy();
+  });
+}
 
 export async function downloadPdf(url: string, target: string, options: DownloadOptions): Promise<DownloadedPdf> {
   const fetchFn = options.fetch ?? fetch;
@@ -77,7 +85,7 @@ export async function downloadPdf(url: string, target: string, options: Download
     if (head !== PDF_MAGIC) throw new DownloadError('download-failed', 'Die Datei ist kein PDF.');
     await new Promise<void>((resolve, reject) => out.end((error?: Error | null) => (error ? reject(error) : resolve())));
   } catch (error) {
-    out.destroy();
+    await closeStream(out);
     await rm(target, { force: true });
     throw error;
   }
