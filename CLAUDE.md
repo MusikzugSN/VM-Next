@@ -50,8 +50,8 @@ Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 4).
 - **Ist der Fehler klar, wird nichts erklärt** („Dieses Feld ist ein Pflichtfeld.“, „Dieser Name ist schon vergeben.“). **Ist er nicht klar, folgt im zweiten Satz, was zu tun ist** („Der Druckservice ist zu alt für diese VM-Web-Version. Aktualisiere den Druckservice.“).
 - **Jede blockierende Meldung hat eine Aktion**, mit der es weitergeht: „Erneut versuchen“, ein Link zurück, „Stück ohne Mappe öffnen“.
 - Fehler eines Felds stehen am Feld (`vm-field-error` mit `aria-describedby`), nicht nur als Toast.
-- Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, ohne Suche, Tabelle oder zweite Meldung.
-- Lädt nur ein Abschnitt einer Seite nicht, zeigt er dieselbe Infobox wie ohne Einträge, mit Hinweis und „Erneut versuchen“ (Vorbild: `features/me/start-page.html`).
+- Kann eine Seite ihr Element nicht laden, zeigt sie nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"`, `backPath`/`backKey` (die übergeordnete Liste) und `(retry)`, ohne Suche, Tabelle oder zweite Meldung.
+- Lädt nur ein Abschnitt einer Seite nicht, zeigt er `vm-section-problem` mit `[error]` und `(retry)`: Infobox ohne Überschrift, mit Hinweis und „Erneut versuchen“.
 
 ### Barrierefreiheit: WCAG 2.2 AA
 
@@ -59,7 +59,7 @@ Maßgeblich ist `docs/ux-konzept.md` (Abschnitt 6).
 
 - Fokus geht nach dem Schließen eines Dialogs zum Auslöser, nach Löschen einer Zeile zur nächsten, nach „Mehr laden“ zum ersten neuen Element, nach Speichern mit Fehlern zum ersten fehlerhaften Feld.
 - Meldungen ohne Fokuswechsel werden angesagt: Erfolg `role="status"`, Fehler `role="alert"`; Feldfehler über `aria-invalid` und `aria-describedby`.
-- Pflichtfelder mit `*` und `required` (oder `aria-required="true"`); „Speichern“ ist nur ohne Änderung gesperrt, nie wegen ungültiger Eingaben. Ungültige Eingaben zeigt `vmFormProblems` beim Absenden am Feld (in `vm-form-dialog`: `canSubmit`; „ohne Änderung“: `changed`).
+- Pflichtfelder mit `*` und `required` (oder `aria-required="true"`); Bestehendes speichert automatisch (`autoSave`, `docs/ux-konzept.md`, „Automatisch speichern“); wo es „Speichern“ gibt, ist es nur ohne Änderung gesperrt, nie wegen ungültiger Eingaben. Ungültige Eingaben zeigt `vmFormProblems` beim Absenden am Feld (in `vm-form-dialog`: `canSubmit`; „ohne Änderung“: `changed`).
 - `autocomplete`-Token nur bei eigenen Daten der Person am Bildschirm; Felder über andere Personen `autocomplete="off"`.
 - Tastenkürzel aus einer Taste gelten nur im Bereich mit Fokus, nie am `document`.
 - Kein `aria-label`, das den sichtbaren Text eines Buttons ersetzt; Icons neben Text `aria-hidden="true"`.

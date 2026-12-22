@@ -51,7 +51,7 @@
     "memberships": "Ensembles & Rollen",
     "voices": "Stimmen",
     "lastLogin": "Letzte Anmeldung",
-    "admin": "Admin",
+    "admin": "Systemadmin",
     "none": "–",
     "empty": "Es wurden keine Benutzer gefunden.",
     "all": "Alle Benutzer"
@@ -65,14 +65,13 @@
     "addMembership": "Ensemble hinzufügen",
     "roleSaved": "Die Rolle ist gespeichert.",
     "membershipRemoved": "Die Zuordnung zu „{{ name }}“ ist entfernt.",
-    "admin": "Administrator:in",
-    "adminHint": "Hat alle Rechte im ganzen Verein, unabhängig von den Rollen.",
-    "lastAdmin": "Einzige:r aktive:r Administrator:in – kann nicht entzogen werden.",
-    "adminOn": "Ist jetzt Administrator:in.",
-    "adminOff": "Ist nicht mehr Administrator:in.",
+    "admin": "Systemadmin",
+    "adminHint": "Darf alles im ganzen Verein, unabhängig von den Rollen.",
+    "lastAdmin": "Diese Person ist der einzige aktive Systemadmin. Mindestens einer muss bleiben.",
+    "adminOn": "{{ name }} ist jetzt Systemadmin.",
+    "adminOff": "{{ name }} ist kein Systemadmin mehr.",
     "voices": "Stimmen vorbelegen",
     "voicesHint": "Diese Stimmen sieht {{ name }} in Mein Bereich, bis die Person sie selbst ändert.",
-    "voicesSaved": "Die Stimmen sind gespeichert.",
     "account": "Konto",
     "created": "Angelegt am",
     "danger": "Konto sperren oder löschen",
@@ -152,6 +151,7 @@
   "role": {
     "own": "Eigene Rolle",
     "intro": "Rechte in Ensembles gelten auch in deren Unter-Ensembles. Bearbeiten, Anlegen und Löschen setzen „Sehen“ voraus.",
+    "notSystemAdmin": "Diese Rolle hat alle Rechte, macht aber nicht zum Systemadmin.",
     "clubWarning": "Diese Rolle enthält Vereinsrechte. Wer sie in irgendeinem Ensemble hat, darf das im ganzen Verein.",
     "matrix": "Rechte nach Bereich",
     "area": "Bereich",
@@ -389,13 +389,19 @@
     "memberFields": {
       "hint": "Eigene Felder ergänzen die Stammdaten um Angaben, die euer Verein braucht. Jedes Feld braucht einen Zweck; er erscheint in der Datenschutzerklärung.",
       "empty": "Noch keine eigenen Felder.",
-      "valueCount": "{{ count }} Mitglieder mit Wert",
+      "valueCount": {
+        "one": "1 Mitglied mit Wert",
+        "other": "{{ count }} Mitglieder mit Wert"
+      },
       "purpose": "Zweck: {{ purpose }}",
       "editLabel": "Feld „{{ name }}“ bearbeiten",
       "deleteLabel": "Feld „{{ name }}“ löschen",
       "deleteTitle": "Feld „{{ name }}“ löschen?",
       "deleteText": "Das Feld verschwindet aus allen Formularen.",
-      "deleteTextValues": "Das Feld verschwindet aus allen Formularen. Die Werte bei {{ count }} Mitgliedern werden gelöscht.",
+      "deleteTextValues": {
+        "one": "Das Feld verschwindet aus allen Formularen. Der Wert bei 1 Mitglied wird gelöscht.",
+        "other": "Das Feld verschwindet aus allen Formularen. Die Werte bei {{ count }} Mitgliedern werden gelöscht."
+      },
       "created": "Das Feld ist angelegt.",
       "saved": "Das Feld ist gespeichert.",
       "deleted": "Das Feld ist gelöscht."

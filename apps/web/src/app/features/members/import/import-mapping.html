@@ -38,7 +38,7 @@
               }
               @if (targets()[c.index] === newTarget && newDrafts()[c.index]; as d) {
                 @let err = newErrors()[c.index] ?? {};
-                <div class="grid w-64 grid-cols-[1fr_auto] gap-2">
+                <div class="flex w-full min-w-64 flex-col gap-2">
                   <input
                     vm-input
                     [value]="d.name"
@@ -46,32 +46,40 @@
                     (input)="patchNew(c.index, { name: $any($event.target).value })"
                     [attr.aria-label]="'members.import.mapping.newFieldName' | transloco: { column: c.header }"
                     [attr.aria-invalid]="err.name ? 'true' : null"
+                    [attr.aria-describedby]="err.name ? 'new-name-' + c.index : null"
                   />
-                  <select vm-select (change)="patchNew(c.index, { type: $any($event.target).value })" [attr.aria-label]="'members.import.mapping.newFieldType' | transloco: { column: c.header }">
+                  @if (err.name; as code) {
+                    <span vm-field-error [id]="'new-name-' + c.index">{{ 'members.import.createFields.errors.' + code | transloco }}</span>
+                  }
+                  <select
+                    vm-select
+                    (change)="patchNew(c.index, { type: $any($event.target).value })"
+                    [attr.aria-label]="'members.import.mapping.newFieldType' | transloco: { column: c.header }"
+                    [attr.aria-invalid]="err.type ? 'true' : null"
+                    [attr.aria-describedby]="err.type ? 'new-type-' + c.index : null"
+                  >
                     @for (type of fieldTypes; track type) {
                       <option [value]="type" [selected]="type === d.type">{{ 'terms.fieldTypes.' + type | transloco }}</option>
                     }
                   </select>
+                  @if (err.type; as code) {
+                    <span vm-field-error [id]="'new-type-' + c.index">{{ 'members.import.createFields.errors.' + code | transloco }}</span>
+                  }
+                  <input
+                    vm-input
+                    [value]="d.purpose"
+                    [maxLength]="purposeLimits.max"
+                    (input)="patchNew(c.index, { purpose: $any($event.target).value })"
+                    [placeholder]="'members.import.mapping.newFieldPurposePlaceholder' | transloco"
+                    [attr.aria-label]="'members.import.mapping.newFieldPurpose' | transloco: { column: c.header }"
+                    [attr.aria-invalid]="err.purpose ? 'true' : null"
+                    [attr.aria-describedby]="(err.purpose ? 'new-purpose-error-' + c.index + ' ' : '') + 'new-purpose-' + c.index"
+                  />
+                  @if (err.purpose; as code) {
+                    <span vm-field-error [id]="'new-purpose-error-' + c.index">{{ 'validation.' + code | transloco: { min: purposeLimits.min } }}</span>
+                  }
+                  <span class="text-body-small whitespace-normal text-muted-foreground" [id]="'new-purpose-' + c.index">{{ 'fields.purposeHint' | transloco: { min: purposeLimits.min } }}</span>
                 </div>
-                @if (err.name; as code) {
-                  <span vm-field-error>{{ 'members.import.createFields.errors.' + code | transloco }}</span>
-                }
-                @if (err.type; as code) {
-                  <span vm-field-error>{{ 'members.import.createFields.errors.' + code | transloco }}</span>
-                }
-                <input
-                  vm-input
-                  class="w-64"
-                  [value]="d.purpose"
-                  [maxLength]="purposeMax"
-                  (input)="patchNew(c.index, { purpose: $any($event.target).value })"
-                  [placeholder]="'members.import.mapping.newFieldPurposePlaceholder' | transloco"
-                  [attr.aria-label]="'members.import.mapping.newFieldPurpose' | transloco: { column: c.header }"
-                  [attr.aria-invalid]="err.purpose ? 'true' : null"
-                />
-                @if (err.purpose; as code) {
-                  <span vm-field-error>{{ 'validation.' + code | transloco }}</span>
-                }
               }
               </div>
             </td>
@@ -92,7 +100,7 @@
         <label class="flex items-center justify-between gap-3 rounded-small border px-3 py-2">
           <span class="truncate">{{ v }}</span>
           <select vm-select class="w-48" [value]="values()[g.key]?.[v] ?? ''" (change)="setValue(g.key, v, $any($event.target).value)">
-            <option value="">{{ 'members.import.values.none' | transloco }}</option>
+            <option value="">{{ (g.kind === 'status' && m.defaultStatus ? 'members.import.values.defaultStatus' : 'members.import.values.none') | transloco: { name: m.defaultStatus?.name } }}</option>
             @for (o of g.options; track o.value) {
               <option [value]="o.value" [selected]="o.value === values()[g.key]?.[v]">
                 {{ g.kind === 'gender' ? ('members.fields.genders.' + o.value | transloco) : g.kind === 'consent' ? ('members.import.values.consentOptions.' + o.value | transloco) : o.label }}

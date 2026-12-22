@@ -1,8 +1,8 @@
-import { FOLDER_NUMBER_MAX, FOLDER_NUMBER_SUFFIX_LENGTH, SHORT_NAME_MAX } from '@vm-web/shared';
+import { FOLDER_NUMBER_MAX, FOLDER_NUMBER_SUFFIX_LENGTH } from '@vm-web/shared';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 import {
   APP_ROUTES,
@@ -15,11 +15,12 @@ import {
 } from '@vm-web/shared';
 import { type Observable } from 'rxjs';
 
-import { VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSwitch } from '@vm-web/ui';
+import { VmButton, VmCard, VmFieldError, VmIconButton, VmInput } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { cursorList } from '../../../core/api/cursor-list';
+import { PendingChanges } from '../../../core/forms/pending-changes';
 import { SessionStore } from '../../../core/auth/session.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { debounced } from '../../../core/util/debounced';
@@ -27,15 +28,15 @@ import { ListState } from '../../../shared/ui/list-state';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { SearchField } from '../../../shared/ui/search-field';
 import { FormDialog } from '../../../shared/ui/form-dialog';
+import { CollectionDetails, type CollectionDetailsBody } from '../ui/collection-details';
 import { ScorePicker, type CandidatePage, type PickedScore } from '../ui/score-picker';
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
-import { RequiredHint } from '../../../shared/ui/required-hint';
 
 @Component({
   selector: 'vm-library-edit-folder-page',
-  imports: [RequiredHint, VmSwitch, VmCard, VmField, VmFieldLabel, VmFieldError, 
+  imports: [CollectionDetails, VmCard, VmFieldError, 
     FormDialog,
     RouterLink,
     NgIcon,
@@ -59,18 +60,16 @@ export class EditFolderPage {
   private readonly confirm = inject(ConfirmService);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
-  private readonly transloco = inject(TranslocoService);
+  private readonly pending = inject(PendingChanges);
 
   readonly folderId = input.required<string>();
 
   protected readonly foldersPath = APP_ROUTES.library.folders;
-  protected readonly nameMax = SHORT_NAME_MAX;
   protected readonly numberMax = FOLDER_NUMBER_MAX;
   protected readonly suffixLength = FOLDER_NUMBER_SUFFIX_LENGTH;
   protected readonly search = signal('');
   private readonly query = debounced(this.search);
   protected readonly adding = signal(false);
-  protected readonly nameError = signal<string | null>(null);
   protected readonly numberErrors = signal<Record<string, string>>({});
 
   protected readonly details = rxResource({
@@ -97,27 +96,9 @@ export class EditFolderPage {
     return appPath(APP_ROUTES.library.score, { scoreId: entry.scoreId });
   }
 
-  protected visibilityLabel(): string {
-    return this.transloco.translate('library.common.showInMyArea');
-  }
+  protected readonly rename = ({ name }: CollectionDetailsBody): Observable<void> => this.api.postVoid(apiUrl('folders', 'renameFolder', { folderId: this.folderId() }), { name });
 
-  protected async rename(name: string): Promise<void> {
-    const current = selectOr(this.details, (v) => v.name, '');
-    this.nameError.set(name.trim() ? null : 'validation.required');
-    if (!name.trim() || name.trim() === current) return;
-    const done = await this.actions.runOnce(
-      () => this.api.postVoid(apiUrl('folders', 'renameFolder', { folderId: this.folderId() }), { name: name.trim() }),
-      { success: { key: 'library.common.savedName' } },
-    );
-    if (done) this.details.reload();
-  }
-
-  protected async setVisibility(show: boolean): Promise<void> {
-    const done = await this.actions.runOnce(() =>
-      this.api.postVoid(apiUrl('folders', 'setVisibility', { folderId: this.folderId() }), { showInMyArea: show }),
-    );
-    if (done) this.details.reload();
-  }
+  protected readonly setVisibility = (showInMyArea: boolean): Observable<void> => this.api.postVoid(apiUrl('folders', 'setVisibility', { folderId: this.folderId() }), { showInMyArea });
 
   protected saveNumber(entry: FolderEntry, event: Event): void {
     const row = (event.target as HTMLElement).closest('[data-number-row]');
@@ -168,12 +149,19 @@ export class EditFolderPage {
   protected async remove(entry: FolderEntry): Promise<void> {
     const done = await this.actions.runOnce(
       () => this.api.postVoid(apiUrl('folders', 'removeScore', { folderId: this.folderId() }), { scoreId: entry.scoreId }),
-      { success: { key: 'library.folder.removed', params: { title: entry.title } } },
+      { success: { key: 'library.folder.removed', params: { title: entry.title }, undo: () => void this.insertAgain(entry) } },
     );
-    if (done) {
-      this.list.reload();
-      this.details.reload();
-    }
+    if (done) this.reloadScores();
+  }
+
+  private async insertAgain({ scoreId, number, numberSuffix }: FolderEntry): Promise<void> {
+    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('folders', 'addScores', { folderId: this.folderId() }), { entries: [{ scoreId, number, numberSuffix }] }));
+    if (done) this.reloadScores();
+  }
+
+  private reloadScores(): void {
+    this.list.reload();
+    this.details.reload();
   }
 
   protected async deleteFolder(): Promise<void> {
@@ -181,7 +169,9 @@ export class EditFolderPage {
     const done = await this.confirm.confirmedDelete('library.folders.deleteTitle', 'library.folders.deleteText', { name }, () => this.api.postVoid(apiUrl('folders', 'deleteFolder', { folderId: this.folderId() })), {
       success: { key: 'library.folders.deleted', params: { name } },
     });
-    if (done) void this.router.navigateByUrl(this.foldersPath);
+    if (!done) return;
+    this.pending.discard();
+    void this.router.navigateByUrl(this.foldersPath);
   }
 
   protected print(): void {

@@ -16,25 +16,7 @@
 </div>
 
 <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-  <nav [attr.aria-label]="'members.honors.page.tabs.label' | transloco" class="flex flex-wrap gap-x-1 border-b">
-    @for (t of tabs; track t) {
-      <a
-        [routerLink]="path"
-        [queryParams]="tabQuery(t)"
-        [attr.aria-current]="current() === t ? 'page' : null"
-        class="-mb-px inline-flex min-h-target items-center border-b-2 px-3 font-medium whitespace-nowrap no-underline"
-        [class]="current() === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
-      >
-        @if (t === 'due' && due.hasValue()) {
-          {{ 'members.honors.page.tabCount' | transloco: { label: ('members.honors.page.tabs.due' | transloco: { year: selectedYear() }), count: due.value().items.length } }}
-        } @else if (t === 'proposals' && proposals(); as p) {
-          {{ 'members.honors.page.tabCount' | transloco: { label: ('members.honors.page.tabs.proposals' | transloco), count: p.items.length } }}
-        } @else {
-          {{ 'members.honors.page.tabs.' + t | transloco: { year: selectedYear() } }}
-        }
-      </a>
-    }
-  </nav>
+  <vm-tab-nav [label]="'members.honors.page.tabs.label' | transloco" [path]="path" [tabs]="tabs()" [current]="current()" />
   <label vm-field class="md:w-32">
     <span vm-field-label>{{ 'members.honors.page.year' | transloco }}</span>
     <select vm-select (change)="setYear($any($event.target).value)">
@@ -48,7 +30,7 @@
 @switch (current()) {
   @case ('due') {
     @if (due.error()) {
-      <vm-page-problem [error]="due.error()" />
+      <vm-section-problem [error]="due.error()" (retry)="due.reload()" />
     } @else if (due.value(); as d) {
       @if (d.items.length) {
         @if (selectable().length) {
@@ -103,7 +85,7 @@
   }
   @case ('proposals') {
     @if (proposalsResource.error()) {
-      <vm-page-problem [error]="proposalsResource.error()" />
+      <vm-section-problem [error]="proposalsResource.error()" (retry)="proposalsResource.reload()" />
     } @else if (proposals(); as p) {
       @if (p.items.length) {
         <div vm-card class="overflow-x-auto">
@@ -150,7 +132,7 @@
   }
   @case ('awarded') {
     @if (awarded.error()) {
-      <vm-page-problem [error]="awarded.error()" />
+      <vm-section-problem [error]="awarded.error()" (retry)="awarded.reload()" />
     } @else if (awarded.value(); as a) {
       @if (a.items.length) {
         <div vm-card class="overflow-x-auto">
@@ -188,7 +170,7 @@
   }
 }
 
-<vm-form-dialog [(open)]="awarding" titleKey="members.honors.page.awardTitle" [titleParams]="{ count: selected().size }" [canSubmit]="!!awardedOn()" [busy]="busy()" (submitted)="award()">
+<vm-form-dialog [(open)]="awarding" [titleKey]="selected().size === 1 ? 'members.honors.page.awardTitle.one' : 'members.honors.page.awardTitle.other'" [titleParams]="{ count: selected().size }" [canSubmit]="!!awardedOn()" [busy]="busy()" (submitted)="award()">
   <div class="grid gap-3 sm:grid-cols-2">
     <label vm-field>
       <span vm-field-label>{{ 'members.honors.awardedOn' | transloco }} *</span>

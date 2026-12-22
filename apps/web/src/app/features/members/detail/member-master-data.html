@@ -1,18 +1,15 @@
 @if (resource.error()) {
-  <vm-page-problem [error]="resource.error()" />
+  <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
 } @else if (data(); as d) {
-  <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); save()" novalidate>
+  <form class="flex flex-col gap-4" novalidate [vmAutoSave]="form">
+    @if (canWrite()) {
+      <vm-save-state [form]="form" />
+    }
     <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
       <vm-required-hint />
-      <vm-member-fields [(draft)]="draft" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md" />
-      <vm-member-custom-fields [fields]="d.customFieldDefinitions" [(values)]="custom" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md-cf" />
+      <vm-member-fields [draft]="form.draft().fields" (draftChange)="setFields($event)" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md" />
+      <vm-member-custom-fields [fields]="d.customFieldDefinitions" [values]="form.draft().custom" (valuesChange)="setCustom($event)" [errors]="errors()" [readonly]="!canWrite()" [markMissing]="markMissing()" idPrefix="md-cf" />
     </div>
-    @if (canWrite()) {
-      <div class="flex gap-2 self-end">
-        <button vm-button variant="text" type="button" [zDisabled]="!dirty()" (click)="reset()">{{ 'common.actions.cancel' | transloco }}</button>
-        <button vm-button type="submit" [zDisabled]="!dirty()" [zLoading]="busy()">{{ 'common.actions.save' | transloco }}</button>
-      </div>
-    }
   </form>
   <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
     <vm-guardians-card [memberId]="d.id" [data]="d" [canWrite]="canWrite()" [markMissing]="markMissing()" (updated)="apply($event)" />

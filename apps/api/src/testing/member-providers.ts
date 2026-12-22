@@ -38,7 +38,9 @@ import { ActiveMembersRepository } from '../member-settings/active-members.repos
 import { ConsentTypesService } from '../member-settings/consent-types.service';
 import { RetentionRepository } from '../member-settings/retention.repository';
 import { RetentionService } from '../member-settings/retention.service';
-import { IdpTokenService } from '../auth/idp-token.service';
+import { IdpActionService } from '../auth/idp-action.service';
+import { OIDC_CLIENT, type IdentityClaims, type IOidcClient } from '../auth/oidc.client';
+import { USERS_REPOSITORY, UsersRepository } from '../auth/users.repository';
 import { MemberLinkRepository } from '../auth/member-link.repository';
 import { AccountRepository } from '../privacy/account.repository';
 import { AccountService } from '../privacy/account.service';
@@ -119,11 +121,32 @@ export const MEMBER_TEST_PROVIDERS = [
   { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
 ];
 
-export function privacyTestProviders(fetcher: FetchLike, accessToken: string | null = 'idp-token') {
+export class FakeOidcClient implements IOidcClient {
+  claims: IdentityClaims | null = null;
+  private counter = 0;
+
+  async createLoginRequest() {
+    const n = ++this.counter;
+    return { url: `https://idp.test/authorize?state=state-${n}`, state: `state-${n}`, nonce: `nonce-${n}`, codeVerifier: `verifier-${n}` };
+  }
+
+  async completeLogin(): Promise<IdentityClaims> {
+    if (!this.claims) throw new Error('identity server not reachable');
+    return this.claims;
+  }
+
+  async endSessionUrl() {
+    return null;
+  }
+}
+
+export function privacyTestProviders(fetcher: FetchLike) {
   return [
     ...MEMBER_TEST_PROVIDERS,
     { provide: IDP_FETCH, useValue: fetcher },
-    { provide: IdpTokenService, useValue: { accessToken: async () => accessToken } },
+    { provide: OIDC_CLIENT, useClass: FakeOidcClient },
+    { provide: USERS_REPOSITORY, useClass: UsersRepository },
+    IdpActionService,
     IdentityProviderService,
     MemberLinkRepository,
     AccountRepository,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ageGroupsFrom, FEDERATION_FIELDS, NOTICE_UNITS, NOTICE_UNTIL, SHORT_NAME_MAX, STATUTE_LIMITS, type FederationField, type RuleData, type RuleKind } from '@vm-web/shared';
+import { ageGroupsFrom, FEDERATION_FIELDS, NOTICE_UNITS, NOTICE_UNTIL, reasonRequiresNotice, SHORT_NAME_MAX, STATUTE_LIMITS, type FederationField, type RuleData, type RuleKind } from '@vm-web/shared';
 import { VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect } from '@vm-web/ui';
 
 import { ToggleField } from '../../../../shared/ui/toggle-field';
@@ -18,6 +18,7 @@ type Data = Record<string, unknown>;
 })
 export class RuleFields {
   readonly kind = input.required<RuleKind>();
+  readonly ruleKey = input<string | null>(null);
   readonly data = model.required<RuleData>();
   readonly models = input<readonly { key: string; name: string }[]>([]);
   readonly nameError = input<string | null>(null);
@@ -34,6 +35,7 @@ export class RuleFields {
 
   protected readonly model = computed(() => this.data() as RuleData<'model'>);
   protected readonly status = computed(() => this.data() as RuleData<'status'>);
+  protected readonly requiresNotice = computed(() => reasonRequiresNotice({ key: this.ruleKey() ?? '', ...(this.data() as RuleData<'exit-reason'>) }));
   protected readonly notice = computed(() => this.data() as RuleData<'notice'>);
   protected readonly ageLimits = computed(() => this.data() as RuleData<'age-limits'>);
   protected readonly voting = computed(() => this.data() as RuleData<'voting'>);

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { char, check, date, index, int, json, mysqlTable, timestamp, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { ensembles } from '../ensembles';
 import { users } from '../users';
+import { importRuns } from './imports';
 import { members } from './members';
 
 export const formBatches = mysqlTable(
@@ -11,13 +12,14 @@ export const formBatches = mysqlTable(
     kind: varchar('kind', { length: 16 }).notNull(),
     ensembleId: varchar('ensemble_id', { length: 36 }).references(() => ensembles.id, { onDelete: 'set null' }),
     ensembleName: varchar('ensemble_name', { length: 200 }),
+    importRunId: varchar('import_run_id', { length: 36 }).references(() => importRuns.id, { onDelete: 'set null' }),
     createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
     createdByName: varchar('created_by_name', { length: 255 }),
     count: int('count').notNull(),
     pdfKey: varchar('pdf_key', { length: 255 }),
     createdAt: timestamp('created_at', { fsp: 6 }).notNull().defaultNow(),
   },
-  (t) => [index('form_batches_created_idx').on(t.createdAt), check('form_batches_kind_check', sql`${t.kind} in ('open-consents', 'ensemble', 'members', 'reissue', 'import')`)],
+  (t) => [index('form_batches_created_idx').on(t.createdAt), index('form_batches_import_run_idx').on(t.importRunId), check('form_batches_kind_check', sql`${t.kind} in ('open-consents', 'ensemble', 'members', 'reissue', 'import')`)],
 );
 
 export const consentForms = mysqlTable(

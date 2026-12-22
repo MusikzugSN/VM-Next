@@ -70,7 +70,7 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   async run(today: string): Promise<MaintenanceResult> {
     let reduced = 0;
     for (const memberId of await this.archive.dueForReduction(today)) {
-      if (await this.archive.reduce(memberId)) {
+      if (await this.archive.reduce(memberId, today)) {
         reduced++;
         await this.record([{ field: 'member.reduced', oldValue: null, newValue: today, memberId }]);
       }

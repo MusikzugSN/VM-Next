@@ -1,9 +1,11 @@
-<a [routerLink]="foldersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.folders.all' | transloco }}
-</a>
+@if (!details.error()) {
+  <a [routerLink]="foldersPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.folders.all' | transloco }}
+  </a>
+}
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.folder" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.folder" [backPath]="foldersPath" backKey="library.folders.all" (retry)="details.reload()" />
 } @else if (details.hasValue()) {
   @let folder = details.value();
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -11,9 +13,6 @@
       <h1 class="text-headline-small">{{ 'pages.editFolder' | transloco }}</h1>
       <p class="mt-2 text-muted-foreground">
         {{ folder.name }} · {{ folder.ensemble.name }} · {{ 'library.folders.scoreCount' | tPlural: folder.scoreCount }}
-        @if (canEdit()) {
-          · {{ 'library.common.autoSave' | transloco }}
-        }
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
@@ -28,42 +27,7 @@
     </div>
   </div>
 
-  <section aria-labelledby="h-folder" vm-card class="flex flex-col gap-4 p-4 md:p-6">
-    <h2 id="h-folder" class="text-title-large">{{ 'terms.folder' | transloco }}</h2>
-    <vm-required-hint />
-    <div class="grid gap-4 md:grid-cols-2">
-      <label vm-field>
-        <span vm-field-label>{{ 'library.common.name' | transloco }} *</span>
-        <input
-          aria-required="true"
-          vm-input
-          type="text"
-          [maxLength]="nameMax"
-          [readonly]="!canEdit()"
-          [value]="folder.name"
-          (input)="nameError.set(null)"
-          (blur)="rename($any($event.target).value)"
-          (keydown.enter)="$any($event.target).blur()"
-          [attr.aria-invalid]="nameError() ? 'true' : null"
-          [attr.aria-describedby]="nameError() ? 'folder-name-error' : null"
-        />
-        @if (nameError(); as key) {
-          <span vm-field-error id="folder-name-error" role="alert">{{ key | transloco }}</span>
-        }
-      </label>
-      <div class="flex flex-col gap-1.5">
-        <span class="font-medium">{{ 'terms.ensemble' | transloco }}</span>
-        <span class="flex min-h-target items-center xl:min-h-9">{{ folder.ensemble.name }}</span>
-      </div>
-    </div>
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <span id="lbl-show" class="font-medium">{{ 'library.common.showInMyArea' | transloco }}</span>
-        <p class="text-muted-foreground">{{ 'library.folder.showHint' | transloco: { ensemble: folder.ensemble.name } }}</p>
-      </div>
-      <vm-switch [checked]="folder.showInMyArea" [label]="visibilityLabel()" [disabled]="!canEdit()" (toggled)="setVisibility($event)" />
-    </div>
-  </section>
+  <vm-collection-details headingKey="terms.folder" [value]="folder" [canEdit]="canEdit()" [save]="rename" [show]="setVisibility" (changed)="details.reload()" />
 
   <vm-form-dialog [(open)]="adding" titleKey="library.common.addScore" descriptionKey="library.picker.dialogHint" [submitKey]="null" width="40rem">
     <vm-score-picker [fetch]="candidates()" [numbered]="true" [add]="add" />

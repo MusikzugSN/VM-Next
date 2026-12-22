@@ -83,7 +83,7 @@
     [nameError]="nameError()"
   />
   } @else {
-  <vm-rule-fields [kind]="kind()" [data]="d.data" (dataChange)="setData($event)" [models]="models()" [nameError]="nameError()" [(textErrors)]="textErrors" />
+  <vm-rule-fields [kind]="kind()" [ruleKey]="item()?.key ?? null" [data]="d.data" (dataChange)="setData($event)" [models]="models()" [nameError]="nameError()" [(textErrors)]="textErrors" />
   }
   </fieldset>
   @if (canDelete() || canEnd()) {

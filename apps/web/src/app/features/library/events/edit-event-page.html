@@ -1,51 +1,31 @@
-<a [routerLink]="eventsPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.events.all' | transloco }}
-</a>
+@if (!details.error()) {
+  <a [routerLink]="eventsPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'library.events.all' | transloco }}
+  </a>
+}
 
 @if (details.error()) {
-  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.event" />
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.event" [backPath]="eventsPath" backKey="library.events.all" (retry)="details.reload()" />
 } @else if (details.hasValue()) {
   @let event = details.value();
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
     <div>
       <h1 class="text-headline-small">{{ 'pages.editEvent' | transloco }}</h1>
-      <p class="mt-2 text-muted-foreground">{{ event.name }} · {{ event.ensemble.name }} · {{ 'library.event.setlistCount' | transloco: { count: items().length } }}</p>
+      <p class="mt-2 text-muted-foreground">{{ event.name }} · {{ event.ensemble.name }} · {{ 'library.event.setlistCount' | tPlural: items().length }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
       <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="print()">
         <ng-icon name="lucidePrinter" aria-hidden="true" />{{ 'common.actions.print' | transloco }}
       </button>
-      @if (canEdit()) {
-        <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="adding.set(true)">
+      @if (canEditSetlist()) {
+        <button vm-button type="button" class="grow md:grow-0" (click)="adding.set(true)">
           <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'library.common.addScore' | transloco }}
         </button>
       }
     </div>
   </div>
 
-  <form aria-labelledby="h-event" vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate [vmFormProblems]="!!name().trim() && !!date()" (submit)="$event.preventDefault(); saveDetails()">
-    <vm-required-hint />
-    <h2 id="h-event" class="text-title-large">{{ 'terms.event' | transloco }}</h2>
-    <fieldset class="grid gap-4 md:grid-cols-2" [disabled]="!canEdit()">
-      <label vm-field>
-        <span vm-field-label>{{ 'library.events.date' | transloco }} *</span>
-        <input vm-input type="date" required [value]="date()" (input)="date.set($any($event.target).value)" />
-      </label>
-      <label vm-field>
-        <span vm-field-label>{{ 'library.common.name' | transloco }} *</span>
-        <input vm-input type="text" [maxLength]="nameMax" required [value]="name()" (input)="name.set($any($event.target).value)" />
-      </label>
-    </fieldset>
-    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <span class="inline-flex items-center gap-2">
-        <vm-switch [checked]="event.showInMyArea" [label]="visibilityLabel()" [disabled]="!canEdit()" (toggled)="setVisibility($event)" />
-        <span class="font-medium">{{ 'library.common.showInMyArea' | transloco }}</span>
-      </span>
-      @if (canEdit()) {
-        <button vm-button type="submit" [zDisabled]="!detailsDirty()">{{ 'common.actions.save' | transloco }}</button>
-      }
-    </div>
-  </form>
+  <vm-collection-details headingKey="terms.event" [value]="event" [canEdit]="canEdit()" [save]="saveDetails" [show]="setVisibility" (changed)="details.reload()" />
 
   <vm-form-dialog [(open)]="adding" titleKey="library.common.addScore" descriptionKey="library.picker.dialogHint" [submitKey]="null" width="40rem">
     <vm-score-picker [fetch]="candidates()" [add]="add" />
@@ -59,24 +39,18 @@
           <p class="text-muted-foreground">{{ 'library.event.orderHint' | transloco }}</p>
         }
       </div>
-      @if (canEdit() && setlistDirty()) {
-        <div class="flex flex-col gap-2 md:flex-row">
-          <button vm-button variant="tonal" type="button" (click)="resetSetlist()">{{ 'library.event.discard' | transloco }}</button>
-          <button vm-button type="button" (click)="saveSetlist()">{{ 'common.actions.save' | transloco }}</button>
-        </div>
+      @if (canEditSetlist()) {
+        <vm-save-state [form]="setlist" />
       }
     </div>
-    @if (setlistDirty()) {
-      <p class="rounded-small bg-warning-soft p-4 text-warning-ink">{{ 'library.event.unsaved' | transloco }}</p>
-    }
 
     <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
 
     @if (items().length) {
-      <ol vmKeepFocus cdkDropList cdkDropListLockAxis="y" [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event)" vm-card class="overflow-hidden">
+      <ol vmKeepFocus cdkDropList cdkDropListLockAxis="y" [cdkDropListDisabled]="!canEditSetlist()" (cdkDropListDropped)="drop($event)" vm-card class="overflow-hidden">
         @for (item of items(); track item.scoreId; let i = $index, first = $first, last = $last) {
           <li cdkDrag class="flex items-center gap-2 bg-card px-3 py-2.5" [class.border-t]="!first">
-            @if (canEdit()) {
+            @if (canEditSetlist()) {
               <button
                 cdkDragHandle
                 type="button"
@@ -93,7 +67,7 @@
                 <span class="text-muted-foreground">{{ item.composer }}</span>
               }
             </span>
-            @if (canEdit()) {
+            @if (canEditSetlist()) {
               <button vm-icon-button type="button" [zDisabled]="first" (click)="move(i, -1)" [attr.aria-label]="'common.actions.moveUp' | transloco: { name: item.title }">
                 <ng-icon name="lucideArrowUp" aria-hidden="true" />
               </button>
@@ -107,7 +81,9 @@
           </li>
         }
       </ol>
-    } @else if (setlistLoaded()) {
+    } @else if (loadedSetlist.error()) {
+      <vm-section-problem [error]="loadedSetlist.error()" (retry)="loadedSetlist.reload()" />
+    } @else if (loadedSetlist.hasValue()) {
       <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ 'library.event.empty' | transloco }}</p>
     }
   </section>

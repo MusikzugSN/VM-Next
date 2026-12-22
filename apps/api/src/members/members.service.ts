@@ -157,7 +157,7 @@ export class MembersService {
     };
   }
 
-  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireCreate?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string; enforceRequiredFields?: boolean; ownMembership?: boolean } = {}): Promise<CreatedResponse> {
+  async create(access: AccessContext, userId: string, body: CreateMemberBody, options: { requireCreate?: boolean; origin?: string; memberNumber?: string | null; statusFrom?: string; enforceRequiredFields?: boolean; ownMembership?: boolean; ownGuardianIds?: readonly string[] } = {}): Promise<CreatedResponse> {
     if (options.requireCreate !== false) this.assertAny(access, 'member.create');
     const today = this.scope.today();
     const statusFrom = options.statusFrom ?? body.entryDate ?? today;
@@ -172,6 +172,7 @@ export class MembersService {
     else if (options.enforceRequiredFields !== false && isMinorOn(body.birthDate, today) && body.guardians.length === 0) errors.push({ path: '/body/guardians', code: 'too_small' });
     const guardianIds = body.guardians.flatMap((g) => (g.kind === 'member' ? [g.memberId] : []));
     const visible = await this.repo.visibleIds(this.scope.condition(access, 'member.read', members.id), guardianIds);
+    for (const id of options.ownGuardianIds ?? []) visible.add(id);
     body.guardians.forEach((g, i) => {
       if (g.kind === 'member' && !visible.has(g.memberId))
         errors.push({

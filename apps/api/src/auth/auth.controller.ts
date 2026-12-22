@@ -40,7 +40,6 @@ export class AuthController {
     @Inject(FILE_STORAGE) private readonly storage: IFileStorage,
   ) {}
 
-  /** A-1, A-2: redirect to the identity server. */
   @Public()
   @Get(R.login.path)
   async login(
@@ -52,15 +51,13 @@ export class AuthController {
     res.redirect(302, redirect);
   }
 
-  /** A-1, A-3, A-4, A-5, S-5: OIDC redirect target. */
   @Public()
   @Get(R.callback.path)
   async callback(@Req() req: AuthenticatedRequest, @Res() res: Response): Promise<void> {
     const queryString = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-    const result = await this.auth.finishLogin(req.query, queryString, readCookie(req, LOGIN_COOKIE));
+    const result = await this.auth.finishLogin(req.query, queryString, readCookie(req, LOGIN_COOKIE), req.vmweb);
     clearLoginCookie(res);
     if (result.kind === 'success') {
-      // a previous session in this browser ends; the new one gets a fresh id (no fixation)
       if (req.vmweb) await this.auth.logout(req.vmweb.sessionId);
       setSessionCookies(res, result.sessionId, result.csrfToken, this.sessions.absoluteTtlMs);
     }
@@ -81,7 +78,6 @@ export class AuthController {
   @ResponseSchema(sessionResponseSchema)
   session(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response): SessionResponse {
     if (req.vmweb) {
-      // re-issue the readable CSRF cookie in case the browser lost it
       setSessionCookies(res, req.vmweb.sessionId, req.vmweb.session.csrfToken, this.remainingMs(req.vmweb.session));
     }
     return this.auth.sessionResponse(req.vmweb);
@@ -103,7 +99,6 @@ export class AuthController {
       throw ProblemException.notFound();
     });
     res.setHeader('Cache-Control', 'public, max-age=300');
-    // an SVG logo opened directly must not run scripts on our origin
     res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return new StreamableFile(stream, { type: settings.logoMime, disposition: 'inline; filename="logo"' });

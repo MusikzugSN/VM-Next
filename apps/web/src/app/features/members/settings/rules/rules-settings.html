@@ -1,5 +1,5 @@
 @if (resource.error()) {
-<vm-page-problem [error]="resource.error()" />
+<vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
 } @else if (data(); as d) {
 <div class="flex flex-wrap items-end justify-between gap-3">
   <label vm-field class="w-48">

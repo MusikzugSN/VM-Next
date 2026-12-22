@@ -10,14 +10,14 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { pluralKey } from '../../../core/i18n/plural.pipe';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { FieldDialog, type FieldDialogValue } from './field-dialog';
 import { moveItem } from '../../../core/util/move-item';
 import { selectOr } from '../../../core/util/resource-value';
 
 @Component({
   selector: 'vm-score-fields',
-  imports: [VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, PageProblem, FieldDialog],
+  imports: [VmCard, NgIcon, TranslocoPipe, VmButton, VmIconButton, SectionProblem, FieldDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './score-fields.html',

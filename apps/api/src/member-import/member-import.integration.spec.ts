@@ -1,7 +1,8 @@
+import { addDays } from '@vm-web/shared';
 import { and, eq, like } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, memberFieldValues, clubMembershipMembers, clubMemberships, clubSettings, importRows, importRuns, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
+import { auditEntries, formBatches, memberRelations, memberFieldValues, clubMembershipMembers, clubMemberships, clubSettings, importRows, importRuns, memberConsents, memberEnsembles, members, memberStatusHistory } from '../db/schema';
 import { FormsController } from '../forms/forms.controller';
 import { FormsRepository } from '../forms/forms.repository';
 import { FormsService } from '../forms/forms.service';
@@ -134,6 +135,48 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect((await api('cora', `member-import/${id}/rollback`, {})).status).toBe(204);
     });
 
+    it('takes defaults and a guardian from the file, whatever the order of the rows (V-3, V-53)', async () => {
+      const uploaded = await upload('cora', 'create', 'kind.csv', 'Vorname;Nachname;Geburtsdatum;Straße;PLZ;Ort\nKai;Bach;2016-01-01;Tal 1;74388;Talheim\nRia;Bach;1986-01-01;Tal 1;74388;Talheim');
+      const id = uploaded.body.runId;
+      const mapping = (await api('cora', `member-import/${id}/mapping`)).body;
+      expect(mapping).toMatchObject({ state: 'uploaded', defaultStatus: { key: 'active' } });
+      const defaults = { modelKey: 'active', ensembleIds: [ens.orchestra], statusKey: 'passive', entryDate: '2020-01-01' };
+      expect((await api('cora', `member-import/${id}/set-defaults`, defaults)).status).toBe(409);
+      const preview = (await api('cora', `member-import/${id}/set-mapping`, { columns: mapping.columns.map((c: { index: number; target: string | null }) => ({ index: c.index, target: c.target })), valueMapping: {}, saveMapping: false })).body;
+      expect(preview.gaps).toEqual({ membership: 2, ensemble: 2, entryDate: 2, status: 2 });
+      expect(preview.defaultOptions.models.map((m: { value: string }) => m.value)).not.toContain('family');
+      const [child, adult] = preview.rows;
+      expect(preview.guardians).toEqual([{ childRowId: child.id, childName: 'Kai Bach', candidates: [{ rowId: adult.id, name: 'Ria Bach', accepted: false }] }]);
+
+      const invalid = await api('cora', `member-import/${id}/set-defaults`, { modelKey: 'family', ensembleIds: [ens.youth], statusKey: 'exited', entryDate: addDays(today, 1) });
+      expect(invalid.body.errors.map((e: { path: string }) => e.path)).toEqual(['/body/modelKey', '/body/statusKey', '/body/ensembleIds', '/body/entryDate']);
+      expect((await api('sven', `member-import/${id}/set-defaults`, defaults)).status).toBe(404);
+      expect((await api('sven', `member-import/${id}/accept-guardian`, { childRowId: child.id, guardianRowId: adult.id, accept: true })).status).toBe(404);
+      expect((await api('cora', `member-import/${id}/accept-guardian`, { childRowId: adult.id, guardianRowId: child.id, accept: true })).status).toBe(400);
+      expect((await api('cora', `member-import/${id}/set-defaults`, defaults)).body.gaps).toEqual({ membership: 0, ensemble: 0, entryDate: 0, status: 0 });
+      expect((await api('cora', `member-import/${id}/accept-guardian`, { childRowId: child.id, guardianRowId: adult.id, accept: true })).body.guardians[0].candidates[0].accepted).toBe(true);
+
+      expect((await api('cora', `member-import/${id}/commit`, {})).body).toMatchObject({ created: 2 });
+      const created = await testDb.db.select().from(members).where(eq(members.origin, `import:${id}`));
+      const ria = created.find((m) => m.firstName === 'Ria')?.id as string;
+      const kai = created.find((m) => m.firstName === 'Kai')?.id as string;
+      expect((await testDb.db.select().from(memberRelations).where(eq(memberRelations.memberId, kai))).map((g) => g.guardianMemberId)).toEqual([ria]);
+      expect(created.map((m) => m.entryDate)).toEqual(['2020-01-01', '2020-01-01']);
+      expect((await testDb.db.select().from(memberStatusHistory).where(eq(memberStatusHistory.memberId, kai)))[0]).toMatchObject({ statusKey: 'passive', validFrom: '2020-01-01' });
+
+      const other = uuidv7();
+      await testDb.db.insert(members).values({ id: other, memberNumber: 'F-900', firstName: 'Tim', lastName: 'Fremd' });
+      const link = uuidv7();
+      await testDb.db.insert(memberRelations).values({ id: link, memberId: other, guardianMemberId: ria });
+      await testDb.db.update(memberEnsembles).set({ ensembleId: ens.youth }).where(eq(memberEnsembles.memberId, ria));
+      expect((await api('cora', `member-import/${id}/rollback-blockers`)).body).toEqual({ items: [], hiddenCount: 1 });
+      expect((await api('ada', `member-import/${id}/rollback-blockers`)).body.items).toMatchObject([{ memberId: ria, reason: 'guardian' }]);
+      expect((await api('cora', `member-import/${id}/rollback`, {})).status).toBe(409);
+      await testDb.db.delete(members).where(eq(members.id, other));
+      expect((await api('cora', `member-import/${id}/rollback`, {})).status).toBe(204);
+      expect((await api('cora', `member-import/${id}/result`)).body.state).toBe('rolled-back');
+    });
+
     it('uploads, suggests the mapping and value mapping', async () => {
       const uploaded = await upload('oskar', 'create', 'mitglieder.csv', csv);
       expect(uploaded.body).toMatchObject({ rowCount: 6, columns: expect.arrayContaining(['Vorname', 'Einwilligung: Fotos']) });
@@ -164,8 +207,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
       expect(byName('Kim Kind')[0].warnings).toEqual(expect.arrayContaining([{ field: 'guardianLastName', code: 'guardian_missing' }, { field: 'street', code: 'missing' }]));
       expect(byName('Anna Neu')[0].warnings).toEqual([]);
       expect(byName('Erna Bestand')[0]).toMatchObject({ state: 'duplicate', duplicateOf: { memberNumber: 'A-0007' } });
-      expect(byName('Anna Neu')[1].errors).toEqual([{ field: 'lastName', code: 'duplicate_in_file' }]);
-      expect(preview.body.families).toEqual([{ key: 'bergstraße 3|74388|talheim', address: 'Bergstraße 3, 74388 Talheim', names: ['Paul Fam', 'Paula Fam'], accepted: false }]);
+      expect(byName('Anna Neu')[1].errors).toEqual([{ field: 'person', code: 'duplicate_in_file', otherRow: 2 }]);
+      expect(preview.body.families).toEqual([{ key: 'bergstraße 3|74388|talheim', kind: 'family', address: 'Bergstraße 3, 74388 Talheim', names: ['Paul Fam', 'Paula Fam'], accepted: false }]);
       expect(preview.body.familyModel).toMatchObject({ key: 'family' });
       expect((await api('oskar', `member-import/${runId}/commit`, {})).body.code).toBe('import-not-ready');
     });
@@ -212,22 +255,37 @@ describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)'
     it('issues the series PDF for the imported members (V-55)', async () => {
       const issued = await api('oskar', 'forms/issue-batch', { kind: 'import', importRunId: runId });
       expect(issued.body.count).toBe(4);
+      const result = await api('oskar', `member-import/${runId}/result`);
+      expect(result.body).toMatchObject({ state: 'committed', counts: { created: 4, updated: 0, skipped: 2 }, rollback: { state: 'possible', blockedCount: 0 }, batch: { id: issued.body.batchId, pdfAvailable: true } });
+      await testDb.db.update(formBatches).set({ pdfKey: null }).where(eq(formBatches.id, issued.body.batchId));
+      expect((await api('oskar', `member-import/${runId}/result`)).body.batch.pdfAvailable).toBe(false);
+      expect((await api('sven', `member-import/${runId}/result`)).status).toBe(404);
+      expect((await api('sven', `member-import/${runId}/rollback-blockers`)).status).toBe(404);
     });
 
     it('rolls back only while nobody edited the members', async () => {
       const history = await api('oskar', 'member-import/history');
-      expect(history.body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'committed', canRollback: true, counts: { created: 4 } });
+      expect(history.body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'committed', rollback: { state: 'possible' }, counts: { created: 4 } });
       const anna = (await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`))).find((m) => m.firstName === 'Anna');
       const edit = uuidv7();
       await testDb.db.insert(auditEntries).values({ id: edit, at: new Date(Date.now() + 1000), kind: 'change', userId: ids.oskar, userName: 'Oskar', memberId: anna?.id as string, block: 'master-data', field: 'city', oldValue: 'a', newValue: 'b' });
       const blocked = await api('oskar', `member-import/${runId}/rollback`, {});
       expect(blocked.body).toMatchObject({ code: 'import-rollback-blocked', errors: [{ path: `/members/${anna?.id}`, code: 'edited' }] });
+      const item = async () => (await api('oskar', 'member-import/history')).body.items.find((r: { id: string }) => r.id === runId);
+      expect((await item()).rollback).toMatchObject({ state: 'edited', blockedCount: 1 });
+      expect((await api('ada', `member-import/${runId}/rollback-blockers`)).body).toEqual({ items: [{ memberId: anna?.id, name: 'Anna Neu', memberNumber: anna?.memberNumber, reason: 'edited' }], hiddenCount: 0 });
+      expect((await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`)))).toHaveLength(4);
       await testDb.db.delete(auditEntries).where(eq(auditEntries.id, edit));
+      const { rollbackUntil } = (await testDb.db.select().from(importRuns).where(eq(importRuns.id, runId)))[0];
+      await testDb.db.update(importRuns).set({ rollbackUntil: new Date(Date.now() - 1000) }).where(eq(importRuns.id, runId));
+      expect((await item()).rollback.state).toBe('expired');
+      expect((await api('oskar', `member-import/${runId}/rollback`, {})).body.code).toBe('import-rollback-expired');
+      await testDb.db.update(importRuns).set({ rollbackUntil }).where(eq(importRuns.id, runId));
       expect((await api('oskar', `member-import/${runId}/rollback`, {})).status).toBe(204);
       expect(await testDb.db.select().from(members).where(like(members.origin, `import:${runId}`))).toEqual([]);
       const memberships = await testDb.db.select().from(clubMemberships);
       expect(memberships).toEqual([]);
-      expect((await api('oskar', 'member-import/history')).body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'rolled-back', canRollback: false });
+      expect((await api('oskar', 'member-import/history')).body.items.find((r: { id: string }) => r.id === runId)).toMatchObject({ state: 'rolled-back', rollback: { state: 'none' } });
     });
 
     it('remembers the mapping for the next import', async () => {

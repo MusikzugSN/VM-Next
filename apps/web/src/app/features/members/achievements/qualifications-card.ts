@@ -8,12 +8,12 @@ import { VmBadge, VmButton, VmCard, VmIconButton, VmTable } from '@vm-web/ui';
 
 import { ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { QualificationDialog } from './qualification-dialog';
 
 @Component({
   selector: 'vm-qualifications-card',
-  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmIconButton, VmTable, PageProblem, QualificationDialog],
+  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmIconButton, VmTable, SectionProblem, QualificationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './qualifications-card.html',
 })

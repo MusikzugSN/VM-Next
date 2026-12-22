@@ -14,7 +14,7 @@ import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { ViewportService } from '../../../core/layout/viewport';
 import { KeepFocus } from '../../../shared/ui/keep-focus';
 import { NameDialog } from '../../../shared/ui/name-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { SearchField } from '../../../shared/ui/search-field';
 import { VoiceDialog, type VoiceDialogTarget } from './voice-dialog';
 import { moveItem } from '../../../core/util/move-item';
@@ -31,7 +31,7 @@ export function filterVoiceList(groups: readonly Group[], search: string): Group
 
 @Component({
   selector: 'vm-library-voices-page',
-  imports: [CdkDrag, CdkDragHandle, CdkDropList, VmBadge, VmCard, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, NameDialog, PageProblem, SearchField, VoiceDialog, KeepFocus],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, VmBadge, VmCard, NgIcon, TranslocoPipe, PluralPipe, VmButton, VmIconButton, NameDialog, SectionProblem, SearchField, VoiceDialog, KeepFocus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './voices-page.html',
 })

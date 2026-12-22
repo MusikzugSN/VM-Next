@@ -16,6 +16,7 @@ const TITLES: Record<ProblemCode, string> = {
   forbidden: 'Forbidden',
   'not-found': 'Not found',
   'folder-not-found': 'Folder not found',
+  'event-not-found': 'Event not found',
   conflict: 'Conflict',
   'name-taken': 'Name already taken',
   'in-use': 'Still in use',
@@ -43,7 +44,6 @@ const TITLES: Record<ProblemCode, string> = {
   'no-member-linked': 'No member linked to this account',
   'account-permission-missing': 'Account permission missing',
   'idp-unavailable': 'Identity server not available',
-  'idp-rejected': 'Identity server rejected the request',
   'already-linked': 'Account already linked',
   'form-code-locked': 'Form code locked',
   'form-code-mismatch': 'Birth date does not match',
@@ -55,6 +55,7 @@ const TITLES: Record<ProblemCode, string> = {
   'import-invalid-file': 'Import file not readable',
   'import-not-ready': 'Import not ready',
   'import-rollback-blocked': 'Import cannot be rolled back',
+  'import-rollback-expired': 'Import rollback period has ended',
   'internal-error': 'Internal error',
 };
 

@@ -10,12 +10,12 @@ import { VmCard } from '@vm-web/ui';
 import { ApiClient } from '../../../core/api/api-client';
 import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { taskTiles } from './task-tiles';
 
 @Component({
   selector: 'vm-tasks-page',
-  imports: [RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmCard, PageProblem],
+  imports: [RouterLink, NgIcon, TranslocoPipe, PluralPipe, VmCard, SectionProblem],
   viewProviders: [provideIcons({ lucideInbox, lucideScale, lucideDatabase, lucideHourglass, lucideAward, lucideFileText })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tasks-page.html',

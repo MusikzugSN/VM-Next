@@ -5,22 +5,14 @@
   </div>
   @if (canUpload()) {
     <button vm-button type="button" class="w-full md:w-auto" (click)="upload()">
-      <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'me.start.uploadVoice' | transloco }}
+      <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'upload.title' | transloco }}
     </button>
   }
 </div>
 
 <div role="group" [attr.aria-label]="'me.uploads.statusFilter' | transloco" class="flex flex-wrap gap-2">
   @for (option of filters; track option.labelKey) {
-    <button
-      type="button"
-      [attr.aria-pressed]="status() === option.value"
-      (click)="status.set(option.value)"
-      class="inline-flex min-h-target items-center rounded-small border px-3 font-medium xl:min-h-9"
-      [class]="status() === option.value ? 'border-primary bg-primary-soft text-primary' : 'border-input'"
-    >
-      {{ option.labelKey | transloco }}
-    </button>
+    <button vm-chip [selected]="status() === option.value" (click)="status.set(option.value)">{{ option.labelKey | transloco }}</button>
   }
 </div>
 

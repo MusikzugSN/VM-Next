@@ -28,6 +28,10 @@
       "countsAsActive": "Zählt als aktiv",
       "canVote": "Stimmberechtigt"
     },
+    "exitReasons": {
+      "requiresNotice": "Kündigung nötig",
+      "requiresNoticeHint": "Beim Austritt wird nach dem Eingang der Kündigung gefragt und die Kündigungsfrist geprüft."
+    },
     "notice": {
       "amount": "Dauer",
       "unit": "Einheit",
@@ -75,7 +79,7 @@
     "intro": "Hier stehen alle Mitglieder, die du in deinen Ensembles sehen darfst, auch ohne Konto.",
     "create": "Mitglied anlegen",
     "search": "Mitglieder suchen",
-    "searchPlaceholder": "Name, E-Mail oder Mitgliedsnummer",
+    "searchPlaceholder": "Name, E-Mail oder Nummer",
     "allEnsembles": "Alle Ensembles",
     "status": "Status",
     "withoutExited": "Ohne Ausgetretene",
@@ -94,7 +98,7 @@
     "hint": "Hinweis",
     "allHints": "Alle",
     "hints": {
-      "missing-required": "Fehlende Pflichtinformationen",
+      "missing-required": "Fehlende Pflichtangaben",
       "qualification-expiring": "Qualifikation läuft ab",
       "qualification-expired": "Qualifikation abgelaufen",
       "open-consents": "Einwilligungen offen"
@@ -148,7 +152,7 @@
     "postalCode": "PLZ",
     "city": "Ort",
     "missing": "Diese Pflichtangabe fehlt.",
-    "voluntary": "Geburtsdatum, Eintritt und Anschrift sind Pflichtangaben; fehlende Werte sind markiert."
+    "voluntary": "Geburtsdatum, Eintritt und Anschrift sind Pflichtangaben. Du kannst sie auch später nachtragen."
   },
   "create": {
     "numberHint": "Bekommt die Mitgliedsnummer {{ number }} (oder die nächste freie).",
@@ -232,6 +236,7 @@
     "submit": "Austritt erfassen",
     "noticeDate": "Kündigung eingegangen am",
     "exitDate": "Austritt zum",
+    "deathDate": "Verstorben am",
     "earliest": "Frühestens zum {{ date }} ({{ notice }} {{ until }}).",
     "notice": {
       "weeks": {
@@ -279,7 +284,6 @@
       "active": "Zugang aktiv",
       "blocked": "Zugang gesperrt"
     },
-    "saved": "Die Stammdaten sind gespeichert.",
     "tabs": {
       "label": "Bereiche des Mitglieds",
       "master-data": "Stammdaten",
@@ -491,7 +495,7 @@
       "issue": "Was fehlt",
       "open": "Beheben",
       "kinds": {
-        "missing-fields": "Fehlende Angaben",
+        "missing-fields": "Fehlende Pflichtangaben",
         "invalid-email": "Ungültige E-Mail-Adresse",
         "minor-without-guardian": "Minderjährig ohne erziehungsberechtigte Person",
         "no-membership": "Keine Mitgliedschaft",
@@ -503,8 +507,7 @@
         "street": "Straße",
         "postalCode": "PLZ",
         "city": "Ort"
-      },
-      "consentsLater": "Offene Einwilligungen kommen mit dem Bereich Datenschutz dazu."
+      }
     },
     "deadlines": {
       "empty": "In den nächsten {{ days }} Tagen enden keine Fristen.",
@@ -637,7 +640,6 @@
         "proposals": "Vorschläge",
         "awarded": "Vergeben"
       },
-      "tabCount": "{{ label }} · {{ count }}",
       "year": "Jahr",
       "member": "Mitglied",
       "honor": "Ehrung",
@@ -653,7 +655,10 @@
       "select": "{{ name }} auswählen",
       "selectAll": "Alle auswählen",
       "award": "Ausgewählte vergeben",
-      "awardTitle": "{{ count }} Ehrungen als vergeben eintragen",
+      "awardTitle": {
+        "one": "1 Ehrung als vergeben eintragen",
+        "other": "{{ count }} Ehrungen als vergeben eintragen"
+      },
       "awarded": "Ehrungen eingetragen.",
       "consentHint": "Verbandsehrungen ohne Einwilligung zur Weitergabe erscheinen nicht im Export für den Verband.",
       "emptyDue": "In diesem Jahr sind keine Ehrungen fällig.",
@@ -810,11 +815,10 @@
     "invitedOn": "Am {{ date }}, Benutzername {{ username }}",
     "create": "Konto anlegen",
     "createTitle": "Konto anlegen",
-    "createManaged": "VM-Web legt das Konto beim Identity-Server des Vereins mit deiner Anmeldung an.",
+    "createManaged": "VM-Web legt das Konto beim Identity-Server des Vereins mit deiner Anmeldung an. Dafür wirst du kurz zum Vereins-Login weitergeleitet.",
     "createManual": "Lege das Konto selbst in der Verwaltung des Identity-Servers an. VM-Web verknüpft es bei der ersten Anmeldung.",
     "createSubmit": "Konto anlegen",
     "markSubmit": "Als eingeladen markieren",
-    "created": "Das Konto ist angelegt.",
     "marked": "Als eingeladen markiert.",
     "openAdmin": "Verwaltung von {{ host }} öffnen",
     "copyFields": "Diese Angaben dort eintragen und die Einladung verschicken.",
@@ -842,7 +846,17 @@
     "grantedBy": "Erteilt von",
     "grantedByHint": "Bei Mitgliedern unter 16: Name der erziehungsberechtigten Person.",
     "grantedByRequired": "Unter 16 muss eine erziehungsberechtigte Person zustimmen. Trag ihren Namen ein.",
-    "inviteFailed": "Das Konto ist angelegt, aber die Einladung ging nicht raus. Schick sie im Identity-Server erneut."
+    "results": {
+      "created": "Das Konto ist angelegt.",
+      "invite-failed": "Das Konto ist angelegt, aber die Einladung ging nicht raus. Schick sie im Identity-Server erneut.",
+      "not-saved": "Der Vereins-Login hat das Konto angelegt, aber VM-Web hat es nicht gespeichert. Lösche es im Identity-Server und lege es hier erneut an.",
+      "cancelled": "Du hast den Vorgang beim Vereins-Login abgebrochen. Das Konto ist nicht angelegt.",
+      "expired": "Deine Anmeldung hat sich geändert, während du beim Vereins-Login warst. Lege das Konto erneut an.",
+      "other-person": "Beim Vereins-Login ist eine andere Person angemeldet als in VM-Web. Melde dich dort mit deinem Konto an und lege das Konto erneut an.",
+      "rejected": "Der Vereins-Login hat das Konto abgelehnt. Prüfe Benutzername und E-Mail und ob du dort Konten anlegen darfst.",
+      "unavailable": "Der Vereins-Login ist nicht erreichbar. Versuche es später erneut.",
+      "not-possible": "Das Konto lässt sich nicht mehr anlegen. Prüfe Erlaubnis, E-Mail und Zugang des Mitglieds."
+    }
   },
   "changes": {
     "title": "Änderungsanträge",
@@ -922,9 +936,259 @@
     "at": "Zeitpunkt",
     "member": "Mitglied",
     "block": "Bereich",
-    "change": "Änderung",
+    "change": "Was",
     "deleted": "Gelöschtes Mitglied",
-    "none": "Es gibt keine Einträge."
+    "none": "Es gibt keine Einträge.",
+    "withoutReads": "Ohne Lesezugriffe",
+    "texts": {
+      "other": "Sonstige Änderung",
+      "blocks": {
+        "account": "Zugang",
+        "applications": "Aufnahmeantrag",
+        "archive": "Archiv",
+        "change-requests": "Änderungsantrag",
+        "check-settings": "Prüfungen",
+        "consent-types": "Einwilligungsarten",
+        "consents": "Einwilligungen",
+        "criminal-record": "Führungszeugnis",
+        "data-export": "Datenauskunft",
+        "emergency-contacts": "Notfallkontakte",
+        "ensembles": "Ensembles",
+        "exit": "Austritt",
+        "forms": "Formulare",
+        "header": "Übersicht",
+        "honors": "Ehrungen",
+        "join-settings": "Online-Aufnahmeantrag",
+        "mailing": "E-Mails",
+        "maintenance": "Automatische Aufgaben",
+        "master-data": "Stammdaten",
+        "member": "Mitglied",
+        "member-fields": "Eigene Felder",
+        "member-import": "Import",
+        "member-number": "Mitgliedsnummern",
+        "membership": "Mitgliedschaft",
+        "offices": "Ämter",
+        "qualification-types": "Qualifikationstypen",
+        "qualifications": "Qualifikationen",
+        "relations": "Erziehungsberechtigte",
+        "reports": "Auswertungen",
+        "retention": "Aufbewahrung",
+        "statute": "Satzung & Regeln",
+        "status": "Status"
+      },
+      "subjects": {
+        "consent": "Einwilligung",
+        "ensembles": "Ensemble",
+        "qualification": "Qualifikation",
+        "office": "Amt",
+        "honor": "Ehrung",
+        "proposal": "Vorschlag",
+        "model": "Mitgliedschaftsmodell",
+        "status": "Status",
+        "exit-reason": "Austrittsgrund",
+        "notice": "Kündigungsfrist",
+        "age-limits": "Altersgrenzen",
+        "voting": "Stimmrecht",
+        "federation": "Dachverband",
+        "links": "Links",
+        "honor-rule": "Ehrungsregel"
+      },
+      "fields": {
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "birthDate": "Geburtsdatum",
+        "gender": "Geschlecht",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "mobile": "Handy",
+        "street": "Straße und Hausnummer",
+        "postalCode": "PLZ",
+        "city": "Ort",
+        "entryDate": "Eintritt",
+        "memberNumber": "Mitgliedsnummer",
+        "status": "Status",
+        "ensembles": "Ensembles",
+        "guardians": "Erziehungsberechtigte Person",
+        "emergencyContacts": "Notfallkontakte",
+        "status-status": "Neuer Status",
+        "status-validFrom": "Gilt ab",
+        "exit-status": "Status",
+        "exit-exitDate": "Austritt zum",
+        "exit-noticeDate": "Kündigung eingegangen am",
+        "exit-reason": "Grund",
+        "exit-deviationReason": "Begründung für die kürzere Frist",
+        "exit-accountLocked": "Konto gesperrt",
+        "membership": "Mitgliedschaft",
+        "membership-until": "Bis",
+        "membership-model": "Modell",
+        "membership-modelFrom": "Modell ab",
+        "membership-payer": "Beitragszahlende Person",
+        "membership-limitOverride": "Begründung für die Ausnahme",
+        "trainingProof-provedOn": "Ausbildungsnachweis vom",
+        "trainingProof-until": "Ausbildungsnachweis bis",
+        "criminalRecord-inspectedOn": "Eingesehen am",
+        "criminalRecord-inspectedBy": "Eingesehen von",
+        "criminalRecord-issuedOn": "Ausgestellt am",
+        "criminalRecord-resubmitOn": "Wiedervorlage",
+        "account-pending": "Einladung",
+        "account-user": "Konto",
+        "account-status": "Zugang",
+        "changeRequest": "Antrag",
+        "application": "Antrag",
+        "form": "Formular",
+        "mail": "Verteiler und Betreff",
+        "import": "Lauf",
+        "member": "Name",
+        "member-reduced": "Daten reduziert am",
+        "archiveYears": "Jahre nach dem Austritt",
+        "auditMonths": "Monate im Protokoll",
+        "keepOffices": "Ämter behalten",
+        "importRollbackDays": "Tage für die Rücknahme eines Imports",
+        "yearEndCheckFrom": "Jahresend-Prüfung ab",
+        "prefix": "Präfix",
+        "digits": "Stellen",
+        "nextNumber": "Nächste Nummer",
+        "enabled": "Eingeschaltet",
+        "fields": "Felder",
+        "modelKeys": "Wählbare Modelle",
+        "consentTypeIds": "Abgefragte Einwilligungen",
+        "startStatusKey": "Start-Status",
+        "confirmDays": "Tage für die Bestätigung",
+        "name": "Name",
+        "validFrom": "Gültig ab",
+        "validTo": "Bis",
+        "acquiredOn": "Erworben",
+        "validUntil": "Gültig bis",
+        "type": "Typ",
+        "required": "Pflicht",
+        "purpose": "Zweck",
+        "options": "Auswahl",
+        "category": "Kategorie",
+        "expires": "Läuft ab",
+        "validityMonths": "Gültig für (Monate)",
+        "reminderMonths": "Erinnern (Monate vorher)",
+        "archived": "Nicht mehr verwendet",
+        "effects": "Wirkung",
+        "text": "Neuer Text ab",
+        "annualFeeCents": "Jahresbeitrag",
+        "feeIsMinimum": "Mindestbeitrag",
+        "dueOn": "Fällig am",
+        "group": "Gruppe",
+        "untilAge": "Bis Alter",
+        "successorKey": "Danach",
+        "countsAsActive": "Zählt als aktiv",
+        "canVote": "Stimmberechtigt",
+        "requiresNotice": "Mit Kündigungsfrist",
+        "amount": "Dauer",
+        "unit": "Einheit",
+        "until": "Zeitpunkt",
+        "childUntil": "Kind bis",
+        "trainingUntil": "In Ausbildung bis",
+        "referenceDate": "Stichtag",
+        "trainingProofMonths": "Nachweis gilt (Monate)",
+        "minAge": "Mindestalter",
+        "automaticMembership": "Automatische Mitgliedschaft",
+        "reportedFields": "Gemeldete Angaben",
+        "ageGroups": "Altersgruppen",
+        "statuteUrl": "Satzung",
+        "feeRulesUrl": "Beitragsordnung",
+        "kind": "Art",
+        "awardedBy": "Vergibt",
+        "consentRequired": "Mit Einwilligung",
+        "reason": "Begründung",
+        "combinator": "Verknüpfung",
+        "conditions": "Bedingungen",
+        "maxAdults": "Erwachsene",
+        "maxChildren": "Kinder",
+        "address": "Anschrift",
+        "instrument": "Instrument",
+        "relation": "Beziehung",
+        "years": "Jahre",
+        "offices": "Ämter",
+        "typeId": "Qualifikation",
+        "ruleKey": "Ehrung"
+      },
+      "words": {
+        "true": "Ja",
+        "false": "Nein",
+        "female": "weiblich",
+        "male": "männlich",
+        "diverse": "divers",
+        "granted": "Erteilt",
+        "revoked": "Widerrufen",
+        "open": "Offen",
+        "active": "Aktiv",
+        "blocked": "Gesperrt",
+        "assigned": "Zugeordnet",
+        "reassigned": "Neu zugeordnet",
+        "withdrawn": "Zurückgezogen",
+        "rejected": "Abgelehnt",
+        "accepted": "Angenommen",
+        "confirmed": "Bestätigt",
+        "invalidated": "Ungültig",
+        "template": "Aus der Vorlage",
+        "rolled-back": "Zurückgenommen",
+        "created": "angelegt",
+        "updated": "geändert",
+        "from": "ab",
+        "until-before": "bis vor",
+        "scheduled": "geplant zum",
+        "approve": "Zugestimmt",
+        "later": "Nicht jetzt",
+        "agm": "Zur JHV vorgemerkt",
+        "text": "Text",
+        "number": "Zahl",
+        "date": "Datum",
+        "select": "Auswahl",
+        "multiselect": "Mehrfachauswahl",
+        "link": "Link",
+        "boolean": "Ja/Nein",
+        "required": "Pflicht",
+        "optional": "Optional",
+        "hidden": "Ausgeblendet",
+        "photo-list": "Fotos in Listen",
+        "birthday-list": "Geburtstagsliste",
+        "federation-transfer": "Weitergabe an Verbände",
+        "email": "E-Mails vom Verein",
+        "account-access": "Konto in VM-Web",
+        "weeks": "Wochen",
+        "months": "Monate",
+        "any-day": "ab Eingang",
+        "month-end": "zum Monatsende",
+        "quarter-end": "zum Quartalsende",
+        "half-year-end": "zum Halbjahresende",
+        "year-end": "zum Jahresende",
+        "name": "Name",
+        "birthDate": "Geburtsdatum",
+        "entryDate": "Eintritt",
+        "status": "Status",
+        "address": "Anschrift",
+        "instrument": "Instrument",
+        "mandatory": "Pflicht",
+        "proposal": "Vorschlag",
+        "federation": "Verband",
+        "club": "Verein",
+        "all": "Alle Bedingungen",
+        "any": "Eine Bedingung",
+        "active-years": "Aktive Jahre",
+        "member-years": "Jahre Mitglied",
+        "office-years": "Jahre im Amt",
+        "qualification": "Qualifikation",
+        "age": "Alter",
+        "honor": "Ehrung"
+      }
+    },
+    "since": "ab {{ date }}",
+    "removed": "entfernt",
+    "readsMore": {
+      "one": "{{ blocks }} und 1 weiterer Bereich",
+      "other": "{{ blocks }} und {{ count }} weitere Bereiche"
+    },
+    "readsCount": {
+      "one": "1 Zugriff von {{ from }} bis {{ to }} Uhr",
+      "other": "{{ count }} Zugriffe von {{ from }} bis {{ to }} Uhr"
+    },
+    "details": "Alle gelesenen Bereiche"
   },
   "consentTypes": {
     "title": "Einwilligungen",
@@ -1210,7 +1474,8 @@
       "consentOptions": {
         "yes": "Erteilt",
         "no": "Nicht erteilt"
-      }
+      },
+      "defaultStatus": "Standardstatus verwenden ({{ name }})"
     },
     "filters": {
       "all": "Alle",
@@ -1228,24 +1493,28 @@
       "unchanged": "Unverändert",
       "skipped": "Übersprungen"
     },
+    "personErrors": {
+      "duplicate_in_file": "Diese Person steht schon in Zeile {{ row }}. Überspringe eine der beiden Zeilen."
+    },
     "errors": {
-      "required": "fehlt",
-      "invalid_date": "Datum ungültig",
-      "invalid_email": "E-Mail ungültig",
-      "unknown_value": "Wert nicht zugeordnet",
-      "guardian_required": "unter 18 Pflicht",
-      "too_long": "zu lang",
-      "duplicate_in_file": "steht doppelt in der Datei",
-      "invalid_value": "ungültig",
+      "required": "Dieses Feld ist ein Pflichtfeld.",
+      "invalid_date": "Dieses Datum gibt es nicht oder es passt nicht. Gib es als TT.MM.JJJJ ein.",
+      "invalid_email": "Diese E-Mail-Adresse ist ungültig.",
+      "unknown_value": "Dieser Wert ist keinem Eintrag zugeordnet. Ändere die Zuordnung.",
+      "guardian_required": "Unter 18 Jahren ist diese Angabe Pflicht.",
+      "too_long": "Die Eingabe ist zu lang.",
+      "duplicate_in_file": "Diese Nummer steht schon in Zeile {{ row }}.",
+      "invalid_value": "Dieser Wert ist ungültig.",
       "number_taken": "Diese Mitgliedsnummer ist schon vergeben.",
-      "invalid_number": "keine Zahl",
-      "invalid_format": "Format ungültig"
+      "invalid_number": "Dieser Wert ist keine Zahl.",
+      "invalid_format": "Das Format dieses Werts stimmt nicht."
     },
     "warnings": {
-      "title": "Fehlende Pflichtinformationen",
-      "missing": "fehlt",
-      "guardian_missing": "unter 18, wird ohne erziehungsberechtigte Person angelegt",
-      "guardian_incomplete": "Vor- oder Nachname fehlt, wird nicht übernommen"
+      "title": "Fehlende Pflichtangaben",
+      "guardian_missing": "Die Person ist unter 18 und wird ohne erziehungsberechtigte Person angelegt.",
+      "guardian_incomplete": "Vor- oder Nachname fehlt. Diese Person wird nicht übernommen.",
+      "entry_date_today": "Das Datum fehlt. Der Status beginnt heute.",
+      "status_default": "Der Wert ist nicht zugeordnet. Es gilt der Status „{{ status }}“."
     },
     "preview": {
       "title": "Prüfen",
@@ -1265,25 +1534,44 @@
       "none": "Die Datei enthält keine Zeilen.",
       "back": "Zuordnung ändern",
       "blocked": "Erst alle Fehler und Doppelten klären.",
-      "commitCreate": "{{ count }} Mitglieder anlegen",
-      "commitUpdate": "{{ count }} Mitglieder ergänzen",
-      "editTitle": "Zeile {{ row }} korrigieren"
+      "commitCreate": {
+        "one": "1 Mitglied anlegen",
+        "other": "{{ count }} Mitglieder anlegen"
+      },
+      "commitUpdate": {
+        "one": "1 Mitglied ergänzen",
+        "other": "{{ count }} Mitglieder ergänzen"
+      },
+      "editTitle": "Zeile {{ row }} korrigieren",
+      "dateHint": "Format: TT.MM.JJJJ"
     },
     "families": {
-      "title": "Familien-Mitgliedschaften",
-      "intro": "Diese Personen wohnen zusammen. Übernommen werden sie gemeinsam als „{{ model }}“.",
-      "accept": "Familie {{ names }} übernehmen"
+      "family": {
+        "title": "Familien",
+        "intro": "Diese Personen haben denselben Nachnamen und dieselbe Anschrift. Schalte ein, wer die gemeinsame Mitgliedschaft „{{ model }}“ bekommt."
+      },
+      "same-address": {
+        "title": "Gleiche Anschrift",
+        "intro": "Diese Personen haben dieselbe Anschrift, aber verschiedene Namen. Schalte die gemeinsame Mitgliedschaft „{{ model }}“ nur ein, wenn sie zusammengehören."
+      },
+      "accept": "„{{ model }}“ für {{ names }}"
     },
     "done": {
       "title": "Import übernommen",
       "summary": "Der Import ist fertig: angelegt {{ created }}, ergänzt {{ updated }}, nicht übernommen {{ skipped }}.",
       "rollbackUntil": "Rücknahme möglich bis {{ date }}, solange niemand die Mitglieder bearbeitet.",
       "formsHint": "Gib den neuen Mitgliedern die Einwilligungserklärung mit QR-Code und die Datenschutzhinweise. So sind Information und Einwilligung ein Schritt.",
-      "forms": "Serien-PDF für {{ count }} Mitglieder erzeugen",
+      "forms": {
+        "one": "Serien-PDF für 1 Mitglied erzeugen",
+        "other": "Serien-PDF für {{ count }} Mitglieder erzeugen"
+      },
       "formsIssued": "Formulare erzeugt.",
       "download": "Serien-PDF herunterladen",
       "toMembers": "Zur Mitgliederliste",
-      "again": "Weitere Datei importieren"
+      "again": "Weitere Datei importieren",
+      "formsGone": "Das bisherige Serien-PDF ist gelöscht. Ein neues Serien-PDF enthält neue Codes.",
+      "rolledBackTitle": "Import zurückgenommen",
+      "rolledBackText": "Die Änderungen aus {{ file }} sind rückgängig gemacht."
     },
     "history": {
       "title": "Bisherige Importe",
@@ -1303,7 +1591,13 @@
       "rollbackTitle": "Import zurücknehmen?",
       "rollbackText": "Alle Änderungen aus {{ file }} werden rückgängig gemacht; angelegte Mitglieder werden gelöscht.",
       "rolledBack": "Import zurückgenommen.",
-      "none": "Noch keine Importe."
+      "none": "Noch keine Importe.",
+      "blocked": {
+        "one": "Die Rücknahme ist nicht mehr möglich, weil 1 Mitglied geändert wurde.",
+        "other": "Die Rücknahme ist nicht mehr möglich, weil {{ count }} Mitglieder geändert wurden."
+      },
+      "expired": "Die Rücknahme war bis {{ date }} möglich.",
+      "showBlockers": "Geänderte Mitglieder anzeigen"
     },
     "createFields": {
       "created": "Die Felder sind angelegt: {{ count }}.",
@@ -1313,6 +1607,57 @@
         "too_many_options": "Die Spalte hat zu viele verschiedene Werte für eine Auswahl.",
         "no_options": "Die Spalte hat keine Werte für eine Auswahl.",
         "invalid_value": "Diese Spalte gibt es nicht."
+      }
+    },
+    "gaps": {
+      "title": "Fehlende Angaben",
+      "intro": "Du kannst eine Vorgabe für alle Zeilen setzen, in denen die Angabe fehlt.",
+      "none": "Keine Vorgabe",
+      "membership": {
+        "one": "1 Person bekommt keine Mitgliedschaft.",
+        "other": "{{ count }} Personen bekommen keine Mitgliedschaft."
+      },
+      "ensemble": {
+        "one": "1 Person gehört zu keinem Ensemble.",
+        "other": "{{ count }} Personen gehören zu keinem Ensemble."
+      },
+      "entryDate": {
+        "one": "1 Person hat kein Eintrittsdatum.",
+        "other": "{{ count }} Personen haben kein Eintrittsdatum."
+      },
+      "status": {
+        "one": "1 Person bekommt den Status „{{ status }}“.",
+        "other": "{{ count }} Personen bekommen den Status „{{ status }}“."
+      },
+      "filled": {
+        "membership": "Alle Personen haben eine Mitgliedschaft.",
+        "ensemble": "Alle Personen gehören zu einem Ensemble.",
+        "entryDate": "Alle Personen haben ein Eintrittsdatum.",
+        "status": "Alle Personen haben einen Status."
+      },
+      "setAll": {
+        "membership": "Mitgliedschaft für alle ohne Angabe",
+        "ensemble": "Ensemble für alle ohne Angabe",
+        "entryDate": "Eintrittsdatum für alle ohne Angabe",
+        "status": "Status für alle ohne Angabe"
+      }
+    },
+    "guardians": {
+      "title": "Erziehungsberechtigte",
+      "intro": "Diese Minderjährigen haben keine Angabe. Wähle aus, wer erziehungsberechtigt ist.",
+      "accept": "{{ name }} ist erziehungsberechtigt"
+    },
+    "blockers": {
+      "title": "Geänderte Mitglieder",
+      "failed": "Die geänderten Mitglieder lassen sich nicht laden.",
+      "text": "Diese Mitglieder wurden nach dem Import geändert. Deshalb lässt sich der Import nicht zurücknehmen. Ändere oder lösche die Mitglieder einzeln.",
+      "reasons": {
+        "edited": "Die Angaben wurden nach dem Import geändert.",
+        "guardian": "Die Person ist bei einem anderen Mitglied als erziehungsberechtigt eingetragen."
+      },
+      "hidden": {
+        "one": "1 weiteres Mitglied darfst du nicht sehen.",
+        "other": "{{ count }} weitere Mitglieder darfst du nicht sehen."
       }
     }
   },
@@ -1344,7 +1689,7 @@
       "birthdays-anniversaries": "Runde Geburtstage und Vereinsjubiläen im Jahr – nur von Mitgliedern mit Einwilligung in die Geburtstagsliste.",
       "association-stats": "Bestand zum Stichtag für die jährliche Meldung an den Verband.",
       "qualifications": "Gültige und ablaufende Qualifikationen der Mitglieder.",
-      "data-quality": "Fehlende Angaben, offene Einwilligungen und abgelaufene Nachweise."
+      "data-quality": "Fehlende Pflichtangaben, offene Einwilligungen und abgelaufene Nachweise."
     },
     "dates": {
       "age-structure": "Stand am",
@@ -1354,7 +1699,7 @@
     },
     "year": "Jahr",
     "incomplete": "Unvollständig: Du siehst nur die Mitglieder der Ensembles, für die du Berichte erstellen darfst.",
-    "honorsLink": "Ehrungsliste",
+    "honorsLink": "Ehrungen in den Aufgaben öffnen",
     "member": "Mitglied",
     "total": "Gesamt",
     "ageGroup": "Altersgruppe",
@@ -1375,6 +1720,11 @@
     "development": {
       "start": "Bestand 01.01.",
       "entries": "Eintritte",
+      "withoutEntryDate": "Ohne Datum",
+      "withoutEntryDateHint": {
+        "one": "1 Mitglied wurde ohne Eintrittsdatum erfasst und zählt nicht als Eintritt.",
+        "other": "{{ count }} Mitglieder wurden ohne Eintrittsdatum erfasst und zählen nicht als Eintritte."
+      },
       "exits": "Austritte",
       "deaths": "Todesfälle",
       "end": "Bestand 31.12.",
@@ -1399,7 +1749,10 @@
         "birthday": "{{ years }}. Geburtstag",
         "anniversary": "{{ years }} Jahre im Verein"
       },
-      "withoutConsent": "{{ count }} weitere Personen haben ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste."
+      "withoutConsent": {
+        "one": "1 weitere Person hat ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste.",
+        "other": "{{ count }} weitere Personen haben ein Jubiläum, aber keine Einwilligung in die Geburtstagsliste."
+      }
     },
     "voting": {
       "summary": "{{ count }} stimmberechtigt (ab {{ minAge }} Jahren)",
@@ -1456,7 +1809,10 @@
     "recipients": {
       "title": "1 · Empfänger",
       "resolve": "Empfänger ermitteln",
-      "count": "{{ count }} Empfänger:innen",
+      "count": {
+        "one": "1 Empfänger:in",
+        "other": "{{ count }} Empfänger:innen"
+      },
       "incomplete": "Nur aus den Ensembles, für die du das Recht hast.",
       "excluded": "{{ count }} ausgenommen – ansehen",
       "show": "Empfänger:innen anzeigen",
@@ -1467,7 +1823,10 @@
         "invalid-email": "ungültige E-Mail-Adresse"
       },
       "copy": "Adressen kopieren",
-      "copied": "{{ count }} Adressen sind kopiert."
+      "copied": {
+        "one": "1 Adresse ist kopiert.",
+        "other": "{{ count }} Adressen sind kopiert."
+      }
     },
     "lists": {
       "label": "Gespeicherte Liste",
@@ -1498,9 +1857,15 @@
       "testSent": "Testmail an {{ email }} geschickt.",
       "sendTo": "An {{ count }} senden",
       "resolveFirst": "Ermittle zuerst die Empfänger:innen.",
-      "confirmTitle": "E-Mail an {{ count }} Empfänger:innen senden?",
+      "confirmTitle": {
+        "one": "E-Mail an 1 Empfänger:in senden?",
+        "other": "E-Mail an {{ count }} Empfänger:innen senden?"
+      },
       "confirmText": "„{{ subject }}“ wird jetzt verschickt. Das lässt sich nicht zurücknehmen.",
-      "queued": "Die E-Mail an {{ count }} Empfänger:innen wird verschickt."
+      "queued": {
+        "one": "Die E-Mail an 1 Empfänger:in wird verschickt.",
+        "other": "Die E-Mail an {{ count }} Empfänger:innen wird verschickt."
+      }
     },
     "history": {
       "title": "Verlauf",

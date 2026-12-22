@@ -1,11 +1,12 @@
-import { EMPTY_IMPRINT_DATA, EMPTY_PRIVACY_DATA } from '@vm-web/shared';
-import { sql } from 'drizzle-orm';
+import { DEFAULT_JOIN_SETTINGS, EMPTY_IMPRINT_DATA, EMPTY_PRIVACY_DATA } from '@vm-web/shared';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/mysql2';
 import { migrate } from 'drizzle-orm/mysql2/migrator';
 import { createPool } from 'mysql2/promise';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { uuidv7 } from '../common/ids/uuid-v7';
 import type { Database } from '../db/database';
 import * as schema from '../db/schema';
 import { FULL_IMPRINT, FULL_PRIVACY } from '../testing/legal-fixtures';
@@ -15,7 +16,6 @@ import { DrizzleLegalStore } from './legal.store';
 
 const MIGRATIONS = join(__dirname, '../../drizzle');
 
-/** Legal settings against a real MySQL (TEST_DATABASE_URL), S-7. */
 describe.skipIf(!TEST_DATABASE_URL)('Legal store and migration (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
   let store: DrizzleLegalStore;
@@ -50,13 +50,31 @@ describe.skipIf(!TEST_DATABASE_URL)('Legal store and migration (TEST_DATABASE_UR
     expect(state.documents.privacy).toMatchObject({ mode: 'link', url: 'https://mv.example/datenschutz' });
     expect(state.documents.imprint).toEqual({ mode: 'generated', url: null, acceptedTemplate: template, acceptedAt: at, publishedHash: 'hash-1', asOf: '2026-11-24' });
 
-    // saving again keeps the accepted template
     await store.saveSettings({
       documents: { imprint: { mode: 'generated', url: null }, privacy: { mode: null, url: null } },
       imprintData: FULL_IMPRINT,
       privacyData: FULL_PRIVACY,
     });
     expect((await store.get()).documents.imprint.acceptedTemplate?.version).toBe(template.version);
+  });
+
+  it('follows the custom member fields and the online application (V-2, V-31)', async () => {
+    const field = { id: uuidv7(), entity: schema.FIELD_ENTITY.member, name: 'Kleidergröße', purpose: 'Bestellung der Vereinskleidung', type: 'text' as const, position: 0 };
+    await testDb.db.insert(schema.fieldDefinitions).values(field);
+    expect(await store.memberFields()).toEqual([{ name: field.name, purpose: field.purpose }]);
+    await testDb.db.update(schema.fieldDefinitions).set({ name: 'Größe' }).where(eq(schema.fieldDefinitions.id, field.id));
+    expect(await store.memberFields()).toEqual([{ name: 'Größe', purpose: field.purpose }]);
+    await testDb.db.delete(schema.fieldDefinitions).where(eq(schema.fieldDefinitions.id, field.id));
+    expect(await store.memberFields()).toEqual([]);
+
+    const join = async (enabled: boolean) => {
+      const joinSettings = { ...DEFAULT_JOIN_SETTINGS, enabled, confirmDays: 5 };
+      await testDb.db.insert(schema.memberSettings).values({ id: 1, joinSettings }).onDuplicateKeyUpdate({ set: { joinSettings } });
+      return store.applicationConfirmDays();
+    };
+    expect(await store.applicationConfirmDays()).toBeNull();
+    expect(await join(true)).toBe(5);
+    expect(await join(false)).toBeNull();
   });
 
   it('rejects unknown modes in the database', async () => {
@@ -76,7 +94,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Legal store and migration (TEST_DATABASE_UR
     const pool = createPool(url.toString());
     try {
       const db = drizzle({ client: pool, schema, mode: 'default' }) as unknown as Database;
-      // all migrations before S-7
       await cp(MIGRATIONS, dir, { recursive: true });
       const journalFile = join(dir, 'meta/_journal.json');
       const journal = JSON.parse(await readFile(journalFile, 'utf8'));

@@ -1,6 +1,10 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   acceptFamilyBodySchema,
+  acceptGuardianBodySchema,
+  importDefaultsSchema,
+  importResultResponseSchema,
+  importRollbackBlockersResponseSchema,
   createImportFieldsBodySchema,
   createImportFieldsResponseSchema,
   type CreateImportFieldsBody,
@@ -16,6 +20,8 @@ import {
   resolveImportRowBodySchema,
   setImportMappingBodySchema,
   type AcceptFamilyBody,
+  type AcceptGuardianBody,
+  type ImportDefaults,
   type ImportPreviewQuery,
   type ImportRunParams,
   type ImportUploadBody,
@@ -92,6 +98,32 @@ export class MemberImportController {
   @ResponseSchema(importPreviewResponseSchema)
   acceptFamily(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams, @Body(new Zod(acceptFamilyBodySchema)) body: AcceptFamilyBody) {
     return this.imports.acceptFamily(access, user, p.runId, body.familyKey, body.accept);
+  }
+
+  @Post(R.acceptGuardian.path)
+  @HttpCode(200)
+  @ResponseSchema(importPreviewResponseSchema)
+  acceptGuardian(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams, @Body(new Zod(acceptGuardianBodySchema)) body: AcceptGuardianBody) {
+    return this.imports.acceptGuardian(access, user, p.runId, body);
+  }
+
+  @Post(R.setDefaults.path)
+  @HttpCode(200)
+  @ResponseSchema(importPreviewResponseSchema)
+  setDefaults(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams, @Body(new Zod(importDefaultsSchema)) body: ImportDefaults) {
+    return this.imports.setDefaults(access, user, p.runId, body);
+  }
+
+  @Get(R.result.path)
+  @ResponseSchema(importResultResponseSchema)
+  result(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams) {
+    return this.imports.result(access, user, p.runId);
+  }
+
+  @Get(R.rollbackBlockers.path)
+  @ResponseSchema(importRollbackBlockersResponseSchema)
+  rollbackBlockers(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param(new Zod(importRunParamsSchema)) p: ImportRunParams) {
+    return this.imports.rollbackBlockers(access, user, p.runId);
   }
 
   @Post(R.commit.path)

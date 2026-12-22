@@ -9,7 +9,7 @@
     }
   </div>
   @if (resource.error()) {
-    <vm-page-problem [error]="resource.error()" />
+    <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
   } @else if (data(); as d) {
     <ul class="flex flex-col gap-3">
       @for (t of d.items; track t.id) {

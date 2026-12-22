@@ -5,14 +5,8 @@ import { DATABASE, type Database } from '../db/database';
 import { cacheEntries } from '../db/schema';
 import type { ICacheService } from './cache.service';
 
-/** Expired rows are filtered on read anyway; the sweep only keeps the table small. */
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 
-/**
- * `ICacheService` on the database (table `cache_entries`): sessions survive restarts and are
- * shared between API instances. Values are stored as JSON, so they must be plain data (as the
- * interface already requires).
- */
 @Injectable()
 export class SqlCacheService implements ICacheService, OnModuleDestroy {
   private readonly logger = new Logger(SqlCacheService.name);
@@ -43,7 +37,6 @@ export class SqlCacheService implements ICacheService, OnModuleDestroy {
     await this.db.delete(cacheEntries).where(eq(cacheEntries.key, key));
   }
 
-  /** Removes expired entries; returns how many. */
   async sweep(): Promise<number> {
     try {
       const [result] = await this.db.delete(cacheEntries).where(lte(cacheEntries.expiresAt, new Date()));

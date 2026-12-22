@@ -1,9 +1,9 @@
 {
-  "version": 4,
+  "version": 5,
   "roles": [
     {
       "key": "admin",
-      "name": "Administrator:in",
+      "name": "Vereinsverwaltung",
       "permissions": ["*"]
     },
     {

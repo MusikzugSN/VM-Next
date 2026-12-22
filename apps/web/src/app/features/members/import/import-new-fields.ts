@@ -20,6 +20,12 @@ export function newFieldsBody(indexes: readonly number[], drafts: Record<number,
   return { fields: indexes.map((index) => ({ index, name: drafts[index].name.trim(), type: drafts[index].type, purpose: drafts[index].purpose.trim() })) };
 }
 
+function purposeProblem(draft: NewFieldDraft): string | null {
+  const length = draft.purpose.trim().length;
+  if (!length) return 'required';
+  return length < MEMBER_FIELD_LIMITS.purpose.min ? 'purpose_too_short' : null;
+}
+
 export function newFieldProblems(indexes: readonly number[], drafts: Record<number, NewFieldDraft>): NewFieldErrors {
   const errors: NewFieldErrors = {};
   const names = indexes.map((i) => drafts[i].name.trim().toLowerCase());
@@ -28,19 +34,20 @@ export function newFieldProblems(indexes: readonly number[], drafts: Record<numb
     const problem: NewFieldErrors[number] = {};
     if (!draft.name.trim()) problem.name = 'required';
     else if (names.indexOf(names[n]) !== n) problem.name = 'name_taken';
-    if (draft.purpose.trim().length < MEMBER_FIELD_LIMITS.purpose.min) problem.purpose = 'too_small';
+    const purpose = purposeProblem(draft);
+    if (purpose) problem.purpose = purpose;
     if (Object.keys(problem).length) errors[index] = problem;
   });
   return errors;
 }
 
-export function errorsByColumn(indexes: readonly number[], errors: readonly { path: string; code: string }[]): NewFieldErrors {
+export function errorsByColumn(indexes: readonly number[], drafts: Record<number, NewFieldDraft>, errors: readonly { path: string; code: string }[]): NewFieldErrors {
   const result: NewFieldErrors = {};
   for (const { path, code } of errors) {
     const match = /^\/body\/fields\/(\d+)\/(name|type|purpose)/.exec(path);
     const index = match ? indexes[Number(match[1])] : undefined;
     if (!match || index === undefined) continue;
-    result[index] = { ...result[index], [match[2]]: code };
+    result[index] = { ...result[index], [match[2]]: match[2] === 'purpose' && code === 'too_small' ? (purposeProblem(drafts[index]) ?? code) : code };
   }
   return result;
 }

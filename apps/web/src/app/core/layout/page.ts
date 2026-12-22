@@ -4,12 +4,9 @@ import { TitleStrategy, type ActivatedRouteSnapshot, type CanActivateFn, type Ro
 import { TranslocoService } from '@jsverse/transloco';
 import { childSegment, type AppPath } from '@vm-web/shared';
 
+import { pathOrTabChanged, settleBeforeLeaving } from '../forms/pending-changes';
 import { BrandingStore } from '../branding/branding.store';
 
-/**
- * Route data of a page: i18n keys of its title, of its area and – for detail pages – of the list
- * it belongs to (breadcrumbs „Noten / Mappen verwalten / Frühjahrskonzert“).
- */
 export interface PageData {
   readonly titleKey: string;
   readonly sectionKey?: string;
@@ -19,25 +16,27 @@ export interface PageData {
 }
 
 export type Crumb = { key: string; path: string };
+export type PageParent = { path: string; key?: string; name?: string };
 
-/** Title and breadcrumb data for a route: `{ title: 'nav.me.start', ...page('nav.me.start', …) }`. */
 export function page(titleKey: string, section?: Crumb, parent?: Crumb) {
-  const data: PageData = { titleKey, sectionKey: section?.key, sectionPath: section?.path, parentKey: parent?.key, parentPath: parent?.path };
+  const separateParent = parent?.path === section?.path ? undefined : parent;
+  const data: PageData = { titleKey, sectionKey: section?.key, sectionPath: section?.path, parentKey: separateParent?.key, parentPath: separateParent?.path };
   return { title: titleKey, data };
 }
 
-/** The current page as signals, for the header (title, breadcrumbs). */
 @Injectable({ providedIn: 'root' })
 export class CurrentPage {
   readonly data = signal<PageData | null>(null);
-  /** Name of the shown element on detail pages (folder, score, user …), set via `usePageName`. */
   readonly name = signal<string | null>(null);
+  readonly parents = signal<readonly PageParent[] | null>(null);
 }
 
-/**
- * Shows the name of the loaded element as page title: last breadcrumb, header title on tablet and
- * phone, and document title „<Name> · <Verein>“. Call in the constructor of a detail page.
- */
+export function usePageParents(parents: () => readonly PageParent[] | null): void {
+  const current = inject(CurrentPage);
+  effect(() => current.parents.set(parents()));
+  inject(DestroyRef).onDestroy(() => current.parents.set(null));
+}
+
 export function usePageName(name: () => string | null | undefined): void {
   const current = inject(CurrentPage);
   const title = inject(Title);
@@ -51,10 +50,6 @@ export function usePageName(name: () => string | null | undefined): void {
   inject(DestroyRef).onDestroy(() => current.name.set(null));
 }
 
-/**
- * Document title „<Seite> · <Verein>“ from the route's i18n key (WCAG 2.4.2), and the current
- * page for the header. Titles use global keys only, so they are available on every page.
- */
 @Injectable()
 export class AppTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
@@ -80,13 +75,9 @@ function deepestPageData(route: ActivatedRouteSnapshot): PageData | null {
   return found;
 }
 
-/**
- * Route builder for the pages of one feature area: path below `root`, one guard, title and
- * breadcrumbs (section plus the list page from `parents`).
- */
 export function guardedPageFactory(root: AppPath, section: Crumb, parents: Partial<Record<AppPath, Crumb>>) {
   return (path: AppPath, titleKey: string, guard: CanActivateFn, loadComponent: Route['loadComponent']): Route => {
     const meta = page(titleKey, section, parents[path]);
-    return { path: childSegment(path, root), canActivate: [guard], title: meta.title, data: meta.data, loadComponent };
+    return { path: childSegment(path, root), canActivate: [guard], canDeactivate: [settleBeforeLeaving], runGuardsAndResolvers: pathOrTabChanged, title: meta.title, data: meta.data, loadComponent };
   };
 }

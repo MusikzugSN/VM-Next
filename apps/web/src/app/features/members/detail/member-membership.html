@@ -1,5 +1,5 @@
 @if (resource.error()) {
-  <vm-page-problem [error]="resource.error()" />
+  <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
 } @else if (data(); as d) {
   @if (d.membership; as m) {
     <vm-membership-view [membership]="m" [embedded]="true" (changed)="applyMembership($event)" (reload)="reload()" />
@@ -19,6 +19,7 @@
     </section>
   }
 
+  @if (d.proofApplicable) {
   <section vm-card aria-labelledby="h-proof" class="flex flex-col gap-3 p-4 md:p-6">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="h-proof" class="text-title-large">{{ 'members.membership.proof' | transloco }}</h2>
@@ -36,9 +37,10 @@
       <p class="text-muted-foreground">{{ 'members.membership.proofNone' | transloco }}</p>
     }
   </section>
+  }
 
   @if (d.canWrite) {
-    <vm-create-membership-dialog [(open)]="creating" [memberId]="memberId()" [models]="d.models" [defaultDate]="d.today" (created)="apply($event)" />
+    <vm-create-membership-dialog [(open)]="creating" [memberId]="memberId()" [models]="d.models" [defaultDate]="d.defaultFrom" (created)="apply($event)" />
     <vm-join-membership-dialog [(open)]="joining" [name]="name()" [memberId]="memberId()" [date]="d.today" (joined)="reload()" (newInstead)="creating.set(true)" />
     <vm-proof-dialog [(open)]="recording" [memberId]="memberId()" [today]="d.today" [proofMonths]="d.proofMonths" (saved)="apply($event)" />
   }

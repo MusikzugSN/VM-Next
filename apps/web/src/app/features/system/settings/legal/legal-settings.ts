@@ -20,7 +20,7 @@ import { ApiClient } from '../../../../core/api/api-client';
 import { BrandingStore } from '../../../../core/branding/branding.store';
 import { LegalStatusStore } from '../../../../core/legal/legal-status.store';
 import { focusFirstInvalid } from '../../../../core/util/focus-invalid';
-import { PageProblem } from '../../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../../shared/ui/section-problem';
 import { ImprintDataForm } from './imprint-data-form';
 import { LegalChoice, type LegalChoiceOption } from './legal-choice';
 import { LegalField } from './legal-field';
@@ -46,7 +46,7 @@ const MODES: readonly LegalChoiceOption<LegalMode>[] = [
     VmBadge,
     VmButton,
     VmCard,
-    PageProblem,
+    SectionProblem,
     ImprintDataForm,
     PrivacyDataForm,
     LegalChoice,

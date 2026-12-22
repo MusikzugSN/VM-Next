@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, inArray, isNull, lt, lte, ne, notExists, or, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { auditEntries, clubMembershipMembers, clubMemberships, ensembles, importRows, importRuns, memberConsents, memberRelations, members, memberSettings, type ImportMappingData } from '../db/schema';
+import { auditEntries, clubMembershipMembers, clubMemberships, ensembles, formBatches, importRows, importRuns, memberConsents, memberRelations, members, memberSettings, type ImportMappingData } from '../db/schema';
 import { lockSettings, SETTINGS_ID } from '../member-settings/member-number.repository';
 import { memberFieldDefinitions, memberFieldValuesOf, writeMemberFieldValues } from '../member-settings/member-fields.repository';
-import { FIELD_TARGET_PREFIX } from '@vm-web/shared';
+import { keepGuardianAsPerson } from '../members/members.repository';
+import { FIELD_TARGET_PREFIX, type ImportDefaults } from '@vm-web/shared';
 import type { ExistingMember, StoredRow } from './import-rows';
 
 export type ImportRunRow = typeof importRuns.$inferSelect;
@@ -13,6 +15,14 @@ export interface SavedImportMapping {
   columns: Record<string, string | null>;
   valueMapping: Record<string, Record<string, string | null>>;
 }
+
+export interface RollbackBlocker {
+  runId: string;
+  memberId: string;
+  reason: 'edited' | 'guardian';
+}
+
+export type RollbackResult = { status: 'done' | 'not-committed' | 'expired' } | { status: 'blocked'; memberIds: string[] };
 
 export const IMPORT_AUDIT_BLOCK = 'member-import';
 const RESTORABLE = ['firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate'] as const;
@@ -55,6 +65,27 @@ export class MemberImportRepository {
     });
   }
 
+  async setGuardian(runId: string, childRowId: string, guardianRowId: string, accept: boolean): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const [run] = await tx.select({ guardians: importRuns.guardians }).from(importRuns).where(eq(importRuns.id, runId)).for('update');
+      const others = (run?.guardians?.[childRowId] ?? []).filter((id) => id !== guardianRowId);
+      await tx.update(importRuns).set({ guardians: { ...(run?.guardians ?? {}), [childRowId]: accept ? [...others, guardianRowId] : others } }).where(eq(importRuns.id, runId));
+    });
+  }
+
+  async setDefaults(runId: string, defaults: ImportDefaults): Promise<void> {
+    await this.db.update(importRuns).set({ defaults }).where(and(eq(importRuns.id, runId), eq(importRuns.state, 'validated')));
+  }
+
+  async rowCount(runId: string): Promise<number> {
+    return this.db.$count(importRows, eq(importRows.runId, runId));
+  }
+
+  async latestBatch(runId: string) {
+    const [batch] = await this.db.select({ id: formBatches.id, createdAt: formBatches.createdAt, pdfKey: formBatches.pdfKey }).from(formBatches).where(eq(formBatches.importRunId, runId)).orderBy(desc(formBatches.createdAt)).limit(1);
+    return batch;
+  }
+
   async updateRow(runId: string, rowId: string, patch: { edits?: Record<string, string | null>; skipped?: boolean; included?: boolean }): Promise<boolean> {
     const values = {
       ...(patch.edits ? { edits: patch.edits } : {}),
@@ -82,15 +113,6 @@ export class MemberImportRepository {
   async takenNumbers(): Promise<Set<string>> {
     const rows = await this.db.select({ number: members.memberNumber }).from(members);
     return new Set(rows.map((r) => r.number.toLowerCase()));
-  }
-
-  async referencedByOthers(memberIds: readonly string[]): Promise<string[]> {
-    if (!memberIds.length) return [];
-    const rows = await this.db
-      .selectDistinct({ id: memberRelations.guardianMemberId })
-      .from(memberRelations)
-      .where(and(inArray(memberRelations.guardianMemberId, [...memberIds]), notInArray(memberRelations.memberId, [...memberIds])));
-    return rows.map((r) => r.id as string);
   }
 
   async savedMapping(): Promise<SavedImportMapping | null> {
@@ -197,17 +219,17 @@ export class MemberImportRepository {
     });
   }
 
-  async editedAfter(memberIds: readonly string[], since: Date): Promise<string[]> {
-    if (!memberIds.length) return [];
-    const rows = await this.db
-      .selectDistinct({ memberId: auditEntries.memberId })
-      .from(auditEntries)
-      .where(and(inArray(auditEntries.memberId, [...memberIds]), eq(auditEntries.kind, 'change'), gt(auditEntries.at, since), ne(auditEntries.block, IMPORT_AUDIT_BLOCK)));
-    const touched = await this.db
-      .select({ memberId: members.id })
+  rollbackBlockers(runIds: readonly string[]): Promise<RollbackBlocker[]> {
+    return rollbackBlockersIn(this.db, runIds);
+  }
+
+  blockedMembers(memberIds: readonly string[], visible: SQL) {
+    if (!memberIds.length) return Promise.resolve([]);
+    return this.db
+      .select({ id: members.id, firstName: members.firstName, lastName: members.lastName, memberNumber: members.memberNumber })
       .from(members)
-      .where(and(inArray(members.id, [...memberIds]), gt(members.updatedAt, since)));
-    return [...new Set([...rows.map((r) => r.memberId as string), ...touched.map((r) => r.memberId)])];
+      .where(and(inArray(members.id, [...memberIds]), visible))
+      .orderBy(asc(members.lastName), asc(members.firstName));
   }
 
   deleteCreated(memberIds: readonly string[]): Promise<void> {
@@ -219,30 +241,61 @@ export class MemberImportRepository {
     return this.db.transaction((tx) => restoreInTx(tx, rows, window));
   }
 
-  rollbackCreated(runId: string, memberIds: readonly string[]): Promise<boolean> {
-    return this.rollback(runId, (tx) => deleteMembersInTx(tx, memberIds));
-  }
-
-  rollbackUpdated(runId: string, rows: readonly { memberId: string; previous: Record<string, string | null> }[], window: { from: Date; to: Date }): Promise<boolean> {
-    return this.rollback(runId, (tx) => restoreInTx(tx, rows, window));
-  }
-
-  private rollback(runId: string, apply: (tx: Tx) => Promise<void>): Promise<boolean> {
+  rollback(runId: string, now: Date): Promise<RollbackResult> {
     return this.db.transaction(async (tx) => {
-      const [run] = await tx.select({ state: importRuns.state }).from(importRuns).where(eq(importRuns.id, runId)).for('update');
-      if (run?.state !== 'committed') return false;
-      await apply(tx);
-      await tx.update(importRuns).set({ state: 'rolled-back', rolledBackAt: new Date() }).where(eq(importRuns.id, runId));
-      return true;
+      const [run] = await tx.select().from(importRuns).where(eq(importRuns.id, runId)).for('update');
+      if (run?.state !== 'committed' || !run.committedAt || !run.rollbackUntil) return { status: 'not-committed' };
+      if (run.rollbackUntil < now) return { status: 'expired' };
+      const rows = await tx
+        .select({ memberId: members.id, previous: importRows.previous })
+        .from(importRows)
+        .innerJoin(members, eq(members.id, importRows.memberId))
+        .where(eq(importRows.runId, runId))
+        .for('update');
+      const blocked = await rollbackBlockersIn(tx, [runId]);
+      if (blocked.length) return { status: 'blocked', memberIds: [...new Set(blocked.map((b) => b.memberId))] };
+      if (run.mode === 'create') await deleteMembersInTx(tx, rows.map((r) => r.memberId));
+      else await restoreInTx(tx, rows.map((r) => ({ memberId: r.memberId, previous: r.previous ?? {} })), { from: run.createdAt, to: run.committedAt });
+      await tx.update(importRuns).set({ state: 'rolled-back', rolledBackAt: now }).where(eq(importRuns.id, runId));
+      return { status: 'done' };
     });
   }
+}
+
+async function rollbackBlockersIn(db: Database | Tx, runIds: readonly string[]): Promise<RollbackBlocker[]> {
+  if (!runIds.length) return [];
+  const changedLater = db
+    .select({ one: sql`1` })
+    .from(auditEntries)
+    .where(and(eq(auditEntries.memberId, members.id), eq(auditEntries.kind, 'change'), sql`${auditEntries.at} > ${importRuns.committedAt}`, ne(auditEntries.block, IMPORT_AUDIT_BLOCK)));
+  const edited = await db
+    .selectDistinct({ runId: importRows.runId, memberId: members.id })
+    .from(importRows)
+    .innerJoin(importRuns, eq(importRuns.id, importRows.runId))
+    .innerJoin(members, eq(members.id, importRows.memberId))
+    .where(and(inArray(importRows.runId, [...runIds]), or(sql`${members.updatedAt} > ${importRuns.committedAt}`, exists(changedLater))));
+  const childRow = alias(importRows, 'child_row');
+  const childInRun = db
+    .select({ one: sql`1` })
+    .from(childRow)
+    .where(and(eq(childRow.runId, importRows.runId), eq(childRow.memberId, memberRelations.memberId)));
+  const guardians = await db
+    .selectDistinct({ runId: importRows.runId, memberId: members.id })
+    .from(importRows)
+    .innerJoin(importRuns, eq(importRuns.id, importRows.runId))
+    .innerJoin(members, eq(members.id, importRows.memberId))
+    .innerJoin(memberRelations, eq(memberRelations.guardianMemberId, members.id))
+    .where(and(inArray(importRows.runId, [...runIds]), eq(importRuns.mode, 'create'), notExists(childInRun)));
+  return [...edited.map((r) => ({ ...r, reason: 'edited' as const })), ...guardians.map((r) => ({ ...r, reason: 'guardian' as const }))];
 }
 
 async function deleteMembersInTx(tx: Tx, memberIds: readonly string[]): Promise<void> {
   if (!memberIds.length) return;
   const ids = [...memberIds];
   const memberships = await tx.selectDistinct({ id: clubMembershipMembers.membershipId }).from(clubMembershipMembers).where(inArray(clubMembershipMembers.memberId, ids));
-  await tx.update(memberRelations).set({ guardianMemberId: null }).where(inArray(memberRelations.guardianMemberId, ids));
+  await tx.delete(memberRelations).where(inArray(memberRelations.memberId, ids));
+  const linked = await tx.selectDistinct({ member: members }).from(members).innerJoin(memberRelations, eq(memberRelations.guardianMemberId, members.id)).where(inArray(members.id, ids));
+  for (const { member } of linked) await keepGuardianAsPerson(tx, member);
   await tx.delete(members).where(inArray(members.id, ids));
   if (memberships.length) {
     await tx

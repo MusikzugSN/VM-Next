@@ -28,6 +28,11 @@ describe('lineup model', () => {
     expect(totalCopies(draft)).toBe(3);
   });
 
+  it('keeps voices the instrument list does not know yet', () => {
+    expect(lineupBody(new Map([['b', 2], ['a', 1]]), ['a']).voices.map((v) => v.voiceId)).toEqual(['a', 'b']);
+    expect(lineupBody(new Map([['b', 2]]), []).voices).toEqual([{ voiceId: 'b', copies: 2 }]);
+  });
+
   it('notices changed copies, not only changed voices', () => {
     expect(sameLineup(new Map([['a', 1]]), new Map([['a', 1]]))).toBe(true);
     expect(sameLineup(new Map([['a', 1]]), new Map([['a', 2]]))).toBe(false);

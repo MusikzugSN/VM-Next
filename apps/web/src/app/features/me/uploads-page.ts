@@ -4,7 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 import { apiUrl, myUploadsResponseSchema, type MyUploadItem, type UploadStatus } from '@vm-web/shared';
 
-import { VmButton, VmCard, VmTable } from '@vm-web/ui';
+import { VmButton, VmCard, VmChip, VmTable } from '@vm-web/ui';
 
 import { UploadLauncher } from '../../core/actions/pending-features';
 import { onUploadCompleted } from '../../core/actions/on-upload';
@@ -12,13 +12,13 @@ import { ApiClient } from '../../core/api/api-client';
 import { cursorList } from '../../core/api/cursor-list';
 import { SessionStore } from '../../core/auth/session.store';
 import { ViewportService } from '../../core/layout/viewport';
+import { uploadLabel } from '../uploads/upload-label';
 import { ListState } from '../../shared/ui/list-state';
 import { UploadStatusBadge } from './ui/upload-status-badge';
 
-/** Meine Uploads (N-14): status of each own upload incl. the reason for a rejection. */
 @Component({
   selector: 'vm-me-uploads-page',
-  imports: [VmTable, VmCard, DatePipe, NgIcon, TranslocoPipe, VmButton, ListState, UploadStatusBadge],
+  imports: [VmTable, VmCard, VmChip, DatePipe, NgIcon, TranslocoPipe, VmButton, ListState, UploadStatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './uploads-page.html',
 })
@@ -47,8 +47,8 @@ export class UploadsPage {
   }
 
   protected title(entry: MyUploadItem): string {
-    const score = entry.score?.name ?? entry.fileName;
-    return entry.voice ? `${score} – ${entry.voice.name}` : score;
+    const { title, detail } = uploadLabel(entry);
+    return detail ? `${title} – ${detail}` : title;
   }
 
   protected upload(): void {

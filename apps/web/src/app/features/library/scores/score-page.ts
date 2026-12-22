@@ -14,32 +14,37 @@ import {
   scoreSheetsResponseSchema,
   voiceOptionsResponseSchema,
   type ScoreCompletenessResponse,
-  type ScoreDetailsResponse,
+  type ScoreSheetsResponse,
 } from '@vm-web/shared';
 
-import { VmButton, VmCard, VmDialogImports, VmIconButton, VmSelect, VmTable } from '@vm-web/ui';
+import { VmButton, VmCard, VmDialogImports, VmSelect, VmTable } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
-import { fieldProblemHandler } from '../../../core/actions/field-problem-handler';
-import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { onUploadCompleted } from '../../../core/actions/on-upload';
 import { UploadLauncher } from '../../../core/actions/pending-features';
 import { ApiClient } from '../../../core/api/api-client';
 import { withQuery } from '../../../core/api/urls';
+import { autoSave } from '../../../core/forms/auto-save';
+import { PendingChanges } from '../../../core/forms/pending-changes';
 import { SessionStore } from '../../../core/auth/session.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { PdfViewer } from '../../../shared/ui/pdf-viewer';
 import { StatusBadge } from '../../../shared/ui/status-badge';
+import { AutoSaveForm } from '../../../shared/ui/auto-save-form';
+import { SaveState } from '../../../shared/ui/save-state';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { LibraryOptions } from '../library-options';
 import { CompletenessBadge } from '../ui/completeness-badge';
+import { SheetActions } from './sheet-actions';
 import { ScoreForm } from './score-form';
-import { buildScoreBody, scoreFormFromDetails, withCurrentFields, type ScoreFormErrors, type ScoreFormInput } from './score-form-model';
+import { buildScoreBody, emptyScoreForm, scoreFormFromDetails, withCurrentFields, type ScoreFormErrors, type ScoreFormInput } from './score-form-model';
 import { formatDuration } from './score-query';
 import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 import { usePageName } from '../../../core/layout/page';
 import { PrintLauncher } from '../../../core/actions/pending-features';
 import { selectOr } from '../../../core/util/resource-value';
+import { TabNav } from '../../../shared/ui/tab-nav';
 
 export type ScoreTab = 'details' | 'voices' | 'folders';
 
@@ -61,14 +66,34 @@ export function groupCompleteness(
   return groups;
 }
 
+type ScoreSheet = ScoreSheetsResponse['items'][number];
+
+export function sheetsOutsideLineup(
+  sheets: readonly ScoreSheet[],
+  completeness: Pick<ScoreCompletenessResponse, 'voices'>,
+  instruments: ReadonlyMap<string, string>,
+): { instrumentId: string; name: string; sheets: ScoreSheet[] }[] {
+  const inLineup = new Set(completeness.voices.map((entry) => entry.voice.id));
+  const groups = new Map<string, { instrumentId: string; name: string; sheets: ScoreSheet[] }>();
+  for (const sheet of sheets) {
+    if (inLineup.has(sheet.voice.id)) continue;
+    const instrumentId = sheet.voice.instrumentId;
+    const group = groups.get(instrumentId) ?? { instrumentId, name: instruments.get(instrumentId) ?? '', sheets: [] };
+    group.sheets.push(sheet);
+    groups.set(instrumentId, group);
+  }
+  return [...groups.values()];
+}
+
 @Component({
   selector: 'vm-library-score-page',
-  imports: [VmTable, VmCard, TreeLabelPipe, 
+  imports: [SectionProblem, TabNav, AutoSaveForm, SaveState, VmTable, VmCard, TreeLabelPipe, 
     RouterLink,
     NgIcon,
     TranslocoPipe,
     PluralPipe,
-    VmButton, VmIconButton,
+    VmButton,
+    SheetActions,
     VmDialogImports,
     VmSelect,
     PdfViewer,
@@ -89,6 +114,7 @@ export class LibraryScorePage {
   private readonly confirm = inject(ConfirmService);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly pending = inject(PendingChanges);
   private readonly uploads = inject(UploadLauncher);
   protected readonly options = inject(LibraryOptions);
 
@@ -133,29 +159,34 @@ export class LibraryScorePage {
     stream: () => this.api.get(apiUrl('me', 'voiceOptions'), voiceOptionsResponseSchema),
   });
 
+  private readonly instrumentNames = computed(() => new Map(selectOr(this.voiceOptions, (v) => v.groups, []).map((g) => [g.instrument.id, g.instrument.name] as const)));
   protected readonly groups = computed(() => {
     if (!this.completeness.hasValue()) return [];
-    const names = new Map((selectOr(this.voiceOptions, (v) => v.groups, [])).map((g) => [g.instrument.id, g.instrument.name]));
-    return groupCompleteness(this.completeness.value(), names);
+    return groupCompleteness(this.completeness.value(), this.instrumentNames());
   });
+  protected readonly outsideLineup = computed(() => {
+    if (!this.completeness.hasValue()) return [];
+    return sheetsOutsideLineup(selectOr(this.sheets, (v) => v.items, []), this.completeness.value(), this.instrumentNames());
+  });
+  protected readonly voicesPath = APP_ROUTES.library.voices;
   protected readonly sheetPages = computed(
     () => new Map((selectOr(this.sheets, (v) => v.items, [])).map((s) => [s.sheetId, s] as const)),
   );
 
-  protected readonly form = signal<ScoreFormInput | null>(null);
-  private filledFrom: ScoreDetailsResponse | null = null;
-  protected readonly errors = signal<ScoreFormErrors>({});
-  private readonly submitted = signal(false);
-  private readonly focusInvalid = focusFirstInvalid();
-  protected readonly saving = signal(false);
+  protected readonly form = autoSave({
+    initial: emptyScoreForm(),
+    body: (input: ScoreFormInput) => buildScoreBody(input, this.options.fields()).body ?? null,
+    save: (body) => this.api.postVoid(apiUrl('scores', 'updateScoreDetails', { scoreId: this.scoreId() }), body),
+    saved: () => this.details.reload(),
+  });
+  protected readonly formLoaded = signal(false);
+  protected readonly errors = computed<ScoreFormErrors>(() =>
+    this.form.status() === 'invalid' ? { ...this.form.fieldErrors(), ...buildScoreBody(this.form.draft(), this.options.fields()).errors } : {},
+  );
   protected readonly preview = signal<{ sheetId: string; title: string } | null>(null);
   protected readonly previewOpen = signal(false);
 
   constructor() {
-    effect(() => {
-      const input = this.form();
-      if (input && untracked(this.submitted)) this.errors.set(buildScoreBody(input, untracked(this.options.fields)).errors);
-    });
     onUploadCompleted(() => {
       this.completeness.reload();
       this.sheets.reload();
@@ -165,9 +196,9 @@ export class LibraryScorePage {
       const details = this.details.value();
       const fields = this.options.fields();
       untracked(() => {
-        const current = this.filledFrom === details ? this.form() : null;
-        this.form.set(current ? withCurrentFields(current, details, fields) : scoreFormFromDetails(details, fields));
-        this.filledFrom = details;
+        this.form.load(scoreFormFromDetails(details, fields));
+        if (this.form.pending()) this.form.update((draft) => withCurrentFields(draft, details, fields));
+        this.formLoaded.set(true);
       });
     });
   }
@@ -180,6 +211,11 @@ export class LibraryScorePage {
 
   protected folderLink(id: string): string {
     return appPath(APP_ROUTES.library.folder, { folderId: id });
+  }
+
+  protected lineupPath(ensembleId: string): string | null {
+    const allowed = this.session.can('ensemble.print-setup', ensembleId) || this.session.can('ensemble.edit', ensembleId);
+    return allowed ? appPath(APP_ROUTES.library.printSetupEnsemble, { ensembleId }) : null;
   }
 
   protected chooseEnsemble(ensembleId: string): void {
@@ -209,35 +245,14 @@ export class LibraryScorePage {
     }
   }
 
-  protected async save(): Promise<void> {
-    const input = this.form();
-    if (!input) return;
-    const { body, errors } = buildScoreBody(input, this.options.fields());
-    this.submitted.set(true);
-    this.errors.set(errors);
-    if (!body) {
-      this.focusInvalid();
-      return;
-    }
-    const done = await this.actions.runOnce(
-      () => this.api.postVoid(apiUrl('scores', 'updateScoreDetails', { scoreId: this.scoreId() }), body),
-      {
-        busy: this.saving,
-        success: { key: 'library.form.saved' },
-        onProblem: fieldProblemHandler(this.errors, this.focusInvalid),
-      },
-    );
-    if (!done) return;
-    this.submitted.set(false);
-    this.details.reload();
-  }
-
   protected async remove(): Promise<void> {
     const title = selectOr(this.details, (v) => v.title, '');
     const done = await this.confirm.confirmedDelete('library.scores.deleteTitle', 'library.scores.deleteText', { title }, () => this.api.postVoid(apiUrl('scores', 'deleteScore', { scoreId: this.scoreId() })), {
       success: { key: 'library.scores.deleted', params: { title } },
     });
-    if (done) void this.router.navigateByUrl(APP_ROUTES.library.scores);
+    if (!done) return;
+    this.pending.discard();
+    void this.router.navigateByUrl(APP_ROUTES.library.scores);
   }
 
   protected print(): void {

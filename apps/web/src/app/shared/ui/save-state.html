@@ -1,0 +1,25 @@
+@let status = form().status();
+<p role="status" [class.absolute]="status === 'idle' || status === 'dirty' || status === 'saving'">
+  @switch (status) {
+    @case ('saved') {
+      {{ 'common.save.saved' | transloco }}
+    }
+    @case ('invalid') {
+      <span class="text-destructive-ink">{{ 'common.save.invalid' | transloco }}</span>
+    }
+    @case ('error') {
+      <span class="text-destructive-ink">{{ 'common.save.failed' | transloco }} {{ form().errorKey() | transloco }}</span>
+    }
+  }
+</p>
+@if (status === 'idle') {
+  <p>{{ 'common.save.idle' | transloco }}</p>
+} @else if (status === 'dirty' || status === 'saving') {
+  <p aria-hidden="true">{{ 'common.save.' + status | transloco }}</p>
+}
+@if (status === 'error') {
+  <button vm-button variant="outlined" type="button" (click)="form().retry()"><ng-icon name="lucideRefreshCw" aria-hidden="true" />{{ 'common.actions.retry' | transloco }}</button>
+}
+@if (form().canRevert() && status !== 'saving') {
+  <button vm-button variant="text" type="button" (click)="form().revert()"><ng-icon name="lucideUndo2" aria-hidden="true" />{{ 'common.save.revert' | transloco }}</button>
+}

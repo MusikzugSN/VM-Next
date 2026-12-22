@@ -1,0 +1,14 @@
+<span class="text-muted-foreground">
+  @if (sheet().uploadedBy; as person) {
+    {{ 'library.score.uploadedBy' | transloco: { name: person.name } }} ·
+  }
+  {{ 'library.common.pages' | tPlural: sheet().pageCount }}
+</span>
+<button vm-icon-button type="button" [attr.aria-label]="'library.score.preview' | transloco: { voice: sheet().voice.name }" (click)="preview.emit()">
+  <ng-icon name="lucideEye" aria-hidden="true" />
+</button>
+@if (canDelete()) {
+  <button vm-icon-button type="button" [attr.aria-label]="'library.score.deleteSheet' | transloco: { voice: sheet().voice.name }" (click)="remove.emit()">
+    <ng-icon name="lucideTrash2" aria-hidden="true" />
+  </button>
+}

@@ -548,6 +548,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
       expect(preview.body.reasons).toContainEqual({
         key: 'relocation',
         name: 'Umzug',
+        requiresNotice: true,
       });
     });
 
@@ -638,6 +639,18 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
       expect(passive).toMatchObject({ 'Paula Passiv': 'passive' });
       expect(new Set(Object.values(passive))).toEqual(new Set(['passive']));
       expect(await statusOf('?status=exited')).toEqual({ 'Orchester Test': 'exited' });
+    });
+
+    it('asks for a notice only when the reason needs one (V-46)', async () => {
+      const member = await insertMember('Kündigung', [ens.orchestra]);
+      const body = { noticeDate: null, exitDate: today, deviationReason: null, lockAccount: false };
+      expect((await api('oskar', `${member}/exit-preview`)).body.reasons).toEqual(
+        expect.arrayContaining([expect.objectContaining({ key: 'deceased', requiresNotice: false }), expect.objectContaining({ key: 'relocation', requiresNotice: true })]),
+      );
+      expect(await api('oskar', `${member}/exit`, { ...body, reasonKey: 'relocation' })).toMatchObject({ status: 400, body: { errors: [{ path: '/body/noticeDate', code: 'required' }] } });
+      const res = await api('oskar', `${member}/exit`, { ...body, reasonKey: 'deceased' });
+      expect(res.status).toBe(200);
+      expect(res.body.items[0]).toMatchObject({ exitReason: { key: 'deceased' }, noticeDate: null, deviationReason: null });
     });
 
     it('does not lock the last administrator', async () => {

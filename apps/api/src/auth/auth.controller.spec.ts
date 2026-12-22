@@ -1,6 +1,7 @@
 import { CSRF_COOKIE, CSRF_HEADER, sessionResponseSchema, SESSION_COOKIE } from '@vm-web/shared';
 import { Readable } from 'node:stream';
 import { LOGIN_COOKIE } from '../access/cookies';
+import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { LegalService } from '../legal/legal.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE } from '../storage/file-storage';
@@ -8,6 +9,7 @@ import { ENS, PEOPLE, roleIdOf, type PersonKey } from '../testing/access-fixture
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { IdpActionService } from './idp-action.service';
 import { OIDC_CLIENT, type IdentityClaims, type IOidcClient } from './oidc.client';
 import { MemberLinkRepository } from './member-link.repository';
 import { USERS_REPOSITORY, type IUsersRepository, type LoginUser } from './users.repository';
@@ -34,10 +36,6 @@ class FakeOidc implements IOidcClient {
     return this.next.claims;
   }
 
-  async refresh() {
-    return { accessToken: 'fresh', refreshToken: null, expiresAt: null };
-  }
-
   endSessionSupported = true;
   endSessionCalls = 0;
   async endSessionUrl(idToken: string | null, postLogoutRedirectUri: string) {
@@ -53,6 +51,10 @@ class FakeUsers implements IUsersRepository {
     this.calls.push(claims);
     const p = PEOPLE[claims.sub as PersonKey];
     return { id: p.user.id, status: p.user.status, created: false, isAdmin: p.user.isAdmin };
+  }
+
+  async subjectOf(): Promise<string | null> {
+    return null;
   }
 }
 
@@ -76,7 +78,7 @@ describe('AuthController (BFF login)', () => {
 
   beforeAll(async () => {
     t = await createTestApp(
-      { controllers: [AuthController], providers: [AuthService] },
+      { controllers: [AuthController], providers: [AuthService, IdpActionService] },
       {
         providers: [
           { provide: OIDC_CLIENT, useValue: oidc },
@@ -106,10 +108,10 @@ describe('AuthController (BFF login)', () => {
       }),
     );
 
-  async function loginFlow(person: PersonKey, returnTo?: string) {
+  async function loginFlow(person: PersonKey, returnTo?: string, accessToken?: string) {
     const login = await get(`login${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`);
     const state = cookiesOf(login)[LOGIN_COOKIE];
-    oidc.next = { claims: { sub: person, name: person, email: null, picture: null, idToken: 'id-token' } };
+    oidc.next = { claims: { sub: person, name: person, email: null, picture: null, idToken: 'id-token', accessToken } };
     return get(`callback?code=abc&state=${state}`, { cookie: `${LOGIN_COOKIE}=${state}` });
   }
 
@@ -148,6 +150,14 @@ describe('AuthController (BFF login)', () => {
     expect(session).toMatch(/SameSite=Lax/i);
     expect(csrf).not.toMatch(/HttpOnly/i);
     expect(users.calls.at(-1)).toMatchObject({ sub: 'musician' });
+  });
+
+  it('keeps no access or refresh token of the identity server', async () => {
+    const spy = vi.spyOn(t.app.get<ICacheService>(CACHE_SERVICE), 'set');
+    await loginFlow('musician', undefined, 'secret-access-token');
+    expect(spy).toHaveBeenCalled();
+    expect(JSON.stringify(spy.mock.calls)).not.toContain('secret-access-token');
+    spy.mockRestore();
   });
 
   it('defaults to /me after login (A-3)', async () => {

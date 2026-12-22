@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppConfig } from '../config/app-config.service';
+import { mailConfigured } from './mail-configured';
 import { sendSmtp, type MailMessage } from './smtp-client';
 
 export const MAIL_TRANSPORT = Symbol('MailTransport');
@@ -21,7 +22,7 @@ export class MailService {
   ) {}
 
   configured(): boolean {
-    return !!this.config.get('MAIL_FROM') && (this.transport !== null || !!this.config.get('SMTP_HOST'));
+    return this.transport ? !!this.config.get('MAIL_FROM') : mailConfigured(this.config);
   }
 
   async send(mail: OutgoingMail): Promise<boolean> {

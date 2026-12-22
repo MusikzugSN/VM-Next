@@ -129,7 +129,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   },
 ];
 
-const backToMe: NavItem = { labelKey: 'nav.me.section', path: APP_ROUTES.me.root, icon: 'lucideHouse', access: member, exact: true };
+const backToMe: NavItem = { labelKey: 'nav.me.start', path: APP_ROUTES.me.root, icon: 'lucideHouse', access: member, exact: true };
 
 export const MOBILE_NAV: Readonly<Record<NavContext, readonly NavItem[]>> = {
   me: [meStart, meFolders, meEvents, meProfile],
@@ -144,6 +144,16 @@ export const MOBILE_NAV: Readonly<Record<NavContext, readonly NavItem[]>> = {
 
 function pathOf(url: string): string {
   return url.split(/[?#]/)[0];
+}
+
+export function navPathOf(url: string): string {
+  const path = pathOf(url);
+  if (!path.startsWith(`${APP_ROUTES.me.root}/scores/`)) return path;
+  const query = new URLSearchParams(url.split('#')[0].split('?')[1]);
+  const [folderId, eventId] = [query.get('folderId'), query.get('eventId')];
+  if (folderId) return `${APP_ROUTES.me.folders}/${folderId}`;
+  if (eventId) return `${APP_ROUTES.me.events}/${eventId}`;
+  return path;
 }
 
 export function sectionPathFor(sectionKey: string | undefined, preferred: string | undefined, check: NavCheck): string | undefined {
@@ -172,7 +182,7 @@ export function mobileNavFor(url: string, check: NavCheck): readonly NavItem[] {
 }
 
 export function isActive(item: NavItem, url: string): boolean {
-  const path = pathOf(url);
+  const path = navPathOf(url);
   if (item.inactiveFor?.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return false;
   if (item.activeFor?.some((prefix) => path.startsWith(prefix))) return true;
   return item.exact ? path === item.path : path === item.path || path.startsWith(`${item.path}/`);

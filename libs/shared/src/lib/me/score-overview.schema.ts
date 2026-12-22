@@ -8,7 +8,9 @@ import { voiceContextQuerySchema } from '../common/voice.schema';
  * 404 if the score is in no released folder/event of the member (R-2, F-6).
  */
 
-export const myScoreOverviewQuerySchema = voiceContextQuerySchema.extend({ folderId: idSchema.optional() });
+export const myScoreOverviewQuerySchema = voiceContextQuerySchema
+  .extend({ folderId: idSchema.optional(), eventId: idSchema.optional() })
+  .refine(({ folderId, eventId }) => !folderId || !eventId, { path: ['eventId'] });
 export type MyScoreOverviewQuery = z.infer<typeof myScoreOverviewQuerySchema>;
 
 export const myScoreOverviewResponseSchema = z.object({
@@ -21,6 +23,7 @@ export const myScoreOverviewResponseSchema = z.object({
   sheets: z.array(memberSheetSchema),
   /** Active voices without own sheet → „Fehlende Stimme hochladen“ (M-9). */
   missingVoices: z.array(refSchema),
+  context: refSchema.extend({ kind: z.enum(['folder', 'event']) }).nullable(),
   clubTags: z.array(refSchema),
   personalTags: z.array(refSchema),
 });

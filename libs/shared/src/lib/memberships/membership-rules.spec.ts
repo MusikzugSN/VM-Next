@@ -1,4 +1,4 @@
-import { limitBreaches, nextReferenceDay, occupancyOf, outgrowsModel, referenceDayFor, roleOn, suggestedProofUntil, yearEndActiveFrom } from './membership-rules';
+import { limitBreaches, nextReferenceDay, occupancyOf, outgrowsModel, proofApplies, referenceDayFor, roleOn, suggestedProofUntil, yearEndActiveFrom } from './membership-rules';
 
 const limits = { childUntil: 18, trainingUntil: 25 };
 
@@ -12,6 +12,14 @@ describe('reference day (V-10)', () => {
     expect(nextReferenceDay('2027-02-01', '02-29')).toBe('2027-02-28');
     expect(nextReferenceDay('2027-03-01', '02-29')).toBe('2028-02-29');
     expect(referenceDayFor('2027-03-01', '02-29')).toBe('2027-02-28');
+  });
+});
+
+describe('proofApplies (V-12)', () => {
+  it('matters between childUntil and trainingUntil, with a proof or without birth date', () => {
+    const on = (birthDate: string | null, proof: { provedOn: string; until: string } | null = null) => proofApplies(birthDate, '2027-01-01', limits, proof);
+    expect([on('2009-01-02'), on('2009-01-01'), on('2002-01-02'), on('2002-01-01'), on(null)]).toEqual([false, true, true, false, true]);
+    expect(on('1970-01-01', { provedOn: '2020-01-01', until: '2020-12-31' })).toBe(true);
   });
 });
 

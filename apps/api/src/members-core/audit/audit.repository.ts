@@ -19,9 +19,9 @@ export interface AuditEntryInput {
 export class AuditRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async insert(entries: readonly AuditEntryInput[]): Promise<void> {
+  async insert(entries: readonly AuditEntryInput[], db: Pick<Database, 'insert'> = this.db): Promise<void> {
     if (entries.length === 0) return;
     const at = new Date();
-    await this.db.insert(auditEntries).values(entries.map((entry) => ({ ...entry, id: uuidv7(), at })));
+    await db.insert(auditEntries).values(entries.map((entry) => ({ ...entry, id: uuidv7(), at })));
   }
 }

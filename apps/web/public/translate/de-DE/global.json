@@ -96,6 +96,19 @@
       "downloadNamed": "„{{ name }}“ herunterladen",
       "archiveNamed": "„{{ name }}“ archivieren"
     },
+    "save": {
+      "idle": "Änderungen werden automatisch gespeichert.",
+      "dirty": "Nicht gespeichert",
+      "saving": "Speichert …",
+      "saved": "Alle Änderungen sind gespeichert.",
+      "invalid": "Die Änderungen sind nicht gespeichert. Korrigiere die markierten Felder.",
+      "failed": "Die Änderungen sind nicht gespeichert.",
+      "revert": "Änderungen rückgängig machen",
+      "leaveTitle": "Seite mit ungespeicherten Änderungen verlassen?",
+      "leaveText": "Einige Änderungen lassen sich nicht speichern. Wenn du die Seite verlässt, gehen sie verloren.",
+      "discard": "Verwerfen und verlassen",
+      "stay": "Hier bleiben"
+    },
     "formats": {
       "pdf": "PDF",
       "excel": "Excel",
@@ -167,11 +180,12 @@
     "forbidden": "Dafür fehlt dir die Berechtigung.",
     "not-found": "Das gesuchte Element gibt es nicht oder nicht mehr.",
     "folder-not-found": "Die Mappe gibt es nicht mehr oder das Stück gehört nicht mehr dazu.",
+    "event-not-found": "Das Event gibt es nicht mehr oder das Stück steht nicht mehr in der Setlist.",
     "conflict": "Das Element wurde inzwischen geändert. Lade die Seite neu und versuche es erneut.",
     "name-taken": "Dieser Name ist schon vergeben.",
     "in-use": "Das Element wird noch verwendet und kann nicht gelöscht werden.",
     "sheet-exists": "Für dieses Stück und diese Stimme gibt es bereits ein Notenblatt.",
-    "last-admin": "Es muss mindestens eine Administrator:in geben.",
+    "last-admin": "Es muss mindestens einen aktiven Systemadmin geben.",
     "not-default-role": "Nur Standardrollen lassen sich auf den Standard zurücksetzen.",
     "upload-not-pending": "Dieser Upload wurde bereits geprüft.",
     "root-ensemble": "Das oberste Ensemble kann nicht verändert oder archiviert werden.",
@@ -200,7 +214,6 @@
     "no-member-linked": "Mit deinem Konto ist noch kein Mitglied verknüpft. Wende dich an den Verein.",
     "account-permission-missing": "Für dieses Mitglied liegt noch keine Erlaubnis für ein Konto vor.",
     "idp-unavailable": "Die Anmeldung des Vereins ist nicht erreichbar. Versuche es später erneut.",
-    "idp-rejected": "Die Anmeldung des Vereins hat das Konto abgelehnt. Prüfe Benutzername und E-Mail.",
     "already-linked": "Dieses Konto ist schon mit einem anderen Mitglied verknüpft.",
     "form-code-locked": "Dieser Code ist nach zu vielen Fehlversuchen gesperrt. Der Verein stellt dir ein neues Formular aus.",
     "form-code-mismatch": "Das Geburtsdatum passt nicht zu diesem Formular.",
@@ -211,7 +224,8 @@
     "rate-limited": "Es kamen zu viele Anfragen in kurzer Zeit. Versuche es in einer Minute erneut.",
     "import-invalid-file": "Die Datei enthält keine Zeile mit Daten. Nutze eine CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
     "import-not-ready": "Der Import ist noch nicht bereit. Prüfe die Zuordnung und die Vorschau.",
-    "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet.",
+    "import-rollback-blocked": "Der Import lässt sich nicht zurücknehmen, weil Mitglieder danach geändert wurden.",
+    "import-rollback-expired": "Der Import lässt sich nicht zurücknehmen, weil die Frist abgelaufen ist.",
     "rule-version-order": "Eine neue Fassung muss nach der letzten beginnen. Ändere sonst die bestehende Fassung über „Korrigieren“.",
     "rule-overlap": "Die Zeiträume dieser Regel überschneiden sich mit einer anderen Fassung.",
     "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
@@ -238,6 +252,7 @@
     "custom": "Dieser Wert ist ungültig. Prüfe die Eingabe.",
     "po_box": "Gib die Anschrift des Vereinssitzes an, kein Postfach.",
     "too_short": "Die Eingabe ist zu kurz.",
+    "purpose_too_short": "Beschreibe den Zweck mit mindestens {{ min }} Zeichen.",
     "too_many_characters": "Der Suchbegriff darf höchstens {{ max }} Zeichen lang sein.",
     "too_many_pages": "Die PDF hat zu viele Seiten.",
     "not_eea": "Nur Standorte in der EU oder im EWR sind möglich.",
@@ -287,7 +302,7 @@
     "user": "Benutzer",
     "forbidden": {
       "title": "Kein Zugriff",
-      "text": "Für diesen Bereich fehlt dir in deiner Rolle das nötige Recht. Wenn du es brauchst, wende dich an eine:n Administrator:in deines Vereins."
+      "text": "Für diesen Bereich fehlt dir in deiner Rolle das nötige Recht. Wenn du es brauchst, wende dich an die Verwaltung deines Vereins."
     },
     "notFound": {
       "title": "Seite nicht gefunden",
@@ -321,7 +336,7 @@
     "join": "Aufnahmeantrag",
     "memberImport": "Mitglieder importieren",
     "memberReports": "Berichte",
-    "memberMailing": "Empfängerlisten & E-Mail",
+    "memberMailing": "Verteiler & E-Mail",
     "unsubscribe": "E-Mails abbestellen"
   },
   "pdf": {
@@ -570,9 +585,18 @@
     },
     "queue": {
       "list": "Stücke des Druckauftrags",
-      "browserIntro": "Der Auftrag hat {{ count }} Stücke. Du druckst sie nacheinander, jedes über den Druckdialog des Browsers.",
-      "deviceIntro": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln oder teile alle auf einmal.",
-      "deviceIntroOpen": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln.",
+      "browserIntro": {
+        "one": "Der Auftrag hat 1 Stück. Du druckst es über den Druckdialog des Browsers.",
+        "other": "Der Auftrag hat {{ count }} Stücke. Du druckst sie nacheinander, jedes über den Druckdialog des Browsers."
+      },
+      "deviceIntro": {
+        "one": "Der Auftrag hat 1 Stück. Öffne oder teile es.",
+        "other": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln oder teile alle auf einmal."
+      },
+      "deviceIntroOpen": {
+        "one": "Der Auftrag hat 1 Stück. Öffne es.",
+        "other": "Der Auftrag hat {{ count }} Stücke. Öffne jedes einzeln."
+      },
       "printNext": "Stück {{ current }} von {{ total }} drucken",
       "printed": "Gedruckt",
       "opened": "Geöffnet",
@@ -596,7 +620,10 @@
       },
       "summary": "Marschbuch: {{ cards }} auf {{ sheets }}",
       "cut": "Schneide an den Marken auf {{ width }} × {{ height }} cm und lege die untere Hälfte des Stapels unter die obere – dann stimmt die Reihenfolge.",
-      "stacks": "Der Druck kommt in {{ count }} Stapeln zu höchstens 10 Blättern; schneide jeden Stapel für sich.",
+      "stacks": {
+        "one": "Der Druck kommt in 1 Stapel zu höchstens 10 Blättern.",
+        "other": "Der Druck kommt in {{ count }} Stapeln zu höchstens 10 Blättern; schneide jeden Stapel für sich."
+      },
       "browser": "Drucke einseitig in Originalgröße (100 %) – sonst stimmt das Kartenmaß nicht.",
       "block": "Marschbuch, Blätter {{ first }}–{{ last }}",
       "blockOne": "Marschbuch, Blatt {{ first }}"

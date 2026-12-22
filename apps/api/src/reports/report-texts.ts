@@ -23,7 +23,7 @@ export const REPORT_TEXTS = {
     file: (year: number) => `mitgliederentwicklung-${year}`,
     figure: 'Kennzahl',
     count: 'Anzahl',
-    rows: { start: 'Bestand 01.01.', entries: 'Eintritte', exits: 'Austritte', deaths: 'Todesfälle', end: 'Bestand 31.12.', net: 'Veränderung' },
+    rows: { start: 'Bestand 01.01.', entries: 'Eintritte', withoutEntryDate: 'Neu erfasst ohne Eintrittsdatum', exits: 'Austritte', deaths: 'Todesfälle', end: 'Bestand 31.12.', net: 'Veränderung' },
     reasons: 'Austritte nach Grund',
     reason: 'Grund',
     noReason: 'ohne Angabe',
@@ -67,7 +67,7 @@ export const REPORT_TEXTS = {
     expiredHeading: 'Abgelaufene Nachweise',
     expiredColumns: ['Mitglied', 'Nachweis', 'Abgelaufen am'],
     kinds: {
-      'missing-fields': 'Fehlende Angaben',
+      'missing-fields': 'Fehlende Pflichtangaben',
       'invalid-email': 'Ungültige E-Mail-Adresse',
       'minor-without-guardian': 'Minderjährig ohne erziehungsberechtigte Person',
       'no-membership': 'Keine Mitgliedschaft',

@@ -183,7 +183,7 @@ export class MeController {
     @Param(new Zod(scoreParamsSchema)) p: { scoreId: string },
     @Query(new Zod(myScoreOverviewQuerySchema)) q: MyScoreOverviewQuery,
   ) {
-    return this.me.scoreOverview(access, p.scoreId, q.voiceId, q.folderId);
+    return this.me.scoreOverview(access, p.scoreId, q.voiceId, q);
   }
 
   @Get(R.profile.path)

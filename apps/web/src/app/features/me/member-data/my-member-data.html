@@ -1,7 +1,7 @@
 @if (notLinked()) {
   <p vm-card class="p-4 text-muted-foreground md:p-6">{{ 'me.memberData.notLinked' | transloco }}</p>
 } @else if (data.error()) {
-  <vm-page-problem [error]="data.error()" />
+  <vm-section-problem [error]="data.error()" (retry)="data.reload()" />
 } @else if (data.hasValue()) {
   @let d = data.value();
   <section vm-card aria-labelledby="h-my-data" class="flex flex-col gap-4 p-4 md:p-6">
@@ -62,7 +62,7 @@
   <section vm-card aria-labelledby="h-my-consents" class="flex flex-col gap-4 p-4 md:p-6">
     <h2 id="h-my-consents" class="text-title-large">{{ 'me.memberData.consents.title' | transloco }}</h2>
     @if (consents.error()) {
-      <vm-page-problem [error]="consents.error()" />
+      <vm-section-problem [error]="consents.error()" (retry)="consents.reload()" />
     } @else if (consentData(); as c) {
       @if (!c.canDecide) {
         <p class="text-muted-foreground">{{ 'me.memberData.consents.guardian' | transloco }}</p>

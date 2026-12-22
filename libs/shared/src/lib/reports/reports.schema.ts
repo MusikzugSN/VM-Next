@@ -70,6 +70,7 @@ export const developmentResponseSchema = z.object({
   startCount: count,
   endCount: count,
   entries: count,
+  withoutEntryDate: z.number().int(),
   exits: count,
   deaths: count,
   net: z.number().int(),

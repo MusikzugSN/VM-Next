@@ -7,11 +7,11 @@ import { VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, 
 
 import { ActionRunner } from '../../../../core/actions/action-runner';
 import { ApiClient } from '../../../../core/api/api-client';
-import { PageProblem } from '../../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../../shared/ui/section-problem';
 
 @Component({
   selector: 'vm-join-settings',
-  imports: [TranslocoPipe, DecimalPipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem],
+  imports: [TranslocoPipe, DecimalPipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './join-settings.html',

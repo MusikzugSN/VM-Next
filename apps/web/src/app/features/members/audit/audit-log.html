@@ -1,8 +1,9 @@
 <div class="flex flex-wrap items-end gap-3" role="group" [attr.aria-label]="'common.actions.filter' | transloco">
-  <label vm-field class="w-40">
+  <label vm-field class="w-48">
     <span vm-field-label>{{ 'members.audit.kind' | transloco }}</span>
     <select vm-select [value]="kind()" (change)="kind.set($any($event.target).value)">
-      <option value="">{{ 'members.audit.all' | transloco }}</option>
+      <option value="">{{ 'members.audit.withoutReads' | transloco }}</option>
+      <option value="all" [selected]="kind() === 'all'">{{ 'members.audit.all' | transloco }}</option>
       @for (k of kinds; track k) {
         <option [value]="k" [selected]="k === kind()">{{ 'members.audit.kinds.' + k | transloco }}</option>
       }
@@ -35,53 +36,96 @@
 }
 
 @if (page.error()) {
-  <vm-page-problem [error]="page.error()" />
+  <vm-section-problem [error]="page.error()" (retry)="page.reload()" />
 } @else {
-  <div vm-card class="overflow-x-auto">
-    <table vm-table>
-      <thead>
-        <tr>
-          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.at' | transloco }}</th>
-          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.user' | transloco }}</th>
-          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.kind' | transloco }}</th>
-          @if (!memberId()) {
-            <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.member' | transloco }}</th>
+  @if (viewport.isMobile()) {
+    <ul #entryRows="vmFocusNewItems" vmFocusNewItems class="flex flex-col gap-2">
+      @for (e of entries(); track e.id) {
+        <li vm-card class="flex flex-col gap-1 p-4">
+          @if (!memberId() && e.member) {
+            <p class="font-semibold"><ng-container [ngTemplateOutlet]="memberName" [ngTemplateOutletContext]="{ $implicit: e }" /></p>
           }
-          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.block' | transloco }}</th>
-          <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.change' | transloco }}</th>
-        </tr>
-      </thead>
-      <tbody #entryRows="vmFocusNewItems" vmFocusNewItems>
-        @for (e of entries(); track e.id) {
+          <div class="break-words"><ng-container [ngTemplateOutlet]="what" [ngTemplateOutletContext]="{ $implicit: e }" /></div>
+          <p class="text-body-medium text-muted-foreground">{{ 'members.audit.kinds.' + e.kind | transloco }} · {{ e.user.name }} · {{ e.at | date: 'dd.MM.yyyy HH:mm' }}</p>
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'members.audit.none' | transloco }}</li>
+      }
+    </ul>
+    <ng-container [ngTemplateOutlet]="loadMoreButton" [ngTemplateOutletContext]="{ $implicit: entryRows }" />
+  } @else {
+    <div vm-card class="overflow-x-auto">
+      <table vm-table>
+        <thead>
           <tr>
-            <td class="px-3 py-2 whitespace-nowrap tabular-nums">{{ e.at | date: 'dd.MM.yyyy HH:mm' }}</td>
-            <td class="px-3 py-2">{{ e.user.name }}</td>
-            <td class="px-3 py-2">{{ 'members.audit.kinds.' + e.kind | transloco }}</td>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.at' | transloco }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.user' | transloco }}</th>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.kind' | transloco }}</th>
             @if (!memberId()) {
-              <td class="px-3 py-2">
-                @if (e.member; as m) {
-                  @if (m.name) {
-                    <a [routerLink]="memberPath(m.id)">{{ m.name }}</a>
-                  } @else {
-                    {{ 'members.audit.deleted' | transloco }}
-                  }
-                } @else {
-                  –
-                }
-              </td>
+              <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.member' | transloco }}</th>
             }
-            <td class="px-3 py-2">{{ e.block }}@if (e.field) { · {{ e.field }} }</td>
-            <td class="px-3 py-2 break-all">{{ value(e) }}</td>
+            <th scope="col" class="px-3 py-2 text-start">{{ 'members.audit.change' | transloco }}</th>
           </tr>
-        } @empty {
-          <tr>
-            <td [attr.colspan]="memberId() ? 5 : 6" class="px-3 py-4 text-muted-foreground">{{ 'members.audit.none' | transloco }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  @if (nextCursor()) {
-    <button vm-button variant="outlined" type="button" class="self-center" [zLoading]="loading()" (click)="entryRows.expectMore(); loadMore()">{{ 'common.actions.loadMore' | transloco }}</button>
+        </thead>
+        <tbody #entryRows="vmFocusNewItems" vmFocusNewItems>
+          @for (e of entries(); track e.id) {
+            <tr>
+              <td class="px-3 py-2 whitespace-nowrap tabular-nums">{{ e.at | date: 'dd.MM.yyyy HH:mm' }}</td>
+              <td class="px-3 py-2">{{ e.user.name }}</td>
+              <td class="px-3 py-2">{{ 'members.audit.kinds.' + e.kind | transloco }}</td>
+              @if (!memberId()) {
+                <td class="px-3 py-2"><ng-container [ngTemplateOutlet]="memberName" [ngTemplateOutletContext]="{ $implicit: e }" /></td>
+              }
+              <td class="px-3 py-2 break-words"><ng-container [ngTemplateOutlet]="what" [ngTemplateOutletContext]="{ $implicit: e }" /></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="memberId() ? 4 : 5" class="px-3 py-4 text-muted-foreground">{{ 'members.audit.none' | transloco }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <ng-container [ngTemplateOutlet]="loadMoreButton" [ngTemplateOutletContext]="{ $implicit: entryRows }" />
   }
 }
+
+<ng-template #memberName let-e>
+  @if (e.member; as m) {
+    @if (m.name) {
+      <a [routerLink]="memberPath(m.id)">{{ m.name }}</a>
+    } @else {
+      {{ 'members.audit.deleted' | transloco }}
+    }
+  } @else {
+    –
+  }
+</ng-template>
+
+<ng-template #what let-e>
+  @if (e.reads && e.reads.count > 1) {
+    <button type="button" class="inline-flex items-center gap-1 text-start" [attr.aria-expanded]="expanded().has(e.id)" [attr.aria-controls]="'reads-' + e.id" (click)="toggle(e.id)">
+      <span>{{ e.hiddenBlocks ? ('members.audit.readsMore' | tPlural: e.hiddenBlocks : { blocks: e.readSummary }) : e.readSummary }}</span>
+      <ng-icon name="lucideChevronDown" class="shrink-0" [class.rotate-180]="expanded().has(e.id)" aria-hidden="true" />
+    </button>
+    <div [id]="'reads-' + e.id" [hidden]="!expanded().has(e.id)" class="text-body-medium text-muted-foreground">
+      <p>{{ 'members.audit.readsCount' | tPlural: e.reads.count : { from: e.reads.from | date: 'HH:mm', to: e.reads.to | date: 'HH:mm' } }}</p>
+      <ul class="list-disc ps-5" [attr.aria-label]="'members.audit.details' | transloco">
+        @for (block of e.readBlocks; track block) {
+          <li>{{ block }}</li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <span class="font-medium">{{ e.text.block }}@if (e.text.field) { · {{ e.text.field }}}</span>
+    @if (e.text.before !== null || e.text.after !== null) {
+      <span>: @if (e.text.before !== null) {{{ e.text.before }} → }{{ e.text.after ?? ('members.audit.removed' | transloco) }}@if (e.validFrom) {, {{ 'members.audit.since' | transloco: { date: e.validFrom | date: 'dd.MM.yyyy' } }}}</span>
+    }
+  }
+</ng-template>
+
+<ng-template #loadMoreButton let-rows>
+  @if (nextCursor()) {
+    <button vm-button variant="outlined" type="button" class="self-center" [zLoading]="loading()" (click)="rows.expectMore(); loadMore()">{{ 'common.actions.loadMore' | transloco }}</button>
+  }
+</ng-template>

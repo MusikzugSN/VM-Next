@@ -17,6 +17,10 @@ Actions › **Release: Start** › *Run workflow* auf `master`, `minor` oder `ma
 
 Der Workflow prüft (Lint, Typecheck, Tests, Build), legt `release/X.Y` an, setzt die Version `X.Y.0`, taggt `vX.Y.0` und startet **Release: Build and publish**.
 
+### Hinweise zum Update
+
+- Beim ersten Start mit der Version, die keine Token des Identity-Servers mehr speichert (#128), enden alle Sitzungen einmal. Alle melden sich neu an ([security.md](security.md#token-des-identity-servers)).
+
 ## Bugfix
 
 1. Fix wie immer per PR auf `master`.

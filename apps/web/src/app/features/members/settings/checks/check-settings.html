@@ -1,5 +1,5 @@
 @if (resource.error()) {
-  <vm-page-problem [error]="resource.error()" />
+  <vm-section-problem [error]="resource.error()" (retry)="resource.reload()" />
 } @else if (resource.hasValue()) {
   <form vm-card class="flex flex-col gap-4 p-4 md:p-6" [vmFormProblems]="valid()" (submit)="$event.preventDefault(); save()" novalidate>
     <p class="text-muted-foreground">{{ 'members.checkSettings.intro' | transloco }}</p>

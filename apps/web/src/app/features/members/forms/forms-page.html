@@ -52,7 +52,7 @@
 </section>
 
 @if (overview.error()) {
-<vm-page-problem [error]="overview.error()" />
+<vm-section-problem [error]="overview.error()" (retry)="overview.reload()" />
 } @else if (overview.hasValue()) { @let o = overview.value();
 <div class="grid gap-5 lg:grid-cols-3 lg:items-start">
   <section

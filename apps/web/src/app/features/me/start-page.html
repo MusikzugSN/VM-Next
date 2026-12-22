@@ -11,7 +11,7 @@
   </div>
   @if (canUpload()) {
     <button vm-button type="button" class="hidden md:inline-flex" (click)="upload()">
-      <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'me.start.uploadVoice' | transloco }}
+      <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'upload.title' | transloco }}
     </button>
   }
 </div>
@@ -91,9 +91,9 @@
         <li class="flex flex-col gap-1.5 px-4 py-3 md:flex-row md:items-center md:gap-3" [class.border-b]="!last">
           <span class="flex min-w-0 flex-1 flex-col">
             <span class="font-medium">
-              {{ entry.score?.name ?? entry.fileName }}
-              @if (entry.voice) {
-                – {{ entry.voice.name }}
+              {{ uploadLabel(entry).title }}
+              @if (uploadLabel(entry).detail; as detail) {
+                – {{ detail }}
               }
             </span>
             @if (entry.status === 'rejected' && entry.rejectionReason) {
@@ -118,7 +118,7 @@
 
 @if (canUpload()) {
   <button vm-button type="button" class="w-full md:hidden" (click)="upload()">
-    <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'me.start.uploadVoice' | transloco }}
+    <ng-icon name="lucideUpload" aria-hidden="true" />{{ 'upload.title' | transloco }}
   </button>
 }
 

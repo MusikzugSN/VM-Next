@@ -1,24 +1,26 @@
 @if (data.error()) {
-  <vm-page-problem [error]="data.error()" notFoundKey="pages.notFound.titles.ensemble" />
+  <vm-section-problem [error]="data.error()" (retry)="data.reload()" />
 } @else if (data.hasValue()) {
   @let info = data.value();
-  <section aria-labelledby="h-print-rules" vm-card class="flex flex-col gap-4 p-4 md:p-6" #rules="vmFormProblems" [vmFormProblems]="valid()">
+  <section [vmAutoSave]="form" aria-labelledby="h-print-rules" vm-card class="flex flex-col gap-4 p-4 md:p-6">
     <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
       <div>
         <h2 id="h-print-rules" class="text-title-large">{{ 'print.setup.rules.title' | transloco }}</h2>
         <p class="text-muted-foreground">{{ 'print.setup.rules.hint' | transloco: { name: ensembleName() } }}</p>
       </div>
-      @if (canEdit()) {
-        <div class="flex flex-col gap-2 md:flex-row">
-          @if (info.own) {
-            <button vm-button variant="outlined" type="button" (click)="reset()">
-              <ng-icon name="lucideRotateCcw" aria-hidden="true" />{{ 'print.setup.rules.reset' | transloco }}
-            </button>
-          }
-          <button vm-button type="button" [zDisabled]="!dirty()" (click)="valid() ? save() : rules.reveal()">{{ 'common.actions.save' | transloco }}</button>
-        </div>
+      @if (canEdit() && info.own) {
+        <button vm-button variant="outlined" type="button" (click)="reset()">
+          <ng-icon name="lucideRotateCcw" aria-hidden="true" />{{ 'print.setup.rules.reset' | transloco }}
+        </button>
+      } @else if (canEdit()) {
+        <button vm-button variant="outlined" type="button" (click)="createOwn()">
+          <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'print.setup.rules.createOwn' | transloco }}
+        </button>
       }
     </div>
+    @if (canEdit()) {
+      <vm-save-state [form]="form" />
+    }
 
     <p class="rounded-small bg-muted px-4 py-3 text-body-medium">
       @if (info.own) {
@@ -122,7 +124,7 @@
       <button vm-button variant="outlined" type="button" class="self-start" [zDisabled]="draft().length >= 20" (click)="add()">
         <ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'print.setup.rules.add' | transloco }}
       </button>
-      @if (!valid()) {
+      @if (form.status() === 'invalid') {
         <p role="alert" class="text-body-medium text-destructive-ink">{{ 'print.setup.rules.invalid' | transloco }}</p>
       }
     }

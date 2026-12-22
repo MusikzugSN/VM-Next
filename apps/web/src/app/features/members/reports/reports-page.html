@@ -13,10 +13,13 @@
             >{{ 'members.reports.names.' + key | transloco }}</a
           >
         }
-        @if (entry.group === 'federation' && catalog.value()?.canHonors) {
-          <a [routerLink]="honorsPath" class="flex min-h-target items-center rounded-md px-3 text-foreground no-underline hover:bg-muted">{{ 'members.reports.honorsLink' | transloco }}</a>
-        }
       }
+    }
+    @if (catalog.value()?.canHonors) {
+      <a [routerLink]="honorsPath" class="mt-3 flex min-h-target items-center justify-between gap-2 border-t px-3 pt-1 text-foreground no-underline hover:bg-muted">
+        {{ 'members.reports.honorsLink' | transloco }}
+        <ng-icon name="lucideChevronRight" aria-hidden="true" />
+      </a>
     }
   </nav>
 
@@ -53,7 +56,7 @@
     @switch (current()) {
       @case ('development') {
         @if (development.error()) {
-          <vm-page-problem [error]="development.error()" />
+          <vm-section-problem [error]="development.error()" (retry)="development.reload()" />
         } @else if (development.value(); as d) {
           <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
             <div vm-card class="p-4">
@@ -82,10 +85,12 @@
             @for (bar of [
               { key: 'start', from: 0, value: d.startCount, tone: 'bg-primary' },
               { key: 'entries', from: d.startCount, value: d.entries, tone: 'bg-success' },
-              { key: 'exits', from: d.startCount + d.entries - d.exits, value: d.exits, tone: 'bg-destructive' },
-              { key: 'deaths', from: d.startCount + d.entries - d.exits - d.deaths, value: d.deaths, tone: 'bg-destructive' },
+              { key: 'withoutEntryDate', from: d.startCount + d.entries, value: d.withoutEntryDate, tone: 'bg-success' },
+              { key: 'exits', from: d.startCount + d.entries + d.withoutEntryDate - d.exits, value: d.exits, tone: 'bg-destructive' },
+              { key: 'deaths', from: d.startCount + d.entries + d.withoutEntryDate - d.exits - d.deaths, value: d.deaths, tone: 'bg-destructive' },
               { key: 'end', from: 0, value: d.endCount, tone: 'bg-primary' }
             ]; track bar.key) {
+              @if (bar.key !== 'withoutEntryDate' || bar.value) {
               <div class="grid grid-cols-[8rem_minmax(0,1fr)_3rem] items-center gap-3 text-body-medium" aria-hidden="true">
                 <span>{{ 'members.reports.development.' + bar.key | transloco }}</span>
                 <div class="h-4">
@@ -93,8 +98,12 @@
                 </div>
                 <span class="text-end tabular-nums">{{ bar.value }}</span>
               </div>
+              }
             }
           </div>
+          @if (d.withoutEntryDate) {
+            <p class="text-body-medium text-warning-ink">{{ 'members.reports.development.withoutEntryDateHint' | tPlural: d.withoutEntryDate }}</p>
+          }
           @if (d.exitReasons.length) {
             <div vm-card class="p-4">
               <h2 class="text-title-medium">{{ 'members.reports.development.reasons' | transloco }}</h2>
@@ -112,7 +121,7 @@
 
       @case ('age-structure') {
         @if (ageStructure.error()) {
-          <vm-page-problem [error]="ageStructure.error()" />
+          <vm-section-problem [error]="ageStructure.error()" (retry)="ageStructure.reload()" />
         } @else if (ageStructure.value(); as a) {
           <div vm-card class="flex flex-col gap-3 p-4">
             @for (g of a.groups; track g.group.min) {
@@ -160,7 +169,7 @@
 
       @case ('association-stats') {
         @if (association.error()) {
-          <vm-page-problem [error]="association.error()" />
+          <vm-section-problem [error]="association.error()" (retry)="association.reload()" />
         } @else if (association.value(); as s) {
           <div class="grid gap-3 sm:grid-cols-3">
             <div vm-card class="p-4">
@@ -237,10 +246,10 @@
 
       @case ('birthdays-anniversaries') {
         @if (birthdays.error()) {
-          <vm-page-problem [error]="birthdays.error()" />
+          <vm-section-problem [error]="birthdays.error()" (retry)="birthdays.reload()" />
         } @else if (birthdays.value(); as b) {
           @if (b.withoutConsent) {
-            <p class="text-muted-foreground">{{ 'members.reports.birthdays.withoutConsent' | transloco: { count: b.withoutConsent } }}</p>
+            <p class="text-muted-foreground">{{ 'members.reports.birthdays.withoutConsent' | tPlural: b.withoutConsent }}</p>
           }
           @if (b.items.length) {
             <div vm-card class="overflow-x-auto">
@@ -271,14 +280,23 @@
 
       @case ('voting-list') {
         @if (votingList.error()) {
-          <vm-page-problem [error]="votingList.error()" />
+          <vm-section-problem [error]="votingList.error()" (retry)="votingList.reload()" />
         } @else if (votingList.value(); as v) {
           <p>
             {{ 'members.reports.voting.summary' | transloco: { count: v.items.length, minAge: v.minAge } }}
-            @for (n of v.notListed; track n.reason) {
-              <span class="ms-1 text-muted-foreground">· {{ 'members.reports.voting.notListed.' + n.reason | transloco: { count: n.count } }}</span>
-            }
           </p>
+          @if (v.notListed.length) {
+            <ul class="flex flex-wrap gap-x-2 text-muted-foreground">
+              @for (n of v.notListed; track n.reason; let last = $last) {
+                <li class="flex gap-x-2">
+                  <span>{{ 'members.reports.voting.notListed.' + n.reason | transloco: { count: n.count } }}</span>
+                  @if (!last) {
+                    <span aria-hidden="true">·</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
           <div vm-card class="overflow-x-auto">
             <table vm-table>
               <thead>
@@ -306,7 +324,7 @@
 
       @case ('qualifications') {
         @if (qualifications.error()) {
-          <vm-page-problem [error]="qualifications.error()" />
+          <vm-section-problem [error]="qualifications.error()" (retry)="qualifications.reload()" />
         } @else if (qualifications.value(); as q) {
           @if (q.items.length) {
             <div vm-card class="overflow-x-auto">
@@ -374,7 +392,7 @@
 
       @case ('data-quality') {
         @if (dataQuality.error()) {
-          <vm-page-problem [error]="dataQuality.error()" />
+          <vm-section-problem [error]="dataQuality.error()" (retry)="dataQuality.reload()" />
         } @else if (dataQuality.value(); as q) {
           @if (q.quality.length || q.expired.length) {
             <div vm-card class="overflow-x-auto">
@@ -389,7 +407,7 @@
                   @for (i of q.quality; track i.id) {
                     <tr>
                       <td class="px-4 py-3">
-                        <a [routerLink]="memberLink(i.member.id)" [queryParams]="targetQuery(i.target)">{{ i.member.name }}</a>
+                        <a [routerLink]="memberLink(i.member.id)" [queryParams]="checkTarget(i).query" [fragment]="checkTarget(i).fragment">{{ i.member.name }}</a>
                       </td>
                       <td class="px-4 py-3">
                         {{ 'members.checks.quality.kinds.' + i.kind | transloco }}
@@ -407,7 +425,7 @@
                   @for (e of q.expired; track e.id) {
                     <tr>
                       <td class="px-4 py-3">
-                        <a [routerLink]="memberLink(e.member.id)" [queryParams]="targetQuery(e.target)">{{ e.member.name }}</a>
+                        <a [routerLink]="memberLink(e.member.id)" [queryParams]="checkTarget(e).query">{{ e.member.name }}</a>
                       </td>
                       <td class="px-4 py-3">{{ 'members.reports.quality.expired' | transloco: { label: e.label ?? ('members.reports.quality.deadlines.' + e.kind | transloco), date: (e.dueOn | date: 'dd.MM.yyyy') } }}</td>
                     </tr>

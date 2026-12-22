@@ -28,13 +28,18 @@ describe('CreateInEnsembleDialog', () => {
     const fixture = TestBed.createComponent(CreateInEnsembleDialog);
     fixture.componentRef.setInput('titleKey', 'common.actions.create');
     fixture.componentRef.setInput('ensembles', [{ id: 'e1', name: 'Verein' }]);
-    fixture.componentRef.setInput('save', async () => !!(await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')))));
+    const save = vi.fn(async () => !!(await runner.run(() => Promise.reject(new ApiProblem(409, 'name-taken')))));
+    fixture.componentRef.setInput('save', save);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
     await fixture.whenStable();
 
     const input = document.body.querySelector<HTMLInputElement>('input[type="text"]');
     if (!input) throw new Error('name field missing');
+    const submit = [...document.body.querySelectorAll<HTMLButtonElement>('button[type="submit"]')].at(-1);
+    expect(submit?.disabled).toBe(false);
+    submit?.click();
+    expect(save).not.toHaveBeenCalled();
     input.value = 'Konzertmappe';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();

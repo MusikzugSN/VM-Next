@@ -15,7 +15,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { debounced } from '../../../core/util/debounced';
 import { focusFirstInvalid } from '../../../core/util/focus-invalid';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { GuardianDialog, type GuardianChoice } from '../ui/guardian-dialog';
 import { JoinMembershipDialog, type GroupChoice } from '../ui/join-membership-dialog';
 import { limitBreachesOf } from '../ui/limit-problem';
@@ -29,7 +29,7 @@ import { BackLink } from '../../../shared/ui/back-link';
 
 @Component({
   selector: 'vm-member-create-page',
-  imports: [BackLink, RequiredHint, RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, PageProblem, MemberFields, MemberCustomFields, GuardianDialog, JoinMembershipDialog, ModelFee],
+  imports: [BackLink, RequiredHint, RouterLink, TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, SectionProblem, MemberFields, MemberCustomFields, GuardianDialog, JoinMembershipDialog, ModelFee],
   viewProviders: [provideIcons({ lucideTriangleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-create-page.html',

@@ -37,7 +37,7 @@ async function render(get: () => unknown = () => of(form)) {
     providers: [
       provideRouter([]),
       { provide: ApiClient, useValue: { get, postVoid } },
-      { provide: BrandingStore, useValue: { clubName: () => 'MV Harmonie', logoUrl: () => null, initials: () => 'MH', branding: () => null, loading: () => false } },
+      { provide: BrandingStore, useValue: { clubName: () => 'MV Harmonie', logoUrl: () => null, initials: () => 'MH', branding: () => ({ imprint: { kind: 'internal', href: '/impressum' }, privacy: { kind: 'internal', href: '/datenschutz' } }), loading: () => false } },
       { provide: LOCALE_ID, useValue: 'de-DE' },
     ],
   }).compileComponents();
@@ -102,5 +102,12 @@ describe('JoinPage (V-31, V-33)', () => {
   it('says when the online application is switched off', async () => {
     const { el } = await render(() => throwError(() => new ApiProblem(404, 'not-found')));
     expect(el.textContent).toContain('nimmt keine Anträge online an');
+    const links = [...el.querySelectorAll('main a')].map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(links).toEqual([['Kontakt im Impressum', '/impressum'], ['Zur Startseite', '/me']]);
+  });
+
+  it('offers to load the form again after a failure', async () => {
+    const { el } = await render(() => throwError(() => new ApiProblem(500, 'internal-error')));
+    expect(el.querySelector('vm-section-problem button')?.textContent).toContain('Erneut versuchen');
   });
 });

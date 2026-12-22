@@ -26,7 +26,6 @@
   "start": {
     "hello": "Hallo {{ name }}",
     "intro": "Deine Noten für {{ voices }}.",
-    "uploadVoice": "Stimme hochladen",
     "events": "Kommende Events",
     "allEvents": "Alle Events",
     "noEvents": "Es stehen keine Events an.",
@@ -98,6 +97,7 @@
     "chooseSheet": "Notenblatt wählen",
     "substitute": "Ersatz",
     "openWithoutFolder": "Stück ohne Mappe öffnen",
+    "openWithoutEvent": "Stück ohne Event öffnen",
     "noSheet": "Für deine Stimmen gibt es zu diesem Stück noch kein Notenblatt.",
     "details": "Details",
     "detailsTitle": "Details",
@@ -129,7 +129,7 @@
     "substituteHint": "Fehlt deine Stimme in einem Stück, zeigen wir dir eine passende Ersatzstimme.",
     "ensembles": "Ensembles & Rollen",
     "role": "Deine Rolle",
-    "admin": "Du bist Administrator:in und darfst alles.",
+    "admin": "Du bist Systemadmin und darfst alles.",
     "tabs": {
       "label": "Bereiche des Profils",
       "account": "Konto",

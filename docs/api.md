@@ -99,7 +99,7 @@ Gemeinsamer Zeilentyp `MemberScoreRow` (`common/sheet.schema.ts`):
 
 ### Anmeldung, Sitzung, CSRF
 
-- BFF: Die API führt OIDC (Authorization Code + PKCE) serverseitig aus. Der Browser erhält nur das Cookie `vmweb_session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`). Tokens bleiben in der Sitzung auf dem Server (`ICacheService`).
+- BFF: Die API führt OIDC (Authorization Code + PKCE) serverseitig aus. Der Browser erhält nur das Cookie `vmweb_session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`). Auf dem Server bleibt nur das ID-Token in der Sitzung; Access- und Refresh-Token speichert VM-Web nicht ([security.md](security.md#token-des-identity-servers)).
 - CSRF: Synchronizer-Token pro Sitzung, ausgeliefert im lesbaren Cookie `XSRF-TOKEN`, zurückgeschickt im Header `X-XSRF-TOKEN` (Angular-Standard). Pflicht für **alle** POST außer `auth/callback` (ist GET). Fehlt oder passt er nicht: `403 csrf-invalid`.
 - Gesperrte Konten (A-5): Login endet auf `/blocked`; bestehende Sitzungen werden beim nächsten Aufruf beendet → `403 account-blocked`.
 
@@ -122,7 +122,7 @@ Gemeinsamer Zeilentyp `MemberScoreRow` (`common/sheet.schema.ts`):
 | **Ensemble** | Recht im Ensemble des Elements **oder einem übergeordneten Ensemble** (Mappen, Events, Mitglieder) (R-4, F-3) | `@RequirePermission(p, { scope: 'ensemble', ensembleFrom: … })` |
 | **Ensemble (mind. eines)** | Element ohne Ensemble (Stücke, Stimmen, Vereins-Tags, Hochladen, Prüfung): Recht in mind. einem Ensemble (R-4) | `scope: 'any-ensemble'` |
 | **Verein** | Systemrecht in einer Rolle irgendeiner Mitgliedschaft, egal in welchem Ensemble (R-4, F-1) | `scope: 'club'` |
-| **Admin** | Admin-Kennzeichen; darf immer alles (R-6) | – |
+| **Admin** | Admin-Kennzeichen, in der Oberfläche „Systemadmin“; darf immer alles (R-6) | – |
 
 **Ensemble-Hierarchie (F-3):** Ensembles bilden einen Baum. Die oberste Ebene (Wurzel) wird beim ersten Start automatisch angelegt und kann weder gelöscht, archiviert noch verschoben werden. Rechte ergänzen sich nach unten: Eine Rolle in einem Ensemble gilt auch in allen Unter-Ensembles. Die effektiven Rechte in Ensemble X sind die Vereinigung der Rollen in X und allen Vorfahren.
 
@@ -171,7 +171,7 @@ Standardrollen für `defaults/roles.default.json` (Feinabstimmung noch offen lau
 
 | Rolle | Rechte |
 | --- | --- |
-| `admin` Administrator:in (beim ersten Start automatisch angelegt, F-3) | alle Rechte |
+| `admin` Vereinsverwaltung (beim ersten Start automatisch angelegt, F-3; hieß bis Version 4 der Datei „Administrator:in“ und wird beim Start einmal umbenannt, wenn der Name unverändert ist) | alle Rechte |
 | `musician` Musiker:in | `sheet.upload` |
 | `librarian` Notenwart:in | `score.*`, `voice.*`, `folder.*`, `event.*`, `tag.*`, `sheet.upload`, `sheet.approve`, `member.view`, `ensemble.print-setup` |
 | `board` Vorstand | `member.view`, `event.*`, alle `member.*`-Rechte der Mitgliederverwaltung |
@@ -209,7 +209,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `404 folder-not-found` (Stück wurde mit einer Mappe aufgerufen, zu der es nicht gehört, M-6), `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
+Weitere fachliche Codes: `404 folder-not-found` (Stück wurde mit einer Mappe aufgerufen, zu der es nicht gehört, M-6), `404 event-not-found` (ebenso mit einem Event, M-5), `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -258,6 +258,7 @@ Redirect-Ziel des Identity-Servers; legt Konto an bzw. aktualisiert es und start
 - **Query:** `code`, `state` bzw. `error`, `error_description`
 - **Ablauf:** Token-Tausch → ID-Token prüfen → Benutzer über `sub` suchen (A-4). Neu: Konto anlegen und Mitglied im Standard-Ensemble mit Standardrolle (A-3); ab Werk sind das Wurzel-Ensemble und `admin` (F-3, H-3). Erste Person überhaupt: zusätzlich Admin-Kennzeichen (S-5, H-2). `name`, `email`, `picture` bei jedem Login übernehmen, `lastLoginAt` setzen. Sitzungs-ID rotieren, Cookies `vmweb_session` und `XSRF-TOKEN` setzen.
 - **Response:** `302 Found` nach `returnTo` (Standard `DEFAULT_APP_PATH` = `/me`; alle Frontend-Pfade stehen als `APP_ROUTES` in `libs/shared/src/lib/app-routes.ts`); gesperrt → `302 /blocked` ohne Sitzung (A-5); Fehler → `302 /login?error=login-failed|state-mismatch|idp-error`
+- **Vorgemerkte Aktion:** Hat `start-idp-account` die Umleitung ausgelöst, legt der Callback das Konto beim Identity-Server an, lässt Sitzung und Cookies unverändert und leitet zurück zum Mitglied.
 - **Fehler:** keine JSON-Fehler, alles über Redirect
 
 ### `POST /internal/v1/auth/logout`
@@ -504,7 +505,7 @@ Stücke mit einem eigenen persönlichen Tag. · M-8
 Stück-Seite: Blätter der aktiven Stimmen, fehlende Stimmen, Tags. · M-3, M-6, M-8, M-9
 
 - **Recht:** Mitglied (Stück in einer freigegebenen Mappe oder einem freigegebenen Event, R-2, F-6)
-- **Path:** `scoreId` · **Query:** `voiceId`, `folderId` (optional, Mappe, aus der das Stück geöffnet wurde) · **Fehler:** `404 folder-not-found` (Mappe unsichtbar oder Stück nicht darin)
+- **Path:** `scoreId` · **Query:** `voiceId`, `folderId` oder `eventId` (optional, höchstens eine: Mappe oder Event, aus dem das Stück geöffnet wurde) · **Fehler:** `404 folder-not-found` (Mappe unsichtbar oder Stück nicht darin), `404 event-not-found` (Event unsichtbar oder Stück nicht in der Setlist). `context` in der Antwort nennt die Herkunft: `{ "kind": "folder" | "event", "id", "name" } | null`
 - **Response 200:**
 
 ```json
@@ -1521,7 +1522,7 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 - **Zweck:** Auswahlwerte der Benutzerseite: Ensembles (Baum-Reihenfolge) und Rollen (nicht paginiert). Enthält nur Ensembles, in denen der Aufrufer Mitgliedschaften vergeben darf – die eigenen samt Nachfahren, beim Admin-Kennzeichen alle. Für die Elternauswahl im Ensemble-Baum dient `system/ensemble-options`. · S-1, R-1
 - **Recht:** `user.edit` · Verein
-- **Response 200:** `{ "ensembles": [{ "id": "ens-root", "name": "Verein", "depth": 0 }, { "id": "ens-1", "name": "Hauptorchester", "depth": 1 }], "roles": [{ "id": "role-mus", "name": "Musiker:in" }, { "id": "role-admin", "name": "Administrator:in" }] }`
+- **Response 200:** `{ "ensembles": [{ "id": "ens-root", "name": "Verein", "depth": 0 }, { "id": "ens-1", "name": "Hauptorchester", "depth": 1 }], "roles": [{ "id": "role-mus", "name": "Musiker:in" }, { "id": "role-admin", "name": "Vereinsverwaltung" }] }`
 
 #### `GET /internal/v1/system/users/{userId}/details`
 
@@ -1553,7 +1554,7 @@ Benutzerliste mit Ensembles & Rollen, Stimmen, Status, letzter Anmeldung. · S-1
 
 - **Zweck:** Konto sperren, laufende Sitzungen enden. · A-5
 - **Recht:** `user.edit` · Verein · **Body:** keiner
-- **Response:** `204` · **Fehler:** `404 not-found`, `409 last-admin` (letzter aktiver Admin oder man selbst)
+- **Response:** `204` · **Fehler:** `404 not-found`, `409 last-admin` (letzter aktiver Systemadmin oder man selbst)
 
 #### `POST /internal/v1/system/users/{userId}/unblock`
 
@@ -1955,7 +1956,7 @@ Satzung, Beitragsordnung und Ehrungsregeln bestehen aus einzelnen **Regeln** (Ta
 |---|---|---|---|
 | `model` | `membership` | mehrere | Mitgliedschaftsmodell ohne `key` |
 | `status` | `membership` | mehrere | Mitgliedsstatus ohne `key` |
-| `exit-reason` | `membership` | mehrere | `{ "name" }` |
+| `exit-reason` | `membership` | mehrere | `{ "name", "requiresNotice"? }` (ohne Angabe `true`, nur bei `deceased` `false`) |
 | `notice` | `membership` | eine | Kündigungsfrist |
 | `age-limits` | `membership` | eine | Altersgrenzen |
 | `voting` | `rights` | eine | `{ "minAge" }` |
@@ -2215,14 +2216,14 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 #### `GET /internal/v1/members/{memberId}/exit-preview`
 
 - **Zweck:** Vorschlag für den Austritt. · V-6, V-8
-- **Query:** `noticeDate` (Eingang der Kündigung, Standard heute)
-- **Response:** `{ "noticeDate", "earliestExitDate", "minExitDate", "notice": { "amount", "unit", "until" }, "reasons": [{ "key", "name" }], "account": { "status": "none|active|blocked", "name" }, "alreadyExited" }`. Frist und Gründe aus der Fassung zum `noticeDate`. `earliestExitDate`: `noticeDate` plus Frist, dann bis zum Ende des Zeitraums (`month-end`, `quarter-end`, `half-year-end`, `year-end`; `any-day` ohne Aufrunden), siehe `earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`.
+- **Query:** `noticeDate` (Eingang der Kündigung, Standard heute), `exitDate` (Standard `earliestExitDate`)
+- **Response:** `{ "noticeDate", "earliestExitDate", "minExitDate", "notice": { "amount", "unit", "until" }, "reasons": [{ "key", "name", "requiresNotice" }], "account": { "status": "none|active|blocked", "name" }, "alreadyExited" }`. Die Frist kommt aus der Fassung zum `noticeDate`, die Gründe wie bei `exit` aus der Fassung zum `exitDate`. `earliestExitDate`: `noticeDate` plus Frist, dann bis zum Ende des Zeitraums (`month-end`, `quarter-end`, `half-year-end`, `year-end`; `any-day` ohne Aufrunden), siehe `earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`.
 
 #### `POST /internal/v1/members/{memberId}/exit`
 
-- **Body:** `{ "noticeDate", "exitDate", "reasonKey", "deviationReason": "…" | null, "lockAccount": true }`
-- **Ablauf:** `exitDate` ist der letzte Tag der Mitgliedschaft; der vorige Status endet dort, `exited` gilt ab dem Folgetag (mit Grund, Kündigungsdatum, Begründung). Liegt `exitDate` vor `earliestExitDate`, ist `deviationReason` Pflicht und wird protokolliert. `lockAccount` sperrt ein verknüpftes Konto in VM-Web (`users.status = blocked`); beim Identity-Server deaktivieren folgt in Scheibe 5. Ensemble-Zuordnungen bleiben.
-- **Response:** `200` wie `status-history` · **Fehler:** `409 notice-period-violated`, `409 already-exited`, `409 last-admin` (Konto der letzten aktiven Administrator:in), `400` (`/body/reasonKey`, `/body/exitDate` vor dem letzten Status)
+- **Body:** `{ "noticeDate": "…" | null, "exitDate", "reasonKey", "deviationReason": "…" | null, "lockAccount": true }`
+- **Ablauf:** `exitDate` ist der letzte Tag der Mitgliedschaft; der vorige Status endet dort, `exited` gilt ab dem Folgetag (mit Grund, Kündigungsdatum, Begründung). Liegt `exitDate` vor `earliestExitDate`, ist `deviationReason` Pflicht und wird protokolliert. Braucht der Grund keine Kündigung (`requiresNotice: false`), werden `noticeDate` und `deviationReason` nicht gespeichert und keine Frist geprüft; sonst ist `noticeDate` Pflicht. `lockAccount` sperrt ein verknüpftes Konto in VM-Web (`users.status = blocked`); beim Identity-Server deaktivieren folgt in Scheibe 5. Ensemble-Zuordnungen bleiben.
+- **Response:** `200` wie `status-history` · **Fehler:** `409 notice-period-violated`, `409 already-exited`, `409 last-admin` (Konto des letzten aktiven Systemadmins), `400` (`/body/noticeDate`, `/body/reasonKey`, `/body/exitDate` vor dem letzten Status)
 
 #### `POST /internal/v1/members/{memberId}/delete`
 
@@ -2305,10 +2306,22 @@ Lesen braucht `member.read`, Ändern `member.write` für das Mitglied; das Proto
 
 - **Body:** `{ "form", "decidedOn" }` · **Response:** wie `account`. Erfasst die Einwilligung mit Wirkung `account-access` (die Art wird beim ersten Mal angelegt).
 
+#### `POST /internal/v1/members/{memberId}/start-idp-account`
+
+- **Zweck:** legt mit `IDP_KIND=keycloak` oder `authentik` ein Konto an. · A-1, V-27, V-28
+- **Body:** `{ "username" (`[a-z0-9._-]`), "invite": "email" | "link" }` · **Response:** `{ "redirect" }`, die Adresse beim Identity-Server. Setzt das Cookie des Login-States.
+- **Fehler:** `400` (`/body/invite`: der Server kann diesen Weg nicht, oder es fehlt die E-Mail-Adresse), `409 account-permission-missing`, `409 already-linked`, `409 conflict` (Server ohne Admin-API), `502 idp-unavailable`
+- Der Browser geht zu `redirect`; danach legt [`auth/callback`](#get-internalv1authcallback-) das Konto mit dem frischen **Access-Token der angemeldeten Person** an (Admin-REST-API; die Person braucht dort die Rechte dazu). VM-Web speichert das Token nicht, siehe [security.md](security.md#token-des-identity-servers). Keycloak schickt die Einladung per E-Mail (`execute-actions-email`, 72 h); fehlt in der Antwort der `Location`-Header, sucht VM-Web das Konto über den Benutzernamen. Authentik liefert einen Wiederherstellungs-Link.
+- Zurück geht es nach `/members/{memberId}?tab=privacy&account=<ergebnis>`: `created`, `invite-failed` (Konto angelegt, Einladung nicht), `not-saved` (Konto angelegt, aber in VM-Web nicht gespeichert), `cancelled`, `expired` (Sitzung hat gewechselt), `other-person` (beim Identity-Server ist jemand anderes angemeldet), `rejected` (z. B. Name vergeben oder keine Rechte), `unavailable`, `not-possible` (Recht, Erlaubnis oder Zustand haben sich geändert).
+
+#### `POST /internal/v1/members/{memberId}/take-idp-invite`
+
+- **Response:** `{ "inviteLink" | null }`. Gibt den Link nach dem Anlegen genau einmal heraus, nur an die Person, die das Konto angelegt hat, höchstens 10 Minuten lang.
+
 #### `POST /internal/v1/members/{memberId}/create-idp-account`
 
-- **Body:** `{ "username" (`[a-z0-9._-]`), "invite": "email" | "link" }` · **Response:** `{ "account", "inviteLink" | null }` · **Fehler:** `409 account-permission-missing`, `409 already-linked`, `409 idp-rejected` (der Identity-Server lehnt ab, z. B. Name vergeben), `409 idp-unavailable` (kein Token in der Sitzung), `502 idp-unavailable` (Server antwortet nicht)
-- Mit `IDP_KIND=keycloak` oder `authentik` legt VM-Web das Konto mit dem **Access-Token der angemeldeten Person** an (Admin-REST-API; die Person braucht dort die Rechte dazu). Keycloak schickt die Einladung per E-Mail (`execute-actions-email`, 72 h); fehlt in der Antwort der `Location`-Header, sucht VM-Web das Konto über den Benutzernamen und antwortet `502 idp-unavailable`, wenn es keines findet, Authentik liefert einen Wiederherstellungs-Link. Sonst (`pocket-id`, `other`) markiert der Endpunkt das Mitglied nur als eingeladen; die Oberfläche zeigt Kopierfelder und `IDP_ADMIN_URL`.
+- **Body:** wie `start-idp-account` · **Response:** wie `account` · **Fehler:** `409 account-permission-missing`, `409 already-linked`, `409 conflict` (Server mit Admin-API)
+- Nur für `pocket-id` und `other`: markiert das Mitglied als eingeladen; die Oberfläche zeigt Kopierfelder und `IDP_ADMIN_URL`.
 - Verknüpft wird bei der ersten Anmeldung: über das Subjekt des angelegten Kontos oder über die bestätigte E-Mail-Adresse, wenn genau ein eingeladenes Mitglied passt.
 
 #### `GET …/{memberId}/linkable-accounts` · `POST …/link-account` · `…/unlink-account` · `…/lock-account`
@@ -2523,19 +2536,22 @@ Seite „Anträge“ (V-30, V-57). Änderungsanträge brauchen `member.write` f�
 
 #### `POST /internal/v1/member-archive/{memberId}/reduce-now`
 
-- **Rechte:** `member.delete` für das Mitglied · **Response:** `204` · **Fehler:** `409 conflict` (nicht ausgetreten oder schon reduziert)
+- **Rechte:** `member.delete` für das Mitglied · **Response:** `204` · **Fehler:** `409 conflict` (noch nicht ausgetreten, auch bei geplantem Austritt, oder schon reduziert)
 
 ## 14h. audit – Protokoll
 
 Nur das Admin-Kennzeichen (`@RequireAdmin()`, V-25).
 
-#### `GET /internal/v1/audit/entries?cursor&limit&memberId&userId&kind&from&to`
+#### `GET /internal/v1/audit/entries?cursor&limit&memberId&userId&kind&reads&from&to`
 
-- **Response:** `{ "items": [{ "id", "at", "kind", "user": { "id" | null, "name" }, "member": { "id", "name" | null } | null, "block", "field", "oldValue", "newValue" }], "nextCursor" }`, neueste zuerst.
+- **Response:** `{ "items": [{ "id", "at", "kind", "user": { "id" | null, "name" }, "member": { "id", "name" | null } | null, "block", "field", "oldValue", "newValue", "validFrom", "reads" }], "nextCursor", "labels" }`, neueste zuerst.
+- **Lesezugriffe:** ohne `kind` nur mit `reads=include` (Standard `exclude`); `kind=read` gilt immer. Lesezugriffe derselben Person auf dasselbe Mitglied erscheinen als ein Eintrag, bis mehr als fünf Minuten Pause ist: `reads` = `{ "count", "blocks": [Baustein], "from", "to" }`, sonst `null`.
+- **`validFrom`:** Beginn des neuen Status bei `status.status` und `exit.status`, sonst `null`.
+- **`labels`:** Namen zu Schlüsseln und Ids: `{ "statuses", "exitReasons", "models", "honors", "qualifications", "consents" }`. Daraus macht `describeAudit()` (`libs/shared/src/lib/privacy/audit-description.ts`) in Oberfläche und Export den lesbaren Text.
 
 #### `GET /internal/v1/audit/filter-options` · `GET /internal/v1/audit/export` 📄
 
-- **filter-options:** `{ "users": [{ "id", "name" }], "retentionMonths" }`. **export:** XLSX mit denselben Filtern (höchstens 10 000 Zeilen).
+- **filter-options:** `{ "users": [{ "id", "name" }], "retentionMonths" }`. **export:** XLSX mit denselben Filtern (höchstens 20 000 Zeilen), Lesezugriffe einzeln, mit denselben lesbaren Texten wie die Oberfläche.
 
 ## 14i. forms – Formulare & Rücklauf
 
@@ -2615,7 +2631,7 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `GET /internal/v1/member-import/{runId}/mapping`
 
-- **Response:** `{ "runId", "mode", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct", "suggestedType" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent" | "custom", "required", "label", "fieldType" | null }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }], "fields": { "field:<id>": [{ "value", "label" }] } }, "canCreateFields", "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`. Eigene Felder (V-2) haben den Schlüssel `field:<id>`; `suggestedType` ist der vorgeschlagene Feldtyp für eine neue Spalte, `canCreateFields` = Recht `member.settings`.
+- **Response:** `{ "runId", "mode", "state", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct", "suggestedType" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent" | "custom", "required", "label", "fieldType" | null }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }], "fields": { "field:<id>": [{ "value", "label" }] } }, "defaultStatus": { "key", "name" } | null, "canCreateFields", "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`. Eigene Felder (V-2) haben den Schlüssel `field:<id>`; `suggestedType` ist der vorgeschlagene Feldtyp für eine neue Spalte, `canCreateFields` = Recht `member.settings`.
 
 #### `POST /internal/v1/member-import/{runId}/set-mapping`
 
@@ -2628,11 +2644,14 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `GET /internal/v1/member-import/{runId}/preview?filter=all|error|duplicate|family|unmatched|ok`
 
-- **Response:** `{ "runId", "mode", "state", "counts": { "ok", "error", "duplicate", "unmatched", "unchanged", "skipped", "families" }, "families": [{ "key", "address", "names", "accepted" }], "familyModel", "rows": [{ "id", "rowNumber", "state", "name", "values", "errors": [{ "field", "code" }], "duplicateOf", "matched", "changes": [{ "field", "before", "after" }], "familyKey" }] }`. Wird bei jedem Aufruf aus den Rohdaten neu berechnet.
+- **Response:** `{ "runId", "mode", "state", "counts": { "ok", "error", "duplicate", "unmatched", "unchanged", "skipped", "families" }, "families": [{ "key", "kind": "family" | "same-address", "address", "names", "accepted" }], "familyModel", "guardians": [{ "childRowId", "childName", "candidates": [{ "rowId", "name", "accepted" }] }], "gaps": { "membership", "ensemble", "entryDate", "status" }, "defaults", "defaultOptions": { "models", "ensembles", "statuses" }, "defaultStatus", "rows": [{ "id", "rowNumber", "state", "name", "values", "errors": [{ "field", "code", "otherRow"? }], "warnings": [{ "field", "code" }], "duplicateOf", "matched", "changes": [{ "field", "before", "after" }], "familyKey" }] }`. Wird bei jedem Aufruf aus den Rohdaten neu berechnet. Das Feld `person` steht für die ganze Zeile (Person doppelt in der Datei), `otherRow` nennt die Zeile, in der sie zuerst vorkommt. `gaps` zählt die nicht übersprungenen Zeilen ohne die Angabe.
 
-#### `POST …/{runId}/resolve-row` · `POST …/{runId}/accept-family`
+#### `POST …/{runId}/resolve-row` · `accept-family` · `accept-guardian` · `set-defaults`
 
-- **resolve-row:** `{ "action": "skip" | "include", "rowId" }` oder `{ "action": "edit", "rowId", "values": { "<Feld>": "<Wert>" | null } }` · **accept-family:** `{ "familyKey", "accept" }` · beide antworten wie `preview`.
+- **resolve-row:** `{ "action": "skip" | "include", "rowId" }` oder `{ "action": "edit", "rowId", "values": { "<Feld>": "<Wert>" | null } }` · **accept-family:** `{ "familyKey", "accept" }`
+- **accept-guardian:** `{ "childRowId", "guardianRowId", "accept" }`, nur Vorschläge aus `guardians` (sonst `400`)
+- **set-defaults:** `{ "modelKey" | null, "ensembleIds", "statusKey" | null, "entryDate" | null }`, gilt für alle Zeilen ohne die Angabe. `400` bei Gruppenmodell, fremdem Ensemble, unbekanntem Status oder Datum in der Zukunft
+- Alle antworten wie `preview`. Die letzten drei gibt es nur im Modus `create` (`409 import-not-ready`).
 
 #### `POST /internal/v1/member-import/{runId}/commit`
 
@@ -2640,11 +2659,19 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `POST /internal/v1/member-import/{runId}/rollback`
 
-- **Response:** `204` · **Fehler:** `409 import-rollback-blocked` (Frist vorbei, oder Mitglieder danach bearbeitet: `errors` mit `/members/<id>`, Code `edited`).
+- **Response:** `204` · **Fehler:** `409 import-rollback-expired` (Frist vorbei), `409 import-rollback-blocked` (Mitglieder danach bearbeitet oder anderswo als erziehungsberechtigt verknüpft: `errors` mit `/members/<id>`, Code `edited`).
+
+#### `GET /internal/v1/member-import/{runId}/rollback-blockers`
+
+- **Response:** `{ "items": [{ "memberId", "name", "memberNumber", "reason": "edited" | "guardian" }], "hiddenCount" }`. Namen nur von Mitgliedern, die die Person sehen darf (V-56); der Rest steht in `hiddenCount`.
+
+#### `GET /internal/v1/member-import/{runId}/result`
+
+- **Response:** `{ "runId", "mode", "state", "fileName", "counts": { "created", "updated", "skipped" }, "committedAt", "rollback", "batch": { "id", "createdAt", "pdfAvailable" } | null }`. `batch` ist die jüngste Serie aus `forms/issue-batch` zu diesem Lauf.
 
 #### `GET /internal/v1/member-import/history`
 
-- **Response:** `{ "items": [{ "id", "mode", "fileName", "state", "createdAt", "createdBy", "committedAt", "rollbackUntil", "counts": { "created", "updated" }, "canRollback" }] }` (die letzten 30).
+- **Response:** `{ "items": [{ "id", "mode", "fileName", "state", "createdAt", "createdBy", "committedAt", "counts": { "created", "updated" }, "rollback": { "state": "possible" | "expired" | "edited" | "none", "blockedCount", "until" } }] }` (die letzten 30).
 
 `POST forms/issue-batch` nimmt zusätzlich `{ "kind": "import", "importRunId" }` und erzeugt das Serien-PDF für alle Mitglieder eines übernommenen Erstimports (V-55).
 
@@ -2658,7 +2685,7 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 |---|---|---|
 | `GET reports/catalog` | – | `{ "items": [{ "key", "group": "agm" \| "federation" \| "admin" }], "complete", "canHonors" }` |
 | `GET reports/association-stats` | `date` | `{ "date", "groups": [{ "group": { "min", "max" \| null }, "active", "passive", "total" }], "withoutBirthDate", "totals" }`, Geschlechter `{ "female", "male", "diverse", "unknown" }` |
-| `GET reports/development` | `year` | `{ "year", "startCount", "endCount", "entries", "exits", "deaths", "net", "exitReasons": [{ "key", "name", "count" }] }` |
+| `GET reports/development` | `year` | `{ "year", "startCount", "endCount", "entries", "withoutEntryDate", "exits", "deaths", "net", "exitReasons": [{ "key", "name", "count" }] }` |
 | `GET reports/age-structure` | `date` | `{ "date", "groups": [{ "group", "counts", "total" }], "withoutBirthDate", "averageAge", "youngest", "oldest" }` |
 | `GET reports/birthdays-anniversaries` | `year` | `{ "year", "items": [{ "member", "kind": "birthday" \| "anniversary", "on", "years" }], "withoutConsent" }` |
 | `GET reports/voting-list` | `date` | `{ "date", "minAge", "items": [{ "member" ("Nachname, Vorname"), "status", "birthDate" }], "notListed": [{ "reason": "status" \| "age" \| "no-birth-date", "count" }] }` |
@@ -2666,7 +2693,7 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 | `GET reports/data-quality` | – | `{ "quality": [wie checks/data-quality], "expired": [Fristen mit Stand abgelaufen] }` |
 | `GET reports/{report}/export` 📄 | `format=pdf\|xlsx`, `year`, `date` | Datei; Protokoll `export`, Baustein `reports` |
 
-## 14n. mailing – Empfängerlisten & E-Mail
+## 14n. mailing – Verteiler & E-Mail
 
 `@RequireMember()`; alle Endpunkte brauchen `member.reports` in einem Ensemble (`403`). V-44, V-45.
 

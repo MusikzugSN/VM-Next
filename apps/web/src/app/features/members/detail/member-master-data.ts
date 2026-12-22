@@ -1,34 +1,34 @@
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { apiUrl, memberMasterDataResponseSchema, type MemberMasterDataResponse } from '@vm-web/shared';
-import { VmButton } from '@vm-web/ui';
 
-import { ActionRunner } from '../../../core/actions/action-runner';
-import { fieldProblemHandler } from '../../../core/actions/field-problem-handler';
 import { ApiClient } from '../../../core/api/api-client';
-import { focusFirstInvalid } from '../../../core/util/focus-invalid';
-import { PageProblem } from '../../../shared/ui/page-problem';
-import { draftErrors, draftOf, emptyDraft, fieldsOf, sameDraft, type MemberDraft } from '../ui/member-draft';
+import { autoSave } from '../../../core/forms/auto-save';
+import { AutoSaveForm } from '../../../shared/ui/auto-save-form';
+import { SaveState } from '../../../shared/ui/save-state';
+import { SectionProblem } from '../../../shared/ui/section-problem';
+import { draftErrors, draftOf, emptyDraft, fieldsOf, type MemberDraft } from '../ui/member-draft';
 import { MemberFields } from '../ui/member-fields';
 import { MemberCustomFields } from '../ui/member-custom-fields';
-import { customInputOf, customValuesOf, sameCustomInput, type CustomFieldInput } from '../ui/custom-field-input';
+import { customInputOf, customValuesOf, type CustomFieldInput } from '../ui/custom-field-input';
 import { EmergencyContactsCard } from './emergency-contacts-card';
 import { GuardiansCard } from './guardians-card';
 import { RequiredHint } from '../../../shared/ui/required-hint';
 
+interface MasterDataDraft {
+  fields: MemberDraft;
+  custom: CustomFieldInput;
+}
+
 @Component({
   selector: 'vm-member-master-data',
-  imports: [RequiredHint, TranslocoPipe, VmButton, PageProblem, MemberFields, MemberCustomFields, GuardiansCard, EmergencyContactsCard],
+  imports: [AutoSaveForm, SaveState, RequiredHint, SectionProblem, MemberFields, MemberCustomFields, GuardiansCard, EmergencyContactsCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './member-master-data.html',
 })
 export class MemberMasterData {
   private readonly api = inject(ApiClient);
-  private readonly actions = inject(ActionRunner);
-  private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly focusInvalid = focusFirstInvalid();
 
   readonly memberId = input.required<string>();
   readonly canWrite = input(false);
@@ -40,13 +40,23 @@ export class MemberMasterData {
     stream: ({ params }) => this.api.get(apiUrl('members', 'masterData', { memberId: params }), memberMasterDataResponseSchema),
   });
   protected readonly data = signal<MemberMasterDataResponse | null>(null);
-  protected readonly draft = signal<MemberDraft>(emptyDraft());
-  protected readonly custom = signal<CustomFieldInput>({});
-  protected readonly errors = signal<Record<string, string>>({});
-  protected readonly busy = signal(false);
-  protected readonly dirty = computed(() => {
-    const data = this.data();
-    return !!data && (!sameDraft(draftOf(data), this.draft()) || !sameCustomInput(customInputOf(data.customFieldDefinitions, data.customFields), this.custom()));
+  protected readonly form = autoSave({
+    initial: { fields: emptyDraft(), custom: {} } as MasterDataDraft,
+    body: ({ fields, custom }) => {
+      const { values, errors } = customValuesOf(this.definitions(), custom);
+      const invalid = Object.keys({ ...draftErrors(fields, ''), ...errors }).length > 0;
+      return invalid ? null : { ...fieldsOf(fields), customFields: values };
+    },
+    save: (body) => this.api.post(apiUrl('members', 'updateMasterData', { memberId: this.memberId() }), body, memberMasterDataResponseSchema),
+    saved: (data) => {
+      this.apply(data);
+      this.changed.emit();
+    },
+  });
+  protected readonly errors = computed<Record<string, string>>(() => {
+    if (this.form.status() !== 'invalid') return {};
+    const { fields, custom } = this.form.draft();
+    return { ...this.form.fieldErrors(), ...draftErrors(fields, ''), ...customValuesOf(this.definitions(), custom).errors };
   });
 
   constructor() {
@@ -60,34 +70,18 @@ export class MemberMasterData {
 
   protected apply(data: MemberMasterDataResponse): void {
     this.data.set(data);
-    this.draft.set(draftOf(data));
-    this.custom.set(customInputOf(data.customFieldDefinitions, data.customFields));
+    this.form.load({ fields: draftOf(data), custom: customInputOf(data.customFieldDefinitions, data.customFields) });
   }
 
-  protected reset(): void {
-    const data = this.data();
-    if (data) this.apply(data);
-    this.errors.set({});
+  protected setFields(fields: MemberDraft): void {
+    this.form.update((draft) => ({ ...draft, fields }));
   }
 
-  protected async save(): Promise<void> {
-    const data = this.data();
-    if (!data || !this.dirty() || this.busy()) return;
-    this.errors.set({});
-    const custom = customValuesOf(data.customFieldDefinitions, this.custom());
-    const errors = { ...draftErrors(this.draft(), ''), ...custom.errors };
-    if (Object.keys(errors).length) {
-      this.errors.set(errors);
-      this.focusInvalid(this.host.nativeElement);
-      return;
-    }
-    const done = await this.actions.runOnce(
-      () => this.api.post(apiUrl('members', 'updateMasterData', { memberId: this.memberId() }), { ...fieldsOf(this.draft()), customFields: custom.values }, memberMasterDataResponseSchema),
-      { busy: this.busy, success: { key: 'members.detail.saved' }, onProblem: fieldProblemHandler(this.errors, () => this.focusInvalid(this.host.nativeElement)) },
-    );
-    if (done) {
-      this.apply(done.value);
-      this.changed.emit();
-    }
+  protected setCustom(custom: CustomFieldInput): void {
+    this.form.update((draft) => ({ ...draft, custom }));
+  }
+
+  private definitions(): MemberMasterDataResponse['customFieldDefinitions'] {
+    return this.data()?.customFieldDefinitions ?? [];
   }
 }

@@ -11,6 +11,7 @@ export const problemCodeSchema = z.enum([
   'forbidden',
   'not-found',
   'folder-not-found',
+  'event-not-found',
   'conflict',
   'name-taken',
   'in-use',
@@ -38,7 +39,6 @@ export const problemCodeSchema = z.enum([
   'no-member-linked',
   'account-permission-missing',
   'idp-unavailable',
-  'idp-rejected',
   'already-linked',
   'form-code-locked',
   'form-code-mismatch',
@@ -50,6 +50,7 @@ export const problemCodeSchema = z.enum([
   'import-invalid-file',
   'import-not-ready',
   'import-rollback-blocked',
+  'import-rollback-expired',
   'internal-error',
 ]);
 export type ProblemCode = z.infer<typeof problemCodeSchema>;

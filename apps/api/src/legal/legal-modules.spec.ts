@@ -4,17 +4,19 @@ import { markdownToHtml } from './legal-markdown';
 import { activeModules, composePrivacyTemplate, LEGAL_MODULES } from './legal-modules';
 import { parseTemplate, renderTemplate } from './legal-renderer';
 import { loadShippedTemplate } from './legal-templates';
+import type { LegalMemberUse } from './legal.store';
 
 const privacyTemplate = loadShippedTemplate('privacy');
 
-function renderPrivacy(membersInUse: boolean): string {
-  const active = activeModules({ membersInUse });
+function renderPrivacy(membersInUse: boolean, use: Partial<LegalMemberUse> = {}): string {
+  const members = { fields: [], applicationConfirmDays: null, mailing: false, ...use };
+  const active = activeModules({ membersInUse, onlineApplication: members.applicationConfirmDays !== null });
   const context = buildLegalContext({
     imprint: FULL_IMPRINT,
     privacy: FULL_PRIVACY,
     authority: TEST_AUTHORITIES.BW,
     activeModules: active,
-    memberFields: [],
+    members,
     session: { idleDays: 14, maxDays: 90 },
     asOf: '2026-11-24',
     templateVersion: privacyTemplate.version,
@@ -28,12 +30,12 @@ describe('legal modules (S-7)', () => {
   });
 
   it('base, library and the print service are always active, every member may use it (D-3, D-7)', () => {
-    expect(activeModules({ membersInUse: false })).toEqual(['base', 'library', 'print-service']);
+    expect(activeModules({ membersInUse: false, onlineApplication: false })).toEqual(['base', 'library', 'print-service']);
   });
 
   it('adds the member section as soon as members are kept and never notifications yet (V-26)', () => {
-    expect(activeModules({ membersInUse: true })).toEqual(['base', 'library', 'print-service', 'members']);
-    expect(activeModules({ membersInUse: true })).not.toContain('notifications');
+    expect(activeModules({ membersInUse: true, onlineApplication: false })).toEqual(['base', 'library', 'print-service', 'members']);
+    expect(activeModules({ membersInUse: true, onlineApplication: false })).not.toContain('notifications');
   });
 
   it('shows the sections of the active modules only', () => {
@@ -46,6 +48,25 @@ describe('legal modules (S-7)', () => {
     expect(withPrint.indexOf('Notenbereich')).toBeLessThan(withPrint.indexOf('Lokaler Druckservice'));
     expect(withPrint.indexOf('<h2>Cookies</h2>')).toBeLessThan(withPrint.indexOf('Notenbereich'));
     expect(withPrint.indexOf('Lokaler Druckservice')).toBeLessThan(withPrint.indexOf('<h2>Empfänger</h2>'));
+  });
+
+  it('describes relatives, emergency contacts and the training proof (V-26)', () => {
+    const html = renderPrivacy(true);
+    for (const text of ['Erziehungsberechtigte', 'Notfallkontakte', 'Ausbildungsnachweis', 'Art. 14 DSGVO']) expect(html).toContain(text);
+  });
+
+  it('describes the online application and e-mails only while they are in use (V-31, V-45)', () => {
+    const plain = renderPrivacy(true);
+    expect(plain).not.toContain('Online-Aufnahmeantrag');
+    expect(plain).not.toContain('E-Mails des Vereins');
+    const mailing = renderPrivacy(true, { mailing: true });
+    expect(mailing).toContain('<h3>E-Mails des Vereins</h3>');
+    expect(mailing).not.toContain('Online-Aufnahmeantrag');
+    expect(renderPrivacy(true, { mailing: true, applicationConfirmDays: 9 })).toContain('löschen wir nach 9 Tagen');
+  });
+
+  it('describes the online application before the first member exists (V-31)', () => {
+    expect(renderPrivacy(false, { mailing: true, applicationConfirmDays: 7 })).toContain('<h3>Online-Aufnahmeantrag</h3>');
   });
 
   it('always contains the base sections', () => {

@@ -51,7 +51,7 @@ export function emptyData(kind: RuleKind): RuleData {
     case 'status':
       return { name: '', countsAsActive: false, canVote: false };
     case 'exit-reason':
-      return { name: '' };
+      return { name: '', requiresNotice: true };
     case 'honor-rule':
       return structuredClone(EMPTY_HONOR_RULE);
     case 'notice':

@@ -41,6 +41,7 @@
       <input
         vm-input
         type="date"
+        data-section="field-birthDate"
         [value]="draft().birthDate"
         (change)="set('birthDate', $any($event.target).value)"
         [attr.aria-invalid]="error('birthDate') ? 'true' : null"
@@ -67,6 +68,7 @@
       <input
         vm-input
         type="date"
+        data-section="field-entryDate"
         [value]="draft().entryDate"
         (change)="set('entryDate', $any($event.target).value)"
         [attr.aria-invalid]="error('entryDate') ? 'true' : null"
@@ -92,6 +94,7 @@
         type="email"
         autocomplete="off"
         [maxLength]="limits.email"
+        data-section="field-email"
         [value]="draft().email"
         (input)="set('email', $any($event.target).value)"
         [attr.aria-invalid]="error('email') ? 'true' : null"
@@ -116,6 +119,7 @@
         type="text"
         autocomplete="off"
         [maxLength]="limits.street"
+        data-section="field-street"
         [value]="draft().street"
         (input)="set('street', $any($event.target).value)"
         [attr.aria-invalid]="error('street') ? 'true' : null"
@@ -135,6 +139,7 @@
         inputmode="numeric"
         autocomplete="off"
         [maxLength]="limits.postalCode"
+        data-section="field-postalCode"
         [value]="draft().postalCode"
         (input)="set('postalCode', $any($event.target).value)"
         [attr.aria-invalid]="error('postalCode') ? 'true' : null"
@@ -153,6 +158,7 @@
         type="text"
         autocomplete="off"
         [maxLength]="limits.city"
+        data-section="field-city"
         [value]="draft().city"
         (input)="set('city', $any($event.target).value)"
         [attr.aria-invalid]="error('city') ? 'true' : null"

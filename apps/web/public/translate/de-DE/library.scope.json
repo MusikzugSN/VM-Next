@@ -12,10 +12,8 @@
     "showInMyArea": "In Mein Bereich anzeigen",
     "visible": "Sichtbar",
     "hiddenState": "Ausgeblendet",
-    "autoSave": "Änderungen werden automatisch gespeichert",
-    "savedName": "Der Name ist gespeichert.",
     "addScore": "Stück hinzufügen",
-    "showInMyAreaHint": "Alle Mitglieder des Ensembles sehen sie dann unter Mein Bereich."
+    "showInMyAreaHint": "Dann sehen es alle Mitglieder des Ensembles unter „Mein Bereich“."
   },
   "completeness": {
     "label": "{{ present }} von {{ total }} Stimmen vorhanden",
@@ -62,7 +60,6 @@
     "manageFields": "Felder verwalten",
     "fieldCreated": "Das Feld „{{ name }}“ ist angelegt.",
     "created": "„{{ title }}“ ist angelegt.",
-    "saved": "Die Änderungen sind gespeichert.",
     "folders": "Mappen",
     "foldersHint": "Das Stück kommt beim Speichern direkt in diese Mappen. Nummer leer lassen = nächste freie Nummer.",
     "addFolder": "Mappe hinzufügen",
@@ -90,7 +87,6 @@
   "score": {
     "inFolders": "In Mappen",
     "number": "Nr. {{ number }}",
-    "uploadVoices": "Stimmen hochladen",
     "sections": "Bereiche des Stücks",
     "tabDetails": "Stammdaten",
     "tabVoices": "Stimmen & Vollständigkeit",
@@ -100,8 +96,18 @@
     "present": "Vorhanden",
     "substituted": "Mit Ersatz",
     "missing": "Fehlen",
-    "lineupHint": "Besetzung {{ ensemble }}: {{ count }} Stimmen. Fehlende Stimmen sehen Musiker:innen als „Stimme fehlt“ oder mit Ersatzstimme.",
-    "noLineup": "Für dieses Ensemble ist keine Besetzung hinterlegt. Lege sie in der Systemverwaltung unter Ensembles an.",
+    "lineupHint": {
+      "one": "Besetzung {{ ensemble }}: 1 Stimme. Fehlende Stimmen sehen Musiker:innen als „Stimme fehlt“ oder mit Ersatzstimme.",
+      "other": "Besetzung {{ ensemble }}: {{ count }} Stimmen. Fehlende Stimmen sehen Musiker:innen als „Stimme fehlt“ oder mit Ersatzstimme."
+    },
+    "noLineup": "Für „{{ ensemble }}“ ist noch keine Besetzung festgelegt. Deshalb lässt sich nicht zeigen, welche Stimmen fehlen.",
+    "setLineup": "Besetzung festlegen",
+    "askLineup": "Wende dich an die Notenwart:in.",
+    "noEnsemble": "Es gibt kein Ensemble, für das sich die Vollständigkeit prüfen lässt.",
+    "allSheets": "Vorhandene Stimmen",
+    "otherSheets": "Weitere Stimmen",
+    "otherSheetsHint": "Diese Stimmen gehören nicht zur Besetzung und zählen nicht zur Vollständigkeit.",
+    "noSheets": "Zu diesem Stück gibt es noch keine Notenblätter.",
     "pending": {
       "one": "1 Upload zu diesem Stück wartet auf die Prüfung.",
       "other": "{{ count }} Uploads zu diesem Stück warten auf die Prüfung."
@@ -112,7 +118,7 @@
     "deleteSheetTitle": "Notenblatt {{ voice }} löschen?",
     "deleteSheetText": "Das Notenblatt wird endgültig gelöscht. Musiker:innen sehen danach die Ersatzstimme oder „Stimme fehlt“.",
     "sheetDeleted": "Das Notenblatt {{ voice }} ist gelöscht.",
-    "substituteHint": "Ersatzstimmen legst du unter Noten / Stimmen & Instrumente fest.",
+    "substituteHint": "Ersatzstimmen legst du an anderer Stelle fest:",
     "foldersHint": "Die Nummer vergibst du in der jeweiligen Mappe.",
     "noFolders": "Das Stück ist in keiner Mappe.",
     "uploadVoice": "{{ voice }} hochladen"
@@ -169,7 +175,10 @@
       "other": "{{ count }} Stücke"
     },
     "deleteTitle": "Tag „{{ name }}“ löschen?",
-    "deleteText": "Der Tag wird von {{ count }} Stücken entfernt. Das lässt sich nicht rückgängig machen.",
+    "deleteText": {
+      "one": "Der Tag wird von 1 Stück entfernt. Das lässt sich nicht rückgängig machen.",
+      "other": "Der Tag wird von {{ count }} Stücken entfernt. Das lässt sich nicht rückgängig machen."
+    },
     "created": "Der Tag „{{ name }}“ ist angelegt.",
     "renamed": "Der Tag heißt jetzt „{{ name }}“.",
     "deleted": "Der Tag „{{ name }}“ ist gelöscht.",
@@ -207,7 +216,6 @@
     "visibilityHint": "Ausgeblendete Mappen bleiben erhalten, Musiker:innen sehen sie aber nicht mehr unter Mein Bereich / Mappen."
   },
   "folder": {
-    "showHint": "Musiker:innen von {{ ensemble }} sehen die Mappe unter Mein Bereich / Mappen.",
     "scores": "Stücke ({{ count }})",
     "numberHint": "Die Nummer gilt nur in dieser Mappe; die Liste ist nach Nummer sortiert. Mit dem optionalen Zusatz (ein Zeichen) sind z. B. 1a und 1b möglich. Ändern mit Enter oder beim Verlassen des Feldes.",
     "search": "In Mappe suchen",
@@ -240,15 +248,15 @@
     "archiveHint": "Vergangene Events wandern am Folgetag ins Archiv."
   },
   "event": {
-    "setlistCount": "{{ count }} Stücke in der Setlist",
+    "setlistCount": {
+      "one": "1 Stück in der Setlist",
+      "other": "{{ count }} Stücke in der Setlist"
+    },
     "setlist": "Setlist ({{ count }})",
-    "orderHint": "Reihenfolge per Ziehen oder mit den Pfeil-Buttons ändern, dann speichern.",
-    "discard": "Änderungen verwerfen",
-    "setlistSaved": "Die Setlist ist gespeichert.",
-    "unsaved": "Die Setlist hat ungespeicherte Änderungen.",
+    "orderHint": "Ändere die Reihenfolge durch Ziehen oder mit den Pfeilen.",
+    "removed": "„{{ title }}“ ist aus der Setlist entfernt.",
     "removeLabel": "{{ title }} aus der Setlist entfernen",
     "movedAnnounce": "{{ title }} steht jetzt an Position {{ position }} von {{ count }}.",
-    "removedAnnounce": "{{ title }} ist aus der Setlist entfernt.",
     "addedAnnounce": "{{ title }} ist an Position {{ position }} hinzugefügt.",
     "empty": "Die Setlist ist noch leer."
   },
@@ -413,6 +421,7 @@
     "inQueue": "in der Warteschlange",
     "previousUpload": "Vorheriger Upload",
     "nextUpload": "Nächster Upload",
+    "toQueue": "Zur Warteschlange",
     "noVoice": "Stimme offen",
     "preview": "Vorschau",
     "tools": "Vorschau-Werkzeuge",

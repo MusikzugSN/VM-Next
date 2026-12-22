@@ -4,7 +4,7 @@
 </div>
 
 @if (options.error()) {
-  <vm-page-problem [error]="options.error()" />
+  <vm-section-problem [error]="options.error()" (retry)="options.reload()" />
 } @else if (options.value(); as o) {
   <div class="grid items-start gap-4 xl:grid-cols-2">
     <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="mailing-recipients">
@@ -38,7 +38,7 @@
       <div class="flex flex-col gap-3 border-t pt-4">
         @if (resolved(); as r) {
           <div>
-            <div class="text-title-large">{{ 'members.mailing.recipients.count' | transloco: { count: r.recipients.length } }}</div>
+            <div class="text-title-large">{{ 'members.mailing.recipients.count' | tPlural: r.recipients.length }}</div>
             @if (!r.complete) {
               <p class="text-body-small text-muted-foreground">{{ 'members.mailing.recipients.incomplete' | transloco }}</p>
             }
@@ -122,7 +122,7 @@
   <section class="flex flex-col gap-3" aria-labelledby="mailing-history">
     <h2 id="mailing-history" class="text-title-large">{{ 'members.mailing.history.title' | transloco }}</h2>
     @if (history.error()) {
-      <vm-page-problem [error]="history.error()" />
+      <vm-section-problem [error]="history.error()" (retry)="history.reload()" />
     } @else if (history.value(); as h) {
       @if (h.items.length) {
         <div vm-card class="overflow-x-auto">

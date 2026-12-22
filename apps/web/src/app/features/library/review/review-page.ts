@@ -21,7 +21,7 @@ import {
 } from '@vm-web/shared';
 import { firstValueFrom, from, map, switchMap, tap } from 'rxjs';
 
-import { VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, VmTextarea, VmToastService } from '@vm-web/ui';
+import { VmButton, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmSelect, VmTextarea, VmToastService, VmTooltip } from '@vm-web/ui';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { onUploadCompleted } from '../../../core/actions/on-upload';
@@ -34,13 +34,14 @@ import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { ViewportService } from '../../../core/layout/viewport';
 import { ReviewCountStore } from '../../../core/review/review-count.store';
 import { ListState } from '../../../shared/ui/list-state';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { ScoreSearchSelect, type ChosenScore } from '../../../shared/ui/score-search-select';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { VoiceSelect } from '../../../shared/ui/voice-select';
 import { clampCrop, initialPages, isTypingTarget, NO_CROP, rotate, toTransforms, type CropMargins, type PageState } from './review-model';
 import { ReviewPreview } from './review-preview';
 import { selectOr, valueOr } from '../../../core/util/resource-value';
+import { uploadLabel } from '../../uploads/upload-label';
 import { isAbort, ScanConverter } from '../../uploads/scan-convert/scan-converter';
 import { FocusNewItems } from '../../../shared/ui/focus-new-items';
 
@@ -48,7 +49,7 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 @Component({
   selector: 'vm-library-review-page',
-  imports: [FocusNewItems, VmCheckbox, VmField, VmFieldLabel, VmFieldError, VmSelect,
+  imports: [FocusNewItems, VmTooltip, VmCheckbox, VmField, VmFieldLabel, VmFieldError, VmSelect,
     DatePipe,
     RouterLink,
     NgIcon,
@@ -57,7 +58,7 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
     VmButton, VmIconButton,
     VmTextarea,
     ListState,
-    PageProblem,
+    SectionProblem,
     ScoreSearchSelect,
     StatusBadge,
     VoiceSelect,
@@ -125,6 +126,8 @@ export class ReviewPage {
     params: () => (this.canConvert ? true : undefined),
     stream: () => this.api.get(apiUrl('uploads', 'uploadOptions'), uploadOptionsResponseSchema),
   });
+  protected readonly label = uploadLabel;
+  protected readonly reviewPath = APP_ROUTES.library.review;
   protected readonly originalBytes = rxResource({
     params: () => {
       const url = this.pdfUrl();

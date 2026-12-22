@@ -8,11 +8,11 @@ import { VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect } from '@vm-
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 
 @Component({
   selector: 'vm-status-history',
-  imports: [TranslocoPipe, DatePipe, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog, PageProblem],
+  imports: [TranslocoPipe, DatePipe, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './status-history.html',
 })

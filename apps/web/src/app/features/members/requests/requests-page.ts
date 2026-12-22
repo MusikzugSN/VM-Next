@@ -11,20 +11,22 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { MemberTasksCountStore } from '../../../core/members/member-tasks-count.store';
 import { FormDialog } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { ChangeRequestActions } from '../privacy/change-request-actions';
 import { ChangeRequestItem, changeTone } from '../privacy/change-request-item';
 import { RejectDialog } from '../privacy/reject-dialog';
 import { ApplicationDialog, applicationTone } from './application-dialog';
 import { NgIcon } from '@ng-icons/core';
 import { BackLink } from '../../../shared/ui/back-link';
+import { selectOr } from '../../../core/util/resource-value';
+import { TabNav } from '../../../shared/ui/tab-nav';
 
 type RequestState = (typeof REQUEST_STATES)[number];
 type RequestType = (typeof REQUEST_TYPES)[number];
 
 @Component({
   selector: 'vm-requests-page',
-  imports: [BackLink, NgIcon, TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, PageProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
+  imports: [TabNav, BackLink, NgIcon, TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmSelect, FormDialog, SectionProblem, ChangeRequestItem, RejectDialog, ApplicationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-page.html',
 })
@@ -38,7 +40,6 @@ export class RequestsPage {
   readonly tab = input<string>();
 
   protected readonly path = APP_ROUTES.members.taskRequests;
-  protected readonly states = REQUEST_STATES;
   protected readonly types = REQUEST_TYPES;
   protected readonly applicationId = signal<string | null>(null);
   protected readonly applicationOpen = signal(false);
@@ -48,6 +49,10 @@ export class RequestsPage {
     params: () => ({ state: this.state(), type: this.type() }),
     stream: ({ params }) => this.api.get(apiUrl('requests', 'inbox'), requestsInboxResponseSchema, params),
   });
+
+  protected readonly tabs = computed(() =>
+    REQUEST_STATES.map((id) => ({ id, labelKey: `members.requests.stateTabs.${id}`, count: id === 'open' ? selectOr(this.inbox, (v) => v.counts.open, 0) : null })),
+  );
 
   protected readonly detail = signal<ChangeRequest | null>(null);
   protected readonly detailOpen = signal(false);

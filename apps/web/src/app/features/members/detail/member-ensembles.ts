@@ -9,14 +9,14 @@ import { VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelec
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { TreeLabelPipe } from '../../../shared/ui/tree-label.pipe';
 
 type Assignment = MemberEnsemblesResponse['items'][number];
 
 @Component({
   selector: 'vm-member-ensembles',
-  imports: [TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem, TreeLabelPipe],
+  imports: [TranslocoPipe, NgIcon, DatePipe, VmButton, VmCard, VmField, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, SectionProblem, TreeLabelPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-ensembles.html',
 })

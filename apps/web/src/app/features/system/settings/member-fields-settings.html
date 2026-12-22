@@ -6,7 +6,7 @@
 </div>
 
 @if (fields.error()) {
-  <vm-page-problem [error]="fields.error()" />
+  <vm-section-problem [error]="fields.error()" (retry)="fields.reload()" />
 } @else if (items().length === 0 && fields.hasValue()) {
   <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ 'system.settings.memberFields.empty' | transloco }}</p>
 } @else {
@@ -20,7 +20,7 @@
             @if (field.options.length) {
               · {{ optionLabels(field) }}
             }
-            · {{ 'system.settings.memberFields.valueCount' | transloco: { count: field.valueCount } }}
+            · {{ 'system.settings.memberFields.valueCount' | tPlural: field.valueCount }}
           </span>
           <span class="text-body-medium">{{ 'system.settings.memberFields.purpose' | transloco: { purpose: field.purpose } }}</span>
         </span>

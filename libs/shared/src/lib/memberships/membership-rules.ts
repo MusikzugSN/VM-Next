@@ -49,6 +49,12 @@ export function roleOn(birthDate: string | null, referenceDay: string, limits: P
   return 'adult';
 }
 
+export function proofApplies(birthDate: string | null, referenceDay: string, limits: Pick<AgeLimits, 'childUntil' | 'trainingUntil'>, proof: TrainingProof | null): boolean {
+  if (!birthDate || proof) return true;
+  const age = ageOn(birthDate, referenceDay);
+  return age >= limits.childUntil && age < limits.trainingUntil;
+}
+
 export function occupancyOf(roles: readonly MembershipRole[]): Occupancy {
   const adults = roles.filter((r) => r === 'adult').length;
   return { adults, children: roles.length - adults };

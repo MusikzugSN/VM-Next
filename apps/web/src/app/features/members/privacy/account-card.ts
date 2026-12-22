@@ -1,13 +1,19 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { DatePipe, DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, type OnInit } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 import {
   apiUrl,
-  createIdpAccountResponseSchema,
+  APP_QUERY,
+  IDP_ACCOUNT_RESULTS,
+  idpInviteResponseSchema,
   linkableAccountsResponseSchema,
   memberAccountResponseSchema,
+  startIdpAccountResponseSchema,
+  type CreateIdpAccountBody,
+  type IdpAccountResult,
   type IdpInvite,
   type LinkableAccountsResponse,
   type MemberAccountResponse,
@@ -19,7 +25,7 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { RECORD_FORMS } from './consents-card';
 
 const USERNAME = /^[a-z0-9._-]{2,100}$/;
@@ -31,14 +37,17 @@ export function accountTone(state: State): 'success' | 'error' | 'warning' | 'ne
 
 @Component({
   selector: 'vm-account-card',
-  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, PageProblem],
+  imports: [TranslocoPipe, DatePipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldError, VmFieldLabel, VmIconButton, VmInput, VmSelect, FormDialog, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-card.html',
 })
-export class AccountCard {
+export class AccountCard implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
   private readonly confirm = inject(ConfirmService);
+  private readonly document = inject(DOCUMENT);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly memberId = input.required<string>();
   readonly name = input('');
@@ -58,7 +67,7 @@ export class AccountCard {
   protected readonly permissionDate = signal('');
   protected readonly permissionGrantedBy = signal('');
   protected readonly permissionError = signal(false);
-  protected readonly inviteFailed = signal(false);
+  protected readonly result = signal<IdpAccountResult | null>(null);
 
   protected readonly createOpen = signal(false);
   protected readonly username = signal('');
@@ -81,6 +90,20 @@ export class AccountCard {
         this.invite.set(data?.idp.invites[0] ?? 'link');
       });
     });
+  }
+
+  ngOnInit(): void {
+    void this.showResult();
+  }
+
+  private async showResult(): Promise<void> {
+    const result = IDP_ACCOUNT_RESULTS.find((r) => r === this.route.snapshot.queryParamMap.get(APP_QUERY.account));
+    if (!result) return;
+    this.result.set(result);
+    await this.router.navigate([], { relativeTo: this.route, queryParams: { [APP_QUERY.account]: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (result !== 'created' && result !== 'invite-failed') return;
+    const invite = await this.actions.run(() => firstValueFrom(this.api.post(apiUrl('members', 'takeIdpInvite', { memberId: this.memberId() }), {}, idpInviteResponseSchema)));
+    this.inviteLink.set(invite?.value.inviteLink ?? null);
   }
 
   protected openPermission(): void {
@@ -110,17 +133,22 @@ export class AccountCard {
   protected create(): void {
     if (!this.usernameValid() || this.busy()) return;
     const body = { username: this.username(), invite: this.invite() };
-    void runDialogSave({ busy: this.busy, open: this.createOpen }, async () => {
-      const done = await this.actions.runOnce(() => this.api.post(apiUrl('members', 'createIdpAccount', { memberId: this.memberId() }), body, createIdpAccountResponseSchema), {
-        success: { key: this.data()?.idp.managed ? 'members.account.created' : 'members.account.marked' },
-      });
-      if (done) {
-        this.saved.set(done.value.account);
-        this.inviteLink.set(done.value.inviteLink);
-        this.inviteFailed.set(!done.value.inviteSent);
-      }
-      return !!done;
+    this.result.set(null);
+    void runDialogSave({ busy: this.busy, open: this.createOpen }, () => (this.data()?.idp.managed ? this.continueAtIdentityServer(body) : this.markInvited(body)));
+  }
+
+  private async continueAtIdentityServer(body: CreateIdpAccountBody): Promise<boolean> {
+    const started = await this.actions.runOnce(() => this.api.post(apiUrl('members', 'startIdpAccount', { memberId: this.memberId() }), body, startIdpAccountResponseSchema));
+    if (started) this.document.location.assign(started.value.redirect);
+    return !!started;
+  }
+
+  private async markInvited(body: CreateIdpAccountBody): Promise<boolean> {
+    const done = await this.actions.runOnce(() => this.api.post(apiUrl('members', 'createIdpAccount', { memberId: this.memberId() }), body, memberAccountResponseSchema), {
+      success: { key: 'members.account.marked' },
     });
+    if (done) this.saved.set(done.value);
+    return !!done;
   }
 
   protected async openLink(): Promise<void> {

@@ -114,7 +114,7 @@ Regeln:
 | Anlegen | „Anlegen“, „{{Objekt}} anlegen“ | `plus` | filled im Seitenkopf | Ein neues eigenständiges Objekt entsteht (Stück, Mappe, Event, Tag, Stimme, Mitglied, Rolle, Ensemble, eigenes Feld). | Neu, Erstellen, Hinzufügen |
 | Hinzufügen | „Hinzufügen“, „{{Objekt}} hinzufügen“ | `list-plus` | outlined | Das aktuelle Objekt bekommt einen Eintrag dazu: vorhandenes Stück zur Mappe, Ehrung, Amt, Qualifikation, Notfallkontakt, Bedingung, Regel, Person. | Eintragen, Erfassen, Vermerken, Zuordnen |
 | Bearbeiten | „Bearbeiten“, „„{{name}}“ bearbeiten“ | `pencil` | Icon-Button bzw. outlined | Öffnet Dialog oder Formular zum Ändern, auch wenn nur der Name änderbar ist. | Umbenennen, Ändern, Korrigieren |
-| Speichern | „Speichern“ | – | filled | Übernimmt Eingaben eines Formulars oder Dialogs. | „Stück speichern“, „Setlist speichern“, „Übernehmen“ |
+| Speichern | „Speichern“ | – | filled | Übernimmt Eingaben eines Dialogs oder eines Formulars, das nicht automatisch speichert (siehe [Automatisch speichern](#automatisch-speichern)). | „Stück speichern“, „Setlist speichern“, „Übernehmen“ |
 | Speichern unter | „Als {{Objekt}} speichern“ | – | outlined | Legt aus der aktuellen Eingabe ein neues Objekt an (Liste, Vorlage). | |
 | Abbrechen | „Abbrechen“ | – | text | Schließt Dialog oder Formular ohne Änderung. | Verwerfen (außer im Rückfrage-Dialog „Änderungen verwerfen?“) |
 | Schließen | „Schließen“ | `x` (nur als Icon-Button im Kopf) | text | Schließt einen Dialog ohne Eingaben oder eine Ansicht. | |
@@ -127,7 +127,7 @@ Regeln:
 | Zurück | „Alle {{Objekte}}“ bzw. Name der Elternseite | `arrow-left` | text/Link über dem Titel | Hierarchisch eine Ebene höher (M3: Arrow back). | „Zurück“ ohne Ziel, `chevron-left` |
 | Vorheriges / Nächstes | „Vorherige Seite“, „Nächster Upload“ … | `chevron-left` / `chevron-right` | Icon-Button | Blättern in einer Folge. | |
 | Weiter / Zurück im Ablauf | „Weiter“, „Zurück“ | – | filled / text | Schritte eines mehrstufigen Ablaufs (Import, Antrag). | |
-| Hochladen | „Hochladen“, „{{Objekt}} hochladen“ | `upload` | tonal/filled | Datei geht an VM-Web (Noten, Logo). | `image-up` |
+| Hochladen | „Hochladen“, „{{Objekt}} hochladen“ | `upload` | tonal/filled | Datei geht an VM-Web (Noten, Logo). Der Upload-Dialog für Noten heißt überall „Noten hochladen“; an einer einzelnen fehlenden Stimme steht deren Name. | `image-up` |
 | Datei wählen | „Datei wählen“ | `paperclip` | outlined | Öffnet die Dateiauswahl, ohne schon hochzuladen (CSV für Import). | „CSV-Datei wählen“ |
 | Herunterladen | „Herunterladen“ | `download` | outlined; mehrere Formate → Menü | Datei vom Server. Formate als Menüeinträge: „PDF“, „Excel“, „CSV“, „JSON“, „ZIP“. | Exportieren, „Als ZIP“, „XLSX“, „Als Excel“ |
 | Importieren | „Importieren“ | `file-spreadsheet` | outlined | Startet den Import-Ablauf. | |
@@ -137,7 +137,7 @@ Regeln:
 | Erneut versuchen | „Erneut versuchen“ | `refresh-cw` | outlined | Wiederholt einen fehlgeschlagenen Vorgang oder eine Prüfung (Laden, Druckauftrag, Druckservice). | Erneut prüfen, Erneut senden (für Wiederholen) |
 | Senden | „Senden“, „An {{count}} senden“ | `send` | filled | Verschickt eine Nachricht oder einen Antrag; „Erneut senden“ für eine Bestätigungsmail. | Absenden, Antrag senden |
 | Vorgang abbrechen | „{{Vorgang}} abbrechen“ | `circle-stop` | outlined | Stoppt einen laufenden Vorgang (Druckauftrag, Umwandeln). | `x` |
-| Rückgängig | „Rückgängig“ | `undo-2` | text in der Snackbar | Macht die letzte Aktion rückgängig; auch „Import rückgängig machen“. | Zurücknehmen |
+| Rückgängig | „Rückgängig“ | `undo-2` | text in der Snackbar | Macht die letzte Aktion rückgängig; auch „Import rückgängig machen“ und „Änderungen rückgängig machen“ (Stand beim Öffnen der Seite, statt „Abbrechen“). | Zurücknehmen |
 | Zurücksetzen | „Auf Standard zurücksetzen“ | `rotate-ccw` | Menü/outlined | Stellt den Auslieferungs- oder geerbten Zustand her. | |
 | Filter | „Filter“ | `sliders-horizontal` | Icon-Button | Öffnet den Filter. | |
 | Anwenden | „Anwenden“ | – | filled | Übernimmt die Auswahl im Filterdialog in die Liste. | Anzeigen, Übernehmen |
@@ -208,8 +208,8 @@ Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts` (`ACT
 | Snackbar Fehler | Aktion schlägt fehl, ohne dass ein Feld schuld ist | `ActionRunner`, bleibt bis zum Schließen, angesagt über `role="alert"` | `circle-alert` | „Erneut versuchen“; startet die Aktion in einem Formular oder Dialog, ohne Aktion – der Fokus geht zurück auf den Absende-Button |
 | Infobox Information | Wissen für den Abschnitt | im Abschnitt, `vm-card variant="filled"` | `info`, `surface-container` | optional |
 | Infobox Warnung | Etwas fehlt oder hat Folgen, blockiert aber nicht | im Abschnitt | `triangle-alert`, `warning-container` | Pflicht: Weg zur Behebung |
-| Infobox Fehler | Abschnitt lädt nicht | im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
-| Seitenproblem | Seite kann ihr Element nicht laden | `vm-page-problem`, sonst nichts auf der Seite | – | Link zur Liste bzw. Mein Bereich |
+| Infobox Fehler | Abschnitt lädt nicht | `vm-section-problem` im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
+| Seitenproblem | Seite kann ihr Element nicht laden | `vm-page-problem`, sonst nichts auf der Seite | – | Link zur übergeordneten Liste (`backPath`, `backKey`), Mein Bereich nur ohne Liste; „Erneut versuchen“ außer bei „nicht gefunden“ |
 | Bestätigung | vor Endgültigem | Dialog | – | Abbrechen + Aktion |
 
 ### Satzmuster
@@ -247,8 +247,8 @@ Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts` (`ACT
 | Leer, nichts angelegt | – | Infobox Information mit Satz und „Anlegen“ (wenn das Recht da ist) |
 | Leer durch Suche/Filter | – | Satz „Kein … passt zur Suche.“ und „Filter zurücksetzen“ |
 | Element fehlt / kein Zugriff | nur `vm-page-problem` mit `notFoundKey="pages.notFound.titles.<element>"` | – |
-| Laden fehlgeschlagen | `vm-page-problem` mit „Erneut versuchen“ | dieselbe Infobox wie leer, Satz + „Erneut versuchen“ (Vorbild `features/me/start-page.html`) |
-| Ungespeichert | „Speichern“ aktiv, Hinweis „Es gibt ungespeicherte Änderungen.“ | |
+| Laden fehlgeschlagen | `vm-page-problem` mit „Erneut versuchen“ | `vm-section-problem`: dieselbe Infobox wie leer, Satz + „Erneut versuchen“ |
+| Automatisch gespeichert | `vm-save-state`: „Nicht gespeichert“ → „Speichert …“ → „Alle Änderungen sind gespeichert.“; Fehler mit „Erneut versuchen“ | |
 
 ## 6. Barrierefreiheit
 
@@ -274,7 +274,8 @@ Maßstab ist WCAG 2.2, Stufe AA (`requirements.md` › Nicht-funktionale Anforde
 
 | Ereignis | Fokus |
 | --- | --- |
-| Seitenwechsel | `h1` der neuen Seite |
+| Seitenwechsel | `h1` der neuen Seite, ohne Fokusrahmen: Überschriften bekommen den Fokus nur per Code |
+| Link auf einen Abschnitt (z. B. „Beheben“) | Überschrift oder Feld des Abschnitts, sobald er geladen ist |
 | Dialog öffnet | erstes Eingabefeld, ohne Feld der Dialogtitel; Bestätigungsdialog: „Abbrechen“ |
 | Dialog oder Menü schließt | das Element, das ihn geöffnet hat; gibt es das nicht mehr, wie „Zeile verschwindet“ |
 | Zeile verschwindet (Löschen, Entfernen, Archivieren) | nächste Zeile, sonst vorherige, sonst Überschrift der Liste |
@@ -330,6 +331,28 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 8. **Verbindliches prüfen lassen (3.3.4):** Was rechtlich bindet oder Personendaten an viele schickt (Aufnahmeantrag, Einwilligung, Rundmail), zeigt vor dem Senden eine Zusammenfassung oder lässt sich danach zurücknehmen (Bestätigungsmail, Zurückziehen, Widerruf).
 9. **Anmeldung (3.3.8):** VM-Web fragt selbst keine Passwörter ab; der Identity-Server ist dafür zuständig. Codes (Formular-Code auf `/einwilligung`) lassen sich einfügen und per Kamera scannen; Einfügen ist nie gesperrt.
 
+### Aktionen auf Formularseiten
+
+„Speichern“ und „Abbrechen“ stehen am Ende des Formulars, auf dem Desktop rechts; auf dem Handy untereinander mit der Hauptaktion oben. Bei langen Formularen bleibt die Leiste auf dem Desktop sichtbar (`sticky`). `*` tragen nur Felder, ohne die das Speichern nicht geht; Pflichtangaben, die nachgetragen werden dürfen, nennt ein Satz unter den Feldern.
+
+### Automatisch speichern
+
+Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch einen bewussten Abschluss gelten darf.
+
+| Automatisch | Mit „Speichern“ | Grund für den Knopf |
+| --- | --- | --- |
+| Stück und Mitglied: Stammdaten | Stück, Mitglied, Mappe, Event anlegen | Es gibt noch nichts zum Speichern. |
+| Mappe und Event mit Nummern und Setlist | Dialoge | „Abbrechen“ muss möglich sein. |
+| Benutzer: Stimmen | Rollen und Rechte | Eine halbe Änderung wirkt sofort auf Zugriffe. |
+| Besetzung, Druckregeln | Satzung & Regeln, Aufbewahrungsfristen | Eine Änderung erzeugt eine neue Fassung oder löscht Daten endgültig. |
+| Konfiguration: Verein & Anmeldung, Standardwerte, Uploads | Rechtliches, Online-Aufnahme, Mitgliedsnummern | Die Änderung ist öffentlich oder gilt sofort für neue Nummern. |
+
+1. **Zeitpunkt:** Texteingaben speichern 2 Sekunden nach der letzten Änderung und beim Verlassen des Formulars; Auswahlfelder, Schalter und Listen speichern sofort. Umgesetzt mit `autoSave()` (`core/forms/auto-save.ts`) und der Direktive `vmAutoSave` am Formular.
+2. **Anzeige:** Ein geändertes Feld trägt einen Punkt am Label, bis es gespeichert ist. `vm-save-state` zeigt den Stand an der Überschrift und sagt nur „gespeichert“ und Fehler an; eine Snackbar kommt nicht dazu.
+3. **Ungültiges wird nicht gesendet.** Der Fehler steht am Feld, sobald die Wartezeit abgelaufen ist oder der Fokus das Formular verlässt.
+4. **Scheitert das Speichern, bleibt die Eingabe stehen;** „Erneut versuchen“ sendet sie noch einmal. Von selbst wiederholt die App nichts.
+5. **Beim Verlassen der Seite oder des Reiters** wird zuerst gespeichert. Nur wenn das nicht geht, fragt die App „Verwerfen und verlassen“ oder „Hier bleiben“.
+
 ### Namen und Rollen
 
 1. **Icon-Buttons** haben ein `aria-label` nach dem [Aktionskatalog](#3-aktionen-gleicher-name-gleiches-icon), das Icon selbst `aria-hidden="true"` (4.1.2).
@@ -358,11 +381,14 @@ Meldungen, die ohne Fokuswechsel erscheinen, werden angesagt (4.1.3). Die Live-R
 | --- | --- | --- |
 | Ensemble | Hauptorchester, Jugendorchester … | Gruppe, Vereinsgruppe |
 | Rolle | benanntes Bündel von Rechten | Gruppe, Berechtigungsgruppe |
+| Systemadmin | Kennzeichen am Konto: darf alles, unabhängig von Rollen | Administrator:in, Admin |
+| Vereinsverwaltung | mitgelieferte Rolle mit allen Rechten | Administrator:in |
 | Mitglied | Person im Verein (Mitgliederverwaltung) | User |
 | Konto | Anmeldung einer Person bei VM-Web | Zugang, Account, Benutzerkonto |
 | Benutzer | Konto in der Systemverwaltung | User |
 | Stück | Werk mit Titel, Komponist … | Lied, Titel (als Objekt) |
 | Stimme | „Klarinette 2 in B“, immer mit Instrument | Part, Instrument allein |
+| Pflichtangabe | Wert, der bei jedem Mitglied stehen soll (Geburtsdatum, Eintritt, Anschrift …); das Speichern verhindert er nicht | Pflichtinformation, fehlende Angabe |
 | Notenblatt | PDF einer Stimme eines Stücks | Datei, Sheet |
 | Mappe | nummerierte Sammlung von Stücken | Ordner |
 | Event | Termin mit Setlist | Auftritt, Termin |

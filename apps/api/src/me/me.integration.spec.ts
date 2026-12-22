@@ -333,6 +333,16 @@ describe.skipIf(!TEST_DATABASE_URL)('Mein Bereich (TEST_DATABASE_URL)', () => {
       expect(await get('anna', `scores/${ids.polka}/overview?folderId=${ids.hiddenFolder}`)).toMatchObject({ status: 404, body: { code: 'folder-not-found' } });
     });
 
+    it('names the folder or event the score was opened from (M-4, M-5)', async () => {
+      const context = async (query: string, scoreId = ids.eventOnly) => (await get('anna', `scores/${scoreId}/overview${query}`)).body;
+      expect((await context('')).context).toBeNull();
+      expect((await context(`?folderId=${ids.marschbuch}`, ids.polka)).context).toEqual({ kind: 'folder', id: ids.marschbuch, name: 'Marschbuch' });
+      expect((await context(`?eventId=${ids.todayEvent}`)).context).toMatchObject({ kind: 'event', id: ids.todayEvent });
+      for (const eventId of [ids.youthEvent, ids.hiddenEvent]) expect((await context(`?eventId=${eventId}`)).code).toBe('event-not-found');
+      expect((await context(`?eventId=${ids.pastEvent}`)).code).toBe('event-not-found');
+      expect((await context(`?folderId=${ids.marschbuch}&eventId=${ids.todayEvent}`)).code).toBe('validation-failed');
+    });
+
     it('makes scores visible through released events too', async () => {
       // this score is in no folder, only in the setlist of a released event
       expect((await get('anna', `scores/${ids.eventOnly}/overview`)).body).toMatchObject({ title: 'Nur im Event', availability: 'missing' });

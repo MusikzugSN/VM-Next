@@ -1,9 +1,11 @@
-<a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
-  <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.roles.all' | transloco }}
-</a>
+@if (!details.error() && !catalog.error()) {
+  <a [routerLink]="listPath" class="inline-flex min-h-target items-center gap-1 self-start font-medium no-underline">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ 'system.roles.all' | transloco }}
+  </a>
+}
 
 @if (details.error() || catalog.error()) {
-  <vm-page-problem [error]="details.error() ?? catalog.error()" notFoundKey="pages.notFound.titles.role" />
+  <vm-page-problem [error]="details.error() ?? catalog.error()" notFoundKey="pages.notFound.titles.role" [backPath]="listPath" backKey="system.roles.all" (retry)="details.reload(); catalog.reload()" />
 } @else if (role(); as r) {
   <vm-name-dialog [(open)]="renaming" titleKey="common.actions.editNamed" [titleParams]="{ name: r.name }" labelKey="system.common.name" submitKey="common.actions.save" [initial]="r.name" [save]="rename" />
   <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -23,6 +25,10 @@
     </div>
 
   <p class="text-muted-foreground">{{ 'system.role.intro' | transloco }}</p>
+
+  @if (grantsEverything()) {
+    <p class="text-muted-foreground">{{ 'system.role.notSystemAdmin' | transloco }}</p>
+  }
 
   @if (grantsClub()) {
     <div role="status" class="flex items-start gap-2 rounded-medium bg-destructive-soft p-4 text-destructive-ink">

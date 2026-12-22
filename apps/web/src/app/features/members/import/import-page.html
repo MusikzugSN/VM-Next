@@ -20,25 +20,42 @@
   }
   @case ('preview') {
     @if (preview(); as p) {
-      <vm-import-preview [preview]="p" [targetNames]="targetNames()" (changed)="preview.set($event)" (back)="backToMapping()" (committed)="committed($event)" />
+      <vm-import-preview [preview]="p" [targetNames]="targetNames()" (changed)="preview.set($event)" (back)="backToMapping()" (committed)="committed()" />
     }
   }
   @case ('done') {
     @if (result(); as r) {
       <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-done">
-        <h2 id="h-done" class="text-title-large">{{ 'members.import.done.title' | transloco }}</h2>
-        <p>{{ 'members.import.done.summary' | transloco: { created: r.created, updated: r.updated, skipped: r.skipped } }}</p>
-        <p class="text-body-medium text-muted-foreground">{{ 'members.import.done.rollbackUntil' | transloco: { date: (r.rollbackUntil | date: 'dd.MM.yyyy HH:mm') } }}</p>
-        @if (r.created && canWrite()) {
-          <p class="rounded-small bg-primary-soft p-3 text-body-medium">{{ 'members.import.done.formsHint' | transloco }}</p>
-          <div class="flex flex-wrap gap-2">
-            @if (batchId(); as b) {
-              <a vm-button variant="filled" class="no-underline" [href]="batchUrl(b)" download><ng-icon name="lucideDownload" aria-hidden="true" />{{ 'members.import.done.download' | transloco }}</a>
-            } @else {
-              <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="issueForms()">{{ 'members.import.done.forms' | transloco: { count: r.created } }}</button>
+        @if (r.state === 'rolled-back') {
+          <h2 id="h-done" class="text-title-large">{{ 'members.import.done.rolledBackTitle' | transloco }}</h2>
+          <p>{{ 'members.import.done.rolledBackText' | transloco: { file: r.fileName } }}</p>
+        } @else {
+          <h2 id="h-done" class="text-title-large">{{ 'members.import.done.title' | transloco }}</h2>
+          <p>{{ 'members.import.done.summary' | transloco: r.counts }}</p>
+          <p class="text-body-medium text-muted-foreground">
+            @switch (r.rollback.state) {
+              @case ('possible') {
+                {{ 'members.import.done.rollbackUntil' | transloco: { date: (r.rollback.until | date: 'dd.MM.yyyy HH:mm') } }}
+              }
+              @case ('edited') {
+                {{ 'members.import.history.blocked' | tPlural: r.rollback.blockedCount }}
+              }
+              @case ('expired') {
+                {{ 'members.import.history.expired' | transloco: { date: (r.rollback.until | date: 'dd.MM.yyyy') } }}
+              }
             }
-            <a vm-button variant="outlined" class="no-underline" [routerLink]="membersPath">{{ 'members.import.done.toMembers' | transloco }}</a>
-          </div>
+          </p>
+          @if (r.counts.created && canWrite()) {
+            <p class="rounded-small bg-primary-soft p-3 text-body-medium">{{ (r.batch && !r.batch.pdfAvailable ? 'members.import.done.formsGone' : 'members.import.done.formsHint') | transloco }}</p>
+            <div class="flex flex-wrap gap-2">
+              @if (r.batch?.pdfAvailable && r.batch; as b) {
+                <a vm-button variant="filled" class="no-underline" [href]="batchUrl(b.id)" download><ng-icon name="lucideDownload" aria-hidden="true" />{{ 'members.import.done.download' | transloco }}</a>
+              } @else {
+                <button vm-button variant="filled" type="button" [zLoading]="busy()" (click)="issueForms()">{{ 'members.import.done.forms' | tPlural: r.counts.created }}</button>
+              }
+              <a vm-button variant="outlined" class="no-underline" [routerLink]="membersPath">{{ 'members.import.done.toMembers' | transloco }}</a>
+            </div>
+          }
         }
         <a [routerLink]="path" class="self-start">{{ 'members.import.done.again' | transloco }}</a>
       </section>
@@ -48,20 +65,14 @@
     <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="h-upload">
       <h2 id="h-upload" class="text-title-large">{{ 'members.import.upload.title' | transloco }}</h2>
       <div class="flex flex-col gap-2">
-        <span id="import-mode" class="text-label-large">{{ 'members.import.upload.mode' | transloco }}</span>
-        <div role="group" aria-labelledby="import-mode" class="flex w-full overflow-hidden rounded-small border border-input md:w-fit">
-          @for (m of modes(); track m; let first = $first) {
-            <button
-              type="button"
-              class="inline-flex min-h-target flex-1 items-center justify-center px-4 font-medium md:flex-none xl:min-h-9"
-              [class]="(first ? '' : 'border-s border-input ') + (mode() === m ? 'bg-primary-soft text-primary' : 'hover:bg-muted')"
-              [attr.aria-pressed]="mode() === m"
-              (click)="mode.set(m)"
-            >
-              {{ 'members.import.modes.' + m + '.title' | transloco }}
-            </button>
+        <fieldset class="flex flex-wrap gap-2">
+          <legend class="mb-2 text-label-large">{{ 'members.import.upload.mode' | transloco }}</legend>
+          @for (m of modes(); track m) {
+            <label class="flex min-h-target cursor-pointer items-center gap-2 rounded-medium border px-3" [class.border-primary]="mode() === m">
+              <input type="radio" name="import-mode" class="accent-primary" [checked]="mode() === m" (change)="mode.set(m)" />{{ 'members.import.modes.' + m + '.title' | transloco }}
+            </label>
           }
-        </div>
+        </fieldset>
         <p class="text-body-small text-muted-foreground">{{ 'members.import.modes.' + mode() + '.text' | transloco }}</p>
       </div>
       <div class="flex flex-col gap-2">
@@ -139,10 +150,21 @@
               <td class="px-3 py-2 text-end whitespace-nowrap">
                 @if (h.state === 'uploaded' || h.state === 'validated') {
                   <a vm-button variant="text" size="sm" class="no-underline" [routerLink]="path" [queryParams]="{ run: h.id }">{{ 'members.import.history.continue' | transloco }}</a>
+                } @else {
+                  <a vm-button variant="text" size="sm" class="no-underline" [routerLink]="path" [queryParams]="{ run: h.id }">{{ 'common.actions.open' | transloco }}</a>
                 }
-                @if (h.canRollback) {
-                  <button vm-button variant="text" size="sm" type="button" (click)="rollback(h.id, h.fileName)">{{ 'members.import.history.rollback' | transloco }}</button>
-                  <span class="block text-body-small text-muted-foreground">{{ 'members.import.history.until' | transloco: { date: (h.rollbackUntil | date: 'dd.MM.yyyy') } }}</span>
+                @switch (h.rollback.state) {
+                  @case ('possible') {
+                    <button vm-button variant="text" size="sm" type="button" (click)="rollback(h.id, h.fileName)">{{ 'members.import.history.rollback' | transloco }}</button>
+                    <span class="block text-body-small text-muted-foreground">{{ 'members.import.history.until' | transloco: { date: (h.rollback.until | date: 'dd.MM.yyyy') } }}</span>
+                  }
+                  @case ('edited') {
+                    <button vm-button variant="text" size="sm" type="button" (click)="showBlockers(h.id)">{{ 'members.import.history.showBlockers' | transloco }}</button>
+                    <span class="block text-body-small whitespace-normal text-muted-foreground">{{ 'members.import.history.blocked' | tPlural: h.rollback.blockedCount }}</span>
+                  }
+                  @case ('expired') {
+                    <span class="block text-body-small text-muted-foreground">{{ 'members.import.history.expired' | transloco: { date: (h.rollback.until | date: 'dd.MM.yyyy') } }}</span>
+                  }
                 }
               </td>
             </tr>
@@ -154,3 +176,7 @@
     <p class="text-muted-foreground">{{ 'members.import.history.none' | transloco }}</p>
   }
 </section>
+
+@if (blockedRun(); as runId) {
+  <vm-import-blockers-dialog [(open)]="blockersOpen" [runId]="runId" />
+}

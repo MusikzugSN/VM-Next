@@ -3,6 +3,8 @@
   "intro": "Fülle den Antrag aus. Du bekommst danach eine E-Mail, mit der du ihn bestätigst. Der Vorstand meldet sich, sobald er ihn geprüft hat.",
   "closedTitle": "Online-Antrag nicht verfügbar",
   "closedText": "{{ club }} nimmt keine Anträge online an. Wende dich direkt an den Verein.",
+  "contact": "Kontakt im Impressum",
+  "toStart": "Zur Startseite",
   "sentTitle": "Fast geschafft",
   "sentText": "Wir haben dir eine E-Mail an {{ email }} geschickt. Bestätige deinen Antrag mit dem Link darin.",
   "aboutYou": "Über dich",

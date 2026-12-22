@@ -11,6 +11,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { isApiProblem } from '../../core/api/api-problem';
 import { BrandingStore } from '../../core/branding/branding.store';
 import { ClubLogo } from '../../core/branding/club-logo';
+import { SectionProblem } from '../../shared/ui/section-problem';
 import { LegalLinks } from '../../core/legal/legal-links';
 import { RequiredHint } from '../../shared/ui/required-hint';
 import { FormProblems } from '../../shared/ui/form-problems';
@@ -21,7 +22,7 @@ type Guardian = Record<'firstName' | 'lastName' | 'phone' | 'email', string>;
 
 @Component({
   selector: 'vm-join-page',
-  imports: [NgIcon, FormProblems, RequiredHint, RouterLink, TranslocoPipe, DecimalPipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, ClubLogo, LegalLinks],
+  imports: [SectionProblem, NgIcon, FormProblems, RequiredHint, RouterLink, TranslocoPipe, DecimalPipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, ClubLogo, LegalLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './join-page.html',
 })
@@ -31,6 +32,7 @@ export class JoinPage {
   private readonly branding = inject(BrandingStore);
 
   protected readonly homePath = DEFAULT_APP_PATH;
+  protected readonly imprint = computed(() => this.branding.branding()?.imprint ?? null);
   protected readonly privacyPath = APP_ROUTES.privacy;
   protected readonly genders = MEMBER_GENDERS;
   protected readonly form = rxResource({ stream: () => this.api.get(apiUrl('join', 'form'), joinFormResponseSchema) });

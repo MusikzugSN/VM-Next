@@ -12,14 +12,23 @@
     @if (i.alreadyExited) {
       <p role="alert" class="rounded-medium bg-warning-soft p-3 text-warning-ink">{{ 'errors.already-exited' | transloco }}</p>
     }
+    <label vm-field>
+      <span vm-field-label>{{ 'members.exit.reason' | transloco }} *</span>
+      <select aria-required="true" vm-select cdkFocusInitial [value]="reasonKey()" (change)="chooseReason($any($event.target).value)">
+        <option value="">{{ 'members.exit.chooseReason' | transloco }}</option>
+        @for (r of i.reasons; track r.key) {
+          <option [value]="r.key" [selected]="r.key === reasonKey()">{{ r.name }}</option>
+        }
+      </select>
+    </label>
     <div class="grid gap-3 sm:grid-cols-2">
+      @if (needsNotice()) {
       <label vm-field>
         <span vm-field-label>{{ 'members.exit.noticeDate' | transloco }} *</span>
         <input
           aria-required="true"
           vm-input
           type="date"
-          cdkFocusInitial
           [max]="i.today"
           [value]="noticeDate()"
           (change)="noticeDate.set($any($event.target).value)"
@@ -30,13 +39,16 @@
           <span vm-field-error id="exit-notice-error">{{ 'validation.' + code | transloco }}</span>
         }
       </label>
+      }
       <label vm-field>
-        <span vm-field-label>{{ 'members.exit.exitDate' | transloco }} *</span>
-        <input aria-required="true" vm-input type="date" [min]="i.minExitDate" [value]="exitDate()" (change)="exitDate.set($any($event.target).value)" aria-describedby="exit-hint" [attr.aria-invalid]="shortened() ? 'true' : null" />
+        <span vm-field-label>{{ (deceased() ? 'members.exit.deathDate' : 'members.exit.exitDate') | transloco }} *</span>
+        <input aria-required="true" vm-input type="date" [min]="i.minExitDate" [max]="deceased() ? i.today : null" [value]="exitDate()" (change)="exitDate.set($any($event.target).value)" aria-describedby="exit-hint" [attr.aria-invalid]="shortened() ? 'true' : null" />
       </label>
     </div>
     <p id="exit-hint" class="text-body-medium text-muted-foreground">
+      @if (needsNotice()) {
       {{ 'members.exit.earliest' | transloco: { date: (i.earliestExitDate | date: 'dd.MM.yyyy'), notice: ('members.exit.notice.' + i.notice.unit | tPlural: i.notice.amount), until: ('members.exit.until.' + i.notice.until | transloco) } }}
+      }
       {{ 'members.exit.lastDay' | transloco }}
     </p>
     @if (shortened()) {
@@ -48,15 +60,6 @@
         </label>
       </div>
     }
-    <label vm-field>
-      <span vm-field-label>{{ 'members.exit.reason' | transloco }} *</span>
-      <select aria-required="true" vm-select [value]="reasonKey()" (change)="reasonKey.set($any($event.target).value)">
-        <option value="">{{ 'members.exit.chooseReason' | transloco }}</option>
-        @for (r of i.reasons; track r.key) {
-          <option [value]="r.key" [selected]="r.key === reasonKey()">{{ r.name }}</option>
-        }
-      </select>
-    </label>
     @if (i.account.status === 'active') {
       <vm-toggle-field
         [label]="'members.exit.lockAccount' | transloco: { name: i.account.name }"

@@ -1,4 +1,4 @@
-import { evaluateRows, type ImportContext, type StoredRow } from './import-rows';
+import { countGaps, evaluateRows, type ImportContext, type StoredRow } from './import-rows';
 
 const TYPE = '01900000-0000-7000-8000-000000001201';
 const ENSEMBLE = '01900000-0000-7000-8000-000000001202';
@@ -41,7 +41,7 @@ describe('evaluateRows (V-53)', () => {
     );
     const [child] = evaluateRows([row(['', 'Kim', 'Kind', '2015-01-01', '', '', '', 'A', '', '', '', '', '', ''])], context());
     expect(child).toMatchObject({ state: 'ok', errors: [] });
-    expect(child.warnings.map((w) => `${w.field}:${w.code}`)).toEqual(['guardianLastName:guardian_missing', 'entryDate:missing', 'street:missing', 'postalCode:missing', 'city:missing']);
+    expect(child.warnings.map((w) => `${w.field}:${w.code}`)).toEqual(['guardianLastName:guardian_missing', 'entryDate:entry_date_today', 'street:missing', 'postalCode:missing', 'city:missing']);
     expect(child.data?.guardian).toBeNull();
   });
 
@@ -94,12 +94,95 @@ describe('evaluateRows (V-53)', () => {
       [row(['0099', 'A', 'B', '', '', '', '', '', '', '', '', '', '', '']), row(['0100', 'C', 'D', '', '', '', '', '', '', '', '', '', '', '']), row(['0100', 'E', 'F', '', '', '', '', '', '', '', '', '', '', ''])],
       context({ takenNumbers: new Set(['0001', '0099']) }),
     );
-    expect(rows.map((r) => r.errors)).toEqual([[{ field: 'memberNumber', code: 'number_taken' }], [], [{ field: 'memberNumber', code: 'duplicate_in_file' }]]);
+    expect(rows.map((r) => r.errors)).toEqual([[{ field: 'memberNumber', code: 'number_taken' }], [], [{ field: 'memberNumber', code: 'duplicate_in_file', otherRow: rows[1].rowNumber }]]);
   });
 
   it('allows one row per member when adding data (V-53)', () => {
     const ctx = context({ mode: 'update', mapping: { columns: { 0: 'memberNumber', 1: 'city' }, valueMapping: {} } });
     const [first, second] = evaluateRows([row(['0001', 'Heilbronn']), row(['0001', 'Talheim'])], ctx);
-    expect([first.state, second.state, second.errors]).toEqual(['ok', 'error', [{ field: 'memberNumber', code: 'duplicate_in_file' }]]);
+    expect([first.state, second.state, second.errors]).toEqual(['ok', 'error', [{ field: 'person', code: 'duplicate_in_file', otherRow: first.rowNumber }]]);
+  });
+
+  const person = (first: string, last: string, extra: Record<number, string> = {}) => row(Array.from({ length: 14 }, (_, i) => extra[i] ?? (i === 1 ? first : i === 2 ? last : '')));
+  const home = { 4: 'Weg 5', 5: '74388', 6: 'Talheim' };
+
+  it('names the first row of a person that is listed again (V-53)', () => {
+    const rows = evaluateRows([person('Eva', 'Ehe'), person('Eva', 'Ehe'), person('Eva', 'Ehe'), person('Ole', 'Ehe')], context());
+    expect(rows.map((r) => r.errors)).toEqual([[], [{ field: 'person', code: 'duplicate_in_file', otherRow: rows[0].rowNumber }], [{ field: 'person', code: 'duplicate_in_file', otherRow: rows[0].rowNumber }], []]);
+  });
+
+  it('reports one message per field with a wrong date (V-53)', () => {
+    const [wrong, empty] = evaluateRows([person('A', 'B', { 3: '31.02.2010' }), person('C', 'D')], context());
+    const about = (r: typeof wrong) => [...r.errors, ...r.warnings].filter((e) => e.field === 'birthDate').map((e) => e.code);
+    expect([about(wrong), about(empty)]).toEqual([['invalid_date'], ['missing']]);
+  });
+
+  it('fills gaps from the defaults of the run but keeps values of the row (V-53)', () => {
+    const rows = [person('A', 'B'), person('C', 'D', { 7: 'P', 8: 'HO' }), person('E', 'F', { 7: 'X' })];
+    const open = evaluateRows(rows, context());
+    expect(countGaps(open, context())).toEqual({ membership: 3, ensemble: 2, entryDate: 3, status: 2 });
+    expect(open[2].warnings).toContainEqual({ field: 'status', code: 'status_default' });
+    const filled = context({ defaults: { modelKey: 'active', ensembleIds: [ENSEMBLE], statusKey: 'passive', entryDate: '2020-05-01' }, statusKeys: ['active', 'passive'] });
+    const result = evaluateRows(rows, filled);
+    expect(countGaps(result, filled)).toEqual({ membership: 0, ensemble: 0, entryDate: 0, status: 0 });
+    expect(result.map((r) => r.data)).toEqual([
+      expect.objectContaining({ modelKey: 'active', statusKey: 'passive', statusFrom: '2020-05-01', ensembleIds: [ENSEMBLE] }),
+      expect.objectContaining({ statusKey: 'passive', ensembleIds: [ENSEMBLE] }),
+      expect.objectContaining({ statusKey: 'passive' }),
+    ]);
+    expect(evaluateRows([person('G', 'H', { 7: 'A' })], filled)[0].data?.statusKey).toBe('active');
+  });
+
+  it('keeps a value that is mapped to "do not import" free of defaults (V-53)', () => {
+    const { mapping } = context();
+    const own = context({
+      defaults: { modelKey: 'active', ensembleIds: [ENSEMBLE], statusKey: null, entryDate: null },
+      mapping: { columns: { ...mapping.columns, 9: 'model' }, valueMapping: { ...mapping.valueMapping, model: { keine: null } } },
+    });
+    const [none, empty] = evaluateRows([person('A', 'B', { 8: 'JO', 9: 'keine' }), person('C', 'D')], own);
+    expect(none.data).toMatchObject({ modelKey: null, ensembleIds: [] });
+    expect(none.gaps).not.toEqual(expect.arrayContaining(['membership']));
+    expect(none.gaps).not.toEqual(expect.arrayContaining(['ensemble']));
+    expect(empty.data).toMatchObject({ modelKey: 'active', ensembleIds: [ENSEMBLE] });
+  });
+
+  it('tells families from people at the same address (V-9)', () => {
+    const kinds = (names: [string, string][]) => evaluateRows(names.map(([first, last]) => person(first, last, home)), context()).map((r) => [r.familyKind, r.familyKey]);
+    expect(kinds([['A', 'Müller-Lang'], ['B', 'müller']])).toEqual([['family', 'weg 5|74388|talheim'], ['family', 'weg 5|74388|talheim']]);
+    expect(kinds([['A', 'Eins'], ['B', 'Zwei']]).map(([kind]) => kind)).toEqual(['same-address', 'same-address']);
+    expect(kinds([['A', 'Eins'], ['B', 'Eins'], ['C', 'Zwei'], ['D', 'Zwei'], ['E', 'Drei']])).toEqual([
+      ['family', 'weg 5|74388|talheim|eins'],
+      ['family', 'weg 5|74388|talheim|eins'],
+      ['family', 'weg 5|74388|talheim|zwei'],
+      ['family', 'weg 5|74388|talheim|zwei'],
+      [null, null],
+    ]);
+  });
+
+  it('ignores name particles when it looks for families and guardians (V-3)', () => {
+    const rows = [person('Mia', 'von Berg', { ...home, 3: '15.05.2015' }), person('Karl', 'von Stein', { ...home, 3: '01.01.1980' })];
+    const [child, adult] = evaluateRows(rows, context());
+    expect([child.familyKind, adult.familyKind]).toEqual(['same-address', 'same-address']);
+    expect(child.guardianCandidates).toEqual([]);
+  });
+
+  it('leaves the gap when the default entry date is before the birth (V-53)', () => {
+    const defaults = { modelKey: null, ensembleIds: [], statusKey: null, entryDate: '2010-01-01' };
+    const [row] = evaluateRows([person('Mia', 'Berg', { ...home, 3: '15.05.2015' })], context({ defaults }));
+    expect(row.state).toBe('ok');
+    expect(row.gaps).toContain('entryDate');
+    expect(row.data?.fields.entryDate).toBeNull();
+  });
+
+  it('suggests adults of the household as guardians, also without a family model (V-3)', () => {
+    const rows = [person('Kim', 'Fam', { ...home, 3: '2015-01-01' }), person('Pia', 'Fam', { ...home, 3: '1985-01-01' }), person('Uwe', 'Fremd', { ...home, 3: '1985-01-01' })];
+    const [child] = evaluateRows(rows, context({ familyModelKey: null }));
+    expect([child.familyKey, child.guardianCandidates, child.guardianRowIds]).toEqual([null, [rows[1].id], []]);
+    expect(child.warnings.map((w) => w.code)).toContain('guardian_missing');
+    const [accepted] = evaluateRows(rows, context({ acceptedGuardians: { [rows[0].id]: [rows[1].id, rows[2].id] } }));
+    expect(accepted.guardianRowIds).toEqual([rows[1].id]);
+    expect(accepted.warnings.map((w) => w.code)).not.toContain('guardian_missing');
+    const [skipped] = evaluateRows([rows[0], { ...rows[1], skipped: true }], context({ acceptedGuardians: { [rows[0].id]: [rows[1].id] } }));
+    expect(skipped.guardianRowIds).toEqual([]);
   });
 });

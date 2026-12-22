@@ -31,7 +31,7 @@ export class ArchiveService {
     const today = this.scope.today();
     const settings = await this.retention.get();
     const content = await this.statute.at(today);
-    const rows = await this.repo.exited(this.scope.condition(access, 'member.read', members.id));
+    const rows = await this.repo.exited(this.scope.condition(access, 'member.read', members.id), today);
     const items = [];
     for (const row of rows) {
       const due = reducesOn(row.exit.validFrom, settings.archiveYears);
@@ -53,19 +53,20 @@ export class ArchiveService {
   }
 
   async reduceNow(memberId: string): Promise<void> {
-    const rows = await this.repo.exited(undefined);
-    if (!rows.some((r) => r.id === memberId)) throw ProblemException.conflict('conflict', 'Only exited members can be reduced');
+    const today = this.scope.today();
     const settings = await this.retention.get();
-    if (!(await this.repo.reduce(memberId, settings.keepOffices))) throw ProblemException.conflict('conflict', 'Already reduced');
-    this.audit.change({ field: 'member.reduced', oldValue: null, newValue: this.scope.today() });
+    const result = await this.repo.reduce(memberId, settings.keepOffices, today);
+    if (result === 'not-exited') throw ProblemException.conflict('conflict', 'Only exited members can be reduced');
+    if (result === 'already-reduced') throw ProblemException.conflict('conflict', 'Already reduced');
+    this.audit.change({ field: 'member.reduced', oldValue: null, newValue: today });
   }
 
   async dueForReduction(today: string): Promise<string[]> {
     const settings = await this.retention.get();
-    return (await this.repo.exited(undefined)).filter((r) => !r.reducedAt && reducesOn(r.exit.validFrom, settings.archiveYears) <= today).map((r) => r.id);
+    return (await this.repo.exited(undefined, today)).filter((r) => !r.reducedAt && reducesOn(r.exit.validFrom, settings.archiveYears) <= today).map((r) => r.id);
   }
 
-  async reduce(memberId: string): Promise<boolean> {
-    return this.repo.reduce(memberId, (await this.retention.get()).keepOffices);
+  async reduce(memberId: string, today: string): Promise<boolean> {
+    return (await this.repo.reduce(memberId, (await this.retention.get()).keepOffices, today)) === 'reduced';
   }
 }

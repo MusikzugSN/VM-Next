@@ -7,6 +7,7 @@ import {
   nextReferenceDay,
   occupancyOf,
   referenceDayFor,
+  proofApplies,
   roleOn,
   suggestedProofUntil,
   yearEndActiveFrom,
@@ -97,11 +98,16 @@ export class MembershipsService {
     const member = await this.repo.member(memberId);
     if (!member) throw ProblemException.notFound();
     const canWrite = await this.isWritable(access, memberId);
+    const proof = proofOf(member);
+    const referenceDays = [referenceDayFor(ctx.today, ctx.now.ageLimits.referenceDate), ctx.referenceDay];
+    const startsWithEntry = !!member.entryDate && member.entryDate <= ctx.today && !(await this.repo.hadMembership(memberId));
     this.audit.subjects([memberId, ...(record?.persons.filter((p) => p.readable).map((p) => p.memberId) ?? [])]);
     return {
       membership: record ? await this.build(record, ctx) : null,
       trainingProof: member.proofOn && member.proofUntil ? { provedOn: member.proofOn, until: member.proofUntil } : null,
       proofMonths: ctx.now.ageLimits.trainingProofMonths,
+      proofApplicable: referenceDays.some((day) => proofApplies(member.birthDate, day, ctx.now.ageLimits, proof)),
+      defaultFrom: startsWithEntry && member.entryDate ? member.entryDate : ctx.today,
       today: ctx.today,
       canWrite,
       models: modelRefs(ctx.now),

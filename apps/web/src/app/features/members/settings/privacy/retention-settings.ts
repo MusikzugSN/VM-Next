@@ -6,12 +6,12 @@ import { VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput } from '@v
 
 import { ActionRunner } from '../../../../core/actions/action-runner';
 import { ApiClient } from '../../../../core/api/api-client';
-import { PageProblem } from '../../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../../shared/ui/section-problem';
 import { FormProblems } from '../../../../shared/ui/form-problems';
 
 @Component({
   selector: 'vm-retention-settings',
-  imports: [FormProblems, TranslocoPipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, PageProblem],
+  imports: [FormProblems, TranslocoPipe, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './retention-settings.html',
 })

@@ -10,12 +10,6 @@ interface LoginRequest {
   codeVerifier: string;
 }
 
-export interface IdpTokens {
-  accessToken: string;
-  refreshToken: string | null;
-  expiresAt: number | null;
-}
-
 export interface IdentityClaims {
   sub: string;
   name: string | null;
@@ -23,11 +17,7 @@ export interface IdentityClaims {
   picture: string | null;
   idToken: string | null;
   emailVerified?: boolean;
-  tokens?: IdpTokens | null;
-}
-
-function tokensOf(response: { access_token: string; refresh_token?: string; expires_in?: number }, now = Date.now()): IdpTokens {
-  return { accessToken: response.access_token, refreshToken: response.refresh_token ?? null, expiresAt: response.expires_in ? now + response.expires_in * 1000 : null };
+  accessToken?: string;
 }
 
 export const OIDC_CLIENT = Symbol('OidcClient');
@@ -35,7 +25,6 @@ export const OIDC_CLIENT = Symbol('OidcClient');
 export interface IOidcClient {
   createLoginRequest(): Promise<LoginRequest>;
   completeLogin(callbackQuery: string, checks: { state: string; nonce: string; codeVerifier: string }): Promise<IdentityClaims>;
-  refresh(refreshToken: string): Promise<IdpTokens>;
   endSessionUrl(idToken: string | null, postLogoutRedirectUri: string): Promise<string | null>;
 }
 
@@ -95,13 +84,7 @@ export class OpenIdClient implements IOidcClient {
       picture ??= text(info.picture);
       emailVerified ||= info.email_verified === true;
     }
-    return { sub: claims.sub, name, email, picture, idToken: tokens.id_token ?? null, emailVerified, tokens: tokensOf(tokens) };
-  }
-
-  async refresh(refreshToken: string): Promise<IdpTokens> {
-    const configuration = await this.discover();
-    const response = await oidc.refreshTokenGrant(configuration, refreshToken);
-    return { ...tokensOf(response), refreshToken: response.refresh_token ?? refreshToken };
+    return { sub: claims.sub, name, email, picture, idToken: tokens.id_token ?? null, emailVerified, accessToken: tokens.access_token };
   }
 
   async endSessionUrl(idToken: string | null, postLogoutRedirectUri: string): Promise<string | null> {

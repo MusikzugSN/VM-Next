@@ -10,13 +10,19 @@ import {
   IMPORT_UPDATE_FIELDS,
   IMPORT_VALUE_FIELDS,
   MEMBER_GENDERS,
+  NO_IMPORT_DEFAULTS,
+  type AcceptGuardianBody,
   type CreateImportFieldsBody,
   type CreateImportFieldsResponse,
   type ImportCommitResponse,
+  type ImportDefaults,
   type ImportField,
   type ImportHistoryResponse,
   type ImportMappingResponse,
   type ImportMode,
+  type ImportResultResponse,
+  type ImportRollback,
+  type ImportRollbackBlockersResponse,
   type ImportUploadBody,
   type CreateMemberBody,
   type ImportPreviewQuery,
@@ -38,7 +44,7 @@ import { AuditRecorder } from '../members-core/audit/audit-recorder';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { toImportTable } from './import-table';
-import { evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
+import { countGaps, evaluateRows, type EvaluatedRow, type ImportContext } from './import-rows';
 import { CONSENT_ALIASES, GENDER_ALIASES, IMPORT_FIELD_LABELS, IMPORT_HEADER_ALIASES, consentHeader } from './import-texts';
 import { MaintenanceService } from '../privacy/maintenance.service';
 import type { FieldDef } from '../common/custom-fields';
@@ -51,6 +57,14 @@ export const STALLED_COMMIT_MINUTES = 30;
 const norm = (value: string) => value.trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 
 const MODE_PERMISSIONS = { create: 'member.create', update: 'member.write' } as const satisfies Record<ImportMode, Permission>;
+
+function runState(run: ImportRunRow): ImportPreviewResponse['state'] {
+  return run.state === 'committing' ? 'validated' : (run.state as ImportPreviewResponse['state']);
+}
+
+function defaultStatusOf(statuses: readonly { key: string; name: string }[]): { key: string; name: string } | null {
+  return statuses[0] ? { key: statuses[0].key, name: statuses[0].name } : null;
+}
 
 @Injectable()
 export class MemberImportService implements OnModuleInit {
@@ -106,6 +120,7 @@ export class MemberImportService implements OnModuleInit {
     return {
       runId,
       mode: run.mode as ImportMode,
+      state: runState(run),
       fileName: run.fileName,
       rowCount: rows.length,
       columns,
@@ -122,6 +137,7 @@ export class MemberImportService implements OnModuleInit {
         fields: Object.fromEntries(options.customFields.filter((d) => d.options.length).map((d) => [fieldTarget(d.id), d.options.map((o) => ({ value: o.id, label: o.label }))])),
       },
       valueMapping,
+      defaultStatus: defaultStatusOf(options.statuses),
       canCreateFields: access.has('member.settings'),
     };
   }
@@ -184,21 +200,33 @@ export class MemberImportService implements OnModuleInit {
   async preview(access: AccessContext, user: AccessUser, runId: string, query: ImportPreviewQuery): Promise<ImportPreviewResponse> {
     const run = await this.ownRun(access, user, runId);
     if (!run.mapping) throw ProblemException.conflict('import-not-ready', 'Mapping missing');
-    const { rows, context } = await this.evaluate(access, run);
+    const { rows, context, options } = await this.evaluate(access, run);
+    const names = new Map(rows.map((r) => [r.id, r.name]));
     const counts = { ok: 0, error: 0, duplicate: 0, unmatched: 0, unchanged: 0, skipped: 0, families: 0 };
     for (const row of rows) counts[row.state]++;
     const groups = new Map<string, EvaluatedRow[]>();
     for (const row of rows) if (row.familyKey) groups.set(row.familyKey, [...(groups.get(row.familyKey) ?? []), row]);
     counts.families = groups.size;
     const filtered = rows.filter((r) => query.filter === 'all' || (query.filter === 'family' ? !!r.familyKey : r.state === query.filter));
-    const familyModel = context.familyModelKey ? (await this.statute.at(context.today)).models.find((m) => m.key === context.familyModelKey) : undefined;
+    const familyModel = context.familyModelKey ? options.models.find((m) => m.key === context.familyModelKey) : undefined;
     return {
       runId,
       mode: run.mode as ImportMode,
-      state: run.state === 'committing' ? 'validated' : (run.state as ImportPreviewResponse['state']),
+      state: runState(run),
       counts,
-      families: [...groups].map(([key, group]) => ({ key, address: [group[0].data?.fields.street, `${group[0].data?.fields.postalCode} ${group[0].data?.fields.city}`].join(', '), names: group.map((r) => r.name), accepted: context.acceptedFamilies[key] ?? false })),
+      families: [...groups].map(([key, group]) => ({ key, kind: group[0].familyKind ?? ('same-address' as const), address: [group[0].data?.fields.street, `${group[0].data?.fields.postalCode} ${group[0].data?.fields.city}`].join(', '), names: group.map((r) => r.name), accepted: context.acceptedFamilies[key] ?? false })),
       familyModel: familyModel ? { key: familyModel.key, name: familyModel.name } : null,
+      guardians: rows
+        .filter((r) => r.guardianCandidates.length)
+        .map((r) => ({ childRowId: r.id, childName: r.name, candidates: r.guardianCandidates.map((id) => ({ rowId: id, name: names.get(id) ?? '', accepted: r.guardianRowIds.includes(id) })) })),
+      gaps: countGaps(rows, context),
+      defaults: run.defaults ?? NO_IMPORT_DEFAULTS,
+      defaultOptions: {
+        models: options.models.filter((m) => !m.group).map((m) => ({ value: m.key, label: m.name })),
+        ensembles: options.ensembles.map((e) => ({ value: e.id, label: e.name })),
+        statuses: options.statuses.map((s) => ({ value: s.key, label: s.name })),
+      },
+      defaultStatus: defaultStatusOf(options.statuses),
       rows: filtered.map((r) => ({
         id: r.id,
         rowNumber: r.rowNumber,
@@ -232,9 +260,29 @@ export class MemberImportService implements OnModuleInit {
   }
 
   async acceptFamily(access: AccessContext, user: AccessUser, runId: string, key: string, accept: boolean): Promise<ImportPreviewResponse> {
-    const run = await this.ownRun(access, user, runId);
-    if (run.state !== 'validated' || run.mode !== 'create') throw ProblemException.conflict('import-not-ready', 'Run not in preview');
+    await this.previewRun(access, user, runId);
     await this.repo.setFamily(runId, key, accept);
+    return this.preview(access, user, runId, { filter: 'all' });
+  }
+
+  async acceptGuardian(access: AccessContext, user: AccessUser, runId: string, body: AcceptGuardianBody): Promise<ImportPreviewResponse> {
+    const run = await this.previewRun(access, user, runId);
+    const { rows } = await this.evaluate(access, run);
+    if (!rows.find((r) => r.id === body.childRowId)?.guardianCandidates.includes(body.guardianRowId)) throw ProblemException.validation([{ path: '/body/guardianRowId', code: 'invalid_value' }]);
+    await this.repo.setGuardian(runId, body.childRowId, body.guardianRowId, body.accept);
+    return this.preview(access, user, runId, { filter: 'all' });
+  }
+
+  async setDefaults(access: AccessContext, user: AccessUser, runId: string, body: ImportDefaults): Promise<ImportPreviewResponse> {
+    const run = await this.previewRun(access, user, runId);
+    const options = await this.options(access, 'create');
+    const errors: { path: string; code: string }[] = [];
+    if (body.modelKey && !options.models.some((m) => m.key === body.modelKey && !m.group)) errors.push({ path: '/body/modelKey', code: 'invalid_value' });
+    if (body.statusKey && !options.statuses.some((s) => s.key === body.statusKey)) errors.push({ path: '/body/statusKey', code: 'invalid_value' });
+    if (body.ensembleIds.some((id) => !options.ensembles.some((e) => e.id === id))) errors.push({ path: '/body/ensembleIds', code: 'invalid_value' });
+    if (body.entryDate && body.entryDate > this.scope.today()) errors.push({ path: '/body/entryDate', code: 'date_in_future' });
+    if (errors.length) throw ProblemException.validation(errors);
+    await this.repo.setDefaults(run.id, { ...body, ensembleIds: [...new Set(body.ensembleIds)] });
     return this.preview(access, user, runId, { filter: 'all' });
   }
 
@@ -262,43 +310,74 @@ export class MemberImportService implements OnModuleInit {
 
   async rollback(access: AccessContext, user: AccessUser, runId: string): Promise<void> {
     const run = await this.ownRun(access, user, runId);
-    if (run.state !== 'committed' || !run.committedAt || !run.rollbackUntil) throw ProblemException.conflict('import-not-ready', 'Run not committed');
-    if (run.rollbackUntil.getTime() < Date.now()) throw new ProblemException(409, 'import-rollback-blocked', 'Rollback period is over');
-    const rows = (await this.repo.rowsWithMembers(runId)).filter((r): r is typeof r & { memberId: string } => !!r.memberId);
-    const memberIds = rows.map((r) => r.memberId);
-    const edited = [...new Set([...(await this.repo.editedAfter(memberIds, run.committedAt)), ...(run.mode === 'create' ? await this.repo.referencedByOthers(memberIds) : [])])];
-    if (edited.length) throw new ProblemException(409, 'import-rollback-blocked', 'Members were changed after the import', edited.map((id) => ({ path: `/members/${id}`, code: 'edited' })));
-    const done =
-      run.mode === 'create'
-        ? await this.repo.rollbackCreated(runId, memberIds)
-        : await this.repo.rollbackUpdated(
-            runId,
-            rows.map((r) => ({ memberId: r.memberId, previous: r.previous ?? {} })),
-            { from: run.createdAt, to: run.committedAt },
-          );
-    if (!done) throw ProblemException.conflict('import-not-ready', 'Run not committed');
+    const result = await this.repo.rollback(runId, new Date());
+    if (result.status === 'not-committed') throw ProblemException.conflict('import-not-ready', 'Run not committed');
+    if (result.status === 'expired') throw new ProblemException(409, 'import-rollback-expired', 'Rollback period is over');
+    if (result.status === 'blocked') throw new ProblemException(409, 'import-rollback-blocked', 'Members were changed after the import', result.memberIds.map((id) => ({ path: `/members/${id}`, code: 'edited' })));
     this.audit.change({ field: 'import', oldValue: run.fileName, newValue: 'rolled back', memberId: null });
+  }
+
+  async rollbackBlockers(access: AccessContext, user: AccessUser, runId: string): Promise<ImportRollbackBlockersResponse> {
+    await this.ownRun(access, user, runId);
+    const reasons = new Map((await this.repo.rollbackBlockers([runId])).reverse().map((b) => [b.memberId, b.reason]));
+    const visible = await this.repo.blockedMembers([...reasons.keys()], this.scope.condition(access, 'member.read', members.id));
+    return {
+      items: visible.map((m) => ({ memberId: m.id, name: `${m.firstName} ${m.lastName}`, memberNumber: m.memberNumber, reason: reasons.get(m.id) ?? 'edited' })),
+      hiddenCount: reasons.size - visible.length,
+    };
+  }
+
+  async result(access: AccessContext, user: AccessUser, runId: string): Promise<ImportResultResponse> {
+    const run = await this.ownRun(access, user, runId);
+    const [rollback] = await this.rollbackStates([run]);
+    const batch = await this.repo.latestBatch(runId);
+    return {
+      runId,
+      mode: run.mode as ImportMode,
+      state: runState(run),
+      fileName: run.fileName,
+      counts: { created: run.created, updated: run.updated, skipped: (await this.repo.rowCount(runId)) - run.created - run.updated },
+      committedAt: run.committedAt?.toISOString() ?? null,
+      rollback,
+      batch: batch ? { id: batch.id, createdAt: batch.createdAt.toISOString(), pdfAvailable: !!batch.pdfKey } : null,
+    };
   }
 
   async history(access: AccessContext): Promise<ImportHistoryResponse> {
     this.assertImporter(access);
     const runs = await this.repo.history(access.isAdmin ? null : access.userId);
-    const now = Date.now();
+    const rollbacks = await this.rollbackStates(runs);
     return {
-      items: runs
-        .map((r) => ({
-          id: r.id,
-          mode: r.mode as ImportMode,
-          fileName: r.fileName,
-          state: r.state === 'committing' ? 'validated' : (r.state as ImportHistoryResponse['items'][number]['state']),
-          createdAt: r.createdAt.toISOString(),
-          createdBy: r.createdByName,
-          committedAt: r.committedAt?.toISOString() ?? null,
-          rollbackUntil: r.rollbackUntil?.toISOString() ?? null,
-          counts: { created: r.created, updated: r.updated },
-          canRollback: r.state === 'committed' && !!r.rollbackUntil && r.rollbackUntil.getTime() > now,
-        })),
+      items: runs.map((r, i) => ({
+        id: r.id,
+        mode: r.mode as ImportMode,
+        fileName: r.fileName,
+        state: runState(r),
+        createdAt: r.createdAt.toISOString(),
+        createdBy: r.createdByName,
+        committedAt: r.committedAt?.toISOString() ?? null,
+        counts: { created: r.created, updated: r.updated },
+        rollback: rollbacks[i],
+      })),
     };
+  }
+
+  private async rollbackStates(runs: readonly ImportRunRow[]): Promise<ImportRollback[]> {
+    const now = new Date();
+    const open = runs.filter((r) => r.state === 'committed' && r.rollbackUntil && r.rollbackUntil >= now).map((r) => r.id);
+    const blocked = new Map<string, Set<string>>();
+    for (const b of await this.repo.rollbackBlockers(open)) blocked.set(b.runId, (blocked.get(b.runId) ?? new Set()).add(b.memberId));
+    return runs.map((r) => {
+      const blockedCount = blocked.get(r.id)?.size ?? 0;
+      const state = r.state !== 'committed' ? 'none' : !open.includes(r.id) ? 'expired' : blockedCount ? 'edited' : 'possible';
+      return { state, blockedCount, until: r.rollbackUntil?.toISOString() ?? null };
+    });
+  }
+
+  private async previewRun(access: AccessContext, user: AccessUser, runId: string): Promise<ImportRunRow> {
+    const run = await this.ownRun(access, user, runId);
+    if (run.state !== 'validated' || run.mode !== 'create') throw ProblemException.conflict('import-not-ready', 'Run not in preview');
+    return run;
   }
 
   async releaseStalled(runIds?: readonly string[]): Promise<number> {
@@ -325,9 +404,12 @@ export class MemberImportService implements OnModuleInit {
 
   private async commitCreate(access: AccessContext, user: AccessUser, run: ImportRunRow, rows: EvaluatedRow[], context: ImportContext, results: { rowId: string; memberId: string; previous: Record<string, string | null> | null }[]): Promise<void> {
     const familyMemberships = new Map<string, string>();
-    for (const row of rows) {
+    const memberIds = new Map<string, string>();
+    const guardianRows = new Set(rows.flatMap((r) => r.guardianRowIds));
+    for (const row of [...rows.filter((r) => guardianRows.has(r.id)), ...rows.filter((r) => !guardianRows.has(r.id))]) {
       if (row.state !== 'ok' || !row.data) continue;
       const d = row.data;
+      const guardianIds = row.guardianRowIds.flatMap((id) => memberIds.get(id) ?? []);
       const family = row.familyKey && context.acceptedFamilies[row.familyKey] && context.familyModelKey ? row.familyKey : null;
       const joinId = family ? familyMemberships.get(family) : undefined;
       const membership = joinId ? { kind: 'join' as const, membershipId: joinId } : family ? { kind: 'new' as const, modelKey: context.familyModelKey as string } : d.modelKey ? { kind: 'new' as const, modelKey: d.modelKey } : null;
@@ -339,16 +421,17 @@ export class MemberImportService implements OnModuleInit {
             ...d.fields,
             ensembleIds: d.ensembleIds,
             statusKey: d.statusKey,
-            guardians: d.guardian ? [{ kind: 'person', ...d.guardian }] : [],
+            guardians: [...(d.guardian ? [{ kind: 'person' as const, ...d.guardian }] : []), ...guardianIds.map((memberId) => ({ kind: 'member' as const, memberId }))],
             membership,
             customFields: d.customFields as CreateMemberBody['customFields'],
           },
-          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom, enforceRequiredFields: false, ownMembership: !!joinId },
+          { origin: `import:${run.id}`, memberNumber: d.memberNumber, statusFrom: d.statusFrom, enforceRequiredFields: false, ownMembership: !!joinId, ownGuardianIds: guardianIds },
         )
         .catch((error: unknown) => {
           if (error instanceof ProblemException) throw new ProblemException(409, 'import-not-ready', `Row ${row.rowNumber}: ${error.message}`, error.errors?.map((e) => ({ path: `/rows/${row.rowNumber}${e.path.replace(/^\/body/, '')}`, code: e.code })));
           throw error;
         });
+      memberIds.set(row.id, result.id);
       await this.repo.recordRow(row.id, result.id, null);
       if (family && !joinId) {
         const membershipId = await this.repo.membershipOf(result.id);
@@ -400,11 +483,13 @@ export class MemberImportService implements OnModuleInit {
       consentTypeIds: options.consentTypes.map((t) => t.id),
       existing: await this.repo.existing(this.scope.condition(access, run.mode === 'update' ? 'member.write' : 'member.read', members.id)),
       acceptedFamilies: run.families ?? {},
+      acceptedGuardians: run.guardians ?? {},
+      defaults: run.defaults ?? NO_IMPORT_DEFAULTS,
       takenNumbers: await this.repo.takenNumbers(),
       customFields: options.customFields,
     };
     if (run.mode === 'update') context.existingCustomValues = await this.fieldValues.valuesOf(context.existing.map((m) => m.id));
-    return { rows: evaluateRows(await this.repo.rows(run.id), context), context };
+    return { rows: evaluateRows(await this.repo.rows(run.id), context), context, options };
   }
 
   private async options(access: AccessContext, mode: ImportMode) {

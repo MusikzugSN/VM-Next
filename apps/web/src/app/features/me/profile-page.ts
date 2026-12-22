@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
-import { RouterLink } from '@angular/router';
 import { APP_ROUTES, apiUrl, profileResponseSchema } from '@vm-web/shared';
 
 import { VmButton, VmCard } from '@vm-web/ui';
@@ -10,13 +9,14 @@ import { VmButton, VmCard } from '@vm-web/ui';
 import { ApiClient } from '../../core/api/api-client';
 import { SessionStore } from '../../core/auth/session.store';
 import { initials } from '../../core/branding/branding.store';
-import { PageProblem } from '../../shared/ui/page-problem';
+import { SectionProblem } from '../../shared/ui/section-problem';
 import { MyMemberData } from './member-data/my-member-data';
 import { VoiceSelectionDialog } from './ui/voice-selection-dialog';
+import { TabNav } from '../../shared/ui/tab-nav';
 
 @Component({
   selector: 'vm-me-profile-page',
-  imports: [RouterLink, VmCard, NgIcon, TranslocoPipe, VmButton, PageProblem, VoiceSelectionDialog, MyMemberData],
+  imports: [TabNav, VmCard, NgIcon, TranslocoPipe, VmButton, SectionProblem, VoiceSelectionDialog, MyMemberData],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
 })
@@ -27,7 +27,7 @@ export class ProfilePage {
   readonly tab = input<string>();
 
   protected readonly path = APP_ROUTES.me.profile;
-  protected readonly tabs = ['account', 'member-data'] as const;
+  protected readonly tabs = ['account', 'member-data'].map((id) => ({ id, labelKey: `me.profile.tabs.${id}` }));
   protected readonly current = computed(() => (this.tab() === 'member-data' ? 'member-data' : 'account'));
   protected readonly editVoices = signal(false);
   protected readonly profile = rxResource({ stream: () => this.api.get(apiUrl('me', 'profile'), profileResponseSchema) });

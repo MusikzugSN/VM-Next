@@ -6,6 +6,7 @@ import {
   ageOn,
   averageAge,
   dayInYear,
+  DECEASED_REASON_KEY,
   isRoundAnniversary,
   isRoundBirthday,
   yearsReached,
@@ -18,8 +19,6 @@ import {
   type StatuteContent,
   type VotingListResponse,
 } from '@vm-web/shared';
-
-export const DECEASED_REASON_KEY = 'deceased';
 
 export interface StatusRow {
   statusKey: string;
@@ -86,6 +85,7 @@ export function development(members: readonly ReportMember[], year: number, cont
   let startCount = 0;
   let endCount = 0;
   let entries = 0;
+  let withoutEntryDate = 0;
   const reasons = new Map<string | null, number>();
   for (const member of members) {
     if (inStock(member, before, exitedKey)) startCount++;
@@ -94,7 +94,9 @@ export function development(members: readonly ReportMember[], year: number, cont
     ordered.forEach((row, index) => {
       const previous = ordered[index - 1];
       const joins = row.statusKey !== exitedKey && (!previous || previous.statusKey === exitedKey);
-      if (joins && row.validFrom >= first && row.validFrom <= last) entries++;
+      if (!joins || row.validFrom < first || row.validFrom > last) return;
+      if (!previous && !member.entryDate) withoutEntryDate++;
+      else entries++;
     });
     for (const row of member.statuses) {
       if (row.statusKey !== exitedKey) continue;
@@ -110,6 +112,7 @@ export function development(members: readonly ReportMember[], year: number, cont
     startCount,
     endCount,
     entries,
+    withoutEntryDate,
     exits,
     deaths,
     net: endCount - startCount,

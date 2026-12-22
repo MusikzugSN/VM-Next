@@ -8,14 +8,14 @@ import { VmBadge, VmButton, VmCard, VmCheckbox, VmTable } from '@vm-web/ui';
 
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 
 type Item = ArchiveResponse['items'][number];
 const SOON_DAYS = 90;
 
 @Component({
   selector: 'vm-archive-page',
-  imports: [TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmCheckbox, VmTable, PageProblem],
+  imports: [TranslocoPipe, DatePipe, RouterLink, VmBadge, VmButton, VmCard, VmCheckbox, VmTable, SectionProblem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive-page.html',
 })

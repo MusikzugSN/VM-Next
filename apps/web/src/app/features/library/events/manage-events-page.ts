@@ -27,11 +27,12 @@ import { ListState } from '../../../shared/ui/list-state';
 import { SearchField } from '../../../shared/ui/search-field';
 import { CreateInEnsembleDialog, type CreateInEnsemble } from '../ui/create-in-ensemble-dialog';
 import { ensemblesWith } from '../ui/ensembles-with';
+import { TabNav } from '../../../shared/ui/tab-nav';
 
 /** Events verwalten (N-15): upcoming and past events per ensemble, visibility, create and delete. */
 @Component({
   selector: 'vm-library-manage-events-page',
-  imports: [VmTable, VmSwitch, VmCard, VmField, VmFieldLabel, 
+  imports: [TabNav, VmTable, VmSwitch, VmCard, VmField, VmFieldLabel, 
     DatePipe,
     RouterLink,
     NgIcon,
@@ -59,6 +60,7 @@ export class ManageEventsPage {
   readonly tab = input<string>();
 
   protected readonly eventsPath = APP_ROUTES.library.events;
+  protected readonly tabs = ['upcoming', 'archive'].map((id) => ({ id, labelKey: `library.events.${id}` }));
   protected readonly period = computed<'upcoming' | 'past'>(() => (this.tab() === 'archive' ? 'past' : 'upcoming'));
   protected readonly ensembleId = signal('');
   protected readonly search = signal('');

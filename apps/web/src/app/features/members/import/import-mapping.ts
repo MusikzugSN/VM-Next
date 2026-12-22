@@ -18,6 +18,7 @@ import { VmButton, VmCard, VmCheckbox, VmFieldError, VmInput, VmSelect, VmTable 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { isApiProblem } from '../../../core/api/api-problem';
+import { focusFirstInvalid } from '../../../core/util/focus-invalid';
 import { takenByOthers } from '../../../core/util/taken-values';
 import { errorsByColumn, NEW_FIELD_TARGET, newFieldDraft, newFieldProblems, newFieldsBody, type NewFieldDraft, type NewFieldErrors } from './import-new-fields';
 
@@ -88,10 +89,11 @@ export class ImportMapping {
   protected readonly errors = signal<string[]>([]);
   protected readonly newTarget = NEW_FIELD_TARGET;
   protected readonly nameMax = SHORT_NAME_MAX;
-  protected readonly purposeMax = MEMBER_FIELD_LIMITS.purpose.max;
+  protected readonly purposeLimits = MEMBER_FIELD_LIMITS.purpose;
   protected readonly fieldTypes = customFieldTypeSchema.options;
   protected readonly newDrafts = signal<Record<number, NewFieldDraft>>({});
   protected readonly newErrors = signal<NewFieldErrors>({});
+  private readonly focusInvalid = focusFirstInvalid();
   private lastPurpose = '';
   protected readonly valueGroups = computed(() => valueGroupsOf(this.view(), this.targets()));
   protected readonly taken = computed<Record<number, ReadonlySet<string>>>(() => {
@@ -147,13 +149,17 @@ export class ImportMapping {
     if (!indexes.length) return true;
     const problems = newFieldProblems(indexes, this.newDrafts());
     this.newErrors.set(problems);
-    if (Object.keys(problems).length) return false;
+    if (Object.keys(problems).length) {
+      this.focusInvalid();
+      return false;
+    }
     const done = await this.actions.runOnce(() => this.api.post(apiUrl('memberImport', 'createFields', { runId: this.view().runId }), newFieldsBody(indexes, this.newDrafts()), createImportFieldsResponseSchema), {
       busy: this.busy,
       success: { key: 'members.import.createFields.created', params: { count: indexes.length } },
       onProblem: (problem) => {
         if (!isApiProblem(problem) || problem.code !== 'validation-failed') return false;
-        this.newErrors.set(errorsByColumn(indexes, problem.errors));
+        this.newErrors.set(errorsByColumn(indexes, this.newDrafts(), problem.errors));
+        this.focusInvalid();
         return true;
       },
     });

@@ -23,11 +23,13 @@ import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { HonorConditions } from '../ui/honor-conditions';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 import { NgIcon } from '@ng-icons/core';
 import { BackLink } from '../../../shared/ui/back-link';
+import { selectOr } from '../../../core/util/resource-value';
+import { TabNav } from '../../../shared/ui/tab-nav';
 
 export const HONOR_TABS = ['due', 'proposals', 'awarded'] as const;
 export type HonorTab = (typeof HONOR_TABS)[number];
@@ -35,7 +37,7 @@ type Decision = 'approve' | 'later' | 'agm';
 
 @Component({
   selector: 'vm-honors-page',
-  imports: [BackLink, NgIcon, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, FormDialog, PageProblem, HonorConditions],
+  imports: [TabNav, BackLink, NgIcon, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, VmBadge, VmButton, VmCard, VmCheckbox, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, VmTextarea, FormDialog, SectionProblem, HonorConditions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './honors-page.html',
 })
@@ -50,13 +52,12 @@ export class HonorsPage {
   readonly year = input<string>();
 
   protected readonly path = APP_ROUTES.members.taskHonors;
-  protected readonly tabs = HONOR_TABS;
   protected readonly max = HONOR_LIMITS;
   protected readonly thisYear = new Date().getFullYear();
   protected readonly years = [this.thisYear - 1, this.thisYear, this.thisYear + 1, this.thisYear + 2];
   protected readonly current = computed<HonorTab>(() => {
     const wanted = this.tab() as HonorTab;
-    return this.tabs.includes(wanted) ? wanted : this.tabs[0];
+    return HONOR_TABS.includes(wanted) ? wanted : HONOR_TABS[0];
   });
   protected readonly selectedYear = computed(() => {
     const value = Number(this.year());
@@ -77,6 +78,10 @@ export class HonorsPage {
     const decided = this.decided();
     if (decided && decided.year === this.selectedYear()) return decided;
     return this.proposalsResource.hasValue() ? this.proposalsResource.value() : null;
+  });
+  protected readonly tabs = computed(() => {
+    const counts: Partial<Record<HonorTab, number>> = { due: selectOr(this.due, (v) => v.items.length, 0), proposals: this.proposals()?.items.length };
+    return HONOR_TABS.map((id) => ({ id, labelKey: `members.honors.page.tabs.${id}`, params: { year: this.selectedYear() }, count: counts[id] }));
   });
   protected readonly awarded = rxResource({
     params: () => (this.current() === 'awarded' ? { year: this.selectedYear() } : null),
@@ -109,10 +114,6 @@ export class HonorsPage {
 
   protected metConditions(item: HonorProposalItem): HonorCondition[] {
     return item.basis.filter((b) => b.reachedOn !== null && b.reachedOn <= `${item.id.slice(-4)}-12-31`).map((b) => b.condition);
-  }
-
-  protected tabQuery(t: HonorTab): Record<string, string | null> {
-    return { tab: t === this.tabs[0] ? null : t, year: this.year() ?? null };
   }
 
   protected setYear(value: string): void {

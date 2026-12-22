@@ -20,6 +20,8 @@ const response = (withMembership: boolean): MemberMembershipResponse => ({
   membership: withMembership ? familyMembership() : null,
   trainingProof: withMembership ? { provedOn: '2026-01-15', until: '2027-01-14' } : null,
   proofMonths: 12,
+  proofApplicable: true,
+  defaultFrom: '2026-12-01',
   today: '2026-12-01',
   canWrite: true,
   models: familyMembership().models,

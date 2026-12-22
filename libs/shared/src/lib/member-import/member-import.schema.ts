@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { idSchema, isoDateTimeSchema, shortNameSchema } from '../common/ids.schema';
+import { idSchema, isoDateSchema, isoDateTimeSchema, shortNameSchema } from '../common/ids.schema';
 import { memberFieldPurposeSchema } from '../member-settings/member-fields.schema';
 import { customFieldTypeSchema } from '../scores/field-definitions.schema';
 
@@ -14,6 +14,7 @@ export const IMPORT_FIELDS = [...IMPORT_TEXT_FIELDS, ...IMPORT_DATE_FIELDS, ...I
 export type ImportField = (typeof IMPORT_FIELDS)[number];
 export type ImportValueField = (typeof IMPORT_VALUE_FIELDS)[number];
 export const IMPORT_UPDATE_FIELDS: readonly ImportField[] = ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate', 'consentDate'];
+export const IMPORT_PERSON_FIELD = 'person';
 export const CONSENT_TARGET_PREFIX = 'consent:';
 export const FIELD_TARGET_PREFIX = 'field:';
 
@@ -37,16 +38,20 @@ export type ImportUploadBody = z.infer<typeof importUploadBodySchema>;
 export const importUploadResponseSchema = z.object({ runId: idSchema, columns: z.array(z.string()), rowCount: z.number().int() });
 export type ImportUploadResponse = z.infer<typeof importUploadResponseSchema>;
 
+const importRunStateSchema = z.enum(['uploaded', 'validated', 'committed', 'rolled-back']);
+
 const option = z.object({ value: z.string(), label: z.string() });
 
 export const importMappingResponseSchema = z.object({
   runId: idSchema,
   mode: z.enum(IMPORT_MODES),
+  state: importRunStateSchema,
   fileName: z.string(),
   rowCount: z.number().int(),
   columns: z.array(z.object({ index: z.number().int(), header: z.string(), target: importTargetSchema.nullable(), samples: z.array(z.string()), distinct: z.array(z.string()), suggestedType: customFieldTypeSchema })),
   targets: z.array(z.object({ key: importTargetSchema, kind: z.enum(['text', 'date', 'value', 'consent', 'custom']), required: z.boolean(), label: z.string().nullable(), fieldType: customFieldTypeSchema.nullable() })),
   values: z.object({ gender: z.array(option), status: z.array(option), model: z.array(option), ensembles: z.array(option), consent: z.array(option), fields: z.record(z.string(), z.array(option)) }),
+  defaultStatus: z.object({ key: z.string(), name: z.string() }).nullable(),
   canCreateFields: z.boolean(),
   valueMapping: z.record(z.string(), z.record(z.string(), z.string().nullable())),
 });
@@ -86,7 +91,7 @@ export const importRowSchema = z.object({
   state: z.enum(IMPORT_ROW_STATES),
   name: z.string(),
   values: z.record(z.string(), z.string().nullable()),
-  errors: z.array(z.object({ field: z.string(), code: z.string() })),
+  errors: z.array(z.object({ field: z.string(), code: z.string(), otherRow: z.number().int().optional() })),
   warnings: z.array(z.object({ field: z.string(), code: z.string() })),
   duplicateOf: z.object({ id: idSchema, name: z.string(), memberNumber: z.string() }).nullable(),
   matched: z.object({ id: idSchema, name: z.string(), memberNumber: z.string() }).nullable(),
@@ -95,13 +100,30 @@ export const importRowSchema = z.object({
 });
 export type ImportRow = z.infer<typeof importRowSchema>;
 
+export const importDefaultsSchema = z.object({
+  modelKey: z.string().max(64).nullable(),
+  ensembleIds: z.array(idSchema).max(100),
+  statusKey: z.string().max(64).nullable(),
+  entryDate: isoDateSchema.nullable(),
+});
+export type ImportDefaults = z.infer<typeof importDefaultsSchema>;
+export const NO_IMPORT_DEFAULTS: ImportDefaults = { modelKey: null, ensembleIds: [], statusKey: null, entryDate: null };
+
+export const IMPORT_GAPS = ['membership', 'ensemble', 'entryDate', 'status'] as const;
+export type ImportGap = (typeof IMPORT_GAPS)[number];
+
 export const importPreviewResponseSchema = z.object({
   runId: idSchema,
   mode: z.enum(IMPORT_MODES),
-  state: z.enum(['uploaded', 'validated', 'committed', 'rolled-back']),
+  state: importRunStateSchema,
   counts: z.object({ ok: z.number().int(), error: z.number().int(), duplicate: z.number().int(), unmatched: z.number().int(), unchanged: z.number().int(), skipped: z.number().int(), families: z.number().int() }),
-  families: z.array(z.object({ key: z.string(), address: z.string(), names: z.array(z.string()), accepted: z.boolean() })),
+  families: z.array(z.object({ key: z.string(), kind: z.enum(['family', 'same-address']), address: z.string(), names: z.array(z.string()), accepted: z.boolean() })),
   familyModel: z.object({ key: z.string(), name: z.string() }).nullable(),
+  guardians: z.array(z.object({ childRowId: idSchema, childName: z.string(), candidates: z.array(z.object({ rowId: idSchema, name: z.string(), accepted: z.boolean() })) })),
+  gaps: z.object({ membership: z.number().int(), ensemble: z.number().int(), entryDate: z.number().int(), status: z.number().int() }),
+  defaults: importDefaultsSchema,
+  defaultOptions: z.object({ models: z.array(option), ensembles: z.array(option), statuses: z.array(option) }),
+  defaultStatus: z.object({ key: z.string(), name: z.string() }).nullable(),
   rows: z.array(importRowSchema),
 });
 export type ImportPreviewResponse = z.infer<typeof importPreviewResponseSchema>;
@@ -113,11 +135,35 @@ export const resolveImportRowBodySchema = z.discriminatedUnion('action', [
 ]);
 export type ResolveImportRowBody = z.infer<typeof resolveImportRowBodySchema>;
 
-export const acceptFamilyBodySchema = z.object({ familyKey: z.string().min(1).max(300), accept: z.boolean() });
+export const acceptFamilyBodySchema = z.object({ familyKey: z.string().min(1).max(500), accept: z.boolean() });
 export type AcceptFamilyBody = z.infer<typeof acceptFamilyBodySchema>;
+
+export const acceptGuardianBodySchema = z.object({ childRowId: idSchema, guardianRowId: idSchema, accept: z.boolean() });
+export type AcceptGuardianBody = z.infer<typeof acceptGuardianBodySchema>;
 
 export const importCommitResponseSchema = z.object({ created: z.number().int(), updated: z.number().int(), skipped: z.number().int(), memberIds: z.array(idSchema), rollbackUntil: isoDateTimeSchema });
 export type ImportCommitResponse = z.infer<typeof importCommitResponseSchema>;
+
+export const importRollbackSchema = z.object({ state: z.enum(['possible', 'expired', 'edited', 'none']), blockedCount: z.number().int(), until: isoDateTimeSchema.nullable() });
+export type ImportRollback = z.infer<typeof importRollbackSchema>;
+
+export const importRollbackBlockersResponseSchema = z.object({
+  items: z.array(z.object({ memberId: idSchema, name: z.string(), memberNumber: z.string(), reason: z.enum(['edited', 'guardian']) })),
+  hiddenCount: z.number().int(),
+});
+export type ImportRollbackBlockersResponse = z.infer<typeof importRollbackBlockersResponseSchema>;
+
+export const importResultResponseSchema = z.object({
+  runId: idSchema,
+  mode: z.enum(IMPORT_MODES),
+  state: importRunStateSchema,
+  fileName: z.string(),
+  counts: z.object({ created: z.number().int(), updated: z.number().int(), skipped: z.number().int() }),
+  committedAt: isoDateTimeSchema.nullable(),
+  rollback: importRollbackSchema,
+  batch: z.object({ id: idSchema, createdAt: isoDateTimeSchema, pdfAvailable: z.boolean() }).nullable(),
+});
+export type ImportResultResponse = z.infer<typeof importResultResponseSchema>;
 
 export const importHistoryResponseSchema = z.object({
   items: z.array(
@@ -125,13 +171,12 @@ export const importHistoryResponseSchema = z.object({
       id: idSchema,
       mode: z.enum(IMPORT_MODES),
       fileName: z.string(),
-      state: z.enum(['uploaded', 'validated', 'committed', 'rolled-back']),
+      state: importRunStateSchema,
       createdAt: isoDateTimeSchema,
       createdBy: z.string().nullable(),
       committedAt: isoDateTimeSchema.nullable(),
-      rollbackUntil: isoDateTimeSchema.nullable(),
       counts: z.object({ created: z.number().int(), updated: z.number().int() }),
-      canRollback: z.boolean(),
+      rollback: importRollbackSchema,
     }),
   ),
 });

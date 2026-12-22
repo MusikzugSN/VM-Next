@@ -14,24 +14,24 @@ import {
   VIOLATION_GROUPS,
   yearEndResponseSchema,
   type YearEndCase,
-  type CheckTarget,
   type YearEndResponse,
 } from '@vm-web/shared';
 import { VmBadge, VmCard, VmTable } from '@vm-web/ui';
 import { of } from 'rxjs';
 
 import { ApiClient } from '../../../core/api/api-client';
-import { PageProblem } from '../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { FeePipe } from '../ui/fee.pipe';
 import { familyName } from '../ui/membership-names';
 import { YearEndActions } from '../ui/year-end-actions';
 import { YearEndText } from '../ui/year-end-text';
+import { checkTarget } from './check-target';
 import { CHECK_SECTIONS, type CheckSection } from './check-section';
 import { BackLink } from '../../../shared/ui/back-link';
 
 @Component({
   selector: 'vm-member-checks-page',
-  imports: [BackLink, RouterLink, NgTemplateOutlet, TranslocoPipe, DatePipe, VmBadge, VmCard, VmTable, PageProblem, FeePipe, YearEndText, YearEndActions],
+  imports: [BackLink, RouterLink, NgTemplateOutlet, TranslocoPipe, DatePipe, VmBadge, VmCard, VmTable, SectionProblem, FeePipe, YearEndText, YearEndActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-checks-page.html',
 })
@@ -59,6 +59,7 @@ export class MemberChecksPage {
     stream: ({ params }) => (params ? this.api.get(apiUrl('checks', 'deadlines'), deadlinesResponseSchema) : of(null)),
   });
 
+  protected readonly checkTarget = checkTarget;
   protected readonly groups = VIOLATION_GROUPS;
   protected readonly currentCases = computed(() => (this.yearEnd()?.items ?? []).filter((c) => c.current));
   protected readonly upcomingCases = computed(() => (this.yearEnd()?.items ?? []).filter((c) => !c.current));
@@ -87,9 +88,5 @@ export class MemberChecksPage {
 
   protected resolved(value: YearEndResponse): void {
     this.resolvedYearEnd.set(value);
-  }
-
-  protected targetQuery(target: CheckTarget): Record<string, string | null> {
-    return { tab: target === 'master-data' ? null : target };
   }
 }

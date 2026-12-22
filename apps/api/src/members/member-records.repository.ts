@@ -50,7 +50,7 @@ export type EnsembleChange = {
 export interface ExitInput {
   exitedKey: string;
   exitDate: string;
-  noticeDate: string;
+  noticeDate: string | null;
   reasonKey: string;
   deviationReason: string | null;
   lockAccount: boolean;

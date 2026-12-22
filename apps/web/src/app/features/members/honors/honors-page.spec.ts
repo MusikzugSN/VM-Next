@@ -103,7 +103,7 @@ describe('HonorsPage (V-19)', () => {
     expect(row?.textContent).toContain('Anna Becker');
     expect(row?.textContent).toContain('10 aktive Jahre');
     expect(row?.textContent).toContain('Fehlt');
-    expect([...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim())).toContain(`Fällig ${YEAR} · 1`);
+    expect([...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim())).toContain(`Fällig ${YEAR} 1`);
     expect(downloadOptions(fixture).map((option) => option.href)).toContain(`/internal/v1/honors/export?year=${YEAR}&format=pdf&target=association`);
   });
 

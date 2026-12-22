@@ -4,7 +4,7 @@
 </div>
 
 @if (summary.error()) {
-  <vm-page-problem [error]="summary.error()" />
+  <vm-section-problem [error]="summary.error()" (retry)="summary.reload()" />
 } @else if (tiles(); as list) {
   <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
     @for (t of list; track t.key) {

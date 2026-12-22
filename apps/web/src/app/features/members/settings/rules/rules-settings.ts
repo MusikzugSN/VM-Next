@@ -7,13 +7,13 @@ import { apiUrl, isSingleRuleKind, RULE_GROUPS, RULE_KIND_GROUP, RULE_KINDS, rul
 import { VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmMenuImports } from '@vm-web/ui';
 
 import { ApiClient } from '../../../../core/api/api-client';
-import { PageProblem } from '../../../../shared/ui/page-problem';
+import { SectionProblem } from '../../../../shared/ui/section-problem';
 import { RuleDialog, type RuleDialogTarget } from './rule-dialog';
 import { groupRules, isAlways, type RuleRow } from './rule-format';
 
 @Component({
   selector: 'vm-rules-settings',
-  imports: [DatePipe, TranslocoPipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmMenuImports, PageProblem, RuleDialog],
+  imports: [DatePipe, TranslocoPipe, NgIcon, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmMenuImports, SectionProblem, RuleDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './rules-settings.html',

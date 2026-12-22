@@ -21,6 +21,7 @@ export const auditEntries = mysqlTable(
   (t) => [
     index('audit_entries_member_idx').on(t.memberId, t.at),
     index('audit_entries_at_idx').on(t.at),
+    index('audit_entries_reader_idx').on(t.userId, t.memberId, t.kind, t.at),
     check('audit_entries_kind_check', sql`${t.kind} in ('read', 'change', 'export', 'mail')`),
   ],
 );
