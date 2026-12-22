@@ -176,6 +176,20 @@
       "when": 1797933489796,
       "tag": "0024_blushing_medusa",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1797947453366,
+      "tag": "0025_score_import_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1797947454720,
+      "tag": "0026_score_import_lock_row",
+      "breakpoints": true
     }
   ]
 }

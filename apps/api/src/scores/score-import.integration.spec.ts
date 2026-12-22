@@ -1,5 +1,7 @@
 import { eq } from 'drizzle-orm';
-import { fieldDefinitions, fieldOptions, folderEntries, folders, scoreFieldValues, scores } from '../db/schema';
+import { API_ROUTES } from '@vm-web/shared';
+import { uuidv7 } from '../common/ids/uuid-v7';
+import { FIELD_ENTITY, fieldDefinitions, fieldOptions, folderEntries, folders, scoreFieldValues, scoreImportLock, scores } from '../db/schema';
 import { MeRepository } from '../me/me.repository';
 import { expandPermissions } from '../seed/default-roles';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
@@ -7,7 +9,9 @@ import { FILE_STORAGE } from '../storage/file-storage';
 import { LibraryBuilder } from '../testing/library-builder';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
+import { FieldsRepository } from './fields.repository';
 import { FieldsService } from './fields.service';
+import { ScoreImportRepository } from './score-import.repository';
 import { ScoreImportService } from './score-import.service';
 import { ScoresController } from './scores.controller';
 import { FoldersRepository } from '../folders/folders.repository';
@@ -49,7 +53,7 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     t = await createTestApp(
       {
         controllers: [ScoresController],
-        providers: [ScoresRepository, FoldersRepository, ScoresService, FieldsService, ScoreImportService, MeRepository, ClubSettingsRepository],
+        providers: [ScoresRepository, FieldsRepository, ScoreImportRepository, FoldersRepository, ScoresService, FieldsService, ScoreImportService, MeRepository, ClubSettingsRepository],
       },
       { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: {} }] },
     );
@@ -204,5 +208,49 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     const scoreId = byLine[5].scoreId;
     await expect(testDb.db.insert(folderEntries).values({ folderId: folder.id, scoreId, number: '1', numberSuffix: 'a', numberSortKey: 'x' })).rejects.toThrow();
     await expect(testDb.db.insert(folderEntries).values({ folderId: folder.id, scoreId, number: '2', numberSortKey: 'x' })).rejects.toThrow();
+  });
+
+  it('runs parallel imports of the same file one after the other', async () => {
+    const parallel = {
+      dryRun: false,
+      folderEnsembleId: ids.orchestra,
+      rows: Array.from({ length: 30 }, (_, i) => ({ line: i + 2, fixed: { title: `Parallel ${i}`, composer: 'Zwei Fenster' }, custom: {}, folder: { name: 'Parallelmappe', number: `${i + 1}` } })),
+    };
+    const results = await Promise.all([post('lib', parallel), post('lib', parallel)]);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect(results.map((r) => r.body.summary.create).sort((a, b) => a - b)).toEqual([0, 30]);
+    expect(results.map((r) => r.body.summary.link).sort((a, b) => a - b)).toEqual([0, 30]);
+    expect(await testDb.db.select({ id: scores.id }).from(scores).where(eq(scores.composer, 'Zwei Fenster'))).toHaveLength(30);
+    expect(await testDb.db.select({ id: folders.id }).from(folders).where(eq(folders.name, 'Parallelmappe'))).toHaveLength(1);
+  });
+
+  it('answers a preview while another import holds the lock, and lets a second import wait', async () => {
+    const preview = { dryRun: true, rows: [{ line: 2, fixed: { title: 'Nur Vorschau' } }] };
+    let importDone = false;
+    let waiting: Promise<unknown> = Promise.resolve();
+    await testDb.db.transaction(async (tx) => {
+      await tx.select().from(scoreImportLock).for('update');
+      waiting = post('lib', { ...preview, dryRun: false }).then((r) => {
+        importDone = true;
+        expect(r.status).toBe(200);
+      });
+      expect((await post('lib', preview)).status).toBe(200);
+      expect(importDone).toBe(false);
+    });
+    await waiting;
+    expect(importDone).toBe(true);
+  });
+
+  it('keeps both of two parallel changes of one field consistent', async () => {
+    const headers: Record<string, string> = { ...(await t.loginAs({ userId: ids.lib })), 'content-type': 'application/json' };
+    const id = uuidv7();
+    const [first, second] = [uuidv7(), uuidv7()];
+    await testDb.db.insert(fieldDefinitions).values({ id, entity: FIELD_ENTITY.score, name: 'Schwierigkeit', type: 'select', required: false, position: 90 });
+    await testDb.db.insert(fieldOptions).values([{ id: first, fieldId: id, label: 'leicht', position: 0 }, { id: second, fieldId: id, label: 'schwer', position: 1 }]);
+    const update = (options: { id: string; label: string }[]) =>
+      fetch(t.baseUrl + API_ROUTES.scores.updateField.path.replace(':fieldId', id).replace(/^/, `/${API_ROUTES.scores.base}/`), { method: 'POST', headers, body: JSON.stringify({ name: 'Schwierigkeit', required: false, options }) });
+    const statuses = (await Promise.all([update([{ id: first, label: 'leicht' }]), update([{ id: second, label: 'schwer' }])])).map((r) => r.status).sort();
+    expect(statuses).toEqual([204, 400]);
+    expect(await testDb.db.select().from(fieldOptions).where(eq(fieldOptions.fieldId, id))).toHaveLength(1);
   });
 });

@@ -53,6 +53,7 @@ const TITLES: Record<ProblemCode, string> = {
   'mail-no-address': 'No e-mail address for the test mail',
   'rate-limited': 'Too many requests',
   'import-invalid-file': 'Import file not readable',
+  'import-busy': 'Another import is running',
   'import-not-ready': 'Import not ready',
   'import-rollback-blocked': 'Import cannot be rolled back',
   'import-rollback-expired': 'Import rollback period has ended',

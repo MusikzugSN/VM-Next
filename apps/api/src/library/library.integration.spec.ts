@@ -13,7 +13,9 @@ import { FoldersController } from '../folders/folders.controller';
 import { FoldersRepository } from '../folders/folders.repository';
 import { FoldersService } from '../folders/folders.service';
 import { MeRepository } from '../me/me.repository';
+import { FieldsRepository } from '../scores/fields.repository';
 import { FieldsService } from '../scores/fields.service';
+import { ScoreImportRepository } from '../scores/score-import.repository';
 import { ScoreImportService } from '../scores/score-import.service';
 import { ScoresController } from '../scores/scores.controller';
 import { ScoresRepository } from '../scores/scores.repository';
@@ -98,7 +100,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Notenverwaltung (TEST_DATABASE_URL)', () =>
     t = await createTestApp(
       {
         controllers: [ScoresController, VoicesController, FoldersController, EventsController, TagsController],
-        providers: [ScoresRepository, ScoresService, FieldsService, ScoreImportService, MeRepository, VoicesRepository, VoicesService, FoldersRepository, FoldersService, EventsService, EventsRepository, TagsRepository, TagsService, ClubSettingsRepository],
+        providers: [ScoresRepository, FieldsRepository, ScoreImportRepository, ScoresService, FieldsService, ScoreImportService, MeRepository, VoicesRepository, VoicesService, FoldersRepository, FoldersService, EventsService, EventsRepository, TagsRepository, TagsService, ClubSettingsRepository],
       },
       { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: storage }], config: { APP_TIMEZONE: 'Europe/Berlin' } },
     );

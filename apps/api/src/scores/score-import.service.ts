@@ -9,77 +9,29 @@ import {
   type ScoreImportRow,
   type ValidationError,
 } from '@vm-web/shared';
-import { eq, inArray } from 'drizzle-orm';
 import type { AccessContext } from '../access/access-context';
+import { appendTo } from '../common/collections';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
-import { FIELD_ENTITY, fieldDefinitions, fieldOptions, folderEntries, folders, scores } from '../db/schema';
-import { assertActiveEnsemble } from '../library/library-helpers';
 import type { FieldDef } from '../common/custom-fields';
 import { matchKey, parseDuration, parseLabels, parseScalar, parseText, type Parsed } from './score-import-values';
-import { ScoresRepository } from './scores.repository';
-import { nextPosition } from '../db/table-helpers';
-import { folderNumberSortKey } from '../folders/folder-number';
+import type { FieldPlan, FolderPlan, FolderRequest, ImportFixedFields, ImportPlan, ImportSource, ScoreState, StoredFolder } from './score-import-plan';
+import { ScoreImportRepository } from './score-import.repository';
 
 const FOLDER_NUMBER_MAX = 10;
-const INSERT_CHUNK = 500;
 
-type Fixed = {
-  title: string;
-  composer: string | null;
-  arranger: string | null;
-  publisher: string | null;
-  publisherNumber: string | null;
-  durationSeconds: number | null;
-};
 const FIXED_KEYS = ['composer', 'arranger', 'publisher', 'publisherNumber', 'durationSeconds'] as const;
-
-interface ScoreState {
-  id: string;
-  fixed: Fixed;
-  custom: Record<string, unknown>;
-  isNew: boolean;
-  changed: boolean;
-}
-
-interface FieldPlan extends FieldDef {
-  isNew: boolean;
-  target: string;
-  added: Map<string, string>;
-  byLabel: Map<string, string>;
-}
-
-interface FolderPlan {
-  id: string;
-  ensembleId: string;
-  name: string;
-  isNew: boolean;
-  touched: boolean;
-  entries: Map<string, string>;
-  numbers: Map<string, string>;
-  added: { scoreId: string; number: string; numberSuffix: string | null }[];
-}
 
 @Injectable()
 export class ScoreImportService {
-  constructor(@Inject(ScoresRepository) private readonly repo: ScoresRepository) {}
+  constructor(@Inject(ScoreImportRepository) private readonly repo: ScoreImportRepository) {}
 
   async run(body: ScoreImportBody, access: AccessContext): Promise<ScoreImportResponse> {
     if (!access.has('score.create') || !access.has('score.edit')) throw ProblemException.forbidden();
 
-    const fields = await this.fieldPlans(body);
-    this.checkCustomKeys(body.rows, fields);
-    const folderPlans = await this.folderPlans(body, access);
-    const index = await this.scoreIndex();
-    const states = new Map<string, ScoreState>();
-    const inFile = new Set<string>();
-
-    const rows: ScoreImportResultRow[] = [];
-    for (const row of body.rows) {
-      rows.push(this.planRow(row, fields, folderPlans, index, states, inFile));
-    }
-
-    if (!body.dryRun) await this.write(fields, folderPlans, states);
+    const folderRequest = this.folderRequest(body, access);
+    const plan = (source: ImportSource) => this.plan(body, access, folderRequest, source);
+    const { rows, fields, folders } = body.dryRun ? plan(await this.repo.load(folderRequest)) : await this.repo.importExclusively(folderRequest, plan);
 
     const ok = rows.filter((r) => !r.failed);
     return {
@@ -91,10 +43,21 @@ export class ScoreImportService {
         overwrite: ok.filter((r) => r.action === 'overwrite').length,
         skip: ok.filter((r) => r.action === 'skip').length,
         failed: rows.length - ok.length,
-        newFolders: [...folderPlans.values()].filter((f) => f.isNew && f.touched).map((f) => f.name),
-        newOptions: [...fields.values()].reduce((n, f) => n + f.added.size, 0),
+        newFolders: folders.filter((f) => f.isNew && f.touched).map((f) => f.name),
+        newOptions: fields.reduce((n, f) => n + f.added.size, 0),
       },
     };
+  }
+
+  private plan(body: ScoreImportBody, access: AccessContext, folderRequest: FolderRequest | null, source: ImportSource): ImportPlan & { rows: ScoreImportResultRow[] } {
+    const fields = this.fieldPlans(body, source.fields);
+    this.checkCustomKeys(body.rows, fields);
+    const folderPlans = folderRequest ? this.folderPlans(folderRequest, access, source.folders) : new Map<string, FolderPlan>();
+    const index = scoreIndex(source.scores);
+    const states = new Map<string, ScoreState>();
+    const inFile = new Set<string>();
+    const rows = body.rows.map((row) => this.planRow(row, fields, folderPlans, index, states, inFile));
+    return { rows, fields: [...fields.values()], folders: [...folderPlans.values()], states: [...states.values()] };
   }
 
   private planRow(
@@ -180,8 +143,7 @@ export class ScoreImportService {
     return field.type === 'multiselect' ? ids : ids[0];
   }
 
-  private async fieldPlans(body: ScoreImportBody): Promise<Map<string, FieldPlan>> {
-    const existing = await this.repo.fields();
+  private fieldPlans(body: ScoreImportBody, existing: readonly FieldDef[]): Map<string, FieldPlan> {
     const plans = new Map<string, FieldPlan>();
     const plan = (def: FieldDef, target: string | null): FieldPlan => ({
       ...def,
@@ -219,128 +181,47 @@ export class ScoreImportService {
     if (errors.length) throw ProblemException.validation(errors);
   }
 
-  private async folderPlans(body: ScoreImportBody, access: AccessContext): Promise<Map<string, FolderPlan>> {
-    const plans = new Map<string, FolderPlan>();
-    const wanted = new Map<string, string>();
+  private folderRequest(body: ScoreImportBody, access: AccessContext): FolderRequest | null {
+    const names = new Map<string, string>();
     for (const row of body.rows) {
       const name = (row.folder?.name ?? '').trim();
-      if (name && row.action !== 'skip' && !wanted.has(matchKey(name))) wanted.set(matchKey(name), name.slice(0, 100));
+      if (name && row.action !== 'skip' && !names.has(matchKey(name))) names.set(matchKey(name), name.slice(0, 100));
     }
-    if (!wanted.size) return plans;
+    if (!names.size) return null;
 
     const ensembleId = body.folderEnsembleId;
     if (!ensembleId) throw ProblemException.validation([{ path: '/body/folderEnsembleId', code: 'required' }]);
     if (!access.has('folder.view', ensembleId)) throw ProblemException.notFound('Unknown ensemble');
     if (!access.has('folder.edit', ensembleId)) throw ProblemException.forbidden();
-    await assertActiveEnsemble(this.repo.db, ensembleId);
+    return { ensembleId, names };
+  }
 
-    const rows = await this.repo.db.select({ id: folders.id, name: folders.name }).from(folders).where(eq(folders.ensembleId, ensembleId));
-    const existing = new Map(rows.map((r) => [matchKey(r.name), r]));
-    const ids = [...wanted.keys()].map((k) => existing.get(k)?.id).filter((id): id is string => !!id);
-    const entries = ids.length
-      ? await this.repo.db
-          .select({
-            folderId: folderEntries.folderId,
-            scoreId: folderEntries.scoreId,
-            number: folderEntries.number,
-            numberSuffix: folderEntries.numberSuffix,
-          })
-          .from(folderEntries)
-          .where(inArray(folderEntries.folderId, ids))
-      : [];
-
-    for (const [key, name] of wanted) {
+  private folderPlans({ ensembleId, names }: FolderRequest, access: AccessContext, stored: readonly StoredFolder[]): Map<string, FolderPlan> {
+    const existing = new Map(stored.map((folder) => [matchKey(folder.name), folder]));
+    const plans = new Map<string, FolderPlan>();
+    for (const [key, name] of names) {
       const found = existing.get(key);
-      const own = entries.filter((e) => e.folderId === found?.id);
+      const entries = found?.entries ?? [];
       plans.set(key, {
         id: found?.id ?? uuidv7(),
         ensembleId,
         name: found?.name ?? name,
         isNew: !found,
         touched: false,
-        entries: new Map(own.map((e) => [e.scoreId, numberKey(e.number, e.numberSuffix)])),
-        numbers: new Map(own.map((e) => [numberKey(e.number, e.numberSuffix), e.scoreId])),
+        entries: new Map(entries.map((e) => [e.scoreId, numberKey(e.number, e.numberSuffix)])),
+        numbers: new Map(entries.map((e) => [numberKey(e.number, e.numberSuffix), e.scoreId])),
         added: [],
       });
     }
     if ([...plans.values()].some((f) => f.isNew) && !access.has('folder.create', ensembleId)) throw ProblemException.forbidden();
     return plans;
   }
+}
 
-  private async scoreIndex(): Promise<Map<string, ScoreState[]>> {
-    const rows = await this.repo.db.select().from(scores).orderBy(scores.createdAt, scores.id);
-    const customValues = await this.repo.customValuesOf(rows.map((r) => r.id));
-    const index = new Map<string, ScoreState[]>();
-    for (const row of rows) {
-      const state: ScoreState = {
-        id: row.id,
-        fixed: {
-          title: row.title,
-          composer: row.composer,
-          arranger: row.arranger,
-          publisher: row.publisher,
-          publisherNumber: row.publisherNumber,
-          durationSeconds: row.durationSeconds,
-        },
-        custom: { ...(customValues.get(row.id) ?? {}) },
-        isNew: false,
-        changed: false,
-      };
-      const key = matchKey(row.title);
-      index.set(key, [...(index.get(key) ?? []), state]);
-    }
-    return index;
-  }
-
-  private async write(fields: Map<string, FieldPlan>, folderPlans: Map<string, FolderPlan>, states: Map<string, ScoreState>): Promise<void> {
-    await this.repo.db.transaction(async (tx) => {
-      let position = await nextPosition(tx, fieldDefinitions.position, eq(fieldDefinitions.entity, FIELD_ENTITY.score));
-      for (const field of fields.values()) {
-        if (field.isNew) await tx.insert(fieldDefinitions).values({ id: field.id, entity: FIELD_ENTITY.score, name: field.name, type: field.type, required: false, position: position++ });
-        if (!field.added.size) continue;
-        const addedIds = new Set(field.added.values());
-        const values = field.options
-          .map((o, i) => ({ id: o.id, fieldId: field.id, label: o.label, position: i }))
-          .filter((o) => addedIds.has(o.id));
-        if (!field.isNew) {
-          const first = await nextPosition(tx, fieldOptions.position, eq(fieldOptions.fieldId, field.id));
-          values.forEach((v, i) => (v.position = first + i));
-        }
-        await tx.insert(fieldOptions).values(values);
-      }
-
-      const newFolders = [...folderPlans.values()].filter((f) => f.isNew && f.touched);
-      for (const folder of newFolders) await tx.insert(folders).values({ id: folder.id, ensembleId: folder.ensembleId, name: folder.name });
-
-      const created = [...states.values()].filter((s) => s.isNew);
-      for (let i = 0; i < created.length; i += INSERT_CHUNK) {
-        await tx.insert(scores).values(created.slice(i, i + INSERT_CHUNK).map((s) => ({ id: s.id, ...s.fixed })));
-      }
-      for (const state of created) await this.repo.writeCustomValues(tx, state.id, state.custom);
-      for (const state of states.values()) {
-        if (state.isNew || !state.changed) continue;
-        await tx.update(scores).set({ ...state.fixed, updatedAt: new Date() }).where(eq(scores.id, state.id));
-        await this.repo.writeCustomValues(tx, state.id, state.custom);
-      }
-
-      for (const folder of folderPlans.values()) {
-        if (!folder.added.length) continue;
-        for (let i = 0; i < folder.added.length; i += INSERT_CHUNK) {
-          await tx.insert(folderEntries).values(
-            folder.added.slice(i, i + INSERT_CHUNK).map((e) => ({
-              folderId: folder.id,
-              scoreId: e.scoreId,
-              number: e.number,
-              numberSuffix: e.numberSuffix,
-              numberSortKey: folderNumberSortKey(e.number, e.numberSuffix),
-            })),
-          );
-        }
-        await tx.update(folders).set({ updatedAt: new Date() }).where(eq(folders.id, folder.id));
-      }
-    });
-  }
-
+function scoreIndex(stored: ImportSource['scores']): Map<string, ScoreState[]> {
+  const index = new Map<string, ScoreState[]>();
+  for (const score of stored) appendTo(index, matchKey(score.fixed.title), { ...score, isNew: false, changed: false });
+  return index;
 }
 
 function take<T>(result: Parsed<T>, target: string, error: (target: string, code: string) => void): T | null {
@@ -353,8 +234,8 @@ function take<T>(result: Parsed<T>, target: string, error: (target: string, code
 
 type ReportIssue = (target: string, code: string) => void;
 
-function parseFixedFields(row: ScoreImportRow, error: ReportIssue): Fixed {
-  const text = (key: keyof Fixed, max: number) => take(parseText(row.fixed[key as 'title'], max), key, error);
+function parseFixedFields(row: ScoreImportRow, error: ReportIssue): ImportFixedFields {
+  const text = (key: keyof ImportFixedFields, max: number) => take(parseText(row.fixed[key as 'title'], max), key, error);
   return {
     title: text('title', 200) ?? '',
     composer: text('composer', 200),
@@ -382,7 +263,7 @@ function parseCustomFields(row: ScoreImportRow, fields: Map<string, FieldPlan>, 
   return { custom, labels };
 }
 
-function mergeIntoState(state: ScoreState, fixed: Fixed, custom: Record<string, unknown>, onlyEmpty: boolean): void {
+function mergeIntoState(state: ScoreState, fixed: ImportFixedFields, custom: Record<string, unknown>, onlyEmpty: boolean): void {
   for (const key of FIXED_KEYS) {
     const value = fixed[key];
     if (value === null || (onlyEmpty && state.fixed[key] !== null) || state.fixed[key] === value) continue;

@@ -3,7 +3,7 @@ import { and, asc, eq, like, or, sql, type SQL } from 'drizzle-orm';
 import type { AccessContext } from '../access/access-context';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { activeEnsembleOptions } from '../common/ensemble-tree';
-import type { Database } from '../db/database';
+import type { Database, Tx } from '../db/database';
 import { decodeCursor, toPage } from '../common/pagination/cursor';
 import { afterNameAndId } from '../common/pagination/keyset';
 import { ensembles, scores, roles } from '../db/schema';
@@ -17,7 +17,7 @@ export async function ensembleOptions(db: Database, access: AccessContext, permi
 }
 
 /** New folders/events only in existing, non-archived ensembles. */
-export async function assertActiveEnsemble(db: Database, ensembleId: string, path = '/body/ensembleId'): Promise<void> {
+export async function assertActiveEnsemble(db: Database | Tx, ensembleId: string, path = '/body/ensembleId'): Promise<void> {
   const [row] = await db.select({ archivedAt: ensembles.archivedAt }).from(ensembles).where(eq(ensembles.id, ensembleId));
   if (!row) throw ProblemException.notFound('Unknown ensemble');
   if (row.archivedAt) throw ProblemException.validation([{ path, code: 'archived' }]);
