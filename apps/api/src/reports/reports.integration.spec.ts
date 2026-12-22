@@ -75,7 +75,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Berichte (TEST_DATABASE_URL)', () => {
     await consents.record({ memberId: m.bert, consentTypeId: birthdayType, decision: 'revoked', form: 'paper', decidedOn: '2020-01-01', grantedByName: null, recordedBy: null });
 
     const typeId = uuidv7();
-    await testDb.db.insert(qualificationTypes).values({ id: typeId, name: 'Juleica', category: 'Jugend', expires: true, validityMonths: 36, reminderMonths: 2, position: 1 });
+    await testDb.db.insert(qualificationTypes).values({ id: typeId, name: 'Juleica', category: 'Jugend', expires: true, validityMonths: 36, reminderMonths: 2 });
     await testDb.db.insert(memberQualifications).values({ id: uuidv7(), memberId: m.anna, typeId, acquiredOn: addDays(today, -1000), validUntil: addDays(today, 20) });
   });
 

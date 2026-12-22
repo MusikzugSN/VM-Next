@@ -14,7 +14,7 @@ describe('ReleaseUpdater', () => {
   let dir: string;
   let binary: string;
   let requested: string[];
-  let files: Map<string, Uint8Array | string>;
+  let files: Map<string, Uint8Array<ArrayBuffer> | string>;
   let extracted: string;
 
   beforeEach(async () => {
@@ -23,7 +23,7 @@ describe('ReleaseUpdater', () => {
     await writeFile(binary, 'old');
     requested = [];
     extracted = 'new';
-    files = new Map<string, Uint8Array | string>([
+    files = new Map<string, Uint8Array<ArrayBuffer> | string>([
       [`${RELEASES}/download/v1.2.0/SHA256SUMS`, `${sha(ARCHIVE)}  ${NAME}.tar.gz\n${'0'.repeat(64)}  docker-compose.yml\n`],
       [`${RELEASES}/download/v1.2.0/${NAME}.tar.gz`, ARCHIVE],
     ]);

@@ -429,8 +429,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
       const repo = t.app.get(MemberFieldsRepository);
       const [s, a] = await repo.create([
         { name: 'Kleidergröße', type: 'select', required: false, purpose: 'Bestellung der Vereinskleidung', options: ['M', 'L'] },
-        { name: 'Allergien', type: 'text', required: true, purpose: 'Verpflegung auf Ausflügen' },
-      ].map((f) => ({ options: [], ...f })));
+        { name: 'Allergien', type: 'text', required: true, purpose: 'Verpflegung auf Ausflügen', options: [] },
+      ]);
       size = s.id;
       large = s.options[1].id;
       allergies = a.id;

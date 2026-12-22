@@ -15,7 +15,7 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { HonorsController } from './honors.controller';
 
 const TIMEZONE = 'Europe/Berlin';
-type Who = 'oskar' | 'yuna' | 'wanda' | 'dora' | 'ada' | 'nina' | 'carla' | 'set';
+type Who = 'oskar' | 'yuna' | 'wanda' | 'dora' | 'ada' | 'nina' | 'ina' | 'carla' | 'set';
 
 describe.skipIf(!TEST_DATABASE_URL)('Qualifikationen, Ämter und Ehrungen (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;

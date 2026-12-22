@@ -20,7 +20,7 @@ import { consentHeader } from './import-texts';
 import { MemberImportService, STALLED_COMMIT_MINUTES } from './member-import.service';
 
 const TIMEZONE = 'Europe/Berlin';
-type Who = 'oskar' | 'yuna' | 'wanda' | 'ada' | 'sven';
+type Who = 'oskar' | 'yuna' | 'wanda' | 'ada' | 'sven' | 'cora';
 
 describe.skipIf(!TEST_DATABASE_URL)('Import von Mitgliedern (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;

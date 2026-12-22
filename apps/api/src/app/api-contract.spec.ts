@@ -68,13 +68,13 @@ function handlersOf(controller: Ctor): Handler[] {
 }
 
 const declared = Object.entries(API_ROUTES).flatMap(([feature, group]) => {
-  const { base, ...routes } = group as { base: string } & Record<string, RouteDef>;
-  return Object.entries(routes).map(([name, def]) => ({ name: `${feature}.${name}`, def, route: key(def.method, base, def.path) }));
+  const { base, ...routes } = group;
+  return Object.entries<RouteDef>(routes).map(([name, def]) => ({ name: `${feature}.${name}`, def, route: key(def.method, base, def.path) }));
 });
 const declaredByRoute = new Map(declared.map((entry) => [entry.route, entry]));
 
 const handlers = modulesOf(AppModule)
-  .flatMap((module) => (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, module) as Ctor[]) ?? [])
+  .flatMap((module) => (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, module as object) as Ctor[]) ?? [])
   .filter((controller) => !OUTSIDE_PREFIX.includes(controller))
   .flatMap(handlersOf);
 

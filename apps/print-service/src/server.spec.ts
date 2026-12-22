@@ -96,7 +96,7 @@ describe('print service HTTP interface', () => {
   const call = (path: string, init: RequestInit = {}, origin: string | null = ORIGIN) =>
     fetch(base + path, { ...init, headers: { ...(origin ? { Origin: origin } : {}), ...(init.headers as Record<string, string>) } });
 
-  const job = (meta: Record<string, unknown> = {}, pdf: Uint8Array = PDF) => {
+  const job = (meta: Record<string, unknown> = {}, pdf: Uint8Array<ArrayBuffer> = PDF) => {
     const form = new FormData();
     form.append('file', new Blob([pdf], { type: 'application/pdf' }), 'druck.pdf');
     form.append(

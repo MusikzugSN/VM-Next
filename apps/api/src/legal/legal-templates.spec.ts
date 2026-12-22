@@ -123,7 +123,8 @@ describe('shipped legal templates (S-7)', () => {
     expect(Object.keys(authorities).sort()).toEqual([...germanStateSchema.options].sort());
     for (const a of Object.values(authorities)) {
       expect(a.website).toMatch(/^https?:\/\//);
-      if (!isVerified(a)) expect(a.address).toMatch(/TODO/);
+      const { address } = a;
+      if (!isVerified(a)) expect(address).toMatch(/TODO/);
     }
   });
 });

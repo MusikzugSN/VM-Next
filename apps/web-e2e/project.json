@@ -3,7 +3,9 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "apps/web-e2e/src",
-  "implicitDependencies": ["web"],
+  "implicitDependencies": [
+    "web"
+  ],
   "tags": [],
   "targets": {
     "e2e": {
@@ -11,6 +13,25 @@
       "cache": false,
       "options": {
         "command": "playwright test --config apps/web-e2e/playwright.config.ts --trace off"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "externalDependencies": [
+            "typescript"
+          ]
+        }
+      ],
+      "options": {
+        "cwd": "{projectRoot}",
+        "commands": [
+          "tsc -p tsconfig.json --noEmit"
+        ]
       }
     }
   }

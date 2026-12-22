@@ -10,7 +10,7 @@ const valid: StatuteContent = {
   notice: { amount: 6, unit: 'weeks', until: 'quarter-end' },
   exitReasons: [{ key: 'move', name: 'Umzug' }],
   voting: { minAge: 16 },
-  federation: { name: 'Blasmusikverband', automaticMembership: true, reportedFields: ['name', 'birthDate'] },
+  federation: { name: 'Blasmusikverband', automaticMembership: true, reportedFields: ['name', 'birthDate'], ageGroups: [18, 27] },
   links: { statuteUrl: 'https://example.org/satzung.pdf', feeRulesUrl: null },
 };
 

@@ -79,7 +79,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Satzung & Regeln (TEST_DATABASE_URL)', () =
     await testDb?.close();
   });
 
-  type Who = 'eva' | 'mo' | 'ada';
+  type Who = 'eva' | 'mo' | 'ada' | 'lena';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const api = async (who: Who | null, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
     const headers: Record<string, string> = who ? await t.loginAs({ userId: ids[who] }) : {};

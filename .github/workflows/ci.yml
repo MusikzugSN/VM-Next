@@ -40,17 +40,23 @@ jobs:
       # API integration tests create their own databases next to this one; root has the
       # CREATE/DROP privilege that needs (the auto-created `vmweb` user only has it on vmweb_test).
       TEST_DATABASE_URL: mysql://root:vmweb@localhost:3306/vmweb_test
+      # Pull requests check the projects they touch: HEAD is GitHub's merge commit, its first parent the target branch
+      NX_RUN: ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }}
+      NX_BASE: HEAD^1
+      NX_HEAD: HEAD
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm nx run-many -t lint typecheck --output-style=static
-      - run: pnpm nx run-many -t test --output-style=static
-      - run: pnpm nx run-many -t build --configuration=production --output-style=static
+      - run: pnpm nx $NX_RUN -t lint typecheck --output-style=static
+      - run: pnpm nx $NX_RUN -t test --output-style=static
+      - run: pnpm nx $NX_RUN -t build --configuration=production --output-style=static
 
   migrations:
     name: Migrations match master
