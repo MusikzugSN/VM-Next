@@ -158,6 +158,14 @@ jobs:
           echo "$body"
           echo "$body" | grep -q '"version":"${{ inputs.version }}"'
           curl -fsS -o /dev/null http://127.0.0.1:8080/index.html
+      - name: Check security headers and missing files
+        run: |
+          for path in / /members/unknown /favicon.ico /chunk-aa_bb-c1.js; do
+            headers=$(curl -sS -o /dev/null -D - "http://127.0.0.1:8080$path")
+            echo "$headers" | grep -qi "^content-security-policy: default-src 'self'" || { echo "$path: no policy"; exit 1; }
+            echo "$headers" | grep -qi "^x-frame-options: DENY" || { echo "$path: can be embedded"; exit 1; }
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/chunk-aa_bb-c1.js)" = 404
       - name: Logs
         if: failure()
         working-directory: deploy

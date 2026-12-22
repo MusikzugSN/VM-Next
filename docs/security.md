@@ -58,3 +58,23 @@ Betrifft A-1, A-6, V-22, V-27, V-28. Stand: Dezember 2026.
 
 12. **ID-Token:** Es wird gebraucht, seit A-6 umgesetzt ist.
 13. **Widerruf beim Abmelden:** Er ist nicht nötig, weil VM-Web kein Refresh-Token behält. Das beim Login verworfene Token kennt danach nur der Identity-Server.
+
+## Header der Web-App
+
+Betrifft A-2, A-4, D-2, D-3, S-7. Stand: Dezember 2026.
+
+nginx im Web-Image setzt für alle Dateien der Web-App eine Content-Security-Policy, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy` und `Permissions-Policy`. Sie stehen einmal in `apps/web/nginx/security-headers.conf`. Der Reverse Proxy des Vereins muss dafür nichts einstellen.
+
+Ein `add_header` in einem `location`-Block ersetzt alle Header von außen. Deshalb bindet jeder Block mit eigenem `add_header` diese Datei ein. Antworten der API erhalten nur den Schutz vor Einbetten; Endpunkte mit eigener Policy (Logo) behalten sie zusätzlich.
+
+| Ausnahme | Grund |
+| --- | --- |
+| `script-src 'wasm-unsafe-eval'`, `worker-src blob:` | pdf.js lädt Worker und WebAssembly |
+| `style-src 'unsafe-inline'` | Angular fügt Komponenten-Styles als `<style>` ein |
+| `img-src http: https:` | Profilbilder kommen vom Identity-Server, dessen Adresse das Image nicht kennt |
+| `connect-src http://127.0.0.1:17631` | Druckservice auf dem eigenen Rechner |
+| `frame-src blob:`, `object-src blob:` | Drucken über den Browser |
+
+Kritisches CSS wird nicht eingebettet (`inlineCritical: false`), weil es ein Inline-Skript braucht, das die Policy blockiert. `upgrade-insecure-requests` ist bewusst nicht gesetzt: Installationen ohne TLS und der Druckservice würden sonst nicht mehr funktionieren.
+
+Der Release-Workflow prüft die Header am gestarteten Image.
