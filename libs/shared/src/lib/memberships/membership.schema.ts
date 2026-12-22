@@ -135,6 +135,8 @@ export const memberMembershipResponseSchema = z.object({
   membership: membershipDetailSchema.nullable(),
   trainingProof: z.object({ provedOn: isoDateSchema, until: isoDateSchema }).nullable(),
   proofMonths: z.number().int(),
+  proofApplicable: z.boolean(),
+  defaultFrom: isoDateSchema,
   today: isoDateSchema,
   canWrite: z.boolean(),
   models: z.array(membershipModelRefSchema),

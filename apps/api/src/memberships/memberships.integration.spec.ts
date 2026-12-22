@@ -115,6 +115,17 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       expect((await api('oskar', `members/${m.anna}/create-membership`, { modelKey: 'unknown', from: '2021-01-01' })).status).toBe(400);
     });
 
+    it('offers the training proof by age and starts the first membership at the entry date (V-10, V-12)', async () => {
+      let person = 0;
+      const of = async (extra: Partial<typeof members.$inferInsert>) => (await api('oskar', `members/${await insertMember(`Alter${++person}`, [ens.orchestra], extra)}/membership`)).body;
+      expect((await of({ birthDate: yearsBefore(today, 14) })).proofApplicable).toBe(false);
+      expect((await of({ birthDate: yearsBefore(today, 20), entryDate: '2019-05-01' }))).toMatchObject({ proofApplicable: true, defaultFrom: '2019-05-01' });
+      expect((await of({ birthDate: yearsBefore(today, 55), entryDate: addDays(today, 1) }))).toMatchObject({ proofApplicable: false, defaultFrom: today });
+      expect((await of({ birthDate: yearsBefore(today, 55), trainingProofOn: '2020-01-01', trainingProofUntil: '2020-12-31' })).proofApplicable).toBe(true);
+      await testDb.db.update(members).set({ entryDate: '2010-01-01' }).where(eq(members.id, m.anna));
+      expect((await api('oskar', `members/${m.anna}/membership`)).body.defaultFrom).toBe(today);
+    });
+
     it('adds persons and moves them out of their previous membership', async () => {
       await api('oskar', `members/${m.jan}/create-membership`, { modelKey: 'active', from: '2020-01-01' });
       const added = await api('oskar', `memberships/${family}/add-person`, { memberId: m.jan, from: '2021-01-01' });
