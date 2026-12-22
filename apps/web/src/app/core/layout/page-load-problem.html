@@ -1,8 +1,8 @@
-<div role="alert" class="pointer-events-none fixed inset-x-0 bottom-[calc(var(--vm-bottom-nav-height,0px)+env(safe-area-inset-bottom)+1rem)] z-50 flex justify-center px-4">
+<div role="alert" class="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.5rem)] z-50 flex justify-center px-4">
   @if (failedUrl(); as url) {
     <div class="pointer-events-auto flex max-w-2xl flex-wrap items-center justify-end gap-3 rounded-medium border bg-error-container p-4 text-on-error-container shadow-level3">
       <p class="min-w-0 flex-1 basis-64">{{ 'shell.pageLoad.text' | transloco }}</p>
-      <button vm-button variant="text" type="button" (click)="failedUrl.set(null)">{{ 'common.actions.close' | transloco }}</button>
+      <button vm-button variant="text" type="button" (click)="close()">{{ 'common.actions.close' | transloco }}</button>
       <button vm-button variant="outlined" type="button" (click)="reload(url)">{{ 'common.actions.reload' | transloco }}</button>
     </div>
   }
