@@ -19,7 +19,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
   let t: TestApp;
   const today = todayIn(TIMEZONE);
   const S = nextReferenceDay(today, '01-01');
-  const yearsBefore = (date: string, years: number) => `${Number(date.slice(0, 4)) - years}${date.slice(4)}`;
+  const yearsBefore = (date: string, years: number) => {
+    const target = `${Number(date.slice(0, 4)) - years}${date.slice(4)}`;
+    return addDays(target, 0) === target ? target : addDays(target, -1);
+  };
   const ens = {} as Record<'root' | 'orchestra' | 'youth', string>;
   const ids = {} as Record<Who, string>;
   const m = {} as Record<'anna' | 'jan' | 'tom' | 'yvonne' | 'uwe' | 'lone' | 'p1' | 'p2' | 'jonas' | 'karin' | 'kurt' | 'lisa' | 'nobody', string>;
@@ -300,7 +303,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     it('reports a statute violation that already applies today and resolves it from today', async () => {
       const lastReference = referenceDayFor(today, '01-01');
       const ole = await insertMember('Ole', [ens.orchestra], { lastName: 'Alt', birthDate: yearsBefore(lastReference, 19) });
-      const pia = await insertMember('Pia', [ens.orchestra], { lastName: 'Neu', birthDate: yearsBefore(today, 18) });
+      const pia = await insertMember('Pia', [ens.orchestra], { lastName: 'Neu', birthDate: addDays(yearsBefore(lastReference, 18), 1) });
       const oles = (await api('oskar', `members/${ole}/create-membership`, { modelKey: 'youth', from: '2020-01-01' })).body.membership;
       await api('oskar', `members/${pia}/create-membership`, { modelKey: 'youth', from: '2020-01-01' });
       const cases = await yearEnd();
@@ -320,7 +323,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     it('switches a single model that someone outgrows', async () => {
       const created = (await api('oskar', `members/${m.jonas}/create-membership`, { modelKey: 'youth', from: '2020-01-01' })).body.membership;
       expect(created.model.isGroup).toBe(false);
-      const jonas = (await yearEnd()).find((c) => c.kind === 'model-outgrown');
+      const jonas = (await yearEnd()).find((c) => c.kind === 'model-outgrown' && c.person?.id === m.jonas);
       expect(jonas).toMatchObject({ person: { id: m.jonas }, values: { successor: 'Aktiv' }, actions: [{ action: 'switch-model', modelKey: 'active' }] });
       expect((await api('oskar', `checks/year-end/${jonas?.id}/resolve`, { action: 'own-membership' })).status).toBe(400);
       expect((await api('oskar', `checks/year-end/${jonas?.id}/resolve`, { action: 'switch-model' })).status).toBe(200);

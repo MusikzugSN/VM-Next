@@ -57,12 +57,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Berichte (TEST_DATABASE_URL)', () => {
     await b.member(ids.nina, ens.orchestra, await b.role('Nur Berichte', ['member.reports']));
 
     m.anna = await insertMember('Anna', 'Zander', [ens.orchestra], [{ key: 'active', from: `${year - 25}-03-01` }], { birthDate: `${year - 50}-06-01` });
-    m.bert = await insertMember('Bert', 'Becker', [ens.orchestra], [{ key: 'passive', from: `${year}-02-01` }], { gender: 'male', birthDate: `${year - 70}-06-15` });
+    m.bert = await insertMember('Bert', 'Becker', [ens.orchestra], [{ key: 'passive', from: `${year - 1}-02-01` }], { gender: 'male', birthDate: `${year - 70}-06-15` });
     m.kim = await insertMember('Kim', 'Klein', [ens.orchestra], [{ key: 'active', from: `${year - 3}-01-01` }], { birthDate: `${year - 12}-02-02`, gender: 'diverse' });
     m.otto = await insertMember('Otto', 'Ohne', [ens.youth], [{ key: 'active', from: `${year - 3}-01-01` }]);
     m.gone = await insertMember('Gerd', 'Gegangen', [ens.orchestra], [
-      { key: 'active', from: '2000-01-01', to: `${year}-03-31` },
-      { key: 'exited', from: `${year}-04-01`, reason: 'relocation' },
+      { key: 'active', from: '2000-01-01', to: `${year - 1}-03-31` },
+      { key: 'exited', from: `${year - 1}-04-01`, reason: 'relocation' },
     ]);
     m.solo = await insertMember('Sina', 'Solo', [], [{ key: 'passive', from: '2015-01-01' }], { birthDate: null });
 
@@ -99,8 +99,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Berichte (TEST_DATABASE_URL)', () => {
     expect((await api('rita', 'reports/association-stats?date=kaputt')).status).toBe(400);
   });
 
-  it('shows the development of the year (V-36)', async () => {
-    const result = (await api('rita', `reports/development?year=${year}`)).body;
+  it('shows the development of a year (V-36)', async () => {
+    const result = (await api('rita', `reports/development?year=${year - 1}`)).body;
     expect(result).toMatchObject({ entries: 1, exits: 1, deaths: 0, exitReasons: [{ key: 'relocation', name: 'Umzug', count: 1 }] });
     expect(result.net).toBe(result.endCount - result.startCount);
   });

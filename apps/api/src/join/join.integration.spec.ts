@@ -54,7 +54,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Online-Aufnahme (TEST_DATABASE_URL)', () =>
   const adult = () => ({
     firstName: 'Thomas',
     lastName: 'Engel',
-    birthDate: `${year - 40}-03-03`,
+    birthDate: `${year - 40}-01-01`,
     email: 'thomas@example.org',
     gender: null,
     phone: '0123',
