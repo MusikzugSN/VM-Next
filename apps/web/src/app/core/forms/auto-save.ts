@@ -25,6 +25,7 @@ export class AutoSave<Draft, Body = unknown, Result = unknown> {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<boolean> | null = null;
   private destroyed = false;
+  private dropped = false;
 
   readonly draft: Signal<Draft>;
   readonly status: Signal<SaveStatus> = this.state.asReadonly();
@@ -62,6 +63,7 @@ export class AutoSave<Draft, Body = unknown, Result = unknown> {
   }
 
   set(draft: Draft, timing: 'later' | 'now' = 'later'): void {
+    this.dropped = false;
     this.current.set(draft);
     this.failure.set(null);
     this.stopTimer();
@@ -98,6 +100,7 @@ export class AutoSave<Draft, Body = unknown, Result = unknown> {
 
   discard(): void {
     this.stopTimer();
+    this.dropped = this.running !== null;
     this.current.set(this.savedDraft());
     this.failure.set(null);
     this.state.set('idle');
@@ -125,8 +128,14 @@ export class AutoSave<Draft, Body = unknown, Result = unknown> {
       try {
         const result = await firstValueFrom(this.options.save(body));
         this.savedDraft.set(draft);
+        if (this.dropped) return this.endDropped(draft);
         if (!this.destroyed) this.options.saved?.(result, body);
       } catch (error) {
+        if (this.dropped) return this.endDropped(this.savedDraft());
+        if (this.timer && this.differs(this.current(), draft)) {
+          this.state.set('dirty');
+          return false;
+        }
         this.failure.set(error);
         this.state.set(Object.keys(this.fieldErrors()).length ? 'invalid' : 'error');
         return false;
@@ -138,6 +147,13 @@ export class AutoSave<Draft, Body = unknown, Result = unknown> {
     }
     this.stopTimer();
     this.state.set('saved');
+    return true;
+  }
+
+  private endDropped(draft: Draft): true {
+    this.dropped = false;
+    this.current.set(draft);
+    this.state.set('idle');
     return true;
   }
 

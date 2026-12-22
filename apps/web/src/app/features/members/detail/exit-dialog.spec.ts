@@ -90,6 +90,24 @@ describe('ExitDialog (V-6)', () => {
     });
   });
 
+  it('leaves the exit date empty while it is typed again', async () => {
+    const { fixture, get, choose, dates } = await openDialog();
+    await choose('relocation');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(get).toHaveBeenLastCalledWith(expect.any(String), expect.anything(), { noticeDate: '2026-12-12', exitDate: '2027-03-31' });
+    });
+    const before = get.mock.calls.length;
+    dates()[1].value = '';
+    dates()[1].dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(get.mock.calls.length).toBeGreaterThan(before);
+    });
+    await fixture.whenStable();
+    expect(dates()[1].value).toBe('');
+  });
+
   it('restores the proposal when a reason with notice is chosen again', async () => {
     const { choose, dates } = await openDialog();
     await choose('deceased');

@@ -81,6 +81,7 @@ export class ExitDialog {
       untracked(() => {
         this.noticeDate.set('');
         this.exitDate.set('');
+        this.proposed = '';
         this.reasonKey.set('');
         this.deviationReason.set('');
         this.lockAccount.set(true);
@@ -91,7 +92,7 @@ export class ExitDialog {
       if (!info) return;
       untracked(() => {
         if (!this.noticeDate()) this.noticeDate.set(info.noticeDate);
-        if (this.needsNotice()) this.proposeEarliest(info.earliestExitDate);
+        if (this.needsNotice() && info.earliestExitDate !== this.proposed) this.proposeEarliest(info.earliestExitDate);
       });
     });
   }

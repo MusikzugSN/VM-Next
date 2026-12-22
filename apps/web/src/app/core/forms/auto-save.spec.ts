@@ -121,6 +121,33 @@ describe('autoSave', () => {
     expect(save).toHaveBeenCalledTimes(2);
   });
 
+  it('sends what was typed during a failing request', async () => {
+    form.set({ name: 'Polka' }, 'now');
+    await wait(0);
+    type('Polka 2');
+    answers[0].error(new ApiProblem(503, 'internal-error'));
+    await wait(0);
+    expect(form.status()).toBe('dirty');
+    await wait();
+    await answer(1);
+    expect(save.mock.calls).toEqual([[{ name: 'Polka' }], [{ name: 'Polka 2' }]]);
+    expect(form.status()).toBe('saved');
+  });
+
+  it.each(['answers', 'fails'])('sends nothing more after a discard when the running request %s', async (outcome) => {
+    form.set({ name: 'Polka' }, 'now');
+    await wait(0);
+    form.discard();
+    const left = form.settle();
+    if (outcome === 'answers') await answer(0);
+    else answers[0].error(new ApiProblem(404, 'not-found'));
+    expect(await left).toBe(true);
+    await wait(0);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(form.pending()).toBe(false);
+    expect(form.draft()).toEqual({ name: outcome === 'answers' ? 'Polka' : 'Marsch' });
+  });
+
   it('shows validation errors of the API at the fields', async () => {
     respond = () => throwError(() => new ApiProblem(422, 'validation-failed', [{ path: '/body/name', code: 'too_big' }]));
     form.set({ name: 'Polka' }, 'now');

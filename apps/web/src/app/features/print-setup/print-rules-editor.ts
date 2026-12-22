@@ -116,11 +116,12 @@ export class PrintRulesEditor {
 
   protected async createOwn(): Promise<void> {
     if (!(await this.form.settle())) return;
-    this.inherited = null;
     const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'setPrintRules', { ensembleId: this.ensembleId() }), { rules: this.draft() }), {
       success: { key: 'print.setup.rules.createOwnDone' },
     });
-    if (done) this.data.reload();
+    if (!done) return;
+    this.inherited = null;
+    this.data.reload();
   }
 
   private isInherited(rules: readonly PrintRule[]): boolean {

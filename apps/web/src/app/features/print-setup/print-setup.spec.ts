@@ -74,7 +74,7 @@ describe('PrintRulesEditor (D-6)', () => {
     expect(postVoid.mock.calls).toEqual([[expect.stringMatching(/set-print-rules$/), { rules: rules.rules }]]);
   });
 
-  it('inherits again when the first change is reverted', async () => {
+  it.each([false, true])('inherits again when the first change is reverted (after a failed adoption: %s)', async (failedBefore) => {
     loaded = { ...rules, own: false };
     postVoid.mockImplementation((url, body) => {
       const own = String(url).endsWith('/set-print-rules');
@@ -82,6 +82,11 @@ describe('PrintRulesEditor (D-6)', () => {
       return of(undefined);
     });
     const fixture = await render(true);
+    if (failedBefore) {
+      runOnce.mockResolvedValueOnce(undefined as never);
+      [...fixture.nativeElement.querySelectorAll('button')].find((b: HTMLButtonElement) => b.textContent?.includes('Eigene Regeln anlegen'))?.click();
+      await settle(fixture);
+    }
     const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
     select.value = 'duplex';
     select.dispatchEvent(new Event('change', { bubbles: true }));
