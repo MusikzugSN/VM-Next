@@ -64,6 +64,11 @@
     }
   ],
   "targetDefaults": {
+    "lint": {
+      "options": {
+        "max-warnings": 0
+      }
+    },
     "@nx/esbuild:esbuild": {
       "cache": true,
       "dependsOn": [

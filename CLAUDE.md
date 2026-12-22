@@ -76,6 +76,7 @@ Der Vertrag zwischen Frontend und API steht genau einmal, maschinenlesbar, in `l
 - **Nur `GET` und `POST`**, auch für Ändern und Löschen (`post('scores/:scoreId/delete')`). Kein `PUT`, `PATCH`, `DELETE`.
 - **Schemas** in `libs/shared/src/lib/<feature>/*.schema.ts`, Zod. Eingaben mit `ZodValidationPipe` (`@Query(new Zod(…))`, `@Body(new Zod(…))`, `@Param(new Zod(…))`).
 - **Jede Antwort mit Körper bekommt `@ResponseSchema(…)`.** Der `ZodResponseInterceptor` parst sie und antwortet bei Abweichung 500 – eine Antwort ohne Schema ist unbemerkt frei erfunden. Ausnahme: `StreamableFile` (`binary: true` in `API_ROUTES`).
+- Kein `.subscribe()` unter `apps/web/src/app/features/`: `ActionRunner`, `httpResource`, `toSignal` oder `firstValueFrom` verwenden (Lint-Fehler).
 - Frontend ruft ausschließlich über `ApiClient` (`apps/web/src/app/core/api/api-client.ts`) mit dem Schema aus `@vm-web/shared`, nie `HttpClient` direkt.
 - Grenzwerte (Längen, Mengen) stehen im Schema; Formulare lesen sie von dort, statt sie zu kopieren.
 - Endpunkte ohne Antwortkörper werden im Vertrag markiert: `binary: true` (Datei), `redirect: true` (302) – oder sie antworten mit `@HttpCode(204)`. Alles andere braucht ein `@ResponseSchema`.
@@ -152,5 +153,5 @@ Die Regeln oben gelten ab sofort für neuen Code. Diese Stellen erfüllen sie no
 ## Prüfen vor dem Abschluss
 
 ```bash
-pnpm nx run-many -t build lint test -p <betroffene Projekte>
+pnpm nx run-many -t lint typecheck test build -p <betroffene Projekte>
 ```
