@@ -9,12 +9,11 @@ import { ActionRunner, ConfirmService } from './action-runner';
 interface ConfirmConfig {
   zTitle: string;
   zOnOk: () => void;
-  zOnCancel: () => void;
 }
 
 describe('ConfirmService.confirmedDelete', () => {
   const sonner = { success: vi.fn(), error: vi.fn(() => 'error-1'), dismiss: vi.fn() };
-  const confirm = vi.fn<(config: ConfirmConfig) => void>();
+  const confirm = vi.fn<(config: ConfirmConfig) => { closed: Promise<void> }>();
   let service: ConfirmService;
 
   beforeEach(() => {
@@ -30,7 +29,7 @@ describe('ConfirmService.confirmedDelete', () => {
   });
 
   it('closes open errors so they do not cover the question, but keeps „Rückgängig“', async () => {
-    confirm.mockImplementation((config) => config.zOnCancel());
+    confirm.mockReturnValue({ closed: Promise.resolve() });
     const runner = TestBed.inject(ActionRunner);
     await runner.run(async () => 1, { success: { key: 'removed', undo: () => undefined } });
     void runner.run(() => Promise.reject(new Error('boom')));
@@ -41,7 +40,7 @@ describe('ConfirmService.confirmedDelete', () => {
   });
 
   it('does not run the action when cancelled', async () => {
-    confirm.mockImplementation((config) => config.zOnCancel());
+    confirm.mockReturnValue({ closed: Promise.resolve() });
     const request = vi.fn(() => of(undefined));
 
     await expect(service.confirmedDelete('title', 'text', {}, request)).resolves.toBeUndefined();
@@ -50,7 +49,10 @@ describe('ConfirmService.confirmedDelete', () => {
   });
 
   it('runs the action after confirming and shows the success toast', async () => {
-    confirm.mockImplementation((config) => config.zOnOk());
+    confirm.mockImplementation((config) => {
+      config.zOnOk();
+      return { closed: Promise.resolve() };
+    });
 
     const result = await service.confirmedDelete('title', 'text', { name: 'A' }, () => of(1), { success: { key: 'deleted' } });
 
@@ -59,7 +61,10 @@ describe('ConfirmService.confirmedDelete', () => {
   });
 
   it('returns undefined and shows the error when the deletion fails', async () => {
-    confirm.mockImplementation((config) => config.zOnOk());
+    confirm.mockImplementation((config) => {
+      config.zOnOk();
+      return { closed: Promise.resolve() };
+    });
 
     await expect(service.confirmedDelete('title', 'text', {}, () => throwError(() => new Error('boom')))).resolves.toBeUndefined();
     expect(sonner.error).toHaveBeenCalledWith('errors.unknown', expect.anything());

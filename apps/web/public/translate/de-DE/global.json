@@ -85,6 +85,7 @@
       "share": "Teilen",
       "copy": "Kopieren",
       "retry": "Erneut versuchen",
+      "reload": "Neu laden",
       "send": "Senden",
       "undo": "Rückgängig",
       "resetDefault": "Auf Standard zurücksetzen",
@@ -292,6 +293,9 @@
     "above_limit": "Die Warnschwelle darf nicht über der Freigrenze liegen."
   },
   "shell": {
+    "pageLoad": {
+      "text": "Die Seite lässt sich nicht öffnen. Prüfe die Internetverbindung und lade VM-Web neu."
+    },
     "breadcrumbs": "Brotkrumen",
     "openNavigation": "Navigation öffnen",
     "mobileNavigation": "Hauptziele",
@@ -469,6 +473,8 @@
       },
       "failed": "Die PDF ließ sich nicht aufteilen."
     },
+    "cancel": "Hochladen abbrechen",
+    "cancelled": "Das Hochladen ist abgebrochen. Prüfe unter „Meine Uploads“, welche Dateien angekommen sind.",
     "imageMode": {
       "label": "Scans speichern als",
       "original": "Original",

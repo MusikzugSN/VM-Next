@@ -132,7 +132,7 @@ export const BUTTON_ICONS: ReadonlySet<string> = new Set([...Object.values(ACTIO
 const NO_ICON = null;
 
 const ACTION_BY_LABEL: readonly (readonly [RegExp, ActionIcon | null])[] = [
-  [/^(speichern|abbrechen|mehr laden|weiter|später|filter zurücksetzen|als .+ speichern)$/, NO_ICON],
+  [/^(speichern|abbrechen|mehr laden|weiter|später|neu laden|filter zurücksetzen|als .+ speichern)$/, NO_ICON],
   [/^festschreiben$/, SPECIAL_ACTION_ICONS.post],
   [/(^stornieren|abschließen)$/, NO_ICON],
   [/^auf standard zurücksetzen$|^alle auf standard zurücksetzen$/, ACTION_ICONS.resetDefault],

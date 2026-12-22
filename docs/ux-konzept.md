@@ -84,6 +84,7 @@ Bei Widerspruch gilt dieses Dokument für Bedienung und Sprache, `design-system.
 - Titel nennt Aktion und Objekt: „Mappe anlegen“, „„Marsch“ bearbeiten“.
 - Die Hauptaktion heißt wie die Aktion, die den Dialog geöffnet hat, oder „Speichern“ beim Bearbeiten: Auslöser „Mappe anlegen“ → Button „Anlegen“.
 - Schließen über `x` im Kopf, „Abbrechen“ in der Fußzeile und Escape. Ungespeicherte Eingaben lösen keine Rückfrage aus, solange nur ein Feld betroffen ist; bei längeren Formularen fragt „Änderungen verwerfen?“.
+- Läuft im Dialog ein Upload, sind `x` und Escape gesperrt; „Hochladen abbrechen“ stoppt ihn, und der Dialog bleibt offen. Geht die Person im Browser zurück, schließt der Dialog und der Upload bricht ab.
 - API-Fehler: Feldfehler am Feld, sonst Infobox im Dialog oberhalb der Fußzeile; der Dialog bleibt offen.
 
 ### Bestätigen
@@ -135,8 +136,9 @@ Regeln:
 | Teilen | „Teilen“ | `share-2` | outlined | Systemdialog „Teilen“ (Handy). | |
 | Kopieren | „Kopieren“, „{{Objekt}} kopieren“ | `copy` | Icon-Button | Zwischenablage; Snackbar „{{Objekt}} ist kopiert.“ | |
 | Erneut versuchen | „Erneut versuchen“ | `refresh-cw` | outlined | Wiederholt einen fehlgeschlagenen Vorgang oder eine Prüfung (Laden, Druckauftrag, Druckservice). | Erneut prüfen, Erneut senden (für Wiederholen) |
+| Neu laden | „Neu laden“ | – | outlined | Lädt VM-Web neu, wenn die Dateien einer Seite fehlen, etwa in einem Tab von vor einem Update. | |
 | Senden | „Senden“, „An {{count}} senden“ | `send` | filled | Verschickt eine Nachricht oder einen Antrag; „Erneut senden“ für eine Bestätigungsmail. | Absenden, Antrag senden |
-| Vorgang abbrechen | „{{Vorgang}} abbrechen“ | `circle-stop` | outlined | Stoppt einen laufenden Vorgang (Druckauftrag, Umwandeln). | `x` |
+| Vorgang abbrechen | „{{Vorgang}} abbrechen“ | `circle-stop` | outlined | Stoppt einen laufenden Vorgang (Druckauftrag, Umwandeln, Hochladen). | `x` |
 | Rückgängig | „Rückgängig“ | `undo-2` | text in der Snackbar | Macht die letzte Aktion rückgängig; auch „Import rückgängig machen“ und „Änderungen rückgängig machen“ (Stand beim Öffnen der Seite, statt „Abbrechen“). | Zurücknehmen |
 | Zurücksetzen | „Auf Standard zurücksetzen“ | `rotate-ccw` | Menü/outlined | Stellt den Auslieferungs- oder geerbten Zustand her. | |
 | Filter | „Filter“ | `sliders-horizontal` | Icon-Button | Öffnet den Filter. | |
@@ -212,6 +214,7 @@ Der Katalog steht als Code in `apps/web/src/app/shared/ui/action-icons.ts` (`ACT
 | Infobox Warnung | Etwas fehlt oder hat Folgen, blockiert aber nicht | im Abschnitt | `triangle-alert`, `warning-container` | Pflicht: Weg zur Behebung |
 | Infobox Fehler | Abschnitt lädt nicht | `vm-section-problem` im Abschnitt | `circle-alert`, `error-container` | „Erneut versuchen“ |
 | Seitenproblem | Seite kann ihr Element nicht laden | `vm-page-problem`, sonst nichts auf der Seite | – | Link zur übergeordneten Liste (`backPath`, `backKey`), Mein Bereich nur ohne Liste; „Erneut versuchen“ außer bei „nicht gefunden“ |
+| Seite lädt nicht | Dateien der Seite fehlen (alter Tab nach einem Update, keine Verbindung) | `vm-page-load-problem` am oberen Rand, die bisherige Seite bleibt stehen, `role="alert"` | `error-container` | „Neu laden“ öffnet die gewünschte Seite |
 | Bestätigung | vor Endgültigem | Dialog | – | Abbrechen + Aktion |
 
 ### Satzmuster

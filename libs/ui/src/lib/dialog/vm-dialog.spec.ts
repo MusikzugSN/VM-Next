@@ -136,6 +136,23 @@ describe.each([
   });
 });
 
+describe('Browser back', () => {
+  it.each([DialogHost, SheetHost])('closes the overlay so that it can open again', async (host: new () => OverlayHost) => {
+    const fixture = await render(host);
+    await openFromButton(fixture);
+    expect(panel()).not.toBeNull();
+
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await settle(fixture);
+    expect(panel()).toBeNull();
+    expect(fixture.componentInstance.open()).toBe(false);
+
+    await openFromButton(fixture);
+    expect(panel()).not.toBeNull();
+    fixture.destroy();
+  });
+});
+
 describe('VmConfirmDialogService', () => {
   let opener: HTMLButtonElement;
 
@@ -180,14 +197,30 @@ describe('VmConfirmDialogService', () => {
 
   it('closes on Escape and returns the focus', async () => {
     const ref = confirm();
+    let focusedWhenClosed: Element | null = null;
+    void ref.closed.then(() => (focusedWhenClosed = document.activeElement));
     await settle();
 
     pressKey(document.activeElement ?? document.body, 'Escape');
     await settle();
 
     expect(ref.isClosing()).toBe(true);
+    expect(focusedWhenClosed).toBe(opener);
     expect(panel('alertdialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('ignores the other button once it was answered', async () => {
+    const [zOnOk, zOnCancel] = [vi.fn(), vi.fn()];
+    TestBed.inject(VmConfirmDialogService).confirm({ zTitle: 'Mappe löschen?', zOnOk, zOnCancel, zDuration: 50 });
+    await settle();
+    const button = (name: string) => document.querySelector<HTMLButtonElement>(`[data-testid="z-alert-${name}-button"]`);
+    button('cancel')?.click();
+    button('ok')?.click();
+    await wait(80);
+
+    expect(zOnCancel).toHaveBeenCalledOnce();
+    expect(zOnOk).not.toHaveBeenCalled();
   });
 
   it('stays open on Escape when it is not closable', async () => {
