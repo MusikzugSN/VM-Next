@@ -4,7 +4,6 @@ import { PublicLegalController, SystemLegalController } from './legal.controller
 import { LegalService } from './legal.service';
 import { DrizzleLegalStore, LEGAL_STORE } from './legal.store';
 
-/** Impressum & Datenschutzerklärung (S-7). `LegalService` is also used by the login page. */
 @Module({
   controllers: [PublicLegalController, SystemLegalController],
   providers: [

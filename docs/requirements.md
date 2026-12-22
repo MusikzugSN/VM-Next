@@ -271,7 +271,7 @@ Die erste Version enthält Mein Bereich, Notenverwaltung mit Prüfung und den Dr
 | Drucken | D-1 bis D-5, D-7, Druckservice für Linux | D-6, D-8, D-9, Druckservice für Windows |
 | Anmeldung | A-1 bis A-6 | Rollen aus dem Identity-Server (A-7) |
 | Rechte | R-1 bis R-7 | – |
-| Systemverwaltung | S-1 bis S-5, S-7 | Änderungsprotokoll (S-6); Rechtstexte für Mitgliederverwaltung und E-Mail-Benachrichtigungen (Module vorbereitet) |
+| Systemverwaltung | S-1 bis S-5, S-7 | Änderungsprotokoll (S-6); Rechtstext für E-Mail-Benachrichtigungen (Modul vorbereitet) |
 | Oberfläche | Lightmode, responsiv | Darkmode |
 | Daten | Neustart; Stücke und Mappen per CSV-Import (N-19) | Import von Noten-PDFs aus Altdaten |
 

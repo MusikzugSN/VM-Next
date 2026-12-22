@@ -4,6 +4,7 @@ import { MODULES_SLOT } from './legal-templates';
 
 interface LegalModuleState {
   membersInUse: boolean;
+  onlineApplication: boolean;
 }
 
 export interface LegalModule {
@@ -16,7 +17,7 @@ export const LEGAL_MODULES: readonly LegalModule[] = [
   { key: 'base', hasSection: false, isActive: () => true },
   { key: 'library', hasSection: true, isActive: () => true },
   { key: 'print-service', hasSection: true, isActive: () => true },
-  { key: 'members', hasSection: true, isActive: (s) => s.membersInUse },
+  { key: 'members', hasSection: true, isActive: (s) => s.membersInUse || s.onlineApplication },
   { key: 'notifications', hasSection: true, isActive: () => false },
 ];
 

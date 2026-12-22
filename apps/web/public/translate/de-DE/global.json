@@ -214,7 +214,6 @@
     "no-member-linked": "Mit deinem Konto ist noch kein Mitglied verknüpft. Wende dich an den Verein.",
     "account-permission-missing": "Für dieses Mitglied liegt noch keine Erlaubnis für ein Konto vor.",
     "idp-unavailable": "Die Anmeldung des Vereins ist nicht erreichbar. Versuche es später erneut.",
-    "idp-rejected": "Die Anmeldung des Vereins hat das Konto abgelehnt. Prüfe Benutzername und E-Mail.",
     "already-linked": "Dieses Konto ist schon mit einem anderen Mitglied verknüpft.",
     "form-code-locked": "Dieser Code ist nach zu vielen Fehlversuchen gesperrt. Der Verein stellt dir ein neues Formular aus.",
     "form-code-mismatch": "Das Geburtsdatum passt nicht zu diesem Formular.",

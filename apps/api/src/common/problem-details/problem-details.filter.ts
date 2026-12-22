@@ -44,7 +44,6 @@ const TITLES: Record<ProblemCode, string> = {
   'no-member-linked': 'No member linked to this account',
   'account-permission-missing': 'Account permission missing',
   'idp-unavailable': 'Identity server not available',
-  'idp-rejected': 'Identity server rejected the request',
   'already-linked': 'Account already linked',
   'form-code-locked': 'Form code locked',
   'form-code-mismatch': 'Birth date does not match',

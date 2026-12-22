@@ -3,6 +3,7 @@ import {
   EMPTY_IMPRINT_DATA,
   EMPTY_PRIVACY_DATA,
   imprintDataSchema,
+  joinSettingsSchema,
   legalModeSchema,
   privacyDataSchema,
   type ImprintData,
@@ -13,7 +14,7 @@ import {
 import { httpUrlOrNull } from '../common/url';
 import { DATABASE, type Database } from '../db/database';
 import { asc, eq } from 'drizzle-orm';
-import { FIELD_ENTITY, fieldDefinitions, legalData, legalDocuments, members, type AcceptedLegalTemplate } from '../db/schema';
+import { FIELD_ENTITY, fieldDefinitions, legalData, legalDocuments, members, memberSettings, type AcceptedLegalTemplate } from '../db/schema';
 
 interface LegalDocumentRow extends LegalDocumentSettings {
   acceptedTemplate: AcceptedLegalTemplate | null;
@@ -42,6 +43,13 @@ export interface ILegalStore {
   setPublished(document: LegalDocument, hash: string, asOf: string): Promise<void>;
   hasMembers(): Promise<boolean>;
   memberFields(): Promise<LegalMemberField[]>;
+  applicationConfirmDays(): Promise<number | null>;
+}
+
+export interface LegalMemberUse {
+  fields: readonly LegalMemberField[];
+  applicationConfirmDays: number | null;
+  mailing: boolean;
 }
 
 export interface LegalMemberField {
@@ -80,6 +88,12 @@ export class DrizzleLegalStore implements ILegalStore {
       .where(eq(fieldDefinitions.entity, FIELD_ENTITY.member))
       .orderBy(asc(fieldDefinitions.position), asc(fieldDefinitions.name));
     return rows.map((r) => ({ name: r.name, purpose: r.purpose ?? '' }));
+  }
+
+  async applicationConfirmDays(): Promise<number | null> {
+    const [row] = await this.db.select({ joinSettings: memberSettings.joinSettings }).from(memberSettings).limit(1);
+    const settings = joinSettingsSchema.safeParse(row?.joinSettings);
+    return settings.success && settings.data.enabled ? settings.data.confirmDays : null;
   }
 
   async get(): Promise<LegalState> {
@@ -152,6 +166,11 @@ export class InMemoryLegalStore implements ILegalStore {
   }
 
   memberFieldList: LegalMemberField[] = [];
+  confirmDays: number | null = null;
+
+  async applicationConfirmDays(): Promise<number | null> {
+    return this.confirmDays;
+  }
 
   async hasMembers(): Promise<boolean> {
     return this.members;

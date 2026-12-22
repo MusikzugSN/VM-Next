@@ -59,5 +59,8 @@ Einzelne Zeilenumbrüche werden als Zeilenumbruch übernommen (Anschriften).
 | `authority.name`, `authority.address`, `authority.website` | aus `supervisory-authorities.json` zum Bundesland |
 | `session.idleDays`, `session.maxDays` | `SESSION_IDLE_TTL_DAYS`, `SESSION_ABSOLUTE_TTL_DAYS` |
 | `members.customFieldsList` | berechnet: je eigenem Mitgliederfeld eine Zeile „**Name**: Zweck“ (V-2, V-26); leer ohne eigene Felder |
+| `members.onlineApplication` | `true`, wenn der Online-Aufnahmeantrag eingeschaltet und der E-Mail-Versand eingerichtet ist (V-31) |
+| `members.applicationConfirmDays` | Frist für unbestätigte Anträge in Tagen (V-33) |
+| `members.mailing` | `true`, wenn der E-Mail-Versand eingerichtet ist (`SMTP_HOST`, `MAIL_FROM`; V-45) |
 | `module.<key>` | `true`, wenn das Modul aktiv ist |
 | `meta.asOf`, `meta.templateVersion` | Stand (TT.MM.JJJJ) und übernommene Vorlagenversion |

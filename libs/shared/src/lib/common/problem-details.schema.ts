@@ -39,7 +39,6 @@ export const problemCodeSchema = z.enum([
   'no-member-linked',
   'account-permission-missing',
   'idp-unavailable',
-  'idp-rejected',
   'already-linked',
   'form-code-locked',
   'form-code-mismatch',
