@@ -101,7 +101,7 @@ Ohne Frontend lässt sich der Login direkt gegen die API testen: in `apps/api/.e
 ### Prüfen
 
 ```powershell
-pnpm nx run-many -t lint test build -p api shared
+pnpm nx run-many -t lint typecheck test build -p api shared
 ```
 
 Die Datenbank-Integrationstests (`*.integration.spec.ts`) laufen nur, wenn `TEST_DATABASE_URL` gesetzt ist. Jede Testdatei legt daneben ihre eigene, frische Datenbank `<name>_<suffix>` an (z. B. `vmweb_test_me`), damit Dateien parallel laufen können; der Datenbank-Benutzer braucht dafür Rechte auf beliebige Datenbanken, nicht nur `CREATE`/`DROP` für die Datenbank selbst, sondern auch für die Migrationstabelle darin (einmalig, im Dev-Container):

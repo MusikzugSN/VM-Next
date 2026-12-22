@@ -89,4 +89,21 @@ jobs:
           file: apps/${{ matrix.app }}/Dockerfile
           platforms: linux/amd64
           push: false
+          load: true
+          tags: vm-next-${{ matrix.app }}:pr
           cache-from: type=gha,scope=vm-next-${{ matrix.app }}
+      - name: Start nginx, check headers and access log
+        if: matrix.app == 'web'
+        run: |
+          docker run -d --name web -p 8080:8080 -e API_UPSTREAM=http://127.0.0.1:9 vm-next-web:pr
+          for _ in $(seq 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && break; sleep 0.5; done
+          bash .github/scripts/check-web-headers.sh http://127.0.0.1:8080
+          for path in abbestellen/SECRET einwilligung/SECRET internal/v1/consent-code/SECRET/verify internal/v1/print-job/SECRET/close internal/v1/forms/SECRET/invalidate; do
+            curl -sS -o /dev/null "http://127.0.0.1:8080/$path?q=SECRET"
+          done
+          log=$(docker logs web 2>/dev/null)
+          test "$(grep -c ':token' <<<"$log")" = 5
+          ! grep SECRET <<<"$log"
+      - name: Logs
+        if: failure() && matrix.app == 'web'
+        run: docker logs web

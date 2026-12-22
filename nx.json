@@ -20,7 +20,8 @@
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/.nvmrc",
-      "{workspaceRoot}/.github/workflows/ci.yml"
+      "{workspaceRoot}/.github/workflows/ci.yml",
+      { "env": "TEST_DATABASE_URL" }
     ]
   },
   "plugins": [
