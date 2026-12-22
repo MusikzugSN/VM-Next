@@ -5,7 +5,6 @@ import { loginErrorCodeSchema, problemCodeSchema } from '@vm-web/shared';
 
 import { AVAILABLE_LANGS, translationFile } from './i18n';
 
-/** Workspace root: the first folder above the working directory with an nx.json. */
 function workspaceRoot(): string {
   let dir = process.cwd();
   while (!existsSync(join(dir, 'nx.json'))) {
@@ -32,7 +31,6 @@ function has(tree: Json, key: string): boolean {
     if (typeof node !== 'object' || node === null) return false;
     node = node[part];
   }
-  // Plural keys (`tPlural`) are objects with `one` and `other`.
   if (typeof node === 'object' && node !== null) return typeof node['one'] === 'string' && typeof node['other'] === 'string';
   return typeof node === 'string';
 }
@@ -45,11 +43,6 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/**
- * Keys used in the app: every quoted string that starts with a known namespace (a top-level key of
- * global.json or a scope name), e.g. `'me.folder.search'` or `emptyKey="me.folder.empty"`.
- * Dynamic keys (`errors.<code>`, `status.<kind>`) are covered by the code-based tests below.
- */
 function usedKeys(namespaces: readonly string[]): { key: string; file: string }[] {
   const pattern = new RegExp(`['"]((?:${namespaces.join('|')})(?:\\.[\\w-]+)+)['"]`, 'g');
   const result: { key: string; file: string }[] = [];
@@ -58,6 +51,15 @@ function usedKeys(namespaces: readonly string[]): { key: string; file: string }[
     for (const match of text.matchAll(pattern)) result.push({ key: match[1], file: relative(WEB_ROOT, file) });
   }
   return result;
+}
+
+function groupKeys(): string[] {
+  return sourceFiles(APP_ROOT).flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/TranslateObject(?:<\w+>)?\('([\w.-]+)'/g)].map((match) => match[1]));
+}
+
+function hasGroup(tree: Json, key: string): boolean {
+  const node = key.split('.').reduce<Json | string | undefined>((current, part) => (typeof current === 'object' ? current[part] : undefined), tree);
+  return typeof node === 'object';
 }
 
 describe('translationFile', () => {
@@ -89,11 +91,11 @@ describe.each(AVAILABLE_LANGS)('translations %s', (lang) => {
   });
 
   it('has every key used in templates and code', () => {
+    const groups = new Set(groupKeys());
     const missing = usedKeys([...Object.keys(global), ...scopes.keys()]).filter(({ key }) => {
       const [first, ...rest] = key.split('.');
-      // A scope may share its name with a global namespace (`print`, `legal`): Transloco merges them.
       const scope = scopes.get(first);
-      return !(scope && has(scope, rest.join('.'))) && !has(global, key);
+      return !(scope && (has(scope, rest.join('.')) || (groups.has(key) && hasGroup(scope, rest.join('.'))))) && !has(global, key);
     });
     expect(missing).toEqual([]);
   });

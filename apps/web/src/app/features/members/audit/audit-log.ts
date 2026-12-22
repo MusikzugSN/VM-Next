@@ -1,24 +1,30 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ROUTES, apiUrl, appPath, AUDIT_KINDS, auditFilterOptionsResponseSchema, auditListResponseSchema, type AuditEntry } from '@vm-web/shared';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { APP_ROUTES, apiUrl, appPath, auditBlockText, AUDIT_KINDS, describeAudit, auditFilterOptionsResponseSchema, auditListResponseSchema, type AuditEntry, type AuditTexts } from '@vm-web/shared';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronDown } from '@ng-icons/lucide';
 import { VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable } from '@vm-web/ui';
 import { firstValueFrom } from 'rxjs';
 
 import { ActionRunner } from '../../../core/actions/action-runner';
 import { ApiClient } from '../../../core/api/api-client';
+import { PluralPipe } from '../../../core/i18n/plural.pipe';
+import { ViewportService } from '../../../core/layout/viewport';
 import { SectionProblem } from '../../../shared/ui/section-problem';
 import { FocusNewItems } from '../../../shared/ui/focus-new-items';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 
 type Kind = (typeof AUDIT_KINDS)[number];
 const PAGE = 50;
+const BLOCKS_IN_SUMMARY = 2;
 
 @Component({
   selector: 'vm-audit-log',
-  imports: [DownloadMenu, FocusNewItems, TranslocoPipe, DatePipe, RouterLink, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, SectionProblem],
+  imports: [DownloadMenu, FocusNewItems, NgIcon, NgTemplateOutlet, PluralPipe, TranslocoPipe, DatePipe, RouterLink, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, SectionProblem],
+  providers: [provideIcons({ lucideChevronDown })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   templateUrl: './audit-log.html',
@@ -27,10 +33,13 @@ export class AuditLog {
   private readonly api = inject(ApiClient);
   private readonly actions = inject(ActionRunner);
 
+  protected readonly viewport = inject(ViewportService);
+  private readonly texts = toSignal(inject(TranslocoService).selectTranslateObject<AuditTexts>('members.audit.texts'), { initialValue: null });
+
   readonly memberId = input<string | null>(null);
 
   protected readonly kinds = AUDIT_KINDS;
-  protected readonly kind = signal<Kind | ''>('');
+  protected readonly kind = signal<Kind | 'all' | ''>('');
   protected readonly userId = signal('');
   protected readonly from = signal('');
   protected readonly to = signal('');
@@ -39,7 +48,7 @@ export class AuditLog {
   protected readonly retentionMonths = computed(() => (this.options.hasValue() ? this.options.value().retentionMonths : null));
   private readonly query = computed(() => ({
     limit: PAGE,
-    ...(this.kind() ? { kind: this.kind() } : {}),
+    ...(this.kind() === 'all' ? { reads: 'include' } : this.kind() ? { kind: this.kind() } : {}),
     ...(this.userId() ? { userId: this.userId() } : {}),
     ...(this.from() ? { from: this.from() } : {}),
     ...(this.to() ? { to: this.to() } : {}),
@@ -51,7 +60,16 @@ export class AuditLog {
   protected readonly more = signal<AuditEntry[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly loading = signal(false);
-  protected readonly entries = computed(() => [...(this.page.hasValue() ? this.page.value().items : []), ...this.more()]);
+  protected readonly entries = computed(() => {
+    const texts = this.texts();
+    const page = this.page.hasValue() ? this.page.value() : null;
+    if (!texts || !page) return [];
+    return [...page.items, ...this.more()].map((entry) => {
+      const blocks = (entry.reads?.blocks ?? []).map((block) => auditBlockText(block, texts));
+      return { ...entry, text: describeAudit(entry, page.labels, texts), readBlocks: blocks, readSummary: blocks.slice(0, BLOCKS_IN_SUMMARY).join(', '), hiddenBlocks: Math.max(0, blocks.length - BLOCKS_IN_SUMMARY) };
+    });
+  });
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
   protected readonly exportUrl = computed(() => {
     const params = new URLSearchParams(Object.entries(this.query()).filter(([key]) => key !== 'limit').map(([key, value]) => [key, String(value)]));
     const search = params.toString();
@@ -70,9 +88,8 @@ export class AuditLog {
     return appPath(APP_ROUTES.members.member, { memberId: id });
   }
 
-  protected value(entry: AuditEntry): string {
-    if (entry.oldValue === null && entry.newValue === null) return '';
-    return `${entry.oldValue ?? '–'} → ${entry.newValue ?? '–'}`;
+  protected toggle(id: string): void {
+    this.expanded.update((ids) => (ids.has(id) ? new Set([...ids].filter((other) => other !== id)) : new Set([...ids, id])));
   }
 
   protected reset(): void {

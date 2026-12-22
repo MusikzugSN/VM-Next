@@ -2529,13 +2529,16 @@ Seite „Anträge“ (V-30, V-57). Änderungsanträge brauchen `member.write` f�
 
 Nur das Admin-Kennzeichen (`@RequireAdmin()`, V-25).
 
-#### `GET /internal/v1/audit/entries?cursor&limit&memberId&userId&kind&from&to`
+#### `GET /internal/v1/audit/entries?cursor&limit&memberId&userId&kind&reads&from&to`
 
-- **Response:** `{ "items": [{ "id", "at", "kind", "user": { "id" | null, "name" }, "member": { "id", "name" | null } | null, "block", "field", "oldValue", "newValue" }], "nextCursor" }`, neueste zuerst.
+- **Response:** `{ "items": [{ "id", "at", "kind", "user": { "id" | null, "name" }, "member": { "id", "name" | null } | null, "block", "field", "oldValue", "newValue", "validFrom", "reads" }], "nextCursor", "labels" }`, neueste zuerst.
+- **Lesezugriffe:** ohne `kind` nur mit `reads=include` (Standard `exclude`); `kind=read` gilt immer. Lesezugriffe derselben Person auf dasselbe Mitglied erscheinen als ein Eintrag, bis mehr als fünf Minuten Pause ist: `reads` = `{ "count", "blocks": [Baustein], "from", "to" }`, sonst `null`.
+- **`validFrom`:** Beginn des neuen Status bei `status.status` und `exit.status`, sonst `null`.
+- **`labels`:** Namen zu Schlüsseln und Ids: `{ "statuses", "exitReasons", "models", "honors", "qualifications", "consents" }`. Daraus macht `describeAudit()` (`libs/shared/src/lib/privacy/audit-description.ts`) in Oberfläche und Export den lesbaren Text.
 
 #### `GET /internal/v1/audit/filter-options` · `GET /internal/v1/audit/export` 📄
 
-- **filter-options:** `{ "users": [{ "id", "name" }], "retentionMonths" }`. **export:** XLSX mit denselben Filtern (höchstens 10 000 Zeilen).
+- **filter-options:** `{ "users": [{ "id", "name" }], "retentionMonths" }`. **export:** XLSX mit denselben Filtern (höchstens 20 000 Zeilen), Lesezugriffe einzeln, mit denselben lesbaren Texten wie die Oberfläche.
 
 ## 14i. forms – Formulare & Rücklauf
 

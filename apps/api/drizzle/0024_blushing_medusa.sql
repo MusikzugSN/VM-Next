@@ -1,0 +1,1 @@
+CREATE INDEX `audit_entries_reader_idx` ON `audit_entries` (`user_id`,`member_id`,`kind`,`at`);

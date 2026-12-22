@@ -29,7 +29,7 @@ Dieses Dokument beschreibt die Regeln, auf denen alle weiteren Scheiben aufbauen
 ## Protokoll (V-25)
 
 - Ein Endpunkt mit `@Audit('read' | 'change' | 'export' | 'mail', '<baustein>')` schreibt nach erfolgreicher Antwort Einträge in `audit_entries`. Das Mitglied kommt aus dem Pfadparameter `id` (oder `memberParam`).
-- Lesen, Export und Versand: ein Eintrag pro Aufruf, ohne Zusammenfassung.
+- Lesen, Export und Versand: ein Eintrag pro Aufruf. Zusammengefasst wird erst in der [Ansicht](#protokoll-ansicht-v-25).
 - Änderungen: Der Service meldet die geänderten Felder über `AuditRecorder.change(...)` oder `AuditRecorder.diff(vorher, nachher)`; jeder Eintrag trägt Feld, alten und neuen Wert. Meldet der Service nichts, entsteht ein Eintrag ohne Feld.
 - Fehlgeschlagene Aufrufe (4xx, 5xx) erzeugen keinen Eintrag.
 
@@ -243,6 +243,10 @@ Endpunkte: [api.md › 14a](api.md#einwilligungsarten-v-21), [14b](api.md#einwil
 ### Protokoll-Ansicht (V-25)
 
 Nur mit Admin-Kennzeichen: Seite „Protokoll“ mit Filtern (Art, Person, Zeitraum), Export als XLSX und Reiter „Protokoll“ am Mitglied. Gelöschte Mitglieder erscheinen ohne Namen.
+
+- **Lesezugriffe** werden einzeln gespeichert, aber zusammengefasst gezeigt: gleiche Person, gleiches Mitglied, bis mehr als fünf Minuten Pause ist. Die Zeile nennt zwei Bereiche und klappt die übrigen auf. Ohne Filter bleiben Lesezugriffe ausgeblendet („Ohne Lesezugriffe“).
+- **Texte statt Schlüssel:** `describeAudit()` übersetzt Baustein, Feld und Werte; Namen aus Satzung, Ehrungsregeln, Qualifikations- und Einwilligungsarten kommen von der API. Ein unbekanntes Feld heißt „Sonstige Änderung (<Schlüssel>)“.
+- **Neues Feld oder neuer Baustein im Protokoll:** in `audit-description.ts` eintragen, dazu je ein Text in `members.scope.json` (`audit.texts`) und `audit-export-texts.ts`. Tests in `audit-export-texts.spec.ts`, `audit-log.spec.ts` und `privacy.integration.spec.ts` schlagen sonst fehl.
 
 ### Datenschutzerklärung (V-26, V-50)
 

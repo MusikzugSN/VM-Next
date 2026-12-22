@@ -1,4 +1,6 @@
-import { addDays, EXITED_STATUS_KEY } from '@vm-web/shared';
+import { addDays, describeAudit, EXITED_STATUS_KEY, type AuditEntry } from '@vm-web/shared';
+import { AUDIT_EXPORT_TEXTS } from './audit-export-texts';
+import { AuditViewService } from './audit-view.service';
 import { eq, inArray } from 'drizzle-orm';
 import { AccountRepository } from './account.repository';
 import { MemberLinkRepository } from '../auth/member-link.repository';
@@ -8,6 +10,7 @@ import { auditEntries, changeRequests, clubSettings, memberEnsembles, members, m
 import { MemberSettingsController } from '../member-settings/member-settings.controller';
 import { LibraryBuilder } from '../testing/library-builder';
 import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
+import { DocumentService } from '../members-core/documents/document.service';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { AuditController } from './audit.controller';
@@ -347,6 +350,81 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       expect(options.body.retentionMonths).toBe(24);
       const file = await api('ada', 'audit/export');
       expect(file.type).toContain('spreadsheetml');
+    });
+
+    it('describes every entry these tests wrote', async () => {
+      const page = await api('ada', 'audit/entries?reads=include&limit=100');
+      const unknown = page.body.items.filter((e: AuditEntry) => !describeAudit(e, page.body.labels, AUDIT_EXPORT_TEXTS).known);
+      expect(unknown).toEqual([]);
+    });
+
+    describe('reads', () => {
+      const at = (minute: number, second = 0) => new Date(Date.UTC(2020, 0, 1, 10, minute, second));
+      const read = (when: Date, block: string, who: Who = 'oskar', memberId: string | null = m.bert) => ({ id: uuidv7(), at: when, kind: 'read', userId: ids[who], userName: who, memberId, block, field: null, oldValue: null, newValue: null });
+      const list = async (query: string) => (await api('ada', `audit/entries?from=2020-01-01&to=2020-01-01&${query}`)).body;
+
+      beforeAll(async () => {
+        const visit = ['header', 'master-data', 'ensembles', 'status', 'membership', 'honors', 'offices', 'header'];
+        await testDb.db.insert(auditEntries).values([
+          ...visit.map((block, i) => read(at(0, i * 5), block)),
+          read(at(4), 'exit'),
+          read(at(10), 'header'),
+          read(at(0, 30), 'header', 'yuna'),
+          read(at(0, 31), 'header', 'oskar', m.anna),
+          read(at(0, 32), 'applications', 'oskar', null),
+          { ...read(at(2), 'status'), kind: 'change', field: 'status.status', oldValue: 'active', newValue: EXITED_STATUS_KEY },
+          { ...read(at(2), 'status'), kind: 'change', field: 'status.validFrom', oldValue: '2000-01-01', newValue: '2020-04-01' },
+        ]);
+      });
+
+      it('are left out unless asked for', async () => {
+        const page = await list('limit=50');
+        expect(page.items.map((e: AuditEntry) => [e.kind, e.field, e.validFrom])).toEqual(
+          expect.arrayContaining([
+            ['change', 'status.status', '2020-04-01'],
+            ['change', 'status.validFrom', null],
+          ]),
+        );
+        expect(page.items).toHaveLength(2);
+        expect(page.labels.statuses[EXITED_STATUS_KEY]).toBe('Ausgetreten');
+      });
+
+      it('are grouped per person and member until a break of more than five minutes', async () => {
+        const groups = (await list('kind=read&limit=50')).items;
+        expect(groups.map((e: AuditEntry) => [e.user.name, e.member?.id ?? null, e.reads?.count])).toEqual([
+          ['oskar', m.bert, 1],
+          ['oskar', m.bert, 9],
+          ['oskar', null, 1],
+          ['oskar', m.anna, 1],
+          ['yuna', m.bert, 1],
+        ]);
+        expect(groups[1].reads).toEqual({
+          count: 9,
+          blocks: ['header', 'master-data', 'ensembles', 'status', 'membership', 'honors', 'offices', 'exit'],
+          from: at(0).toISOString(),
+          to: at(4).toISOString(),
+        });
+      });
+
+      it('keep every group exactly once across pages', async () => {
+        const seen: string[] = [];
+        let cursor = '';
+        do {
+          const page = await list(`reads=include&limit=2${cursor && `&cursor=${encodeURIComponent(cursor)}`}`);
+          seen.push(...page.items.map((e: AuditEntry) => e.id));
+          cursor = page.nextCursor ?? '';
+        } while (cursor);
+        expect(seen).toHaveLength(7);
+        expect(new Set(seen).size).toBe(7);
+      });
+
+      it('stay ungrouped in the export', async () => {
+        const xlsx = vi.spyOn(t.app.get(DocumentService), 'xlsx');
+        await t.app.get(AuditViewService).export({ from: '2020-01-01', to: '2020-01-01', reads: 'include', limit: 50 });
+        const [[sheet]] = xlsx.mock.calls[0];
+        expect(sheet.rows).toHaveLength(15);
+        expect(sheet.rows).toContainEqual(['01.01.2020, 11:02:00', 'oskar', 'Geändert', 'Bert Daten', 'Status', 'Neuer Status', 'Aktiv', 'Ausgetreten']);
+      });
     });
   });
 

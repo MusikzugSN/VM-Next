@@ -22,6 +22,6 @@ import { StatuteService } from './statute.service';
 @Module({
   controllers: [MemberSettingsController],
   providers: [RulesService, RulesRepository, StatuteService, MemberNumberService, MemberNumberRepository, CheckSettingsService, CheckSettingsRepository, QualificationTypesService, QualificationTypesRepository, HonorRulesService, ConsentTypesService, ActiveMembersRepository, RetentionService, RetentionRepository, JoinSettingsService, JoinSettingsRepository, MemberFieldsService, MemberFieldsRepository],
-  exports: [StatuteService, MemberNumberService, CheckSettingsService, HonorRulesService, QualificationTypesRepository, RetentionService, JoinSettingsService, MemberFieldsService, MemberFieldsRepository],
+  exports: [StatuteService, RulesService, MemberNumberService, CheckSettingsService, HonorRulesService, QualificationTypesRepository, RetentionService, JoinSettingsService, MemberFieldsService, MemberFieldsRepository],
 })
 export class MemberSettingsModule {}
