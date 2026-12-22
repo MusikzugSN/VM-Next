@@ -30,7 +30,7 @@ async function settle(fixture: { detectChanges(): void; whenStable(): Promise<un
 
 describe('PrintRulesEditor (D-6)', () => {
   const runOnce = vi.fn(async (request: () => unknown) => (await (request() as { toPromise?: () => unknown }), true));
-  const postVoid = vi.fn(() => of(undefined));
+  const postVoid = vi.fn<(...args: unknown[]) => Observable<unknown>>();
   const rules = {
     own: true,
     inheritedFrom: null,
@@ -40,11 +40,13 @@ describe('PrintRulesEditor (D-6)', () => {
     ],
   };
 
+  let loaded: typeof rules;
+
   async function render(canEdit: boolean) {
     TestBed.configureTestingModule({
       imports: [PrintRulesEditor, transloco],
       providers: [
-        { provide: ApiClient, useValue: { get: () => of(rules), postVoid } },
+        { provide: ApiClient, useValue: { get: () => of(loaded), postVoid } },
         { provide: ActionRunner, useValue: { runOnce } },
       ],
     });
@@ -56,7 +58,38 @@ describe('PrintRulesEditor (D-6)', () => {
     return fixture;
   }
 
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    loaded = rules;
+    postVoid.mockImplementation(() => of(undefined));
+  });
+
+  it('adopts inherited rules unchanged', async () => {
+    loaded = { ...rules, own: false };
+    const fixture = await render(true);
+    const button = [...fixture.nativeElement.querySelectorAll('button')].find((b: HTMLButtonElement) => b.textContent?.includes('Eigene Regeln anlegen'));
+    runOnce.mockImplementationOnce(async (request) => (request(), true));
+    button.click();
+    await settle(fixture);
+    expect(postVoid.mock.calls).toEqual([[expect.stringMatching(/set-print-rules$/), { rules: rules.rules }]]);
+  });
+
+  it('inherits again when the first change is reverted', async () => {
+    loaded = { ...rules, own: false };
+    postVoid.mockImplementation((url, body) => {
+      const own = String(url).endsWith('/set-print-rules');
+      loaded = { ...rules, own, rules: own ? (body as typeof rules).rules : rules.rules };
+      return of(undefined);
+    });
+    const fixture = await render(true);
+    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+    select.value = 'duplex';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(fixture);
+    [...fixture.nativeElement.querySelectorAll('button')].find((b: HTMLButtonElement) => b.textContent?.includes('rückgängig'))?.click();
+    await settle(fixture);
+    expect(postVoid.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual(['set-print-rules', 'reset-print-rules']);
+  });
 
   it('shows the paper of each rule in the example', async () => {
     const fixture = await render(false);

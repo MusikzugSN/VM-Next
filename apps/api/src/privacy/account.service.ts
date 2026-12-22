@@ -16,7 +16,6 @@ import { IdpActionService } from '../auth/idp-action.service';
 import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
-import { AuditRepository } from '../members-core/audit/audit.repository';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { MemberAccessRepository } from '../members-core/member-access.repository';
 import { MemberScopeService } from '../members-core/member-scope.service';
@@ -40,7 +39,6 @@ export class AccountService {
     @Inject(MemberConsentsService) private readonly memberConsents: MemberConsentsService,
     @Inject(IdentityProviderService) private readonly idp: IdentityProviderService,
     @Inject(IdpActionService) private readonly actions: IdpActionService,
-    @Inject(AuditRepository) private readonly auditEntries: AuditRepository,
     @Inject(CACHE_SERVICE) private readonly cache: ICacheService,
     @Inject(MemberAccessRepository) private readonly memberAccess: MemberAccessRepository,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
@@ -116,10 +114,25 @@ export class AccountService {
       this.logger.warn(`Account at the identity server not created: ${error instanceof Error ? error.message : String(error)}`);
       return error instanceof IdpRequestError && error.status < 500 ? 'rejected' : 'unavailable';
     }
-    await this.repo.markPending(memberId, { subject: created.subject, username });
-    await this.auditEntries.insert([{ kind: 'change', userId: user.id, userName: user.name, memberId, block: ACCOUNT_AUDIT_BLOCK, field: 'account.pending', oldValue: null, newValue: username }]);
-    if (created.inviteLink) await this.cache.set(inviteKey(user.id, memberId), created.inviteLink, INVITE_LINK_TTL_SECONDS);
-    return created.inviteSent ? 'created' : 'invite-failed';
+    const entry = { kind: 'change', userId: user.id, userName: user.name, memberId, block: ACCOUNT_AUDIT_BLOCK, field: 'account.pending', oldValue: null, newValue: username } as const;
+    try {
+      await this.repo.markPending(memberId, { subject: created.subject, username }, [entry]);
+    } catch (error) {
+      this.logger.error(`Account ${created.subject} exists at the identity server but was not saved: ${error instanceof Error ? error.message : String(error)}`);
+      return 'not-saved';
+    }
+    const linkKept = !created.inviteLink || (await this.keepInvite(user.id, memberId, created.inviteLink));
+    return created.inviteSent && linkKept ? 'created' : 'invite-failed';
+  }
+
+  private async keepInvite(userId: string, memberId: string, inviteLink: string): Promise<boolean> {
+    try {
+      await this.cache.set(inviteKey(userId, memberId), inviteLink, INVITE_LINK_TTL_SECONDS);
+      return true;
+    } catch (error) {
+      this.logger.error(`Invite link not stored: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
   }
 
   private async assertCreatable(access: AccessContext, memberId: string, { invite }: Pick<CreateIdpAccountBody, 'invite'>): Promise<MemberAccountResponse> {

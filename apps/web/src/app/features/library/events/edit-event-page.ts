@@ -1,5 +1,5 @@
 import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, resource, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, resource, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -106,7 +106,10 @@ export class EditEventPage {
       );
   });
 
+  private dismissUndo: () => void = () => undefined;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.dismissUndo());
     effect(() => {
       if (!this.loadedSetlist.hasValue()) return;
       const items = this.loadedSetlist.value();
@@ -138,7 +141,8 @@ export class EditEventPage {
       this.items().filter((_, i) => i !== index),
       'now',
     );
-    this.actions.notify('library.event.removed', { title: item.title }, () => this.insertAgain(item, index));
+    this.dismissUndo();
+    this.dismissUndo = this.actions.notify('library.event.removed', { title: item.title }, () => this.insertAgain(item, index));
   }
 
   protected readonly add = (picked: PickedScore): boolean => {

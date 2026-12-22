@@ -16,7 +16,8 @@ const EVENT_ID = '0190a000-0000-7000-8000-000000000001';
 const piece = (n: number) => ({ scoreId: `s${n}`, title: `Stück ${n}`, composer: null });
 
 describe('EditEventPage (N-5, N-15, N-16)', () => {
-  const notify = vi.fn();
+  const dismissUndo = vi.fn();
+  const notify = vi.fn((..._: unknown[]) => dismissUndo);
   let respond: () => Observable<unknown>;
   const postVoid = vi.fn<(...args: unknown[]) => ReturnType<typeof respond>>(() => respond());
 
@@ -68,6 +69,14 @@ describe('EditEventPage (N-5, N-15, N-16)', () => {
     expect(sentOrders()).toEqual([['s1', 's3']]);
     (notify.mock.calls[0][2] as () => void)();
     expect(sentOrders().at(-1)).toEqual(['s1', 's2', 's3']);
+  });
+
+  it('takes the undo away when the page is left', async () => {
+    const { fixture, click } = await render(2);
+    await click('Stück 2 aus der Setlist entfernen');
+    expect(dismissUndo).not.toHaveBeenCalled();
+    fixture.destroy();
+    expect(dismissUndo).toHaveBeenCalledOnce();
   });
 
   it('sends the last order when pieces move faster than the server answers', async () => {

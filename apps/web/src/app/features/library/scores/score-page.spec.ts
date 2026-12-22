@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import type { ScoreCompletenessResponse, ScoreSheetsResponse } from '@vm-web/shared';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import global from '../../../../../public/translate/de-DE/global.json';
 import library from '../../../../../public/translate/de-DE/library.scope.json';
@@ -32,11 +32,11 @@ describe('sheetsOutsideLineup (N-6, N-9)', () => {
 });
 
 describe('LibraryScorePage (N-6)', () => {
-  async function render(completeness: ScoreCompletenessResponse, canSetLineup: boolean, sheets = [1, 2, 3, 4, 5].map((n) => sheet(n))) {
+  async function render(completeness: ScoreCompletenessResponse, canSetLineup: boolean, sheets: ScoreSheetsResponse['items'] | null = [1, 2, 3, 4, 5].map((n) => sheet(n))) {
     const api = {
       get: (url: string) => {
         if (url.endsWith('/completeness')) return of(completeness);
-        if (url.endsWith('/sheets')) return of({ items: sheets, pendingUploadCount: 0 });
+        if (url.endsWith('/sheets')) return sheets === null ? throwError(() => new Error('offline')) : of({ items: sheets, pendingUploadCount: 0 });
         if (url.endsWith('/folders')) return of({ items: [] });
         if (url.includes('voice')) return of({ groups: [{ instrument: { id: id(500), name: 'Trompete' }, voices: [] }] });
         return of({ id: id(1), title: 'Böhmischer Traum', composer: null, publisher: null, durationSeconds: null, tags: [], customFields: {} });
@@ -75,5 +75,11 @@ describe('LibraryScorePage (N-6)', () => {
     const el = await render({ ensemble: BAND, summary: { total: 1, present: 1, substituted: 0 }, voices: [inLineup(1, 'present')] }, false, [sheet(1), sheet(2)]);
     expect(el.textContent).toContain('Weitere Stimmen');
     expect(el.querySelectorAll('li vm-sheet-actions')).toHaveLength(2);
+  });
+
+  it('offers a retry when the sheets could not be loaded', async () => {
+    const el = await render({ ensemble: BAND, summary: { total: 1, present: 1, substituted: 0 }, voices: [inLineup(1, 'present')] }, false, null);
+    expect(el.querySelector('vm-section-problem button')?.textContent).toContain('Erneut versuchen');
+    expect(el.textContent).not.toContain('Weitere Stimmen');
   });
 });

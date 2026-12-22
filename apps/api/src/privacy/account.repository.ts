@@ -3,11 +3,15 @@ import { and, asc, eq, exists, inArray, isNull, notExists, sql, type SQL } from 
 import { DATABASE, type Database } from '../db/database';
 import { isUniqueViolation } from '../db/db-errors';
 import { members, memberships, users } from '../db/schema';
+import { AuditRepository, type AuditEntryInput } from '../members-core/audit/audit.repository';
 import { blockUserAccount } from '../members-core/account-lock';
 
 @Injectable()
 export class AccountRepository {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(AuditRepository) private readonly audit: AuditRepository,
+  ) {}
 
   async view(memberId: string) {
     const [row] = await this.db
@@ -32,11 +36,11 @@ export class AccountRepository {
     return row;
   }
 
-  async markPending(memberId: string, input: { subject: string | null; username: string }): Promise<void> {
-    await this.db
-      .update(members)
-      .set({ idpSubject: input.subject, idpUsername: input.username, idpInvitedAt: new Date(), updatedAt: new Date() })
-      .where(eq(members.id, memberId));
+  async markPending(memberId: string, input: { subject: string | null; username: string }, audit: readonly AuditEntryInput[] = []): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.update(members).set({ idpSubject: input.subject, idpUsername: input.username, idpInvitedAt: new Date(), updatedAt: new Date() }).where(eq(members.id, memberId));
+      await this.audit.insert(audit, tx);
+    });
   }
 
   async cancelInvite(memberId: string): Promise<string | null> {

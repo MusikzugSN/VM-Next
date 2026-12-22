@@ -849,6 +849,7 @@
     "results": {
       "created": "Das Konto ist angelegt.",
       "invite-failed": "Das Konto ist angelegt, aber die Einladung ging nicht raus. Schick sie im Identity-Server erneut.",
+      "not-saved": "Der Vereins-Login hat das Konto angelegt, aber VM-Web hat es nicht gespeichert. Lösche es im Identity-Server und lege es hier erneut an.",
       "cancelled": "Du hast den Vorgang beim Vereins-Login abgebrochen. Das Konto ist nicht angelegt.",
       "expired": "Deine Anmeldung hat sich geändert, während du beim Vereins-Login warst. Lege das Konto erneut an.",
       "other-person": "Beim Vereins-Login ist eine andere Person angemeldet als in VM-Web. Melde dich dort mit deinem Konto an und lege das Konto erneut an.",

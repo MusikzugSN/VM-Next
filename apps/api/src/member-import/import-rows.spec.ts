@@ -133,6 +133,19 @@ describe('evaluateRows (V-53)', () => {
     expect(evaluateRows([person('G', 'H', { 7: 'A' })], filled)[0].data?.statusKey).toBe('active');
   });
 
+  it('keeps a value that is mapped to "do not import" free of defaults (V-53)', () => {
+    const { mapping } = context();
+    const own = context({
+      defaults: { modelKey: 'active', ensembleIds: [ENSEMBLE], statusKey: null, entryDate: null },
+      mapping: { columns: { ...mapping.columns, 9: 'model' }, valueMapping: { ...mapping.valueMapping, model: { keine: null } } },
+    });
+    const [none, empty] = evaluateRows([person('A', 'B', { 8: 'JO', 9: 'keine' }), person('C', 'D')], own);
+    expect(none.data).toMatchObject({ modelKey: null, ensembleIds: [] });
+    expect(none.gaps).not.toEqual(expect.arrayContaining(['membership']));
+    expect(none.gaps).not.toEqual(expect.arrayContaining(['ensemble']));
+    expect(empty.data).toMatchObject({ modelKey: 'active', ensembleIds: [ENSEMBLE] });
+  });
+
   it('tells families from people at the same address (V-9)', () => {
     const kinds = (names: [string, string][]) => evaluateRows(names.map(([first, last]) => person(first, last, home)), context()).map((r) => [r.familyKind, r.familyKey]);
     expect(kinds([['A', 'Müller-Lang'], ['B', 'müller']])).toEqual([['family', 'weg 5|74388|talheim'], ['family', 'weg 5|74388|talheim']]);

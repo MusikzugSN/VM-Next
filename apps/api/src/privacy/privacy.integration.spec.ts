@@ -222,8 +222,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       it('returns to the member when the account cannot be saved', async () => {
         const { state, session } = await start('oskar');
         const save = vi.spyOn(t.app.get(AccountRepository), 'markPending').mockRejectedValueOnce(new Error('database gone'));
-        expect(await back(state, session)).toMatchObject({ result: 'unavailable', path: `/members/${m.bert}` });
+        expect(await back(state, session)).toMatchObject({ result: 'not-saved', path: `/members/${m.bert}` });
         save.mockRestore();
+        expect(await stateOfBert()).toBe('none');
       });
 
       it('creates nothing for another session or another person at the identity server', async () => {
@@ -454,6 +455,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
           read(at(0, 32), 'applications', 'oskar', null),
           { ...read(at(2), 'status'), kind: 'change', field: 'status.status', oldValue: 'active', newValue: EXITED_STATUS_KEY },
           { ...read(at(2), 'status'), kind: 'change', field: 'status.validFrom', oldValue: '2000-01-01', newValue: '2020-04-01' },
+          { ...read(at(3), 'exit'), kind: 'change', field: 'exit.status', oldValue: 'active', newValue: EXITED_STATUS_KEY },
+          { ...read(at(3), 'exit'), kind: 'change', field: 'exit.exitDate', newValue: '2020-12-31' },
         ]);
       });
 
@@ -463,9 +466,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
           expect.arrayContaining([
             ['change', 'status.status', '2020-04-01'],
             ['change', 'status.validFrom', null],
+            ['change', 'exit.status', '2021-01-01'],
           ]),
         );
-        expect(page.items).toHaveLength(2);
+        expect(page.items).toHaveLength(4);
         expect(page.labels.statuses[EXITED_STATUS_KEY]).toBe('Ausgetreten');
       });
 
@@ -494,15 +498,15 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
           seen.push(...page.items.map((e: AuditEntry) => e.id));
           cursor = page.nextCursor ?? '';
         } while (cursor);
-        expect(seen).toHaveLength(7);
-        expect(new Set(seen).size).toBe(7);
+        expect(seen).toHaveLength(9);
+        expect(new Set(seen).size).toBe(9);
       });
 
       it('stay ungrouped in the export', async () => {
         const xlsx = vi.spyOn(t.app.get(DocumentService), 'xlsx');
         await t.app.get(AuditViewService).export({ from: '2020-01-01', to: '2020-01-01', reads: 'include', limit: 50 });
         const [[sheet]] = xlsx.mock.calls[0];
-        expect(sheet.rows).toHaveLength(15);
+        expect(sheet.rows).toHaveLength(17);
         expect(sheet.rows).toContainEqual(['01.01.2020, 11:02:00', 'oskar', 'Geändert', 'Bert Daten', 'Status', 'Neuer Status', 'Aktiv', 'Ausgetreten']);
       });
     });

@@ -69,10 +69,12 @@ export class ActionRunner {
       this.fieldProblemHandlers.pop();
     }
   }
-  notify(key: string, params: Record<string, unknown> = {}, undo?: () => void): void {
+  notify(key: string, params: Record<string, unknown> = {}, undo?: () => void): () => void {
     const text = this.transloco.translate(key, params);
-    if (undo) this.sonner.success(text, { duration: UNDO_DURATION_MS, action: { label: this.transloco.translate('common.actions.undo'), onClick: undo } });
-    else this.sonner.success(text);
+    const id = undo
+      ? this.sonner.success(text, { duration: UNDO_DURATION_MS, action: { label: this.transloco.translate('common.actions.undo'), onClick: undo } })
+      : this.sonner.success(text);
+    return () => this.sonner.dismiss(id);
   }
 
   async run<T>(action: () => Promise<T>, options: RunOptions = {}): Promise<{ value: T } | undefined> {

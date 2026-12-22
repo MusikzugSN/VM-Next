@@ -53,15 +53,20 @@ export class PrintRulesEditor {
       const parsed = printRulesSchema.safeParse(rules);
       return parsed.success ? { rules: parsed.data } : null;
     },
-    save: (body) => this.api.postVoid(apiUrl('system', 'setPrintRules', { ensembleId: this.ensembleId() }), body),
+    save: (body) =>
+      this.isInherited(body.rules)
+        ? this.api.postVoid(apiUrl('system', 'resetPrintRules', { ensembleId: this.ensembleId() }))
+        : this.api.postVoid(apiUrl('system', 'setPrintRules', { ensembleId: this.ensembleId() }), body),
     saved: () => this.data.reload(),
   });
   protected readonly draft = this.form.draft;
+  private inherited: { ensembleId: string; rules: string } | null = null;
 
   constructor() {
     effect(() => {
       if (!this.data.hasValue()) return;
-      const rules = this.data.value().rules;
+      const { own, rules } = this.data.value();
+      if (!own) this.inherited = { ensembleId: untracked(this.ensembleId), rules: JSON.stringify(printRulesSchema.parse(rules)) };
       untracked(() => this.form.load(rules.map((r) => ({ ...r }))));
     });
   }
@@ -107,6 +112,19 @@ export class PrintRulesEditor {
 
   protected remove(index: number): void {
     this.form.update((rules) => rules.filter((_, i) => i !== index), 'now');
+  }
+
+  protected async createOwn(): Promise<void> {
+    if (!(await this.form.settle())) return;
+    this.inherited = null;
+    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('system', 'setPrintRules', { ensembleId: this.ensembleId() }), { rules: this.draft() }), {
+      success: { key: 'print.setup.rules.createOwnDone' },
+    });
+    if (done) this.data.reload();
+  }
+
+  private isInherited(rules: readonly PrintRule[]): boolean {
+    return this.inherited?.ensembleId === this.ensembleId() && this.inherited.rules === JSON.stringify(rules);
   }
 
   protected async reset(): Promise<void> {

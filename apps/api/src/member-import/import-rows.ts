@@ -293,12 +293,11 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup): Ev
 
   const defaultStatus = defaults?.statusKey && context.statusKeys.includes(defaults.statusKey) ? defaults.statusKey : null;
   const defaultModel = defaults?.modelKey && context.modelKeys.includes(defaults.modelKey) ? defaults.modelKey : null;
-  const ownEnsembles = ensembleIds.length > 0;
-  if (!ownEnsembles) ensembleIds.push(...(defaults?.ensembleIds ?? []).filter((id) => context.ensembleIds.includes(id)));
+  if (!values['ensembles']) ensembleIds.push(...(defaults?.ensembleIds ?? []).filter((id) => context.ensembleIds.includes(id)));
   if (values['status'] && status === null) warnings.push({ field: 'status', code: 'status_default' });
   const gaps = base.gaps;
-  if (!model && !defaultModel) gaps.push('membership');
-  if (!ensembleIds.length) gaps.push('ensemble');
+  if (!values['model'] && !defaultModel) gaps.push('membership');
+  if (!values['ensembles'] && !ensembleIds.length) gaps.push('ensemble');
   if (!entryDate) gaps.push('entryDate');
   if (!status && !defaultStatus) gaps.push('status');
 
@@ -307,7 +306,7 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup): Ev
     fields,
     statusKey: status || defaultStatus || context.defaultStatusKey,
     statusFrom: statusSince ?? entryDate ?? context.today,
-    modelKey: model || defaultModel,
+    modelKey: values['model'] ? model || null : defaultModel,
     ensembleIds,
     guardian,
     consents,

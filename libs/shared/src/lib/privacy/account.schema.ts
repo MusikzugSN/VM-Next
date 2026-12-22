@@ -32,7 +32,7 @@ export type CreateIdpAccountBody = z.infer<typeof createIdpAccountBodySchema>;
 export const startIdpAccountResponseSchema = z.object({ redirect: z.url() });
 export type StartIdpAccountResponse = z.infer<typeof startIdpAccountResponseSchema>;
 
-export const IDP_ACCOUNT_RESULTS = ['created', 'invite-failed', 'cancelled', 'expired', 'other-person', 'rejected', 'unavailable', 'not-possible'] as const;
+export const IDP_ACCOUNT_RESULTS = ['created', 'invite-failed', 'not-saved', 'cancelled', 'expired', 'other-person', 'rejected', 'unavailable', 'not-possible'] as const;
 export type IdpAccountResult = (typeof IDP_ACCOUNT_RESULTS)[number];
 
 export const idpInviteResponseSchema = z.object({ inviteLink: z.string().nullable() });

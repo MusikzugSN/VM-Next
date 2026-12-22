@@ -128,6 +128,10 @@
           }
         </section>
 
+        @if (sheets.error()) {
+          <vm-section-problem [error]="sheets.error()" (retry)="sheets.reload()" />
+        }
+
         <div class="grid gap-4 md:grid-cols-2">
           @for (group of groups(); track group.instrumentId) {
             <section vm-card class="flex flex-col gap-2 p-4">

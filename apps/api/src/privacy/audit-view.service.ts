@@ -28,7 +28,7 @@ function view(row: Row, reads: AuditEntry['reads'] = null): AuditEntry {
     field: e.field,
     oldValue: e.oldValue,
     newValue: e.newValue,
-    validFrom: row.validFrom,
+    validFrom: row.validFrom && e.field === 'exit.status' ? addDays(row.validFrom, 1) : row.validFrom,
     reads,
   };
 }

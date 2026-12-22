@@ -28,6 +28,7 @@ import { autoSave } from '../../../core/forms/auto-save';
 import { PendingChanges } from '../../../core/forms/pending-changes';
 import { SessionStore } from '../../../core/auth/session.store';
 import { PluralPipe } from '../../../core/i18n/plural.pipe';
+import { SectionProblem } from '../../../shared/ui/section-problem';
 import { PdfViewer } from '../../../shared/ui/pdf-viewer';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { AutoSaveForm } from '../../../shared/ui/auto-save-form';
@@ -86,7 +87,7 @@ export function sheetsOutsideLineup(
 
 @Component({
   selector: 'vm-library-score-page',
-  imports: [TabNav, AutoSaveForm, SaveState, VmTable, VmCard, TreeLabelPipe, 
+  imports: [SectionProblem, TabNav, AutoSaveForm, SaveState, VmTable, VmCard, TreeLabelPipe, 
     RouterLink,
     NgIcon,
     TranslocoPipe,
