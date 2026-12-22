@@ -1,0 +1,20 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="accounting.receipts.bookTitle"
+  [titleParams]="{ name: receipt()?.fileName }"
+  [descriptionKey]="receipt()?.format ? 'accounting.receipts.bookFromInvoice' : 'accounting.receipts.bookIntro'"
+  submitKey="common.actions.create"
+  [canSubmit]="!!accountId()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.fields.account' | transloco }} *</span>
+    <select vm-select aria-required="true" (change)="accountId.set($any($event.target).value)">
+      <option value="" [selected]="!accountId()">{{ 'accounting.common.choose' | transloco }}</option>
+      @for (account of accounts(); track account.id) {
+        <option [value]="account.id" [selected]="account.id === accountId()">{{ account.name }}</option>
+      }
+    </select>
+  </label>
+</vm-form-dialog>

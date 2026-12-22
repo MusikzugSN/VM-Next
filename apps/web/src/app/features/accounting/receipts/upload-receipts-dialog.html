@@ -1,0 +1,54 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="accounting.receipts.upload"
+  descriptionKey="accounting.receipts.uploadIntro"
+  submitKey="common.actions.upload"
+  [canSubmit]="!!ensembleId() && files().length > 0 && !tooMany()"
+  [problemKey]="tooMany() ? 'accounting.receipts.tooMany' : 'accounting.receipts.chooseFiles'"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (ensembles().length > 1) {
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.receipts.belongsTo' | transloco }} *</span>
+      <select vm-select aria-required="true" (change)="ensembleId.set($any($event.target).value)">
+        <option value="" [selected]="!ensembleId()">{{ 'accounting.common.choose' | transloco }}</option>
+        @for (ensemble of ensembles(); track ensemble.id) {
+          <option [value]="ensemble.id" [selected]="ensemble.id === ensembleId()">{{ ensemble.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  <div
+    class="flex flex-col items-center gap-2 rounded-medium border-2 border-dashed p-6 text-center"
+    [class]="dragging() ? 'border-primary bg-primary-soft' : 'border-input'"
+    (dragover)="dragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="drop($event)"
+  >
+    <ng-icon name="lucideUpload" size="var(--mat-sys-icon-size-lg)" class="text-muted-foreground" aria-hidden="true" />
+    <p>
+      {{ 'accounting.receipts.drop' | transloco }}
+      <label class="cursor-pointer font-medium text-primary underline-offset-4 focus-within:underline hover:underline">
+        {{ 'accounting.receipts.choose' | transloco }}
+        <input type="file" class="sr-only" [accept]="accept" multiple (change)="pick($event)" />
+      </label>
+    </p>
+    <p class="text-body-small text-muted-foreground">{{ 'accounting.receipts.limits' | transloco: { max } }}</p>
+  </div>
+  @if (files().length) {
+    <ul class="flex flex-col gap-2">
+      @for (file of files(); track $index; let i = $index) {
+        <li class="flex items-center justify-between gap-2 rounded-small border px-3 py-1">
+          <span class="flex min-w-0 flex-col">
+            <span class="wrap-anywhere">{{ file.name }}</span>
+            @if (problems()['' + i]; as code) {
+              <span vm-field-error role="alert">{{ 'accounting.receipts.problems.' + code | transloco }}</span>
+            }
+          </span>
+          <button vm-icon-button type="button" [zDisabled]="busy()" (click)="remove(i)" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: file.name }"><ng-icon name="lucideX" aria-hidden="true" /></button>
+        </li>
+      }
+    </ul>
+  }
+</vm-form-dialog>

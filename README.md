@@ -55,6 +55,7 @@ TEST_DATABASE_URL='mysql://root:vmweb@127.0.0.1:3307/vmweb' npx nx run-many -t t
 | --- | --- |
 | [docs/requirements.md](docs/requirements.md) | Anforderungen mit IDs (R-2, N-15, …), die in Code, Issues und Pull Requests referenziert werden |
 | [docs/api.md](docs/api.md) | Endpunkte, Rechte und Fehlercodes |
+| [docs/accounting.md](docs/accounting.md) | Regeln der Buchhaltung (BU-1 bis BU-12) |
 | [docs/db-schema.md](docs/db-schema.md) | Tabellen, Schlüssel und Entscheidungen zum Schema |
 | [docs/frontend-plan.md](docs/frontend-plan.md) | Aufbau des Frontends, Routen, Stufenplan |
 | [docs/design-system.md](docs/design-system.md) | Tokens, Komponenten und Gestaltungsregeln |

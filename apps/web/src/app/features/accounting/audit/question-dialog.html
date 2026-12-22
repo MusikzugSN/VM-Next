@@ -1,0 +1,35 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="question() ? 'accounting.audit.answerTitle' : 'accounting.audit.ask'"
+  [titleParams]="{ number: question()?.entry?.number }"
+  [submitKey]="question() ? 'common.actions.send' : 'common.actions.create'"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (!question()) {
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.audit.entryNumber' | transloco }} *</span>
+      <input
+        vm-input
+        type="text"
+        autocomplete="off"
+        aria-required="true"
+        maxlength="40"
+        [value]="entryNumber()"
+        (input)="setNumber($any($event.target).value)"
+        [attr.aria-invalid]="errors()['entryNumber'] ? 'true' : null"
+        [attr.aria-describedby]="errors()['entryNumber'] ? 'question-number-error' : 'question-number-hint'"
+      />
+      @if (errors()['entryNumber']; as code) {
+        <span vm-field-error id="question-number-error" role="alert">{{ 'validation.' + code | transloco }}</span>
+      } @else {
+        <span id="question-number-hint" class="text-body-small text-muted-foreground">{{ 'accounting.audit.entryNumberHint' | transloco }}</span>
+      }
+    </label>
+  }
+  <label vm-field>
+    <span vm-field-label>{{ (question() ? 'accounting.audit.answer' : 'accounting.audit.question') | transloco }} *</span>
+    <textarea vm-textarea rows="4" autocomplete="off" aria-required="true" [maxLength]="textMax" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
+  </label>
+</vm-form-dialog>

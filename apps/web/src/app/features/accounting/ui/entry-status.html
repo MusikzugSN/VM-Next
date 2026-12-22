@@ -1,0 +1,8 @@
+@if (status() === 'draft') {
+  <span vm-badge tone="warning">{{ 'accounting.status.draft' | transloco }}</span>
+} @else if (!brief()) {
+  <span vm-badge tone="success">{{ 'accounting.status.posted' | transloco }}</span>
+}
+@if (kind() !== 'booking') {
+  <span vm-badge>{{ 'accounting.kinds.' + kind() | transloco }}</span>
+}

@@ -1,0 +1,90 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'nav.accounting.accounts' | transloco }}</h1>
+    <p class="mt-2 text-muted-foreground">{{ 'accounting.accounts.intro' | transloco }}</p>
+  </div>
+  @if (ensembles().length) {
+    <button vm-button type="button" class="w-full md:w-auto" (click)="edit(null)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.accounts.create' | transloco }}</button>
+  }
+</div>
+
+@if (accounts.error()) {
+  <vm-section-problem [error]="accounts.error()" (retry)="accounts.reload()" />
+} @else if (accounts.hasValue()) {
+  @for (group of groups(); track group.id) {
+    <section class="flex flex-col gap-3" [attr.aria-labelledby]="'group-' + group.id">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 [id]="'group-' + group.id" class="text-title-large">{{ group.name }}</h2>
+        <span class="font-semibold tabular-nums">{{ group.sumCents | euro }}</span>
+      </div>
+      <div vm-card class="relative overflow-x-auto">
+        <table vm-table>
+          <thead>
+            <tr>
+              <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.account' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.accounts.type' | transloco }}</th>
+              <th scope="col" class="hidden px-4 py-3 text-start md:table-cell">{{ 'accounting.accounts.iban' | transloco }}</th>
+              <th scope="col" class="hidden px-4 py-3 text-start md:table-cell">{{ 'accounting.accounts.numbers' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.accounts.balance' | transloco }}</th>
+              <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'accounting.common.actions' | transloco }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (account of group.accounts; track account.id) {
+              <tr>
+                <td class="px-4 py-3">
+                  <a [routerLink]="entriesPath" [queryParams]="entriesQuery(account)" class="font-medium">{{ account.name }}</a>
+                  @if (account.warnNegative && account.negativeSince) {
+                    <span class="mt-1 block"><span vm-badge tone="error">{{ 'accounting.accounts.negativeSince' | transloco: { date: (account.negativeSince | date: 'dd.MM.yyyy') } }}</span></span>
+                  }
+                </td>
+                <td class="px-4 py-3">{{ 'accounting.accounts.types.' + account.type | transloco }}</td>
+                <td class="hidden px-4 py-3 whitespace-nowrap tabular-nums md:table-cell">{{ account.iban ?? '–' }}</td>
+                <td class="hidden px-4 py-3 whitespace-nowrap md:table-cell">{{ 'accounting.accounts.numberExample' | transloco: { prefix: account.numberPrefix } }}</td>
+                <td class="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums" [class.text-error]="account.balanceCents < 0">{{ account.balanceCents | euro }}</td>
+                <td class="px-4 py-2 text-end whitespace-nowrap">
+                  <button vm-icon-button type="button" (click)="showHistory(account)" [attr.aria-label]="'accounting.accounts.viewHistory' | transloco: { name: account.name }"><ng-icon name="lucideEye" aria-hidden="true" /></button>
+                  @if (account.canBook) {
+                    <button vm-icon-button type="button" (click)="edit(account)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: account.name }"><ng-icon name="lucidePencil" aria-hidden="true" /></button>
+                    <button vm-icon-button type="button" (click)="setArchived(account, true)" [attr.aria-label]="'common.actions.archiveNamed' | transloco: { name: account.name }"><ng-icon name="lucideArchive" aria-hidden="true" /></button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @empty {
+    <p class="text-muted-foreground">{{ 'accounting.accounts.empty' | transloco }}</p>
+  }
+  @if (archived().length) {
+    <details>
+      <summary class="min-h-target cursor-pointer content-center font-medium">{{ 'accounting.common.archived' | transloco: { count: archived().length } }}</summary>
+      <ul class="flex flex-col gap-2">
+        @for (account of archived(); track account.id) {
+          <li class="flex items-center justify-between gap-3 rounded-small border px-4 py-1">
+            <a [routerLink]="entriesPath" [queryParams]="entriesQuery(account)">{{ account.name }}</a>
+            @if (account.canBook) {
+              <button vm-button variant="text" type="button" (click)="setArchived(account, false)"><ng-icon name="lucideArchiveRestore" aria-hidden="true" />{{ 'common.actions.restore' | transloco }}</button>
+            }
+          </li>
+        }
+      </ul>
+    </details>
+  }
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}
+
+<vm-account-dialog [(open)]="editing" [account]="current()" [ensembles]="ensembles()" (saved)="accounts.reload()" />
+<vm-dialog [(zVisible)]="showingHistory" zWidth="840px">
+  <vm-dialog-header>
+    <h2 vm-dialog-title>{{ 'accounting.accounts.historyTitle' | transloco: { name: current()?.name } }}</h2>
+  </vm-dialog-header>
+  @if (history.error()) {
+    <vm-section-problem [error]="history.error()" (retry)="history.reload()" />
+  } @else if (history.value(); as h) {
+    <div class="min-h-0 flex-1 overflow-y-auto md:max-h-[75dvh]"><vm-balance-chart [items]="h.items" /></div>
+  }
+</vm-dialog>

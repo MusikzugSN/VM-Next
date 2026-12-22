@@ -1,0 +1,121 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'nav.accounting.closing' | transloco }}</h1>
+    <p class="mt-2 text-muted-foreground">{{ 'accounting.closing.intro' | transloco }}</p>
+  </div>
+  <vm-year-select [year]="selectedYear()" [years]="data()?.years ?? []" />
+</div>
+
+@if (closing.error()) {
+  <vm-section-problem [error]="closing.error()" (retry)="closing.reload()" />
+} @else if (closing.value(); as c) {
+  <section class="flex flex-col gap-3" aria-labelledby="closing-months">
+    <h2 id="closing-months" class="text-title-large">{{ 'accounting.closing.months' | transloco: { year: c.year } }}</h2>
+    <ol class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      @for (month of c.months; track month.month) {
+        <li vm-card class="flex flex-col items-start gap-1 p-3">
+          <span class="font-medium">{{ monthStart(c.year, month.month) | date: 'LLLL' }}</span>
+          <span vm-badge [tone]="month.status === 'closed' ? 'success' : 'neutral'">{{ 'accounting.closing.status.' + month.status | transloco }}</span>
+          <span class="text-body-small text-muted-foreground">{{ 'accounting.entries.total' | tPlural: month.entryCount }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+
+  @if (c.next; as next) {
+    <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="closing-next">
+      <div>
+        <h2 id="closing-next" class="text-title-large">{{ 'accounting.closing.nextTitle' | transloco: { month: (monthStart(next.year, next.month) | date: 'LLLL yyyy') } }}</h2>
+        <p class="mt-1 text-muted-foreground">{{ 'accounting.closing.nextText' | transloco }}</p>
+      </div>
+      <ul class="flex flex-col gap-3">
+        @for (check of checks(); track check.key) {
+          <li class="flex items-start gap-3">
+            @switch (check.state) {
+              @case ('done') {
+                <ng-icon name="lucideCircleCheck" size="var(--mat-sys-icon-size-md)" class="mt-0.5 shrink-0 text-success-ink" aria-hidden="true" />
+              }
+              @case ('warning') {
+                <ng-icon name="lucideTriangleAlert" size="var(--mat-sys-icon-size-md)" class="mt-0.5 shrink-0 text-warning-ink" aria-hidden="true" />
+              }
+              @case ('error') {
+                <ng-icon name="lucideCircleAlert" size="var(--mat-sys-icon-size-md)" class="mt-0.5 shrink-0 text-error" aria-hidden="true" />
+              }
+            }
+            <span>
+              @if (check.count) {
+                {{ 'accounting.closing.checks.' + check.key + '.' + check.state | tPlural: check.count : { names: negativeNames(next) } }}
+              } @else {
+                {{ 'accounting.closing.checks.' + check.key + '.' + check.state | transloco }}
+              }
+              @if (check.count && check.tab) {
+                <a [routerLink]="entriesPath" [queryParams]="{ tab: check.tab }" class="font-medium">{{ 'nav.accounting.entries' | transloco }}</a>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      @if (c.canClose) {
+        @if (next.blockers.length) {
+          <p class="text-muted-foreground">{{ 'accounting.closing.blocked' | transloco }}</p>
+        } @else {
+          <button vm-button type="button" class="self-start" [zLoading]="busy()" [zDisabled]="busy()" (click)="closeMonth(next)">{{ 'accounting.closing.closeMonth' | transloco }}</button>
+        }
+      }
+    </section>
+  }
+
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="closing-year">
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 id="closing-year" class="text-title-large">{{ 'accounting.closing.year' | transloco: { year: c.year } }}</h2>
+      @if (c.yearClosed) {
+        <span vm-badge tone="success">{{ 'accounting.closing.status.closed' | transloco }}</span>
+      }
+    </div>
+    @if (c.openings.length) {
+      <p>{{ 'accounting.closing.openings' | transloco: { year: c.year, next: c.year + 1 } }}</p>
+      <div class="relative overflow-x-auto">
+        <table vm-table>
+          <thead>
+            <tr>
+              <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.account' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.accounts.balance' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (opening of c.openings; track opening.id) {
+              <tr>
+                <td class="px-4 py-3">{{ opening.name }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ opening.balanceCents | euro }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (c.canClose && c.canCloseYear) {
+        <button vm-button [variant]="c.next && !c.next.blockers.length ? 'outlined' : 'filled'" type="button" class="self-start" [zDisabled]="busy()" (click)="closeYear(c.year)">{{ 'accounting.closing.closeYear' | transloco }}</button>
+      }
+    } @else {
+      <p class="text-muted-foreground">{{ 'accounting.closing.yearLater' | transloco }}</p>
+    }
+  </section>
+
+  <section vm-card class="flex items-start gap-3 p-4 md:p-6" aria-labelledby="closing-chain">
+    @if (c.chain.intact) {
+      <ng-icon name="lucideCircleCheck" size="var(--mat-sys-icon-size-md)" class="mt-1 shrink-0 text-success-ink" aria-hidden="true" />
+    } @else {
+      <ng-icon name="lucideCircleAlert" size="var(--mat-sys-icon-size-md)" class="mt-1 shrink-0 text-error" aria-hidden="true" />
+    }
+    <div>
+      <h2 id="closing-chain" class="text-title-large">{{ 'accounting.closing.chain' | transloco }}</h2>
+      @if (c.chain.intact) {
+        <p>{{ 'accounting.closing.chainIntact' | tPlural: c.chain.length }}</p>
+      } @else {
+        <p class="text-destructive-ink">{{ (c.chain.brokenAt ? 'accounting.closing.chainBrokenAt' : 'accounting.closing.chainBroken') | transloco: { number: c.chain.brokenAt } }}</p>
+      }
+      <p class="mt-1 text-body-medium text-muted-foreground">{{ 'accounting.closing.chainHint' | transloco }}</p>
+    </div>
+  </section>
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

@@ -1,0 +1,196 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  <div>
+    <h1 class="flex flex-wrap items-center gap-3 text-headline-small">
+      {{ 'nav.accounting.reports' | transloco }}
+      @if (data()?.provisional) {
+        <span vm-badge tone="warning">{{ 'accounting.reports.provisional' | transloco }}</span>
+      }
+    </h1>
+    <p class="mt-2 text-muted-foreground">{{ 'accounting.reports.intro' | transloco }}</p>
+  </div>
+  <div class="flex flex-wrap items-end gap-2 md:shrink-0">
+    <vm-year-select [year]="selectedYear()" [years]="data()?.years ?? []" />
+    @if (data(); as r) {
+      @if (r.ensembles.length > 1) {
+        <label vm-field class="w-56">
+          <span vm-field-label>{{ 'accounting.reports.accountsOf' | transloco }}</span>
+          <select vm-select (change)="chooseEnsemble($any($event.target).value)">
+            <option value="" [selected]="!ensemble()">{{ 'accounting.reports.allEnsembles' | transloco }}</option>
+            @for (option of r.ensembles; track option.id) {
+              <option [value]="option.id" [selected]="option.id === ensemble()">{{ option.name }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (view() !== 'export') {
+        <vm-download-menu [options]="downloads()" />
+      }
+    }
+  </div>
+</div>
+
+<vm-tab-nav [label]="'accounting.reports.sections' | transloco" [path]="path" [tabs]="tabs" [current]="view()" />
+
+@if (report.error()) {
+  <vm-section-problem [error]="report.error()" (retry)="report.reload()" />
+} @else if (report.value(); as r) {
+  @if (!r.complete) {
+    <p class="rounded-small bg-warning-soft p-4 text-warning-ink" role="note">{{ 'accounting.reports.incomplete' | transloco }}</p>
+  }
+  @switch (view()) {
+    @case ('cash') {
+      <div vm-card class="relative overflow-x-auto">
+        <table vm-table>
+          <caption class="sr-only">{{ 'accounting.reports.tabs.cash' | transloco }}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.sphere' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.income' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.expense' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.result' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.previous' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of r.spheres; track row.sphere) {
+              <tr>
+                <th scope="row" class="px-4 py-3 text-start font-medium">{{ (row.sphere ? 'accounting.spheres.' + row.sphere : 'accounting.reports.unassigned') | transloco }}</th>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ row.incomeCents | euro }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ row.expenseCents | euro }}</td>
+                <td class="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{{ row.resultCents | euro }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap text-muted-foreground tabular-nums">{{ row.previousCents | euro }}</td>
+              </tr>
+              @for (category of row.categories; track category.name) {
+                <tr class="text-muted-foreground">
+                  <td class="px-4 py-2 ps-8" colspan="3">{{ category.name }}</td>
+                  <td class="px-4 py-2 text-end whitespace-nowrap tabular-nums">{{ category.amountCents | euro }}</td>
+                  <td></td>
+                </tr>
+              }
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t font-semibold">
+              <th scope="row" class="px-4 py-3 text-start">{{ 'accounting.reports.total' | transloco }}</th>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ r.total.incomeCents | euro }}</td>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ r.total.expenseCents | euro }}</td>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ r.total.resultCents | euro }}</td>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ r.total.previousCents | euro }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <section class="flex flex-col gap-3" aria-labelledby="report-assets">
+        <h2 id="report-assets" class="text-title-large">{{ 'accounting.reports.assets' | transloco }}</h2>
+        <div vm-card class="relative overflow-x-auto">
+          <table vm-table>
+            <thead>
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.account' | transloco }}</th>
+                <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.start' | transloco: { year: r.year } }}</th>
+                <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.end' | transloco: { year: r.year } }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (asset of r.assets; track asset.id) {
+                <tr>
+                  <td class="px-4 py-3">{{ asset.name }}</td>
+                  <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ asset.startCents | euro }}</td>
+                  <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ asset.endCents | euro }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="border-t font-semibold">
+                <th scope="row" class="px-4 py-3 text-start">{{ 'accounting.reports.total' | transloco }}</th>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ r.assetsTotal.startCents | euro }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ r.assetsTotal.endCents | euro }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="text-muted-foreground">
+          {{ 'accounting.reports.check' | transloco: { start: (r.assetsTotal.startCents | euro), result: (r.total.resultCents | euro), end: (r.assetsTotal.endCents | euro) } }}
+          @if (r.assetsTotal.transfersCents) {
+            {{ 'accounting.reports.transfers' | transloco: { amount: (r.assetsTotal.transfersCents | euro) } }}
+          }
+        </p>
+      </section>
+    }
+    @case ('areas') {
+      <p class="text-muted-foreground">{{ 'accounting.reports.areasIntro' | transloco: { year: r.year } }}</p>
+      <div vm-card class="relative overflow-x-auto">
+        <table vm-table>
+          <thead>
+            <tr>
+              <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.area' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.income' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.expense' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.result' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (area of r.areas; track area.id) {
+              <tr>
+                <td class="px-4 py-3">{{ area.name ?? ('accounting.reports.noArea' | transloco) }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ area.incomeCents | euro }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ area.expenseCents | euro }}</td>
+                <td class="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{{ area.resultCents | euro }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="px-4 py-4 text-muted-foreground">{{ 'accounting.reports.none' | transloco }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('projects') {
+      <p class="text-muted-foreground">{{ 'accounting.reports.projectsIntro' | transloco }}</p>
+      <div vm-card class="relative overflow-x-auto">
+        <table vm-table>
+          <thead>
+            <tr>
+              <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.project' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.income' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.expense' | transloco }}</th>
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.reports.result' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (project of r.projects; track project.id) {
+              <tr>
+                <td class="px-4 py-3">
+                  {{ project.name }}
+                  @if (project.finished) {
+                    <span vm-badge>{{ 'accounting.settings.finished' | transloco }}</span>
+                  }
+                  @if (project.ensemble) {
+                    <span class="block text-body-small text-muted-foreground">{{ project.ensemble }}</span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ project.incomeCents | euro }}</td>
+                <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ project.expenseCents | euro }}</td>
+                <td class="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{{ project.resultCents | euro }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="px-4 py-4 text-muted-foreground">{{ 'accounting.reports.noProjects' | transloco }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('export') {
+      <section vm-card class="flex flex-col items-start gap-4 p-4 md:p-6" aria-labelledby="report-export">
+        <h2 id="report-export" class="text-title-large">{{ 'accounting.reports.exportTitle' | transloco: { year: r.year } }}</h2>
+        <p>{{ 'accounting.reports.exportText' | transloco }}</p>
+        <vm-download-menu [options]="journal()" labelKey="accounting.reports.exportDownload" />
+      </section>
+    }
+  }
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

@@ -1,0 +1,98 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'accounting.overview.title' | transloco }}</h1>
+    @if (data()?.openMonth; as month) {
+      <p class="mt-2 text-muted-foreground">{{ 'accounting.overview.openMonth' | transloco: { month: (monthStart(month.year, month.month) | date: 'LLLL yyyy') } }}</p>
+    }
+  </div>
+  <vm-create-entry-buttons />
+</div>
+
+@if (overview.error()) {
+  <vm-section-problem [error]="overview.error()" (retry)="overview.reload()" />
+} @else if (overview.hasValue()) {
+  @let o = overview.value();
+  <section class="flex flex-col gap-3" aria-labelledby="overview-accounts">
+    <h2 id="overview-accounts" class="text-title-large">{{ 'nav.accounting.accounts' | transloco }}</h2>
+    <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (account of o.accounts; track account.id) {
+        <li class="flex">
+          <a vm-card [routerLink]="routes.entries" [queryParams]="accountQuery(account.id)" class="flex w-full flex-col gap-1 p-4 text-foreground no-underline">
+            <span class="flex items-start justify-between gap-2">
+              <span class="font-medium">{{ account.name }}</span>
+              <span vm-badge>{{ 'accounting.accounts.types.' + account.type | transloco }}</span>
+            </span>
+            <span class="text-body-small text-muted-foreground">{{ account.ensemble.name }}</span>
+            <span class="mt-2 text-title-large tabular-nums" [class.text-error]="account.balanceCents < 0">{{ account.balanceCents | euro }}</span>
+            @if (account.warnNegative && account.negativeSince) {
+              <span><span vm-badge tone="error">{{ 'accounting.accounts.negativeSince' | transloco: { date: (account.negativeSince | date: 'dd.MM.yyyy') } }}</span></span>
+            }
+          </a>
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'accounting.accounts.empty' | transloco }}</li>
+      }
+    </ul>
+  </section>
+
+  <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+    <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="overview-todos">
+      <h2 id="overview-todos" class="text-title-large">{{ 'accounting.overview.todos' | transloco }}</h2>
+      <ul class="flex flex-col">
+        @for (todo of todos(); track todo.key) {
+          <li>
+            <a [routerLink]="todo.path" [queryParams]="{ tab: todo.tab }" class="flex min-h-target items-center justify-between gap-3 text-foreground no-underline hover:bg-muted">
+              {{ 'accounting.overview.todo.' + todo.key | tPlural: todo.count }}
+              <ng-icon name="lucideChevronRight" class="shrink-0 text-muted-foreground" aria-hidden="true" />
+            </a>
+          </li>
+        } @empty {
+          <li class="text-muted-foreground">{{ 'accounting.overview.noTodos' | transloco }}</li>
+        }
+      </ul>
+    </section>
+
+    <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="overview-year">
+      <h2 id="overview-year" class="text-title-large">{{ 'accounting.overview.year' | transloco: { year: o.year } }}</h2>
+      <dl class="grid grid-cols-3 gap-3">
+        <div>
+          <dt class="text-body-medium text-muted-foreground">{{ 'accounting.reports.income' | transloco }}</dt>
+          <dd class="font-medium tabular-nums">{{ o.totals.incomeCents | euro }}</dd>
+        </div>
+        <div>
+          <dt class="text-body-medium text-muted-foreground">{{ 'accounting.reports.expense' | transloco }}</dt>
+          <dd class="font-medium tabular-nums">{{ o.totals.expenseCents | euro }}</dd>
+        </div>
+        <div>
+          <dt class="text-body-medium text-muted-foreground">{{ 'accounting.reports.result' | transloco }}</dt>
+          <dd class="font-medium tabular-nums">{{ o.totals.resultCents | euro }}</dd>
+        </div>
+      </dl>
+      @if (business(); as b) {
+        <div class="flex flex-col gap-2 border-t pt-4">
+          <h3 class="font-medium">{{ 'accounting.spheres.business' | transloco }}</h3>
+          <p>{{ 'accounting.overview.businessIncome' | transloco: { income: (b.incomeCents | euro), limit: (b.limitCents | euro) } }}</p>
+          <div class="h-2 overflow-hidden rounded-full bg-surface-container-high forced-colors:border" aria-hidden="true">
+            <div class="h-full rounded-full forced-colors:bg-[Highlight]" [class]="b.state === 'above' ? 'bg-error' : b.state === 'near' ? 'bg-warning-ink' : 'bg-primary'" [style.width]="b.width"></div>
+          </div>
+          <p class="text-body-medium" [class]="b.state === 'above' ? 'text-destructive-ink' : b.state === 'near' ? 'text-warning-ink' : 'text-muted-foreground'">{{ 'accounting.overview.business.' + b.state | transloco: { warn: (b.warnCents | euro) } }}</p>
+        </div>
+      }
+      @if (!o.complete) {
+        <p class="text-body-medium text-muted-foreground">{{ 'accounting.reports.incomplete' | transloco }}</p>
+      }
+    </section>
+  </div>
+
+  @if (o.latest.length) {
+    <section class="flex flex-col gap-3" aria-labelledby="overview-latest">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 id="overview-latest" class="text-title-large">{{ 'accounting.overview.latest' | transloco }}</h2>
+        <a [routerLink]="routes.entries" class="inline-flex min-h-target items-center font-medium">{{ 'accounting.entries.all' | transloco }}</a>
+      </div>
+      <vm-entry-list [entries]="o.latest" />
+    </section>
+  }
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

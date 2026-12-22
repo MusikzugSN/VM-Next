@@ -1,0 +1,100 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'nav.accounting.receipts' | transloco }}</h1>
+    <p class="mt-2 text-muted-foreground">{{ 'accounting.receipts.intro' | transloco: { years: retentionYears } }}</p>
+  </div>
+  @if (ensembles().length) {
+    <div class="flex flex-wrap gap-2 md:shrink-0">
+      <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="creatingOwn.set(true)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.receipts.createOwn' | transloco }}</button>
+      <button vm-button type="button" class="grow md:grow-0" (click)="uploading.set(true)"><ng-icon name="lucideUpload" aria-hidden="true" />{{ 'accounting.receipts.upload' | transloco }}</button>
+    </div>
+  }
+</div>
+
+@if (options.error()) {
+  <vm-section-problem [error]="options.error()" (retry)="options.reload()" />
+}
+
+<vm-tab-nav [label]="'accounting.receipts.sections' | transloco" [path]="path" [tabs]="tabs()" [current]="view()" />
+<vm-search-field [(value)]="search" labelKey="accounting.receipts.search" />
+
+@if (list.items().length) {
+  <ul class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    @for (receipt of list.items(); track receipt.id) {
+      <li vm-card class="flex flex-col gap-3 p-4">
+        <div class="flex items-start gap-3">
+          <ng-icon name="lucideReceiptText" size="var(--mat-sys-icon-size-lg)" class="mt-1 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <div class="min-w-0 flex-1">
+            <h2 class="font-medium wrap-anywhere">{{ receipt.fileName }}</h2>
+            @if (receipt.issuer || receipt.amountCents !== null) {
+              <p>
+                {{ receipt.issuer }}
+                @if (receipt.amountCents !== null) {
+                  <span class="font-medium whitespace-nowrap tabular-nums">{{ receipt.amountCents | euro }}</span>
+                }
+              </p>
+            }
+            <p class="text-body-small text-muted-foreground">{{ 'accounting.receipts.uploadedBy' | transloco: { name: receipt.uploadedBy, date: (receipt.uploadedAt | date: 'dd.MM.yyyy') } }} · {{ receipt.ensemble.name }}</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          @if (receipt.format) {
+            <span vm-badge tone="primary">{{ 'accounting.receipts.formats.' + receipt.format | transloco }}</span>
+          }
+          @if (receipt.kind === 'own') {
+            <span vm-badge>{{ 'accounting.receipts.own' | transloco }}</span>
+          }
+          @if (!receipt.entries.length) {
+            <span vm-badge tone="warning">{{ 'accounting.receipts.withoutEntry' | transloco }}</span>
+          }
+        </div>
+        @if (receipt.entries.length) {
+          <ul class="flex flex-col gap-1">
+            @for (entry of receipt.entries; track entry.id) {
+              <li><a [routerLink]="entryPath(entry.id)" class="font-medium">{{ entry.number ?? ('accounting.status.draft' | transloco) }} · {{ entry.text }}</a></li>
+            }
+          </ul>
+        }
+        <div class="mt-auto flex flex-wrap items-center gap-1">
+          @if (!receipt.entries.length && receipt.canBook) {
+            <button vm-button variant="tonal" size="sm" type="button" (click)="start(receipt, 'booking')"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.entries.create' | transloco }}</button>
+            <button vm-button variant="outlined" size="sm" type="button" (click)="start(receipt, 'linking')"><ng-icon name="lucideLink" aria-hidden="true" />{{ 'accounting.common.link' | transloco }}</button>
+          }
+          <span class="ms-auto flex">
+            <button vm-icon-button type="button" (click)="start(receipt, 'previewing')" [attr.aria-label]="'accounting.receipts.view' | transloco: { name: receipt.fileName }"><ng-icon name="lucideEye" aria-hidden="true" /></button>
+            <a vm-icon-button [href]="downloadUrl(receipt)" download [attr.aria-label]="'common.actions.downloadNamed' | transloco: { name: receipt.fileName }"><ng-icon name="lucideDownload" aria-hidden="true" /></a>
+            @if (receipt.canDelete) {
+              <button vm-icon-button type="button" (click)="remove(receipt)" [attr.aria-label]="'common.actions.deleteNamed' | transloco: { name: receipt.fileName }"><ng-icon name="lucideTrash2" aria-hidden="true" /></button>
+            }
+          </span>
+        </div>
+      </li>
+    }
+  </ul>
+}
+<vm-list-state [list]="list" [emptyKey]="emptyKey()" />
+
+@if (options.hasValue()) {
+  @let o = options.value();
+  <vm-upload-receipts-dialog [(open)]="uploading" [ensembles]="ensembles()" (uploaded)="refresh()" />
+  <vm-own-receipt-dialog [(open)]="creatingOwn" [ensembles]="ensembles()" [today]="o.today" (created)="refresh()" />
+  <vm-book-receipt-dialog [(open)]="booking" [receipt]="current()" [options]="o" />
+}
+<vm-link-dialog
+  [(open)]="linking"
+  titleKey="accounting.receipts.linkTitle"
+  [titleParams]="{ name: current()?.fileName }"
+  searchKey="accounting.entries.search"
+  noMatchKey="accounting.receipts.noEntry"
+  [load]="loadEntries"
+  [busy]="busy()"
+  (chosen)="link($event)"
+/>
+<vm-dialog [(zVisible)]="previewing" zWidth="840px">
+  <vm-dialog-header>
+    <h2 vm-dialog-title>{{ current()?.fileName }}</h2>
+  </vm-dialog-header>
+  @if (previewing() && current(); as receipt) {
+    <div class="min-h-0 flex-1 overflow-y-auto md:max-h-[75dvh]"><vm-receipt-preview [receipt]="receipt" /></div>
+  }
+</vm-dialog>

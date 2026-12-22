@@ -1,0 +1,65 @@
+@let e = entry();
+<section vm-card class="p-4 md:p-6" [attr.aria-label]="'accounting.entry.details' | transloco">
+  <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+    <div>
+      <dt class="text-body-medium text-muted-foreground">{{ 'accounting.fields.amount' | transloco }}</dt>
+      <dd class="text-title-large tabular-nums">{{ e.amountCents | euro }}</dd>
+    </div>
+    <div>
+      <dt class="text-body-medium text-muted-foreground">{{ 'accounting.fields.date' | transloco }}</dt>
+      <dd>{{ e.bookedOn | date: 'dd.MM.yyyy' }}</dd>
+    </div>
+    <div>
+      <dt class="text-body-medium text-muted-foreground">{{ (e.counterAccountId ? 'accounting.fields.fromAccount' : 'accounting.fields.account') | transloco }}</dt>
+      <dd>{{ nameOf('accounts', e.accountId) }}</dd>
+    </div>
+    @if (e.counterAccountId) {
+      <div>
+        <dt class="text-body-medium text-muted-foreground">{{ 'accounting.fields.toAccount' | transloco }}</dt>
+        <dd>{{ nameOf('accounts', e.counterAccountId) }}</dd>
+      </div>
+    }
+    @if (e.contact) {
+      <div>
+        <dt class="text-body-medium text-muted-foreground">{{ 'accounting.fields.contact' | transloco }}</dt>
+        <dd>{{ e.contact }}</dd>
+      </div>
+    }
+  </dl>
+</section>
+
+@if (e.splits.length) {
+  <section class="flex flex-col gap-3" aria-labelledby="entry-view-splits">
+    <h2 id="entry-view-splits" class="text-title-large">{{ 'accounting.entry.splits' | transloco }}</h2>
+    <div vm-card class="relative overflow-x-auto">
+      <table vm-table>
+        <thead>
+          <tr>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.category' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.sphere' | transloco }}</th>
+            @if (!options().smallBusiness) {
+              <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.fields.vat' | transloco }}</th>
+            }
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.area' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.project' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.fields.amount' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (split of e.splits; track $index) {
+            <tr>
+              <td class="px-4 py-3">{{ nameOf('categories', split.categoryId) }}</td>
+              <td class="px-4 py-3">{{ split.sphere ? ('accounting.spheres.' + split.sphere | transloco) : '–' }}</td>
+              @if (!options().smallBusiness) {
+                <td class="px-4 py-3 text-end tabular-nums">{{ split.vatRate }} %</td>
+              }
+              <td class="px-4 py-3">{{ nameOf('areas', split.areaId) }}</td>
+              <td class="px-4 py-3">{{ nameOf('projects', split.projectId) }}</td>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ split.amountCents | euro }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

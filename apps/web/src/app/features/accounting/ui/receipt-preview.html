@@ -1,0 +1,7 @@
+@if (receipt().mime === 'application/pdf') {
+  <vm-pdf-viewer [src]="url()" />
+} @else if (receipt().mime.startsWith('image/')) {
+  <img [src]="url()" [alt]="receipt().fileName" class="max-h-[70dvh] w-full rounded-small border object-contain" />
+} @else {
+  <p class="text-muted-foreground">{{ 'accounting.receipts.noPreview' | transloco }}</p>
+}

@@ -1,0 +1,96 @@
+@if (viewport.isMobile()) {
+  <ul class="flex flex-col gap-2">
+    @for (entry of entries(); track entry.id) {
+      <li vm-card class="flex flex-col gap-2 p-4">
+        <a [routerLink]="link(entry)" class="flex items-start justify-between gap-3 text-foreground no-underline">
+          <span class="flex min-w-0 flex-col">
+            <span class="font-medium wrap-anywhere">{{ entry.text || ('accounting.entries.untitled' | transloco) }}</span>
+            <span class="text-body-small text-muted-foreground">
+              {{ entry.bookedOn | date: 'dd.MM.yyyy' }} · {{ entry.account.name }}@if (entry.counterAccount) { → {{ entry.counterAccount.name }} }
+            </span>
+          </span>
+          <span class="shrink-0 font-medium tabular-nums">{{ entry.amountCents | euro }}</span>
+        </a>
+        <span class="flex flex-wrap items-center gap-2 text-body-small text-muted-foreground">
+          <vm-entry-status [status]="entry.status" [kind]="entry.kind" />
+          {{ entry.number }}
+        </span>
+      </li>
+    }
+  </ul>
+} @else {
+  <div vm-card class="relative overflow-x-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.number' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.date' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.text' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.account' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.category' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.areaProject' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.fields.amount' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of entries(); track entry.id) {
+          <tr>
+            <td class="px-4 py-3 whitespace-nowrap tabular-nums">
+              {{ entry.number }}
+              @if (!entry.number || entry.kind !== 'booking') {
+                <vm-entry-status [status]="entry.status" [kind]="entry.kind" [brief]="!!entry.number" />
+              }
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap tabular-nums">{{ entry.bookedOn | date: 'dd.MM.yyyy' }}</td>
+            <td class="min-w-40 px-4 py-3">
+              <a [routerLink]="link(entry)" class="font-medium wrap-anywhere">{{ entry.text || ('accounting.entries.untitled' | transloco) }}</a>
+              <span class="block text-body-small text-muted-foreground">
+                {{ entry.contact }}
+                @if (entry.contact && entry.kind === 'booking') {
+                  ·
+                }
+                @if (entry.reversesNumber) {
+                  {{ 'accounting.entries.reverses' | transloco: { number: entry.reversesNumber } }}
+                } @else if (entry.kind === 'booking') {
+                  @if (entry.receiptCount) {
+                    {{ 'accounting.entries.receipts' | tPlural: entry.receiptCount }}
+                  } @else {
+                    <span class="text-warning-ink">{{ 'accounting.entries.noReceipt' | transloco }}</span>
+                  }
+                }
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              {{ entry.account.name }}
+              @if (entry.counterAccount) {
+                → {{ entry.counterAccount.name }}
+              }
+            </td>
+            <td class="px-4 py-3">
+              @if (entry.splits.length > 1) {
+                {{ 'accounting.entries.parts' | tPlural: entry.splits.length }}
+              } @else if (entry.splits[0]; as split) {
+                {{ split.category ?? '–' }}
+                @if (split.sphere) {
+                  <span class="block text-body-small text-muted-foreground">{{ 'accounting.spheres.' + split.sphere | transloco }}</span>
+                }
+              } @else {
+                –
+              }
+            </td>
+            <td class="px-4 py-3">{{ assignment(entry) || '–' }}</td>
+            <td class="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{{ entry.amountCents | euro }}</td>
+          </tr>
+        }
+      </tbody>
+      @if (total(); as sum) {
+        <tfoot>
+          <tr class="border-t">
+            <td colspan="6" class="px-4 py-3 text-muted-foreground">{{ 'accounting.entries.total' | tPlural: sum.count }}</td>
+            <td class="px-4 py-3 text-end font-semibold whitespace-nowrap tabular-nums">{{ sum.sumCents | euro }}</td>
+          </tr>
+        </tfoot>
+      }
+    </table>
+  </div>
+}

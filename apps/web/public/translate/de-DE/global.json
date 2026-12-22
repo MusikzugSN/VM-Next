@@ -35,6 +35,17 @@
       "reports": "Berichte",
       "mailing": "Verteiler & E-Mail"
     },
+    "accounting": {
+      "section": "Buchhaltung",
+      "overview": "Übersicht",
+      "entries": "Buchungen",
+      "receipts": "Belege",
+      "accounts": "Konten & Kassen",
+      "reports": "Berichte",
+      "closing": "Abschluss",
+      "audit": "Kassenprüfung",
+      "settings": "Einstellungen"
+    },
     "print": {
       "section": "Drucken",
       "history": "Druckverlauf"
@@ -229,7 +240,15 @@
     "import-rollback-expired": "Der Import lässt sich nicht zurücknehmen, weil die Frist abgelaufen ist.",
     "rule-version-order": "Eine neue Fassung muss nach der letzten beginnen. Ändere sonst die bestehende Fassung über „Korrigieren“.",
     "rule-overlap": "Die Zeiträume dieser Regel überschneiden sich mit einer anderen Fassung.",
-    "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
+    "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt.",
+    "entry-posted": "Diese Buchung ist schon festgeschrieben. Korrigiere sie mit einem Storno.",
+    "entry-incomplete": "Der Buchung fehlen noch Angaben. Ergänze Betrag, Text und Kategorien.",
+    "entry-already-reversed": "Diese Buchung ist schon storniert.",
+    "period-closed": "Dieser Monat ist abgeschlossen. Wähle ein Datum in einem offenen Monat.",
+    "account-in-use": "Dieses Konto wird noch benutzt. Es lässt sich erst archivieren, wenn der Stand 0,00 € beträgt und keine Entwürfe offen sind.",
+    "closing-blocked": "Der Abschluss ist noch nicht möglich. Prüfe Entwürfe und frühere Monate.",
+    "audit-finished": "Diese Kassenprüfung ist schon abgeschlossen.",
+    "audit-incomplete": "Die Kassenprüfung ist noch nicht vollständig. Prüfe alle Bestände und erledige die Rückfragen."
   },
   "validation": {
     "required": "Dieses Feld ist ein Pflichtfeld.",
@@ -265,7 +284,12 @@
     "number_max": "Der Wert darf höchstens {{ max }} sein.",
     "not_a_number": "Dieser Wert ist keine Zahl.",
     "email": "Diese E-Mail-Adresse ist ungültig.",
-    "format": "Das Format dieses Werts stimmt nicht."
+    "format": "Das Format dieses Werts stimmt nicht.",
+    "before_opening": "Das Datum liegt vor dem Anfangsbestand des Kontos.",
+    "before_original": "Das Datum liegt vor der stornierten Buchung.",
+    "same_account": "Wähle zwei verschiedene Konten.",
+    "unknown_entry": "Es gibt keine festgeschriebene Buchung mit dieser Nummer. Prüfe Nummer und Jahr.",
+    "above_limit": "Die Warnschwelle darf nicht über der Freigrenze liegen."
   },
   "shell": {
     "breadcrumbs": "Brotkrumen",
@@ -292,7 +316,19 @@
       "standInText": "Zum Aushelfen: Mein Bereich zeigt dann die Noten dieser Stimme. Deine Stimmen im Profil bleiben unverändert.",
       "editProfile": "Eigene Stimmen im Profil ändern"
     },
-    "notifications": "Meldungen (Alt+T)"
+    "notifications": "Meldungen (Alt+T)",
+    "openAccounting": {
+      "one": "1 offener Punkt",
+      "other": "{{ count }} offene Punkte"
+    },
+    "openDrafts": {
+      "one": "1 Entwurf",
+      "other": "{{ count }} Entwürfe"
+    },
+    "openReceipts": {
+      "one": "1 Beleg ohne Buchung",
+      "other": "{{ count }} Belege ohne Buchung"
+    }
   },
   "pages": {
     "login": "Anmeldung",
@@ -315,7 +351,8 @@
         "membership": "Mitgliedschaft nicht gefunden",
         "ensemble": "Ensemble nicht gefunden",
         "role": "Rolle nicht gefunden",
-        "user": "Konto nicht gefunden"
+        "user": "Konto nicht gefunden",
+        "entry": "Buchung nicht gefunden"
       },
       "text": "Diese Adresse gibt es nicht oder nicht mehr. Vielleicht wurde die Mappe oder das Event umbenannt oder archiviert.",
       "requested": "Aufgerufen:"
@@ -338,7 +375,8 @@
     "memberImport": "Mitglieder importieren",
     "memberReports": "Berichte",
     "memberMailing": "Verteiler & E-Mail",
-    "unsubscribe": "E-Mails abbestellen"
+    "unsubscribe": "E-Mails abbestellen",
+    "accountingEntry": "Buchung"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",
@@ -347,7 +385,7 @@
     "next": "Nächste Seite",
     "page": "Seite {{ page }}",
     "status": "Seite {{ page }} von {{ count }}",
-    "error": "Die Vorschau konnte nicht geladen werden. Lade das Notenblatt herunter oder versuche es später erneut."
+    "error": "Die Vorschau konnte nicht geladen werden. Lade die Datei herunter oder versuche es später erneut."
   },
   "upload": {
     "title": "Noten hochladen",

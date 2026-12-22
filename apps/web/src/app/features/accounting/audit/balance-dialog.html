@@ -1,0 +1,18 @@
+<vm-form-dialog [(open)]="open" titleKey="common.actions.editNamed" [titleParams]="{ name: balance()?.name }" [canSubmit]="valid()" [busy]="busy()" (submitted)="submit()">
+  <p>{{ 'accounting.audit.expectedAt' | transloco: { amount: (balance()?.expectedCents | euro), year: year() } }}</p>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.audit.counted' | transloco }}</span>
+    <input vm-input type="text" inputmode="decimal" autocomplete="off" [pattern]="amountPattern" [value]="counted()" (input)="counted.set($any($event.target).value)" aria-describedby="audit-counted-hint" />
+    <span id="audit-counted-hint" class="text-body-small text-muted-foreground">{{ 'accounting.audit.countedHint' | transloco }}</span>
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.audit.proof' | transloco }}</span>
+    <select vm-select (change)="receiptId.set($any($event.target).value)" aria-describedby="audit-proof-hint">
+      <option value="" [selected]="!receiptId()">{{ 'accounting.common.none' | transloco }}</option>
+      @for (receipt of receipts(); track receipt.id) {
+        <option [value]="receipt.id" [selected]="receipt.id === receiptId()">{{ receipt.name }}</option>
+      }
+    </select>
+    <span id="audit-proof-hint" class="text-body-small text-muted-foreground">{{ 'accounting.audit.proofHint' | transloco }}</span>
+  </label>
+</vm-form-dialog>

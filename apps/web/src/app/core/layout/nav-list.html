@@ -24,6 +24,12 @@
               <span class="sr-only">{{ 'shell.openTasks' | tPlural: section.tasks }}</span>
             </span>
           }
+          @if (!section.open && section.accounting > 0) {
+            <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
+              <span aria-hidden="true">{{ section.accounting }}</span>
+              <span class="sr-only">{{ 'shell.openAccounting' | tPlural: section.accounting }}</span>
+            </span>
+          }
           <ng-icon [name]="section.open ? 'lucideChevronDown' : 'lucideChevronRight'" size="var(--mat-sys-icon-size-sm)" aria-hidden="true" />
         </button>
       }
@@ -52,6 +58,18 @@
               <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
                 <span aria-hidden="true">{{ tasksCount() }}</span>
                 <span class="sr-only">{{ 'shell.openTasks' | tPlural: tasksCount() }}</span>
+              </span>
+            }
+            @if (item.badge === 'accounting-drafts' && draftsCount() > 0) {
+              <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
+                <span aria-hidden="true">{{ draftsCount() }}</span>
+                <span class="sr-only">{{ 'shell.openDrafts' | tPlural: draftsCount() }}</span>
+              </span>
+            }
+            @if (item.badge === 'accounting-receipts' && receiptsCount() > 0) {
+              <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
+                <span aria-hidden="true">{{ receiptsCount() }}</span>
+                <span class="sr-only">{{ 'shell.openReceipts' | tPlural: receiptsCount() }}</span>
               </span>
             }
           </a>

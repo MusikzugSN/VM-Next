@@ -1,0 +1,7 @@
+@if (canBook()) {
+  <button vm-button variant="outlined" type="button" class="grow md:grow-0" (click)="start('transfer')">
+    <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.entries.createTransfer' | transloco }}
+  </button>
+  <button vm-button type="button" class="grow md:grow-0" (click)="start('booking')"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.entries.create' | transloco }}</button>
+  <vm-create-entry-dialog [(open)]="open" [kind]="kind()" />
+}

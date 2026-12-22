@@ -1,0 +1,212 @@
+@let d = draft();
+@let e = errors();
+<section vm-card class="flex flex-col gap-4 p-4 md:p-6" [attr.aria-label]="'accounting.entry.details' | transloco">
+  <div class="grid gap-3 sm:grid-cols-2">
+    @if (kind() === 'booking') {
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.direction' | transloco }}</span>
+        <select vm-select (change)="set({ direction: $any($event.target).value })">
+          @for (direction of directions; track direction) {
+            <option [value]="direction" [selected]="direction === d.direction">{{ 'accounting.directions.' + direction | transloco }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label vm-field>
+      <span vm-field-label>{{ (kind() === 'transfer' ? 'accounting.fields.fromAccount' : 'accounting.fields.account') | transloco }} *</span>
+      <select vm-select aria-required="true" (change)="set({ accountId: $any($event.target).value })">
+        @for (account of accounts(); track account.id) {
+          <option [value]="account.id" [selected]="account.id === d.accountId">{{ account.name }}</option>
+        }
+      </select>
+    </label>
+    @if (kind() === 'transfer') {
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.toAccount' | transloco }} *</span>
+        <select
+          vm-select
+          aria-required="true"
+          (change)="set({ counterAccountId: $any($event.target).value })"
+          [attr.aria-invalid]="e['counterAccountId'] ? 'true' : null"
+          [attr.aria-describedby]="e['counterAccountId'] ? 'entry-counter-error' : null"
+        >
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id" [selected]="account.id === d.counterAccountId">{{ account.name }}</option>
+          }
+        </select>
+        @if (e['counterAccountId']; as code) {
+          <span vm-field-error id="entry-counter-error">{{ 'validation.' + code | transloco }}</span>
+        }
+      </label>
+    }
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.date' | transloco }} *</span>
+      <input
+        vm-input
+        type="date"
+        aria-required="true"
+        [min]="firstDay()"
+        [max]="options().today"
+        [value]="d.bookedOn"
+        (input)="set({ bookedOn: $any($event.target).value })"
+        [attr.aria-invalid]="e['bookedOn'] ? 'true' : null"
+        [attr.aria-describedby]="e['bookedOn'] ? 'entry-date-error' : null"
+      />
+      @if (e['bookedOn']; as code) {
+        <span vm-field-error id="entry-date-error">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.amountEuro' | transloco }} *</span>
+      <input
+        vm-input
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-required="true"
+        [value]="d.amount"
+        (input)="setAmount($any($event.target).value)"
+        [attr.aria-invalid]="e['amountCents'] ? 'true' : null"
+        [attr.aria-describedby]="e['amountCents'] ? 'entry-amount-error' : null"
+      />
+      @if (e['amountCents']) {
+        <span vm-field-error id="entry-amount-error">{{ 'accounting.common.amountFormat' | transloco }}</span>
+      }
+    </label>
+  </div>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.fields.text' | transloco }} *</span>
+    <input vm-input type="text" autocomplete="off" aria-required="true" [maxLength]="textMax" [value]="d.text" (input)="set({ text: $any($event.target).value })" />
+  </label>
+  @if (kind() === 'booking') {
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.contact' | transloco }}</span>
+      <input vm-input type="text" autocomplete="off" list="entry-contacts" [maxLength]="contactMax" [value]="d.contact" (input)="set({ contact: $any($event.target).value })" aria-describedby="entry-contact-hint" />
+      <span id="entry-contact-hint" class="text-body-small text-muted-foreground">{{ 'accounting.entry.contactHint' | transloco }}</span>
+    </label>
+    <datalist id="entry-contacts">
+      @for (contact of options().contacts; track contact) {
+        <option [value]="contact"></option>
+      }
+    </datalist>
+  }
+</section>
+
+@if (kind() === 'booking') {
+  <section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="entry-splits-title">
+    <div>
+      <h2 id="entry-splits-title" class="text-title-large">{{ 'accounting.entry.splits' | transloco }}</h2>
+      <p class="mt-1 text-muted-foreground">{{ 'accounting.entry.splitsHint' | transloco }}</p>
+    </div>
+    <ul class="flex flex-col gap-4">
+      @for (split of d.splits; track split.key; let i = $index) {
+        <li class="flex flex-col gap-3 rounded-medium border p-4">
+          @if (d.splits.length > 1) {
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-medium">{{ 'accounting.entry.part' | transloco: { number: i + 1 } }}</h3>
+              <button vm-icon-button type="button" (click)="removeSplit(split)" [attr.aria-label]="'accounting.entry.removePart' | transloco: { number: i + 1 }"><ng-icon name="lucideX" aria-hidden="true" /></button>
+            </div>
+          }
+          <div class="grid gap-3 sm:grid-cols-2">
+            @if (d.splits.length > 1) {
+              @let amountError = e['splits/' + i + '/amountCents'];
+              <label vm-field>
+                <span vm-field-label>{{ 'accounting.fields.amountEuro' | transloco }} *</span>
+                <input
+                  vm-input
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  aria-required="true"
+                  [value]="split.amount"
+                  (input)="setSplit(split, { amount: $any($event.target).value })"
+                  [attr.aria-invalid]="amountError ? 'true' : null"
+                  [attr.aria-describedby]="amountError ? 'split-amount-error-' + i : null"
+                />
+                @if (amountError) {
+                  <span vm-field-error [id]="'split-amount-error-' + i">{{ 'accounting.common.amountFormat' | transloco }}</span>
+                }
+              </label>
+            }
+            <label vm-field>
+              <span vm-field-label>{{ 'accounting.fields.category' | transloco }} *</span>
+              <select vm-select aria-required="true" (change)="setCategory(split, $any($event.target).value)">
+                <option value="" [selected]="!split.categoryId">{{ 'accounting.common.choose' | transloco }}</option>
+                @for (direction of orderedDirections(); track direction) {
+                  <optgroup [label]="'accounting.directions.plural.' + direction | transloco">
+                    @for (category of categories(split, direction); track category.id) {
+                      <option [value]="category.id" [selected]="category.id === split.categoryId">{{ category.name }}</option>
+                    }
+                  </optgroup>
+                }
+              </select>
+            </label>
+            <label vm-field>
+              <span vm-field-label>{{ 'accounting.fields.sphere' | transloco }} *</span>
+              <select vm-select aria-required="true" (change)="setSplit(split, { sphere: $any($event.target).value })" [attr.aria-describedby]="split.categoryId ? 'split-sphere-hint-' + i : null">
+                <option value="" [selected]="!split.sphere">{{ 'accounting.common.choose' | transloco }}</option>
+                @for (sphere of spheres; track sphere) {
+                  <option [value]="sphere" [selected]="sphere === split.sphere">{{ 'accounting.spheres.' + sphere | transloco }}</option>
+                }
+              </select>
+              @if (suggestedSphere(split.categoryId); as suggested) {
+                <span class="text-body-small text-muted-foreground" [id]="'split-sphere-hint-' + i">
+                  @if (suggested === split.sphere) {
+                    {{ 'accounting.entry.sphereFromCategory' | transloco }}
+                  } @else {
+                    {{ 'accounting.entry.sphereChanged' | transloco: { sphere: ('accounting.spheres.' + suggested | transloco) } }}
+                  }
+                </span>
+              }
+            </label>
+            @if (!options().smallBusiness && taxable(split)) {
+              <label vm-field>
+                <span vm-field-label>{{ 'accounting.fields.vat' | transloco }}</span>
+                <select vm-select (change)="setVatRate(split, $any($event.target).value)" [attr.aria-describedby]="split.vatRate ? 'split-vat-hint-' + i : null">
+                  @for (rate of vatRates; track rate) {
+                    <option [value]="rate" [selected]="rate === split.vatRate">{{ rate }} %</option>
+                  }
+                </select>
+                @if (split.vatRate) {
+                  <span class="text-body-small text-muted-foreground" [id]="'split-vat-hint-' + i">{{ 'accounting.entry.vatIncluded' | transloco: { amount: (vatOf(split) | euro) } }}</span>
+                }
+              </label>
+            }
+            <label vm-field>
+              <span vm-field-label>{{ 'accounting.fields.area' | transloco }}</span>
+              <select vm-select (change)="setSplit(split, { areaId: $any($event.target).value })">
+                <option value="" [selected]="!split.areaId">{{ 'accounting.common.none' | transloco }}</option>
+                @for (area of areas(split); track area.id) {
+                  <option [value]="area.id" [selected]="area.id === split.areaId">{{ area.name }}</option>
+                }
+              </select>
+            </label>
+            <label vm-field>
+              <span vm-field-label>{{ 'accounting.fields.project' | transloco }}</span>
+              <select vm-select (change)="setSplit(split, { projectId: $any($event.target).value })">
+                <option value="" [selected]="!split.projectId">{{ 'accounting.common.none' | transloco }}</option>
+                @for (project of projects(split); track project.id) {
+                  <option [value]="project.id" [selected]="project.id === split.projectId">{{ project.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <button vm-button variant="outlined" type="button" [zDisabled]="d.splits.length >= splitsMax" (click)="addSplit()"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'accounting.entry.addPart' | transloco }}</button>
+      @if (d.splits.length > 1) {
+        <p role="status" [class]="rest() === 0 ? 'text-muted-foreground' : 'text-destructive-ink'">
+          @if (rest() === 0) {
+            {{ 'accounting.entry.sumMatches' | transloco }}
+          } @else if (rest() < 0) {
+            {{ 'accounting.entry.sumOver' | transloco: { amount: (-rest() | euro) } }}
+          } @else {
+            {{ 'accounting.entry.sumRest' | transloco: { amount: (rest() | euro) } }}
+          }
+        </p>
+      }
+    </div>
+  </section>
+}

@@ -1,0 +1,163 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  <div>
+    <h1 class="flex flex-wrap items-center gap-3 text-headline-small">
+      {{ 'nav.accounting.audit' | transloco }}
+      @if (data()?.status === 'finished') {
+        <span vm-badge tone="success">{{ 'accounting.closing.status.closed' | transloco }}</span>
+      }
+    </h1>
+    <p class="mt-2 text-muted-foreground">{{ 'accounting.audit.intro' | transloco }}</p>
+  </div>
+  <div class="flex flex-wrap items-end gap-2 md:shrink-0">
+    <vm-year-select [year]="selectedYear()" [years]="data()?.years ?? []" />
+    @if (canExport()) {
+      <vm-download-menu [options]="downloads()" />
+    }
+  </div>
+</div>
+
+@if (audit.error()) {
+  <vm-section-problem [error]="audit.error()" (retry)="audit.reload()" />
+} @else if (audit.value(); as a) {
+  @if (a.finishedAt) {
+    <p class="rounded-small bg-success-soft p-4 text-success-ink">{{ 'accounting.audit.finishedBy' | transloco: { name: a.finishedBy, date: (a.finishedAt | date: 'dd.MM.yyyy') } }}</p>
+  } @else if (!a.yearClosed) {
+    <p class="rounded-small bg-primary-soft p-4 text-primary">{{ 'accounting.audit.yearOpen' | transloco: { year: a.year } }}</p>
+  }
+
+  <section vm-card class="flex flex-col gap-2 p-4 md:p-6" aria-labelledby="audit-people">
+    <h2 id="audit-people" class="text-title-large">{{ 'accounting.audit.auditors' | transloco }}</h2>
+    @if (a.auditors.length) {
+      <ul class="flex flex-wrap gap-x-4 gap-y-1">
+        @for (auditor of a.auditors; track auditor.id) {
+          <li>{{ auditor.name }}</li>
+        }
+      </ul>
+    } @else {
+      <p class="text-muted-foreground">{{ 'accounting.audit.noAuditors' | transloco }}</p>
+    }
+    @if (alsoBooking().length) {
+      <p class="rounded-small bg-warning-soft p-3 text-warning-ink">
+        {{ 'accounting.audit.alsoBooks' | transloco: { names: alsoBooking().join(', ') } }}
+        @if (canOpenRoles()) {
+          <a [routerLink]="rolesPath" class="font-medium">{{ 'accounting.audit.changeRoles' | transloco }}</a>
+        }
+      </p>
+    }
+  </section>
+
+  <section class="flex flex-col gap-3" aria-labelledby="audit-balances">
+    <h2 id="audit-balances" class="text-title-large">{{ 'accounting.audit.balances' | transloco: { year: a.year } }}</h2>
+    <div vm-card class="relative overflow-x-auto">
+      <table vm-table>
+        <thead>
+          <tr>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.account' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.audit.expected' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.audit.counted' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.audit.difference' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.audit.proof' | transloco }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.status' | transloco }}</th>
+            @if (a.canAudit) {
+              <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'accounting.common.actions' | transloco }}</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of a.balances; track row.accountId) {
+            @let state = balanceState(row);
+            <tr>
+              <td class="px-4 py-3">
+                <span class="font-medium">{{ row.name }}</span>
+                @if (row.wasNegative) {
+                  <span class="block text-body-small text-warning-ink">{{ 'accounting.audit.wasNegative' | transloco: { year: a.year } }}</span>
+                }
+              </td>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ row.expectedCents | euro }}</td>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ row.countedCents | euro }}</td>
+              <td class="px-4 py-3 text-end whitespace-nowrap tabular-nums">{{ (row.countedCents === null ? null : row.countedCents - row.expectedCents) | euro }}</td>
+              <td class="px-4 py-3">
+                @if (row.receipt; as receipt) {
+                  <a [href]="receiptUrl(receipt.id)" target="_blank" rel="noopener">{{ receipt.fileName }}</a>
+                } @else {
+                  –
+                }
+              </td>
+              <td class="px-4 py-3">
+                <span vm-badge [tone]="state === 'match' ? 'success' : state === 'differs' ? 'error' : 'neutral'">{{ 'accounting.audit.states.' + state | transloco }}</span>
+                @if (row.checkedBy) {
+                  <span class="block text-body-small text-muted-foreground">{{ 'accounting.audit.checkedBy' | transloco: { name: row.checkedBy } }}</span>
+                }
+              </td>
+              @if (a.canAudit) {
+                <td class="px-4 py-2 text-end">
+                  <button vm-icon-button type="button" (click)="edit(row)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: row.name }"><ng-icon name="lucidePencil" aria-hidden="true" /></button>
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="px-4 py-4 text-muted-foreground">{{ 'accounting.audit.noAccounts' | transloco }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3" aria-labelledby="audit-questions">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="audit-questions" class="text-title-large">{{ 'accounting.audit.questions' | transloco }}</h2>
+      @if (a.canAudit) {
+        <button vm-button variant="outlined" type="button" (click)="write(null)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.audit.ask' | transloco }}</button>
+      }
+    </div>
+    <ul class="flex flex-col gap-3">
+      @for (question of a.questions; track question.id) {
+        <li vm-card class="flex flex-col gap-3 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <a [routerLink]="entryPath(question.entry.id)" class="font-medium">{{ question.entry.number }} · {{ question.entry.text }} · {{ question.entry.amountCents | euro }}</a>
+            <span vm-badge [tone]="question.status === 'open' ? 'warning' : 'success'">{{ 'accounting.audit.questionStates.' + question.status | transloco }}</span>
+          </div>
+          <ol class="flex flex-col gap-2">
+            @for (message of question.messages; track message.id) {
+              <li>
+                <span class="text-body-small text-muted-foreground">{{ message.by }}, {{ message.at | date: 'dd.MM.yyyy' }}</span>
+                <p class="whitespace-pre-line">{{ message.text }}</p>
+              </li>
+            }
+          </ol>
+          @if (question.status === 'open' && (question.canAnswer || a.canAudit)) {
+            <div class="flex flex-wrap gap-2">
+              @if (question.canAnswer) {
+                <button vm-button variant="tonal" type="button" (click)="write(question)">{{ 'accounting.audit.reply' | transloco }}</button>
+              }
+              @if (a.canAudit) {
+                <button vm-button variant="outlined" type="button" (click)="resolve(question)">{{ 'accounting.audit.resolve' | transloco }}</button>
+              }
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="text-muted-foreground">{{ 'accounting.audit.noQuestions' | transloco }}</li>
+      }
+    </ul>
+  </section>
+
+  @if (a.canAudit) {
+    <section vm-card class="flex flex-col items-start gap-3 p-4 md:p-6" aria-labelledby="audit-finish">
+      <h2 id="audit-finish" class="text-title-large">{{ 'accounting.audit.finishHeading' | transloco }}</h2>
+      @if (a.canFinish) {
+        <p>{{ 'accounting.audit.finishReady' | transloco }}</p>
+        <button vm-button type="button" [zLoading]="busy()" [zDisabled]="busy()" (click)="finish(a.year)">{{ 'accounting.audit.finish' | transloco }}</button>
+      } @else {
+        <p class="text-muted-foreground">{{ 'accounting.audit.finishLater' | transloco }}</p>
+      }
+    </section>
+  }
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}
+
+<vm-balance-dialog [(open)]="editingBalance" [year]="selectedYear()" [balance]="balance()" (saved)="audit.reload()" />
+<vm-question-dialog [(open)]="writing" [year]="selectedYear()" [question]="question()" (saved)="audit.reload()" />

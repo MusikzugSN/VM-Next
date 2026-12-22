@@ -1,0 +1,49 @@
+@let e = entry();
+<section vm-card class="flex flex-col gap-4 p-4 md:p-6" aria-labelledby="entry-receipts-title">
+  <h2 id="entry-receipts-title" class="text-title-large">{{ 'nav.accounting.receipts' | transloco }}</h2>
+  @for (receipt of e.receipts; track receipt.id) {
+    <article class="flex flex-col gap-3 border-t pt-4 first-of-type:border-0 first-of-type:pt-0">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="font-medium wrap-anywhere">{{ receipt.fileName }}</h3>
+          <div class="mt-1 flex flex-wrap gap-1.5">
+            @if (receipt.format) {
+              <span vm-badge tone="primary">{{ 'accounting.receipts.formats.' + receipt.format | transloco }}</span>
+            }
+            @if (receipt.kind === 'own') {
+              <span vm-badge>{{ 'accounting.receipts.own' | transloco }}</span>
+            }
+          </div>
+        </div>
+        <div class="flex shrink-0">
+          <a vm-icon-button [href]="downloadUrl(receipt)" download [attr.aria-label]="'common.actions.downloadNamed' | transloco: { name: receipt.fileName }"><ng-icon name="lucideDownload" aria-hidden="true" /></a>
+          @if (draft() && e.canEdit) {
+            <button vm-icon-button type="button" (click)="unlink(receipt)" [attr.aria-label]="'accounting.entry.unlinkReceipt' | transloco: { name: receipt.fileName }"><ng-icon name="lucideUnlink" aria-hidden="true" /></button>
+          }
+        </div>
+      </div>
+      @if (draft() && receipt.format) {
+        <p class="rounded-small bg-primary-soft p-3 text-primary">{{ 'accounting.entry.eInvoiceHint' | transloco }}</p>
+      }
+      <vm-receipt-preview [receipt]="receipt" />
+    </article>
+  } @empty {
+    <p class="text-muted-foreground">{{ 'accounting.entry.noReceipt' | transloco }}</p>
+  }
+  @if (e.canEdit) {
+    <div class="flex flex-wrap gap-2">
+      <button vm-button variant="outlined" type="button" (click)="uploading.set(true)"><ng-icon name="lucideUpload" aria-hidden="true" />{{ 'accounting.receipts.upload' | transloco }}</button>
+      <button vm-button variant="outlined" type="button" (click)="linking.set(true)"><ng-icon name="lucideLink" aria-hidden="true" />{{ 'accounting.entry.linkReceipt' | transloco }}</button>
+    </div>
+    <vm-link-dialog
+      [(open)]="linking"
+      titleKey="accounting.entry.linkReceipt"
+      searchKey="accounting.receipts.search"
+      noMatchKey="accounting.receipts.noOpen"
+      [load]="loadOpen"
+      [busy]="busy()"
+      (chosen)="link([$event])"
+    />
+    <vm-upload-receipts-dialog [(open)]="uploading" [ensembles]="options().receiptEnsembles" [preferred]="ensembleId()" (uploaded)="link($event)" />
+  }
+</section>

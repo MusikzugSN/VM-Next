@@ -167,6 +167,8 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | Fassungen | „Korrigieren“ (bestehende Fassung ändern) neben „Bearbeiten“ ist bewusst getrennt: Korrigieren ändert rückwirkend. | – |
 | Formulare | „Code ungültig machen“, „Mit Kamera scannen“ | –, `scan-line` |
 | Mitgliedschaft | „Modell wechseln“, „Status ändern“, „Grenze überschreiben“ | – |
+| Buchung | „Festschreiben“ macht einen Entwurf unveränderlich, „Stornieren“ legt eine Gegenbuchung an | `stamp`, – |
+| Buchhaltung | „Monat abschließen“, „Jahr abschließen“, „Prüfung abschließen“ | – |
 
 ### Bedienelemente
 
@@ -345,6 +347,7 @@ Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch ein
 | Mappe und Event mit Nummern und Setlist | Dialoge | „Abbrechen“ muss möglich sein. |
 | Benutzer: Stimmen | Rollen und Rechte | Eine halbe Änderung wirkt sofort auf Zugriffe. |
 | Besetzung, Druckregeln | Satzung & Regeln, Aufbewahrungsfristen | Eine Änderung erzeugt eine neue Fassung oder löscht Daten endgültig. |
+| Buchung im Entwurf, Steuern der Buchhaltung | Buchung festschreiben | Danach ist sie unveränderlich. |
 | Konfiguration: Verein & Anmeldung, Standardwerte, Uploads | Rechtliches, Online-Aufnahme, Mitgliedsnummern | Die Änderung ist öffentlich oder gilt sofort für neue Nummern. |
 
 1. **Zeitpunkt:** Texteingaben speichern 2 Sekunden nach der letzten Änderung und beim Verlassen des Formulars; Auswahlfelder, Schalter und Listen speichern sofort. Umgesetzt mit `autoSave()` (`core/forms/auto-save.ts`) und der Direktive `vmAutoSave` am Formular.
@@ -395,6 +398,14 @@ Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch ein
 | Ersatzstimme | wird gezeigt, wenn die eigene fehlt | Alternative |
 | Prüfung / ungeprüft | Warteschlange für Uploads | Verifizierung |
 | Druckservice | lokales Programm, das druckt | Druckdienst, Druckclient |
+| Konto (nur Buchhaltung) | Bankkonto oder Barkasse mit eigenem Stand | Geldkonto, Sachkonto |
+| Buchung | Einnahme, Ausgabe oder Umbuchung im Journal | Transaktion, Posten |
+| Entwurf / Festgeschrieben | noch änderbar / mit Nummer und unveränderlich | offen, gebucht |
+| Storno | Gegenbuchung, die eine festgeschriebene Buchung aufhebt | Löschung, Rückbuchung |
+| Beleg / Eigenbeleg | Datei zu einer Buchung / selbst ausgestellter Ersatz | Anhang, Quittung (allgemein) |
+| Steuerlicher Bereich | ideeller Bereich, Vermögensverwaltung, Zweckbetrieb oder wirtschaftlicher Geschäftsbetrieb | Sphäre |
+| Abschluss | Monat oder Jahr wird endgültig geschlossen | Sperre |
+| Kassenprüfung | jährliche Prüfung durch Kassenprüfer:innen | Audit, Revision |
 
 ## 8. Objekt- und Status-Icons
 
@@ -410,6 +421,10 @@ Objekt-Icons kennzeichnen Navigation, Überschriften und Leerzustände; sie steh
 | Rolle | `shield-check` | Einstellungen | `settings` |
 | Druckverlauf | `printer` (Navigation) | Rechtliches | `scale` |
 | Druckeinrichtung | `ruler` | Mitgliederverwaltung: Einstellungen | `settings` |
+| Buchhaltung | `landmark` | Buchung | `notebook-text` |
+| Beleg | `receipt-text` | Konten & Kassen | `wallet` |
+| Bericht (Buchhaltung) | `chart-pie` | Abschluss | `calendar-check` |
+| Kassenprüfung | `search-check` | | |
 
 | Status | Icon | Farbe |
 | --- | --- | --- |

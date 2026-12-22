@@ -1,0 +1,68 @@
+@let d = draft();
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="account() ? 'common.actions.editNamed' : 'accounting.accounts.create'"
+  [titleParams]="{ name: account()?.name }"
+  [submitKey]="account() ? 'common.actions.save' : 'common.actions.create'"
+  [canSubmit]="!!body()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.fields.name' | transloco }} *</span>
+    <input vm-input type="text" autocomplete="off" aria-required="true" [maxLength]="nameMax" [value]="d.name" (input)="set({ name: $any($event.target).value })" />
+  </label>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.accounts.type' | transloco }}</span>
+      <select vm-select (change)="setType($any($event.target).value)">
+        @for (type of types; track type) {
+          <option [value]="type" [selected]="type === d.type">{{ 'accounting.accounts.types.' + type | transloco }}</option>
+        }
+      </select>
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.receipts.belongsTo' | transloco }} *</span>
+      <select vm-select aria-required="true" (change)="set({ ensembleId: $any($event.target).value })">
+        <option value="" [selected]="!d.ensembleId">{{ 'accounting.common.choose' | transloco }}</option>
+        @for (ensemble of ensembles(); track ensemble.id) {
+          <option [value]="ensemble.id" [selected]="ensemble.id === d.ensembleId">{{ ensemble.name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  @if (d.type === 'bank') {
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.accounts.iban' | transloco }}</span>
+      <input
+        vm-input
+        type="text"
+        autocomplete="off"
+        maxlength="42"
+        [value]="d.iban"
+        (input)="set({ iban: $any($event.target).value })"
+        [attr.aria-invalid]="ibanInvalid() || errors()['iban'] ? 'true' : null"
+        [attr.aria-describedby]="ibanInvalid() || errors()['iban'] ? 'account-iban-error' : null"
+      />
+      @if (ibanInvalid() || errors()['iban']) {
+        <span vm-field-error id="account-iban-error">{{ 'accounting.accounts.ibanInvalid' | transloco }}</span>
+      }
+    </label>
+  }
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.accounts.opening' | transloco }}</span>
+      <input vm-input type="text" inputmode="decimal" autocomplete="off" [pattern]="amountPattern" [disabled]="fixed()" [value]="d.opening" (input)="set({ opening: $any($event.target).value })" />
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.accounts.openingOn' | transloco }} *</span>
+      <input vm-input type="date" aria-required="true" [disabled]="fixed()" [value]="d.openingOn" (input)="set({ openingOn: $any($event.target).value })" />
+    </label>
+  </div>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.accounts.numberPrefix' | transloco }}</span>
+    <input vm-input type="text" autocomplete="off" maxlength="10" pattern="([A-Za-zÄÖÜäöü0-9]+-)?" [disabled]="fixed()" [value]="d.numberPrefix" (input)="set({ numberPrefix: $any($event.target).value })" aria-describedby="account-prefix-hint" />
+    <span id="account-prefix-hint" class="text-body-small text-muted-foreground">{{ (fixed() ? 'accounting.accounts.fixedHint' : 'accounting.accounts.numberPrefixHint') | transloco }}</span>
+  </label>
+  <vm-toggle-field [label]="'accounting.accounts.warnNegative' | transloco" [hint]="'accounting.accounts.warnNegativeHint' | transloco" [checked]="d.warnNegative" (toggled)="set({ warnNegative: $event })" />
+</vm-form-dialog>

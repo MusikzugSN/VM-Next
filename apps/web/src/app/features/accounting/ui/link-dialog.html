@@ -1,0 +1,30 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="titleKey()"
+  [titleParams]="titleParams()"
+  submitKey="accounting.common.link"
+  [canSubmit]="selected()"
+  problemKey="accounting.common.chooseFirst"
+  [busy]="busy()"
+  (submitted)="chosen.emit(choice())"
+>
+  <vm-search-field [(value)]="search" [labelKey]="searchKey()" [hideLabel]="false" [focusInDialog]="true" />
+  @if (options.error()) {
+    <vm-section-problem [error]="options.error()" (retry)="options.reload()" />
+  } @else {
+    <div role="radiogroup" [attr.aria-label]="searchKey() | transloco" class="flex flex-col gap-1">
+      @for (item of items(); track item.id) {
+        <label class="flex min-h-target cursor-pointer items-center gap-3 rounded-small px-3 py-2 hover:bg-muted">
+          <input type="radio" name="link-choice" class="size-4 accent-primary" [value]="item.id" [checked]="item.id === choice()" (change)="choice.set(item.id)" />
+          <span class="flex min-w-0 flex-col">
+            <span class="font-medium wrap-anywhere">{{ item.label }}</span>
+            <span class="text-body-small text-muted-foreground">{{ item.detail }}</span>
+          </span>
+        </label>
+      }
+    </div>
+    @if (options.hasValue() && !items().length) {
+      <p class="text-muted-foreground" role="status">{{ noMatchKey() | transloco }}</p>
+    }
+  }
+</vm-form-dialog>

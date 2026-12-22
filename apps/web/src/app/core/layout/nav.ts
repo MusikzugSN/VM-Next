@@ -10,7 +10,7 @@ export interface NavItem {
   readonly exact?: boolean;
   readonly activeFor?: readonly string[];
   readonly inactiveFor?: readonly string[];
-  readonly badge?: 'review' | 'member-tasks';
+  readonly badge?: 'review' | 'member-tasks' | 'accounting-drafts' | 'accounting-receipts';
 }
 
 export interface NavSection {
@@ -67,6 +67,8 @@ const libraryEvents: NavItem = {
   access: anyOf('event.view'),
 };
 
+export const ACCOUNTING_READ: readonly Permission[] = ['accounting.view', 'accounting.close', 'accounting.audit'];
+
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
     labelKey: 'nav.me.section',
@@ -107,6 +109,19 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { labelKey: 'nav.members.archive', path: APP_ROUTES.members.archive, icon: 'lucideArchive', access: anyOf('member.read') },
       { labelKey: 'nav.members.audit', path: APP_ROUTES.members.audit, icon: 'lucideScrollText', access: { admin: true } },
       { labelKey: 'nav.members.settings', path: APP_ROUTES.members.settings, icon: 'lucideBookMarked', access: anyOf('member.settings-read') },
+    ],
+  },
+  {
+    labelKey: 'nav.accounting.section',
+    items: [
+      { labelKey: 'nav.accounting.overview', path: APP_ROUTES.accounting.root, icon: 'lucideLandmark', access: anyOf(...ACCOUNTING_READ), exact: true },
+      { labelKey: 'nav.accounting.entries', path: APP_ROUTES.accounting.entries, icon: 'lucideNotebookText', access: anyOf(...ACCOUNTING_READ), badge: 'accounting-drafts' },
+      { labelKey: 'nav.accounting.receipts', path: APP_ROUTES.accounting.receipts, icon: 'lucideReceiptText', access: anyOf('accounting.receipts', ...ACCOUNTING_READ), badge: 'accounting-receipts' },
+      { labelKey: 'nav.accounting.accounts', path: APP_ROUTES.accounting.accounts, icon: 'lucideWallet', access: anyOf(...ACCOUNTING_READ) },
+      { labelKey: 'nav.accounting.reports', path: APP_ROUTES.accounting.reports, icon: 'lucideChartPie', access: anyOf(...ACCOUNTING_READ) },
+      { labelKey: 'nav.accounting.closing', path: APP_ROUTES.accounting.closing, icon: 'lucideCalendarCheck', access: anyOf('accounting.close', 'accounting.audit') },
+      { labelKey: 'nav.accounting.audit', path: APP_ROUTES.accounting.audit, icon: 'lucideSearchCheck', access: anyOf(...ACCOUNTING_READ) },
+      { labelKey: 'nav.accounting.settings', path: APP_ROUTES.accounting.settings, icon: 'lucideSettings', access: anyOf('accounting.settings') },
     ],
   },
   {

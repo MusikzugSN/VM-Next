@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
-import { loginErrorCodeSchema, problemCodeSchema } from '@vm-web/shared';
+import { ALL_PERMISSIONS, loginErrorCodeSchema, problemCodeSchema } from '@vm-web/shared';
 
 import { AVAILABLE_LANGS, translationFile } from './i18n';
 
@@ -92,7 +92,9 @@ describe.each(AVAILABLE_LANGS)('translations %s', (lang) => {
 
   it('has every key used in templates and code', () => {
     const groups = new Set(groupKeys());
+    const permissions: readonly string[] = ALL_PERMISSIONS;
     const missing = usedKeys([...Object.keys(global), ...scopes.keys()]).filter(({ key }) => {
+      if (permissions.includes(key)) return false;
       const [first, ...rest] = key.split('.');
       const scope = scopes.get(first);
       return !(scope && (has(scope, rest.join('.')) || (groups.has(key) && hasGroup(scope, rest.join('.'))))) && !has(global, key);

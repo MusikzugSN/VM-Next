@@ -1,0 +1,89 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="kind() === 'transfer' ? 'accounting.entries.createTransfer' : 'accounting.entries.create'"
+  [descriptionKey]="kind() === 'transfer' ? 'accounting.create.transferIntro' : 'accounting.create.intro'"
+  submitKey="common.actions.create"
+  [canSubmit]="!!body()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (options.error()) {
+    <vm-section-problem [error]="options.error()" (retry)="options.reload()" />
+  }
+  @if (kind() === 'booking') {
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.direction' | transloco }}</span>
+        <select vm-select (change)="direction.set($any($event.target).value)">
+          <option value="expense" [selected]="direction() === 'expense'">{{ 'accounting.directions.expense' | transloco }}</option>
+          <option value="income" [selected]="direction() === 'income'">{{ 'accounting.directions.income' | transloco }}</option>
+        </select>
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.account' | transloco }} *</span>
+        <select vm-select aria-required="true" (change)="accountId.set($any($event.target).value)">
+          <option value="" [selected]="!accountId()">{{ 'accounting.common.choose' | transloco }}</option>
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id" [selected]="account.id === accountId()">{{ account.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  } @else {
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.fromAccount' | transloco }} *</span>
+        <select vm-select aria-required="true" (change)="accountId.set($any($event.target).value)">
+          <option value="" [selected]="!accountId()">{{ 'accounting.common.choose' | transloco }}</option>
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id" [selected]="account.id === accountId()">{{ account.name }}</option>
+          }
+        </select>
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.toAccount' | transloco }} *</span>
+        <select
+          vm-select
+          aria-required="true"
+          (change)="counterAccountId.set($any($event.target).value)"
+          [attr.aria-invalid]="errors()['counterAccountId'] ? 'true' : null"
+          [attr.aria-describedby]="errors()['counterAccountId'] ? 'create-entry-counter-error' : null"
+        >
+          <option value="" [selected]="!counterAccountId()">{{ 'accounting.common.choose' | transloco }}</option>
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id" [selected]="account.id === counterAccountId()">{{ account.name }}</option>
+          }
+        </select>
+        @if (errors()['counterAccountId']; as code) {
+          <span vm-field-error id="create-entry-counter-error" role="alert">{{ 'validation.' + code | transloco }}</span>
+        }
+      </label>
+    </div>
+  }
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.date' | transloco }} *</span>
+      <input
+        vm-input
+        type="date"
+        aria-required="true"
+        [max]="today()"
+        [value]="bookedOn()"
+        (input)="bookedOn.set($any($event.target).value)"
+        [attr.aria-invalid]="errors()['bookedOn'] ? 'true' : null"
+        [attr.aria-describedby]="errors()['bookedOn'] ? 'create-entry-date-error' : null"
+      />
+      @if (errors()['bookedOn']; as code) {
+        <span vm-field-error id="create-entry-date-error" role="alert">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.amountEuro' | transloco }} *</span>
+      <input vm-input type="text" inputmode="decimal" autocomplete="off" aria-required="true" [pattern]="amountPattern" [value]="amount()" (input)="amount.set($any($event.target).value)" />
+    </label>
+  </div>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.fields.text' | transloco }} *</span>
+    <input vm-input type="text" autocomplete="off" aria-required="true" [maxLength]="textMax" [value]="text()" (input)="text.set($any($event.target).value)" />
+  </label>
+</vm-form-dialog>

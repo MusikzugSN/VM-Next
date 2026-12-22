@@ -5,6 +5,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 
 import global from '../../../../public/translate/de-DE/global.json';
 import { SessionStore } from '../auth/session.store';
+import { AccountingCountStore } from '../accounting/accounting-count.store';
 import { MemberTasksCountStore } from '../members/member-tasks-count.store';
 import { ReviewCountStore } from '../review/review-count.store';
 import { NavList } from './nav-list';
@@ -17,6 +18,7 @@ async function render(url = '/me') {
       { provide: SessionStore, useValue: { isMember: () => true, access: () => ({ isAdmin: true }), can: () => true } },
       { provide: ReviewCountStore, useValue: { pending: signal(3) } },
       { provide: MemberTasksCountStore, useValue: { open: signal(0) } },
+      { provide: AccountingCountStore, useValue: { drafts: signal(2), openReceipts: signal(4) } },
     ],
   }).compileComponents();
   await TestBed.inject(Router).navigateByUrl(url);

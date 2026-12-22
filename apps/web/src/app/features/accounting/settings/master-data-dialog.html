@@ -1,0 +1,65 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="titleKey()"
+  [titleParams]="{ name: item()?.name }"
+  [submitKey]="item() ? 'common.actions.save' : 'common.actions.create'"
+  [canSubmit]="!!name().trim()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.fields.name' | transloco }} *</span>
+    <input
+      vm-input
+      type="text"
+      autocomplete="off"
+      aria-required="true"
+      [maxLength]="nameMax"
+      [value]="name()"
+      (input)="name.set($any($event.target).value)"
+      [attr.aria-invalid]="errors()['name'] ? 'true' : null"
+      [attr.aria-describedby]="errors()['name'] ? 'master-name-error' : null"
+    />
+    @if (errors()['name']; as code) {
+      <span vm-field-error id="master-name-error" role="alert">{{ 'validation.' + code | transloco }}</span>
+    }
+  </label>
+  @switch (kind()) {
+    @case ('category') {
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.direction' | transloco }}</span>
+        <select vm-select (change)="direction.set($any($event.target).value)" [attr.aria-invalid]="errors()['direction'] ? 'true' : null" [attr.aria-describedby]="errors()['direction'] ? 'master-direction-error' : null">
+          @for (option of directions; track option) {
+            <option [value]="option" [selected]="option === direction()">{{ 'accounting.directions.' + option | transloco }}</option>
+          }
+        </select>
+        @if (errors()['direction']) {
+          <span vm-field-error id="master-direction-error" role="alert">{{ 'accounting.settings.directionInUse' | transloco }}</span>
+        }
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.sphere' | transloco }}</span>
+        <select vm-select (change)="sphere.set($any($event.target).value)" aria-describedby="master-sphere-hint">
+          @for (option of spheres; track option) {
+            <option [value]="option" [selected]="option === sphere()">{{ 'accounting.spheres.' + option | transloco }}</option>
+          }
+        </select>
+        <span id="master-sphere-hint" class="text-body-small text-muted-foreground">{{ 'accounting.settings.sphereHint' | transloco }}</span>
+      </label>
+    }
+    @case ('project') {
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.receipts.belongsTo' | transloco }}</span>
+        <select vm-select (change)="ensembleId.set($any($event.target).value)">
+          <option value="" [selected]="!ensembleId()">{{ 'accounting.settings.wholeClub' | transloco }}</option>
+          @for (ensemble of ensembles(); track ensemble.id) {
+            <option [value]="ensemble.id" [selected]="ensemble.id === ensembleId()">{{ ensemble.name }}</option>
+          }
+        </select>
+      </label>
+      @if (item()) {
+        <vm-toggle-field [label]="'accounting.settings.finished' | transloco" [hint]="'accounting.settings.finishedHint' | transloco" [checked]="finished()" (toggled)="finished.set($event)" />
+      }
+    }
+  }
+</vm-form-dialog>

@@ -1,0 +1,65 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h2 [id]="'master-' + kind()" class="text-title-large">{{ 'accounting.settings.titles.' + kind() | transloco }}</h2>
+    <p class="mt-1 text-muted-foreground">{{ 'accounting.settings.intros.' + kind() | transloco }}</p>
+  </div>
+  <button vm-button variant="outlined" type="button" (click)="edit(null)"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.settings.create.' + kind() | transloco }}</button>
+</div>
+<div vm-card class="relative overflow-x-auto">
+  <table vm-table [attr.aria-labelledby]="'master-' + kind()">
+    <thead>
+      <tr>
+        <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.name' | transloco }}</th>
+        @if (kind() === 'category') {
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.direction' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.sphere' | transloco }}</th>
+        } @else if (kind() === 'project') {
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.receipts.belongsTo' | transloco }}</th>
+        }
+        <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'accounting.common.actions' | transloco }}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of active(); track item.id) {
+        <tr>
+          <td class="px-4 py-3">
+            {{ item.name }}
+            @if (item.finished) {
+              <span vm-badge>{{ 'accounting.settings.finished' | transloco }}</span>
+            }
+          </td>
+          @if (kind() === 'category') {
+            <td class="px-4 py-3">{{ 'accounting.directions.' + item.direction | transloco }}</td>
+            <td class="px-4 py-3">{{ 'accounting.spheres.' + item.sphere | transloco }}</td>
+          } @else if (kind() === 'project') {
+            <td class="px-4 py-3">{{ item.ensemble?.name ?? ('accounting.settings.wholeClub' | transloco) }}</td>
+          }
+          <td class="px-4 py-2 text-end whitespace-nowrap">
+            <button vm-icon-button type="button" (click)="edit(item)" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: item.name }"><ng-icon name="lucidePencil" aria-hidden="true" /></button>
+            @if (kind() !== 'project') {
+              <button vm-icon-button type="button" (click)="setArchived(item, true)" [attr.aria-label]="'common.actions.archiveNamed' | transloco: { name: item.name }"><ng-icon name="lucideArchive" aria-hidden="true" /></button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="px-4 py-4 text-muted-foreground">{{ 'accounting.settings.none.' + kind() | transloco }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (archived().length) {
+  <details>
+    <summary class="min-h-target cursor-pointer content-center font-medium">{{ 'accounting.common.archived' | transloco: { count: archived().length } }}</summary>
+    <ul class="flex flex-col gap-2">
+      @for (item of archived(); track item.id) {
+        <li class="flex items-center justify-between gap-3 rounded-small border px-4 py-1">
+          {{ item.name }}
+          <button vm-button variant="text" type="button" (click)="setArchived(item, false)"><ng-icon name="lucideArchiveRestore" aria-hidden="true" />{{ 'common.actions.restore' | transloco }}</button>
+        </li>
+      }
+    </ul>
+  </details>
+}
+<vm-master-data-dialog [(open)]="dialog" [kind]="kind()" [item]="current()" [ensembles]="ensembles()" (saved)="changed.emit()" />

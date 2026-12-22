@@ -1,0 +1,77 @@
+@if (details.error()) {
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.entry" [backPath]="listPath" backKey="accounting.entries.all" (retry)="details.reload()" />
+} @else if (options.error()) {
+  <vm-page-problem [error]="options.error()" [backPath]="listPath" backKey="accounting.entries.all" (retry)="options.reload()" />
+} @else if (entry() && options.hasValue()) {
+  @let e = entry()!;
+  <vm-back-link [path]="listPath" labelKey="accounting.entries.all" />
+  <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <div class="flex min-w-0 flex-col gap-2">
+      <h1 class="text-headline-small wrap-anywhere">{{ (e.status === 'draft' ? form.draft().text : e.text) || ('accounting.entries.untitled' | transloco) }}</h1>
+      <div class="flex flex-wrap items-center gap-2 text-muted-foreground">
+        <vm-entry-status [status]="e.status" [kind]="e.kind" />
+        @if (e.number) {
+          <span class="tabular-nums">{{ e.number }}</span>
+        } @else {
+          <span>{{ 'accounting.entry.numberLater' | transloco }}</span>
+        }
+        @if (e.reverses; as original) {
+          <a [routerLink]="entryPath(original.id)">{{ 'accounting.entries.reverses' | transloco: { number: original.number } }}</a>
+        }
+        @if (e.reversedBy; as reversal) {
+          <a [routerLink]="entryPath(reversal.id)">{{ 'accounting.entry.reversedBy' | transloco: { number: reversal.number } }}</a>
+        }
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @if (editable()) {
+        <button vm-button variant="outlined" type="button" (click)="remove()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}</button>
+        <button vm-button type="button" [zLoading]="busy()" [zDisabled]="busy()" (click)="post()"><ng-icon name="lucideStamp" aria-hidden="true" />{{ 'accounting.entry.post' | transloco }}</button>
+      } @else if (canReverse()) {
+        <button vm-button variant="outlined" type="button" (click)="reversing.set(true)">{{ 'accounting.entry.reverse' | transloco }}</button>
+        <vm-reverse-dialog [(open)]="reversing" [entry]="e" [options]="options.value()" (reversed)="showReversal($event)" />
+      }
+    </div>
+  </div>
+
+  @if (missing().length) {
+    <div #missingBox role="alert" class="rounded-small bg-destructive-soft p-4 text-destructive-ink">
+      <p class="font-medium">{{ 'accounting.entry.missingTitle' | transloco }}</p>
+      <ul class="mt-1 list-disc ps-5">
+        @for (problem of missing(); track problem) {
+          <li>{{ 'accounting.entry.missing.' + problem | transloco }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+    @if (editable()) {
+      <form class="flex min-w-0 flex-col gap-4" novalidate [vmAutoSave]="form">
+        <vm-save-state [form]="form" />
+        <vm-required-hint />
+        <vm-entry-form [kind]="e.kind" [draft]="form.draft()" (draftChange)="changeDraft($event)" [options]="options.value()" [errors]="errors()" />
+      </form>
+    } @else {
+      <vm-entry-view class="min-w-0" [entry]="e" [options]="options.value()" />
+    }
+    <div class="flex min-w-0 flex-col gap-5">
+      @if (e.kind === 'booking') {
+        <vm-entry-receipts [entry]="e" [options]="options.value()" [settle]="settle" (changed)="reload()" />
+      }
+      <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="entry-log-title">
+        <h2 id="entry-log-title" class="text-title-large">{{ 'accounting.entry.log' | transloco }}</h2>
+        <ol class="flex flex-col gap-2 text-body-medium">
+          @for (item of e.log; track $index) {
+            <li>
+              {{ 'accounting.entry.logActions.' + item.action | transloco: { name: item.by } }}
+              <span class="block text-muted-foreground tabular-nums">{{ item.at | date: 'dd.MM.yyyy, HH:mm' }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  </div>
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

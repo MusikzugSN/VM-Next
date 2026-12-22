@@ -1,0 +1,15 @@
+<div>
+  <h1 class="text-headline-small">{{ 'accounting.settings.title' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'accounting.settings.intro' | transloco }}</p>
+</div>
+
+@if (settings.error()) {
+  <vm-section-problem [error]="settings.error()" (retry)="settings.reload()" />
+} @else if (settings.value(); as s) {
+  <vm-tax-settings [tax]="s.tax" />
+  <vm-master-data-section kind="category" [items]="s.categories" [ensembles]="s.ensembles" (changed)="settings.reload()" />
+  <vm-master-data-section kind="area" [items]="s.areas" [ensembles]="s.ensembles" (changed)="settings.reload()" />
+  <vm-master-data-section kind="project" [items]="s.projects" [ensembles]="s.ensembles" (changed)="settings.reload()" />
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

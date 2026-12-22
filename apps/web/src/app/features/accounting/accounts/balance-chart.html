@@ -1,0 +1,44 @@
+@let c = chart();
+<figure class="flex flex-col gap-2">
+  <figcaption class="min-h-6 text-body-medium text-muted-foreground">
+    @if (hovered(); as point) {
+      {{ point.date | date: 'dd.MM.yyyy' }}: <span class="font-medium text-foreground tabular-nums">{{ point.balanceCents | euro }}</span>
+    } @else {
+      {{ 'accounting.accounts.chartHint' | transloco }}
+    }
+  </figcaption>
+  <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" class="w-full touch-pan-y" role="img" [attr.aria-label]="'accounting.accounts.chartLabel' | transloco" (pointermove)="hover($event)" (pointerleave)="leave()">
+    @for (tick of c.ticks; track tick.cents) {
+      <line [attr.x1]="c.left" [attr.x2]="c.right" [attr.y1]="tick.y" [attr.y2]="tick.y" [attr.class]="tick.cents === 0 ? 'stroke-outline' : 'stroke-outline-variant'" stroke-width="1" />
+      <text [attr.x]="c.left - 8" [attr.y]="tick.y + 4" text-anchor="end" class="fill-on-surface-variant text-label-small tabular-nums">{{ tick.cents | euro }}</text>
+    }
+    <text [attr.x]="c.left" [attr.y]="height - 6" class="fill-on-surface-variant text-label-small">{{ c.start | date: 'dd.MM.yyyy' }}</text>
+    <text [attr.x]="c.right" [attr.y]="height - 6" text-anchor="end" class="fill-on-surface-variant text-label-small">{{ c.end | date: 'dd.MM.yyyy' }}</text>
+    <path [attr.d]="c.path" fill="none" class="stroke-primary" stroke-width="2" stroke-linejoin="round" />
+    @if (hovered(); as point) {
+      <line [attr.x1]="point.x" [attr.x2]="point.x" [attr.y1]="12" [attr.y2]="c.bottom" class="stroke-outline" stroke-width="1" />
+      <circle [attr.cx]="point.x" [attr.cy]="point.y" r="4" class="fill-primary stroke-surface" stroke-width="2" />
+    }
+  </svg>
+</figure>
+<details>
+  <summary class="min-h-target cursor-pointer content-center font-medium">{{ 'accounting.accounts.chartTable' | transloco }}</summary>
+  <div class="max-h-64 overflow-y-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="px-4 py-2 text-start">{{ 'accounting.fields.date' | transloco }}</th>
+          <th scope="col" class="px-4 py-2 text-end">{{ 'accounting.accounts.balance' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of newestFirst(); track item.date) {
+          <tr>
+            <td class="px-4 py-2 tabular-nums">{{ item.date | date: 'dd.MM.yyyy' }}</td>
+            <td class="px-4 py-2 text-end tabular-nums">{{ item.balanceCents | euro }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

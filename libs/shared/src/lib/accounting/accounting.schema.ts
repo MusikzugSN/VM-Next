@@ -196,13 +196,14 @@ export type UploadReceiptsQuery = z.infer<typeof uploadReceiptsQuerySchema>;
 export const uploadReceiptsResponseSchema = z.object({ ids: z.array(idSchema) });
 export type UploadReceiptsResponse = z.infer<typeof uploadReceiptsResponseSchema>;
 
+export const OWN_RECEIPT_TEXT_MAX = 500;
 export const ownReceiptBodySchema = z.object({
   ensembleId: idSchema,
   issuedOn: isoDateSchema,
   amountCents: amountSchema.refine((cents) => cents !== 0),
   recipient: z.string().trim().min(1).max(CONTACT_MAX),
-  purpose: z.string().trim().min(1).max(500),
-  reason: z.string().trim().min(1).max(500),
+  purpose: z.string().trim().min(1).max(OWN_RECEIPT_TEXT_MAX),
+  reason: z.string().trim().min(1).max(OWN_RECEIPT_TEXT_MAX),
 });
 export type OwnReceiptBody = z.infer<typeof ownReceiptBodySchema>;
 

@@ -65,6 +65,9 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Mitglied anlegen | `/members/new` | `member.create` |
 | Mitglied | `/members/:memberId` (Stammdaten; weitere Tabs folgen mit ihren Scheiben) | `member.read`, Bearbeiten nach `canWrite`/`canDelete` aus `header` |
 | Satzung & Regeln | `/members/settings` (ohne Reiter: Regeln mit Zeitraum, gruppiert, „Stand am“, „+ Regel hinzufügen“; darunter „Weitere Einstellungen“) | `member.settings-read`; ohne `member.settings` nur Ansicht |
+| Buchhaltung: Übersicht, Buchungen, Buchung, Konten & Kassen, Berichte | `/accounting`, `/accounting/entries` (`?tab=drafts\|without-receipt`), `/accounting/entries/:entryId`, `/accounting/accounts`, `/accounting/reports` (`?tab=cash\|areas\|projects\|export`) | `accounting.view`, `accounting.close` oder `accounting.audit` |
+| Belege | `/accounting/receipts` | wie oben oder `accounting.receipts` |
+| Abschluss / Kassenprüfung / Einstellungen | `/accounting/closing`, `/accounting/audit`, `/accounting/settings` | `accounting.close` oder `accounting.audit` / wie Übersicht / `accounting.settings` |
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
 | Ensembles / Detail | `/system/ensembles`, `/system/ensembles/:ensembleId` (`?tab=lineup\|members\|print`) | `ensemble.view`; mit nur `member.view` zeigt die Liste die eigenen Ensembles und die Detailseite nur den Tab „Mitglieder“ |
 | Rollen / Rolle | `/system/roles`, `/system/roles/:roleId` | `role.view` |
@@ -347,6 +350,20 @@ Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)
 - `/members/mailing`: Karte „Empfänger“ mit gespeicherter Liste, Filtern, „notwendig“, „Empfänger ermitteln“ (Anzahl, Ausgenommene mit Grund, Adressen kopieren, XLSX, als Liste speichern). Karte „Nachricht“ mit Vorlage, Betreff, Text, Platzhaltern, Testmail und „An N senden“ mit Bestätigung. Darunter der Verlauf.
 - `/abbestellen/:token` (öffentlich, Scope `unsubscribe`): erklärt die Folge, erst der Knopf meldet ab.
 - Einstellungen › Satzung › Verband: Altersgruppen der Verbandsstatistik als Obergrenzen.
+
+## Buchhaltung
+
+Regeln: [accounting.md](accounting.md). Bereich `features/accounting`, Scope `accounting`.
+
+- Seitenleiste „Buchhaltung“ mit Zählern für Entwürfe und Belege ohne Buchung (`AccountingCountStore`).
+- Übersicht: Konten mit Stand, offene Punkte, Jahreszahlen mit Freigrenze, letzte Buchungen (BU-1, BU-3).
+- Buchungen: Journal mit Suche, Zeitraum, Konto und Sortierung. Entwürfe tragen statt der Nummer das Kennzeichen „Entwurf“.
+- Buchung: Der Entwurf speichert automatisch. „Festschreiben“ nennt zuerst, was fehlt, speichert offene Eingaben und fragt nach (BU-4, BU-9). Das Formular gibt Änderungen als Funktion auf den aktuellen Entwurf weiter, damit schnell aufeinanderfolgende Eingaben sich nicht überschreiben.
+- Belege: Karten mit Vorschau; aus einem Beleg entsteht ein Entwurf oder eine Verknüpfung (BU-8).
+- Konten: Verlauf als Stufenlinie mit Tabelle (BU-1).
+- Abschluss: Monatskacheln, Prüfpunkte des nächsten Monats, Jahresabschluss, Prüfkette (BU-5, BU-10).
+- Kassenprüfung: Bestände, Rückfragen, Abschluss, ZIP (BU-12).
+- Das Jahr steht als `?year=` in der Adresse (`vm-year-select`).
 
 ## Neue Abhängigkeiten (Freigabe nötig)
 

@@ -15,6 +15,7 @@
     "modules": {
       "library": "Noten",
       "members": "Mitglieder",
+      "accounting": "Buchhaltung",
       "system": "System"
     },
     "rows": {
@@ -35,7 +36,12 @@
       "role": "Rollen",
       "ensemble": "Ensembles",
       "config": "Konfiguration",
-      "print-setup": "Druck und Besetzung pflegen"
+      "print-setup": "Druck und Besetzung pflegen",
+      "accounting": "Buchungen & Konten",
+      "accounting-receipts": "Belege hochladen",
+      "accounting-closing": "Monate & Jahre abschließen",
+      "accounting-audit": "Kasse prüfen",
+      "accounting-settings": "Einstellungen der Buchhaltung"
     },
     "club": "Gilt im ganzen Verein"
   },

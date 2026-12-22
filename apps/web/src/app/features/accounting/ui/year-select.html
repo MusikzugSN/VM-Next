@@ -1,0 +1,8 @@
+<label vm-field class="w-28">
+  <span vm-field-label>{{ 'accounting.common.year' | transloco }}</span>
+  <select vm-select (change)="choose($any($event.target).value)">
+    @for (option of options(); track option) {
+      <option [value]="option" [selected]="option === year()">{{ option }}</option>
+    }
+  </select>
+</label>

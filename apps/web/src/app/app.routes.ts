@@ -81,6 +81,10 @@ export const appRoutes: Route[] = [
         loadChildren: () => import('./features/members/members.routes').then((m) => m.MEMBERS_ROUTES),
       },
       {
+        path: childSegment(APP_ROUTES.accounting.root, '/'),
+        loadChildren: () => import('./features/accounting/accounting.routes').then((m) => m.ACCOUNTING_ROUTES),
+      },
+      {
         path: childSegment(APP_ROUTES.system.root, '/'),
         loadChildren: () => import('./features/system/system.routes').then((m) => m.SYSTEM_ROUTES),
       },

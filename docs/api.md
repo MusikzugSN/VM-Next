@@ -25,6 +25,7 @@ Dieser Katalog beschreibt alle Endpunkte von `apps/api` für die erste Version (
 14c. [memberships – Mitgliedschaften](#14c-memberships--mitgliedschaften)
 14d. [checks – Prüfungen](#14d-checks--prüfungen)
 14e. [honors – Ehrungen](#14e-honors--ehrungen)
+14o. [accounting – Buchhaltung](#14o-accounting--buchhaltung)
 15. [Übersicht](#15-übersicht)
 16. [Offene Fragen & Annahmen](#16-offene-fragen--annahmen)
 
@@ -162,6 +163,12 @@ Das Admin-Kennzeichen besteht jede Prüfung. Sichtbarkeit ohne Recht: Elemente, 
 | `member.reports` | „Berichte & E-Mails“: Berichte, Verteiler und E-Mail-Versand, nur mit lesbaren Mitgliedern | Ensemble |
 | `member.settings-read` | „Satzung & Regeln sehen“: alle `GET` der Einstellungen | Verein |
 | `member.settings` | „Satzung & Regeln bearbeiten“ und die übrigen Einstellungen der Mitgliederverwaltung; schließt `member.settings-read` ein | Verein |
+| `accounting.view` | „Buchhaltung sehen“: Konten, Buchungen und Berichte dieser Ensembles (BU-2) | Ensemble |
+| `accounting.book` | Buchungen und Konten anlegen, ändern, festschreiben, stornieren; schließt `accounting.view` und `accounting.receipts` ein | Ensemble |
+| `accounting.receipts` | Belege hochladen und die eigenen sehen (BU-8) | Ensemble |
+| `accounting.close` | Monate und Jahre abschließen (BU-10); sieht alle Konten | Verein |
+| `accounting.audit` | Kasse prüfen (BU-12); sieht alle Konten | Verein |
+| `accounting.settings` | Steuern, Kategorien, Bereiche, Projekte (BU-3) | Verein |
 
 **Mitglieder (V-56):** Ein Mitglied ist sichtbar, wenn das Recht in einem seiner aktiven Ensembles gilt (Zuordnung ohne Ende oder mit Ende ab heute); ein Mitglied ohne aktives Ensemble sieht jede Person, die das Recht in irgendeinem Ensemble hat. Endpunkte an einem Mitglied prüfen das mit `@RequirePermission(p, { memberFrom: 'param:memberId' })`: unsichtbar → `404`, sichtbar ohne das Recht → `403`. Listen filtern in SQL über `MemberScopeService` (siehe [members.md](members.md)). Die eingeschlossenen Rechte (`member.write` → `member.read` …) rechnet `AccessContext` aus; `auth/session` liefert sie mit.
 
@@ -175,6 +182,8 @@ Standardrollen für `defaults/roles.default.json` (Feinabstimmung noch offen lau
 | `musician` Musiker:in | `sheet.upload` |
 | `librarian` Notenwart:in | `score.*`, `voice.*`, `folder.*`, `event.*`, `tag.*`, `sheet.upload`, `sheet.approve`, `member.view`, `ensemble.print-setup` |
 | `board` Vorstand | `member.view`, `event.*`, alle `member.*`-Rechte der Mitgliederverwaltung |
+| `treasurer` Kassierer:in | `accounting.view`, `accounting.book`, `accounting.receipts`, `accounting.close`, `accounting.settings` |
+| `auditor` Kassenprüfer:in | `accounting.audit` |
 
 ---
 
@@ -209,7 +218,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `404 folder-not-found` (Stück wurde mit einer Mappe aufgerufen, zu der es nicht gehört, M-6), `404 event-not-found` (ebenso mit einem Event, M-5), `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9).
+Weitere fachliche Codes: `404 folder-not-found` (Stück wurde mit einer Mappe aufgerufen, zu der es nicht gehört, M-6), `404 event-not-found` (ebenso mit einem Event, M-5), `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9), `409 entry-posted` (Buchung ist festgeschrieben, BU-9), `409 entry-incomplete` (Angaben fehlen zum Festschreiben, BU-4), `409 entry-already-reversed` (BU-6), `409 period-closed` (Monat ist abgeschlossen, BU-10), `409 account-in-use` (BU-1), `409 closing-blocked` (`errors[]` nennt `drafts`, `month_not_over` oder `earlier_month_open`, BU-10), `409 audit-finished` und `409 audit-incomplete` (BU-12).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -234,6 +243,12 @@ In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler
 | `not_square` | Logo ist nicht quadratisch (1:1) oder seine Größe ist nicht lesbar (400, Pfad `/file`) |
 | `po_box` | Anschrift des Vereinssitzes ist ein Postfach (S-7) |
 | `not_eea` | Serverstandort außerhalb von EU/EWR (S-7) |
+| `before_opening` | Datum liegt vor dem Anfangsbestand des Kontos (BU-4) |
+| `date_in_future` | Datum liegt in der Zukunft (BU-4) |
+| `before_original` | Storno liegt vor der stornierten Buchung (BU-6) |
+| `same_account` | Umbuchung auf dasselbe Konto (BU-7) |
+| `unknown_entry` | keine festgeschriebene Buchung mit dieser Nummer im Jahr (BU-12) |
+| `above_limit` | Warnschwelle liegt über der Freigrenze (BU-3) |
 
 ---
 
@@ -2712,6 +2727,38 @@ Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge
 | `GET mailing/history` | – | `{ "items": [{ "id", "createdAt", "by", "listName", "subject", "necessary", "recipients", "sent", "failed", "state": "queued" \| "sending" \| "done" }] }` |
 | `POST mailing/unsubscribe` 🌐 | `{ "token" }` | `{ "unsubscribedOn" }` · `404` (unbekanntes Token), `429 rate-limited`. Ein zweiter Aufruf mit demselben Token antwortet wieder `200` |
 
+## 14o. accounting – Buchhaltung
+
+Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting/accounting.schema.ts`. Beträge sind ganze Cent mit Vorzeichen. Alle Pfade unter `/internal/v1/accounting`. „Mitglied“ heißt: Der Service liefert nur, was die Person nach BU-2 sehen darf, und ohne jedes `accounting.*`-Recht 403.
+
+| Endpunkt | Recht | Zweck |
+| --- | --- | --- |
+| `GET nav-counts` · `GET overview` · `GET options` | Mitglied | Zähler der Seitenleiste, Übersicht, Auswahllisten für Formulare |
+| `GET entries?view&sort&q&accountId&from&to&cursor` | Mitglied | Journal mit Summe |
+| `GET entries/{entryId}/details` | Mitglied | Buchung mit Teilen, Belegen und Verlauf |
+| `POST entries/create` | `accounting.book` | Entwurf für Buchung oder Umbuchung, 201 mit `id` |
+| `POST entries/{entryId}/update-details` · `/delete` | `accounting.book` | nur Entwürfe, sonst `entry-posted` |
+| `POST entries/{entryId}/post` | `accounting.book` | festschreiben (BU-5, BU-9) |
+| `POST entries/{entryId}/reverse` | `accounting.book` | Storno, 201 mit `id` der Gegenbuchung (BU-6) |
+| `POST entries/{entryId}/link-receipt` · `/unlink-receipt` | `accounting.book` | Beleg verknüpfen; lösen nur, solange nicht festgeschrieben |
+| `GET receipts?view&q&cursor` · `GET receipts/{receiptId}/file` 📄 | Mitglied | Belege |
+| `POST receipts/upload?ensembleId` 📤 | `accounting.receipts` | mehrere Dateien, XML nur als XRechnung |
+| `POST receipts/create-own` | `accounting.receipts` | Eigenbeleg als PDF |
+| `POST receipts/{receiptId}/delete` | Mitglied | braucht `accounting.receipts` im Ensemble des Belegs; nur unverknüpft |
+| `POST receipts/{receiptId}/create-entry` | `accounting.book` | Entwurf aus dem Beleg |
+| `GET accounts` · `GET accounts/{accountId}/history` | Mitglied | Konten mit Stand, Verlauf des Stands |
+| `POST accounts/create` · `accounts/{accountId}/update-details` · `/archive` · `/restore` | `accounting.book` | Konten (BU-1) |
+| `GET closing?year` | `accounting.close` oder `accounting.audit` | Monate, Prüfpunkte, Prüfkette |
+| `POST closing/close-month` · `closing/close-year` | `accounting.close` | Abschluss (BU-10) |
+| `GET report?year&ensembleId` · `GET report/export` 📄 · `GET journal/export` 📄 | Mitglied | Berichte als JSON, PDF, XLSX; Journal als CSV (BU-11) |
+| `GET audit?year` | Mitglied | Kassenprüfung |
+| `POST audit/set-balance` · `audit/questions/create` · `audit/questions/{questionId}/resolve` · `audit/finish` | `accounting.audit` | Bestände, Rückfragen, Abschluss (BU-12) |
+| `POST audit/questions/{questionId}/answer` | Mitglied | wer prüft oder auf dem Konto buchen darf |
+| `GET audit/export?year` 📄 | `accounting.audit` | ZIP mit Bericht, Journal und Belegen |
+| `GET settings` · `POST settings/update-tax` · `POST {categories,areas,projects}/create` · `…/{id}/update-details` | `accounting.settings` | Stammdaten (BU-3) |
+
+---
+
 ## 15. Übersicht
 
 | Feature | GET | POST | gesamt | davon 📄 / 📤 |
@@ -2740,7 +2787,8 @@ Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge
 | `consent-code` | 1 | 2 | 3 | 0 / 0 |
 | `join` | 1 | 2 | 3 | 0 / 0 |
 | `member-import` | 4 | 7 | 11 | 1 / 1 |
-| **Summe** | **132** | **143** | **275** | **17 / 3** |
+| `accounting` | 16 | 29 | 45 | 4 / 1 |
+| **Summe** | **148** | **172** | **320** | **21 / 4** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

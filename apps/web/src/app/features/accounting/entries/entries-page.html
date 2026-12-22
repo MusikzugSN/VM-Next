@@ -1,0 +1,57 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'nav.accounting.entries' | transloco }}</h1>
+    <p class="mt-2 text-muted-foreground">{{ 'accounting.entries.intro' | transloco }}</p>
+  </div>
+  <vm-create-entry-buttons />
+</div>
+
+<vm-tab-nav [label]="'accounting.entries.sections' | transloco" [path]="path" [tabs]="tabs()" [current]="view()" />
+
+<div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+  <vm-search-field [(value)]="search" labelKey="accounting.entries.search" />
+  <label vm-field class="md:w-48">
+    <span vm-field-label>{{ 'accounting.fields.period' | transloco }}</span>
+    <select vm-select (change)="setQuery({ period: $any($event.target).value || null })">
+      <option value="" [selected]="!period()">{{ 'accounting.entries.allPeriods' | transloco }}</option>
+      @for (group of periods(); track group.year) {
+        <optgroup [label]="group.year">
+          <option [value]="group.year" [selected]="period() === '' + group.year">{{ 'accounting.entries.wholeYear' | transloco: { year: group.year } }}</option>
+          @for (month of group.months; track month.id) {
+            <option [value]="month.id" [selected]="period() === month.id">{{ month.start | date: 'LLLL yyyy' }}</option>
+          }
+        </optgroup>
+      }
+    </select>
+  </label>
+  <label vm-field class="md:w-56">
+    <span vm-field-label>{{ 'accounting.fields.account' | transloco }}</span>
+    <select vm-select (change)="setQuery({ account: $any($event.target).value || null })">
+      <option value="" [selected]="!account()">{{ 'accounting.entries.allAccounts' | transloco }}</option>
+      @for (option of accounts(); track option.id) {
+        <option [value]="option.id" [selected]="option.id === account()">{{ option.name }}</option>
+      }
+    </select>
+  </label>
+  <label vm-field class="md:w-44">
+    <span vm-field-label>{{ 'accounting.entries.sort' | transloco }}</span>
+    <select vm-select (change)="setQuery({ sort: $any($event.target).value === 'oldest' ? 'oldest' : null })">
+      <option value="newest" [selected]="order() === 'newest'">{{ 'accounting.entries.newest' | transloco }}</option>
+      <option value="oldest" [selected]="order() === 'oldest'">{{ 'accounting.entries.oldest' | transloco }}</option>
+    </select>
+  </label>
+  @if (filtered()) {
+    <button vm-button variant="text" type="button" (click)="reset()">{{ 'common.actions.resetFilters' | transloco }}</button>
+  }
+</div>
+
+@if (list.items().length) {
+  <vm-entry-list [entries]="list.items()" [total]="summary()?.total ?? null" />
+  @if (viewport.isMobile() && summary(); as s) {
+    <p class="flex justify-between gap-3 text-muted-foreground">
+      {{ 'accounting.entries.total' | tPlural: s.total.count }}
+      <span class="font-semibold text-foreground tabular-nums">{{ s.total.sumCents | euro }}</span>
+    </p>
+  }
+}
+<vm-list-state [list]="list" [emptyKey]="emptyKey()" />

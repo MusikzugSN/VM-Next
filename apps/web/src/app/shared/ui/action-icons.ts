@@ -47,6 +47,7 @@ import {
   lucideSend,
   lucideShare2,
   lucideSlidersHorizontal,
+  lucideStamp,
   lucideTrash2,
   lucideUndo2,
   lucideUnlink,
@@ -112,6 +113,7 @@ export const SPECIAL_ACTION_ICONS = {
   chooseVoices: 'lucideMusic2',
   exit: 'lucideDoorOpen',
   scan: 'lucideScanLine',
+  post: 'lucideStamp',
 } as const;
 
 export const CONTROL_ICONS = {
@@ -123,7 +125,7 @@ export const CONTROL_ICONS = {
   openNavigation: 'lucideMenu',
 } as const;
 
-export type ActionIcon = (typeof ACTION_ICONS)[keyof typeof ACTION_ICONS];
+export type ActionIcon = (typeof ACTION_ICONS)[keyof typeof ACTION_ICONS] | typeof SPECIAL_ACTION_ICONS.post;
 
 export const BUTTON_ICONS: ReadonlySet<string> = new Set([...Object.values(ACTION_ICONS), ...Object.values(SPECIAL_ACTION_ICONS), ...Object.values(CONTROL_ICONS)]);
 
@@ -131,6 +133,8 @@ const NO_ICON = null;
 
 const ACTION_BY_LABEL: readonly (readonly [RegExp, ActionIcon | null])[] = [
   [/^(speichern|abbrechen|mehr laden|weiter|später|filter zurücksetzen|als .+ speichern)$/, NO_ICON],
+  [/^festschreiben$/, SPECIAL_ACTION_ICONS.post],
+  [/(^stornieren|abschließen)$/, NO_ICON],
   [/^auf standard zurücksetzen$|^alle auf standard zurücksetzen$/, ACTION_ICONS.resetDefault],
   [/löschen$/, ACTION_ICONS.delete],
   [/entfernen$/, ACTION_ICONS.remove],
@@ -235,6 +239,7 @@ export function provideActionIcons(): EnvironmentProviders {
       lucideSend,
       lucideShare2,
       lucideSlidersHorizontal,
+      lucideStamp,
       lucideTrash2,
       lucideUndo2,
       lucideUnlink,

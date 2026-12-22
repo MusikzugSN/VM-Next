@@ -1,0 +1,56 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="accounting.receipts.createOwn"
+  descriptionKey="accounting.receipts.ownIntro"
+  submitKey="common.actions.create"
+  [canSubmit]="!!body()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (ensembles().length > 1) {
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.receipts.belongsTo' | transloco }} *</span>
+      <select vm-select aria-required="true" (change)="ensembleId.set($any($event.target).value)">
+        <option value="" [selected]="!ensembleId()">{{ 'accounting.common.choose' | transloco }}</option>
+        @for (ensemble of ensembles(); track ensemble.id) {
+          <option [value]="ensemble.id" [selected]="ensemble.id === ensembleId()">{{ ensemble.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.receipts.issuedOn' | transloco }} *</span>
+      <input
+        vm-input
+        type="date"
+        aria-required="true"
+        [max]="today()"
+        [value]="draft().issuedOn"
+        (input)="set({ issuedOn: $any($event.target).value })"
+        [attr.aria-invalid]="errors()['issuedOn'] ? 'true' : null"
+        [attr.aria-describedby]="errors()['issuedOn'] ? 'own-date-error' : null"
+      />
+      @if (errors()['issuedOn']; as code) {
+        <span vm-field-error id="own-date-error" role="alert">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.amountEuro' | transloco }} *</span>
+      <input vm-input type="text" inputmode="decimal" autocomplete="off" aria-required="true" [pattern]="amountPattern" [value]="draft().amount" (input)="set({ amount: $any($event.target).value })" />
+    </label>
+  </div>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.receipts.recipient' | transloco }} *</span>
+    <input vm-input type="text" autocomplete="off" aria-required="true" [maxLength]="contactMax" [value]="draft().recipient" (input)="set({ recipient: $any($event.target).value })" />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.receipts.purpose' | transloco }} *</span>
+    <input vm-input type="text" autocomplete="off" aria-required="true" [maxLength]="textMax" [value]="draft().purpose" (input)="set({ purpose: $any($event.target).value })" />
+  </label>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.receipts.reason' | transloco }} *</span>
+    <textarea vm-textarea rows="2" autocomplete="off" aria-required="true" [maxLength]="textMax" [value]="draft().reason" (input)="set({ reason: $any($event.target).value })" aria-describedby="own-reason-hint"></textarea>
+    <span id="own-reason-hint" class="text-body-small text-muted-foreground">{{ 'accounting.receipts.reasonHint' | transloco }}</span>
+  </label>
+</vm-form-dialog>
