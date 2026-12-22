@@ -1,4 +1,4 @@
-import { addDays, describeAudit, EXITED_STATUS_KEY, type AuditEntry } from '@vm-web/shared';
+import { addDays, addYears, describeAudit, EXITED_STATUS_KEY, type AuditEntry } from '@vm-web/shared';
 import { AUDIT_EXPORT_TEXTS } from './audit-export-texts';
 import { AuditViewService } from './audit-view.service';
 import { eq, inArray } from 'drizzle-orm';
@@ -115,7 +115,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
     await exit(m.ancient, `${year - 20}-01-01`);
     m.soon = await insertMember('Bald', null);
     const soonDue = addDays(today, 15);
-    await exit(m.soon, `${Number(soonDue.slice(0, 4)) - 10}${soonDue.slice(4)}`);
+    await exit(m.soon, addYears(soonDue, -10));
 
     t = await createTestApp(
       {

@@ -18,6 +18,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
   let testDb: TestDatabase;
   let t: TestApp;
   const today = todayIn(TIMEZONE);
+  const firstYear = Number(today.slice(0, 4)) - 6;
   const S = nextReferenceDay(today, '01-01');
   const yearsBefore = (date: string, years: number) => {
     const target = `${Number(date.slice(0, 4)) - years}${date.slice(4)}`;
@@ -45,8 +46,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
   const insertMember = async (name: string, ensembleIds: string[], extra: Partial<typeof members.$inferInsert> = {}) => {
     const id = uuidv7();
     await testDb.db.insert(members).values({ id, memberNumber: `M-${name}`, firstName: name, lastName: 'Becker', birthDate: '1980-05-05', ...extra });
-    for (const ensembleId of ensembleIds) await testDb.db.insert(memberEnsembles).values({ id: uuidv7(), memberId: id, ensembleId, validFrom: '2020-01-01' });
-    await testDb.db.insert(memberStatusHistory).values({ id: uuidv7(), memberId: id, statusKey: 'active', validFrom: '2020-01-01' });
+    for (const ensembleId of ensembleIds) await testDb.db.insert(memberEnsembles).values({ id: uuidv7(), memberId: id, ensembleId, validFrom: `${firstYear}-01-01` });
+    await testDb.db.insert(memberStatusHistory).values({ id: uuidv7(), memberId: id, statusKey: 'active', validFrom: `${firstYear}-01-01` });
     return id;
   };
 
@@ -110,36 +111,36 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
   describe('membership of a member (V-9)', () => {
     it('shows no membership for members from slice 2 and creates one on request', async () => {
       expect((await api('oskar', `members/${m.anna}/membership`)).body).toMatchObject({ membership: null, canWrite: true });
-      const created = await api('oskar', `members/${m.anna}/create-membership`, { modelKey: 'family', from: '2020-01-01' });
+      const created = await api('oskar', `members/${m.anna}/create-membership`, { modelKey: 'family', from: `${firstYear}-01-01` });
       expect(created.status).toBe(200);
       family = created.body.membership.id;
       expect(created.body.membership).toMatchObject({ model: { key: 'family', isGroup: true }, payer: { kind: 'member', id: m.anna } });
-      expect((await api('oskar', `members/${m.anna}/create-membership`, { modelKey: 'active', from: '2021-01-01' })).body.code).toBe('membership-overlap');
-      expect((await api('oskar', `members/${m.anna}/create-membership`, { modelKey: 'unknown', from: '2021-01-01' })).status).toBe(400);
+      expect((await api('oskar', `members/${m.anna}/create-membership`, { modelKey: 'active', from: `${firstYear + 1}-01-01` })).body.code).toBe('membership-overlap');
+      expect((await api('oskar', `members/${m.anna}/create-membership`, { modelKey: 'unknown', from: `${firstYear + 1}-01-01` })).status).toBe(400);
     });
 
     it('offers the training proof by age and starts the first membership at the entry date (V-10, V-12)', async () => {
       let person = 0;
       const of = async (extra: Partial<typeof members.$inferInsert>) => (await api('oskar', `members/${await insertMember(`Alter${++person}`, [ens.orchestra], extra)}/membership`)).body;
       expect((await of({ birthDate: yearsBefore(today, 14) })).proofApplicable).toBe(false);
-      expect((await of({ birthDate: yearsBefore(today, 20), entryDate: '2019-05-01' }))).toMatchObject({ proofApplicable: true, defaultFrom: '2019-05-01' });
+      expect((await of({ birthDate: yearsBefore(today, 20), entryDate: `${firstYear - 1}-05-01` }))).toMatchObject({ proofApplicable: true, defaultFrom: `${firstYear - 1}-05-01` });
       expect((await of({ birthDate: yearsBefore(today, 55), entryDate: addDays(today, 1) }))).toMatchObject({ proofApplicable: false, defaultFrom: today });
-      expect((await of({ birthDate: yearsBefore(today, 55), trainingProofOn: '2020-01-01', trainingProofUntil: '2020-12-31' })).proofApplicable).toBe(true);
+      expect((await of({ birthDate: yearsBefore(today, 55), trainingProofOn: `${firstYear}-01-01`, trainingProofUntil: `${firstYear}-12-31` })).proofApplicable).toBe(true);
       await testDb.db.update(members).set({ entryDate: '2010-01-01' }).where(eq(members.id, m.anna));
       expect((await api('oskar', `members/${m.anna}/membership`)).body.defaultFrom).toBe(today);
     });
 
     it('adds persons and moves them out of their previous membership', async () => {
-      await api('oskar', `members/${m.jan}/create-membership`, { modelKey: 'active', from: '2020-01-01' });
-      const added = await api('oskar', `memberships/${family}/add-person`, { memberId: m.jan, from: '2021-01-01' });
+      await api('oskar', `members/${m.jan}/create-membership`, { modelKey: 'active', from: `${firstYear}-01-01` });
+      const added = await api('oskar', `memberships/${family}/add-person`, { memberId: m.jan, from: `${firstYear + 1}-01-01` });
       expect(added.status).toBe(200);
       const janRows = await testDb.db.select().from(clubMembershipMembers).where(eq(clubMembershipMembers.memberId, m.jan));
       expect(janRows.map((r) => [r.validFrom, r.validTo]).sort()).toEqual([
-        ['2020-01-01', '2020-12-31'],
-        ['2021-01-01', null],
+        [`${firstYear}-01-01`, `${firstYear}-12-31`],
+        [`${firstYear + 1}-01-01`, null],
       ]);
-      expect((await api('oskar', `memberships/${family}/add-person`, { memberId: m.tom, from: '2021-01-01' })).status).toBe(200);
-      expect((await api('ada', `memberships/${family}/add-person`, { memberId: m.yvonne, from: '2022-01-01' })).status).toBe(200);
+      expect((await api('oskar', `memberships/${family}/add-person`, { memberId: m.tom, from: `${firstYear + 1}-01-01` })).status).toBe(200);
+      expect((await api('ada', `memberships/${family}/add-person`, { memberId: m.yvonne, from: `${firstYear + 2}-01-01` })).status).toBe(200);
       const detail = (await api('oskar', `memberships/${family}/detail`)).body;
       expect(detail.occupancy).toMatchObject({ adults: 2, children: 2, maxAdults: 2, maxChildren: 3, breaches: [] });
       expect(detail.nextOccupancy).toMatchObject({ referenceDay: S, adults: 3, children: 1, breaches: ['adults'] });
@@ -171,8 +172,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       const orchi = await insertMember('Orchi', [ens.orchestra], { lastName: 'Allein' });
       const uwes = uuidv7();
       await testDb.db.insert(clubMemberships).values({ id: uwes });
-      await testDb.db.insert(clubMembershipModels).values({ id: uuidv7(), membershipId: uwes, modelKey: 'active', validFrom: '2020-01-01' });
-      await testDb.db.insert(clubMembershipMembers).values({ id: uuidv7(), membershipId: uwes, memberId: orchi, validFrom: '2020-01-01' });
+      await testDb.db.insert(clubMembershipModels).values({ id: uuidv7(), membershipId: uwes, modelKey: 'active', validFrom: `${firstYear}-01-01` });
+      await testDb.db.insert(clubMembershipMembers).values({ id: uuidv7(), membershipId: uwes, memberId: orchi, validFrom: `${firstYear}-01-01` });
       matrix.push(['mix', `memberships/${uwes}/add-person`, { memberId: m.lone, from: today }, 403]);
       const failures: string[] = [];
       for (const [who, path, body, expected] of matrix) {
@@ -217,7 +218,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     });
 
     it('lets only one of two parallel additions pass', async () => {
-      const second = (await api('oskar', `members/${m.p1}/create-membership`, { modelKey: 'family', from: '2020-01-01' })).body.membership.id;
+      const second = (await api('oskar', `members/${m.p1}/create-membership`, { modelKey: 'family', from: `${firstYear}-01-01` })).body.membership.id;
       const results = await Promise.all([m.p2, m.uwe].map((memberId) => api('oskar', `memberships/${second}/add-person`, { memberId, from: today })));
       expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
       const open = await testDb.db.select().from(clubMembershipMembers).where(eq(clubMembershipMembers.membershipId, second));
@@ -237,8 +238,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       const former = await insertMember('Frieda', [ens.orchestra], { lastName: 'Alt' });
       const membershipId = uuidv7();
       await testDb.db.insert(clubMemberships).values({ id: membershipId });
-      await testDb.db.insert(clubMembershipModels).values({ id: uuidv7(), membershipId, modelKey: 'active', validFrom: '2020-01-01' });
-      await testDb.db.insert(clubMembershipMembers).values({ id: uuidv7(), membershipId, memberId: former, validFrom: '2020-01-01', validTo: '2021-12-31' });
+      await testDb.db.insert(clubMembershipModels).values({ id: uuidv7(), membershipId, modelKey: 'active', validFrom: `${firstYear}-01-01` });
+      await testDb.db.insert(clubMembershipMembers).values({ id: uuidv7(), membershipId, memberId: former, validFrom: `${firstYear}-01-01`, validTo: `${firstYear + 1}-12-31` });
       await testDb.db.delete(auditEntries);
       expect((await api('oskar', `memberships/${membershipId}/change-model`, { modelKey: 'passive', from: today })).status).toBe(200);
       const log = await testDb.db.select().from(auditEntries).where(eq(auditEntries.block, 'membership'));
@@ -254,7 +255,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     it('checks the limits of a new model, ignoring the override', async () => {
       expect((await api('oskar', `memberships/${family}/change-model`, { modelKey: 'active', from: today })).body.code).toBe('membership-limit-exceeded');
       expect((await api('oskar', `memberships/${family}/change-model`, { modelKey: 'unknown', from: today })).status).toBe(400);
-      expect((await api('oskar', `memberships/${family}/change-model`, { modelKey: 'family', from: '2019-01-01' })).status).toBe(400);
+      expect((await api('oskar', `memberships/${family}/change-model`, { modelKey: 'family', from: `${firstYear - 1}-01-01` })).status).toBe(400);
       await testDb.db.update(clubMemberships).set({ limitOverrideReason: null, limitOverrideAt: null, limitOverrideBy: null });
     });
 
@@ -294,7 +295,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       expect(res.body.items.some((c: YearEndCase) => c.id === tom?.id)).toBe(false);
       const rows = await testDb.db.select().from(clubMembershipMembers).where(eq(clubMembershipMembers.memberId, m.tom));
       expect(rows.map((r) => [r.validFrom, r.validTo]).sort()).toEqual([
-        ['2021-01-01', addDays(S, -1)],
+        [`${firstYear + 1}-01-01`, addDays(S, -1)],
         [S, null],
       ]);
       expect((await api('oskar', `checks/year-end/${tom?.id}/resolve`, { action: 'own-membership' })).status).toBe(404);
@@ -304,8 +305,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       const lastReference = referenceDayFor(today, '01-01');
       const ole = await insertMember('Ole', [ens.orchestra], { lastName: 'Alt', birthDate: yearsBefore(lastReference, 19) });
       const pia = await insertMember('Pia', [ens.orchestra], { lastName: 'Neu', birthDate: addDays(yearsBefore(lastReference, 18), 1) });
-      const oles = (await api('oskar', `members/${ole}/create-membership`, { modelKey: 'youth', from: '2020-01-01' })).body.membership;
-      await api('oskar', `members/${pia}/create-membership`, { modelKey: 'youth', from: '2020-01-01' });
+      const oles = (await api('oskar', `members/${ole}/create-membership`, { modelKey: 'youth', from: `${firstYear}-01-01` })).body.membership;
+      await api('oskar', `members/${pia}/create-membership`, { modelKey: 'youth', from: `${firstYear}-01-01` });
       const cases = await yearEnd();
       const now = cases.filter((c) => c.person?.id === ole);
       expect(now).toMatchObject([{ kind: 'model-outgrown', current: true, referenceDay: today }]);
@@ -315,13 +316,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       const models = await testDb.db.select().from(clubMembershipModels).where(eq(clubMembershipModels.membershipId, oles.id));
       expect(models.map((r) => [r.modelKey, r.validFrom, r.validTo]).sort()).toEqual([
         ['active', today, null],
-        ['youth', '2020-01-01', addDays(today, -1)],
+        ['youth', `${firstYear}-01-01`, addDays(today, -1)],
       ]);
       expect((await yearEnd()).some((c) => c.person?.id === ole)).toBe(false);
     });
 
     it('switches a single model that someone outgrows', async () => {
-      const created = (await api('oskar', `members/${m.jonas}/create-membership`, { modelKey: 'youth', from: '2020-01-01' })).body.membership;
+      const created = (await api('oskar', `members/${m.jonas}/create-membership`, { modelKey: 'youth', from: `${firstYear}-01-01` })).body.membership;
       expect(created.model.isGroup).toBe(false);
       const jonas = (await yearEnd()).find((c) => c.kind === 'model-outgrown' && c.person?.id === m.jonas);
       expect(jonas).toMatchObject({ person: { id: m.jonas }, values: { successor: 'Aktiv' }, actions: [{ action: 'switch-model', modelKey: 'active' }] });
@@ -330,21 +331,21 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
       const models = await testDb.db.select().from(clubMembershipModels).where(eq(clubMembershipModels.membershipId, created.id));
       expect(models.map((r) => [r.modelKey, r.validFrom, r.validTo]).sort()).toEqual([
         ['active', S, null],
-        ['youth', '2020-01-01', addDays(S, -1)],
+        ['youth', `${firstYear}-01-01`, addDays(S, -1)],
       ]);
     });
 
     it('reports a group with only one person left after an exit', async () => {
-      const weiss = (await api('oskar', `members/${m.karin}/create-membership`, { modelKey: 'family', from: '2020-01-01' })).body.membership.id;
-      await api('oskar', `memberships/${weiss}/add-person`, { memberId: m.kurt, from: '2020-01-01' });
+      const weiss = (await api('oskar', `members/${m.karin}/create-membership`, { modelKey: 'family', from: `${firstYear}-01-01` })).body.membership.id;
+      await api('oskar', `memberships/${weiss}/add-person`, { memberId: m.kurt, from: `${firstYear}-01-01` });
       await testDb.db.insert(memberStatusHistory).values({ id: uuidv7(), memberId: m.kurt, statusKey: 'exited', validFrom: S });
       const single = (await yearEnd()).find((c) => c.membership.id === weiss);
       expect(single).toMatchObject({ kind: 'single-remaining', person: { id: m.karin }, actions: [{ action: 'switch-model', modelKey: 'active' }] });
     });
 
     it('reports expiring proofs and records a new one', async () => {
-      const graf = (await api('oskar', `members/${m.lisa}/create-membership`, { modelKey: 'family', from: '2020-01-01' })).body.membership.id;
-      await api('oskar', `memberships/${graf}/add-person`, { memberId: m.p2, from: '2020-01-01' });
+      const graf = (await api('oskar', `members/${m.lisa}/create-membership`, { modelKey: 'family', from: `${firstYear}-01-01` })).body.membership.id;
+      await api('oskar', `memberships/${graf}/add-person`, { memberId: m.p2, from: `${firstYear}-01-01` });
       const lisa = (await yearEnd()).find((c) => c.kind === 'proof-expiring' && c.person?.id === m.lisa);
       expect(lisa).toBeDefined();
       expect((await api('oskar', 'checks/deadlines')).body.items.filter((i: { member: { id: string } }) => i.member.id === m.lisa)).toMatchObject([{ kind: 'training-proof', state: 'expiring' }]);

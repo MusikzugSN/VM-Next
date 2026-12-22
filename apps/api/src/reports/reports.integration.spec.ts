@@ -64,7 +64,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Berichte (TEST_DATABASE_URL)', () => {
       { key: 'active', from: '2000-01-01', to: `${year - 1}-03-31` },
       { key: 'exited', from: `${year - 1}-04-01`, reason: 'relocation' },
     ]);
-    m.solo = await insertMember('Sina', 'Solo', [], [{ key: 'passive', from: '2015-01-01' }], { birthDate: null });
+    m.solo = await insertMember('Sina', 'Solo', [], [{ key: 'passive', from: `${year - 11}-01-01` }], { birthDate: null });
 
     t = await createTestApp({ controllers: [ReportsController], providers: [...MEMBER_TEST_PROVIDERS, ReportsService, ReportsRepository] }, { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE } });
     registerMemberResolver(t);
