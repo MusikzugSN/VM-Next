@@ -1,6 +1,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 
-const PDFJS_BASE = '/pdfjs';
+const PDFJS_BASE = new URL('/pdfjs', document.baseURI).href;
 
 export const PDFJS_ASSETS = {
   wasmUrl: `${PDFJS_BASE}/wasm/`,
@@ -11,11 +11,16 @@ export const PDFJS_ASSETS = {
 type PdfJs = typeof import('pdfjs-dist');
 let pdfjs: Promise<PdfJs> | undefined;
 
+async function loadWithWorker(): Promise<PdfJs> {
+  const [lib, worker] = await Promise.all([import('pdfjs-dist'), fetch(`${PDFJS_BASE}/pdf.worker.min.mjs`)]);
+  if (!worker.ok) throw new Error(`pdf.js worker answers ${worker.status}`);
+  const script = new Blob([await worker.arrayBuffer()], { type: 'text/javascript' });
+  lib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(script);
+  return lib;
+}
+
 export function loadPdfJs(): Promise<PdfJs> {
-  pdfjs ??= import('pdfjs-dist').then((lib) => {
-    lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
-    return lib;
-  }).catch((error: unknown) => {
+  pdfjs ??= loadWithWorker().catch((error: unknown) => {
     pdfjs = undefined;
     throw error;
   });

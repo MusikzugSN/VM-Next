@@ -56,7 +56,7 @@ export class PdfViewer {
       untracked(() => void this.load(src));
     });
     afterNextRender(() => {
-      this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => this.redraw()));
+      this.destroyRef.onDestroy(observeWidth(this.frame().nativeElement, () => void this.render()));
     });
     this.destroyRef.onDestroy(() => {
       this.reset();
@@ -68,25 +68,24 @@ export class PdfViewer {
     const next = clampPage(page, this.pageCount());
     if (next === this.page()) return;
     this.page.set(next);
-    this.redraw();
+    void this.render();
   }
 
   private async load(src: string): Promise<void> {
     this.state.set('loading');
     this.reset();
-    let doc: PDFDocumentProxy | null = null;
     try {
-      doc = await this.pdf.open(src);
+      const doc = await this.pdf.open(src);
       if (!doc) return;
       this.doc = doc;
       this.pageCount.set(doc.numPages);
       this.pages.set(Array.from({ length: doc.numPages }, (_, i) => i + 1));
       this.page.set(1);
-      await this.render();
-      if (this.doc === doc) this.state.set('ready');
     } catch {
-      if (!doc || this.doc === doc) this.state.set('error');
+      this.state.set('error');
+      return;
     }
+    await this.render();
   }
 
   private reset(): void {
@@ -94,34 +93,30 @@ export class PdfViewer {
     this.doc = undefined;
   }
 
-  private redraw(): void {
-    const doc = this.doc;
-    if (!doc) return;
-    this.render()
-      .then(() => 'ready' as const, () => 'error' as const)
-      .then((state) => {
-        if (doc === this.doc && (state === 'error' || this.state() === 'error')) this.state.set(state);
-      });
-  }
-
   private async render(): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
     const run = ++this.renderRun;
-    const page = await doc.getPage(this.page());
-    if (doc !== this.doc || run !== this.renderRun) return;
-    const frameWidth = this.frame().nativeElement.clientWidth - 32;
-    const base = page.getViewport({ scale: 1 });
-    const scale = Math.max(0.25, Math.min(frameWidth / base.width, 2.5));
-    const ratio = window.devicePixelRatio || 1;
-    const viewport = page.getViewport({ scale: scale * ratio });
-    const canvas = this.canvas().nativeElement;
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
-    canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
-    this.renderTask?.cancel();
-    this.renderTask = page.render({ canvas, viewport });
-    await this.renderTask.promise.catch(() => undefined);
+    const current = () => doc === this.doc && run === this.renderRun;
+    try {
+      const page = await doc.getPage(this.page());
+      if (!current()) return;
+      const frameWidth = this.frame().nativeElement.clientWidth - 32;
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.max(0.25, Math.min(frameWidth / base.width, 2.5));
+      const ratio = window.devicePixelRatio || 1;
+      const viewport = page.getViewport({ scale: scale * ratio });
+      const canvas = this.canvas().nativeElement;
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
+      canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
+      this.renderTask?.cancel();
+      this.renderTask = page.render({ canvas, viewport });
+      await this.renderTask.promise;
+      if (current()) this.state.set('ready');
+    } catch {
+      if (current()) this.state.set('error');
+    }
   }
 }

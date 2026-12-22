@@ -133,7 +133,11 @@ export class UploadDialog {
       });
     });
     effect(() => {
-      if (!this.open()) untracked(() => this.launcher.close());
+      if (this.open()) return;
+      untracked(() => {
+        this.splitKey.set(null);
+        this.launcher.close();
+      });
     });
     effect(() => {
       const mode = selectOr(this.uploadOptions, (options) => options.defaultImageMode, null);
