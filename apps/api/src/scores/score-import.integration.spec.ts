@@ -274,6 +274,32 @@ describe.skipIf(!TEST_DATABASE_URL)('CSV-Import (TEST_DATABASE_URL)', () => {
     expect(await testDb.db.select().from(scoreFieldValues).where(eq(scoreFieldValues.fieldId, fieldId))).toHaveLength(1060);
   });
 
+  it('plans again when a score is deleted or put into the folder while the import runs', async () => {
+    const [gone, moved, folderId] = [uuidv7(), uuidv7(), uuidv7()];
+    await testDb.db.insert(scores).values([{ id: gone, title: 'Verschwindet' }, { id: moved, title: 'Wandert' }]);
+    await testDb.db.insert(folders).values({ id: folderId, ensembleId: ids.orchestra, name: 'Wechselmappe' });
+    let importing: ReturnType<typeof post> | undefined;
+    await testDb.db.transaction(async (tx) => {
+      await tx.delete(scores).where(eq(scores.id, gone));
+      await tx.insert(folderEntries).values({ folderId, scoreId: moved, number: '7', numberSortKey: 'x' });
+      importing = post('lib', {
+        dryRun: false,
+        folderEnsembleId: ids.orchestra,
+        rows: [
+          { line: 2, action: 'overwrite', fixed: { title: 'Verschwindet', composer: 'Neu' } },
+          { line: 3, fixed: { title: 'Wandert' }, folder: { name: 'Wechselmappe', number: '8' } },
+        ],
+      });
+      void importing.catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    const result = await importing;
+    expect(result?.status).toBe(200);
+    expect(result?.body.rows.map((r: { action: string }) => r.action)).toEqual(['create', 'link']);
+    expect(await testDb.db.select({ composer: scores.composer }).from(scores).where(eq(scores.title, 'Verschwindet'))).toEqual([{ composer: 'Neu' }]);
+    expect(await testDb.db.select({ number: folderEntries.number }).from(folderEntries).where(eq(folderEntries.folderId, folderId))).toEqual([{ number: '7' }]);
+  });
+
   it('keeps both of two parallel changes of one field consistent', async () => {
     const headers: Record<string, string> = { ...(await t.loginAs({ userId: ids.lib })), 'content-type': 'application/json' };
     const id = uuidv7();

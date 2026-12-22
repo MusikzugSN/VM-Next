@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, inArray } from 'drizzle-orm';
 import { DATABASE, type Database, type Tx } from '../db/database';
+import { OutdatedPlanError, retryOutdatedPlan } from '../db/db-errors';
 import { FIELD_ENTITY, fieldDefinitions, fieldOptions, folderEntries, folders, scores } from '../db/schema';
 import { nextPosition } from '../db/table-helpers';
 import { folderNumberSortKey } from '../folders/folder-number';
@@ -45,7 +46,7 @@ export class ScoreImportRepository {
   }
 
   async importExclusively<T extends ImportPlan>(folderRequest: FolderRequest | null, plan: (source: ImportSource) => T): Promise<T> {
-    return this.db.transaction(async (tx) => {
+    return retryOutdatedPlan(() => this.db.transaction(async (tx) => {
       await lockImports(tx);
       const source = await this.load(folderRequest, tx);
       const before = new Map(source.scores.map((s) => [s.id, { fixed: { ...s.fixed }, custom: { ...s.custom } }]));
@@ -55,7 +56,7 @@ export class ScoreImportRepository {
       await this.writeScores(tx, planned.states, before);
       await this.writeFolderEntries(tx, planned.folders);
       return planned;
-    });
+    }));
   }
 
   private async loadFolders({ ensembleId, names }: FolderRequest, db: Database | Tx): Promise<StoredFolder[]> {
@@ -96,7 +97,8 @@ export class ScoreImportRepository {
     for (const state of states) {
       const stored = before.get(state.id);
       if (!stored || !state.changed) continue;
-      await tx.update(scores).set({ ...changedValues(stored.fixed, state.fixed), updatedAt: new Date() }).where(eq(scores.id, state.id));
+      const [updated] = await tx.update(scores).set({ ...changedValues(stored.fixed, state.fixed), updatedAt: new Date() }).where(eq(scores.id, state.id));
+      if (!updated.affectedRows) throw new OutdatedPlanError(`Score ${state.id} was deleted during the import`);
       await this.scoreRows.writeChangedCustomValues(tx, state.id, changedValues(stored.custom, state.custom));
     }
   }
