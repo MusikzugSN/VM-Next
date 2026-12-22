@@ -157,6 +157,7 @@ export class ZardSheetComponent extends ZardSheetHost {
 
     overlayRef.attach(new TemplatePortal(this.panel(), this.viewContainerRef));
     pushOverlay(this);
+    overlayRef.detachments().subscribe(() => this.closeDetached(overlayRef));
 
     overlayRef.backdropClick().subscribe(() => {
       if (this.zMaskClosable()) {
@@ -185,15 +186,25 @@ export class ZardSheetComponent extends ZardSheetHost {
     this.disposeTimer = setTimeout(() => this.dispose(), this.zDuration());
   }
 
-  private dispose(): void {
-    this.clearDisposeTimer();
-    if (!this.overlayRef) {
+  private closeDetached(overlayRef: OverlayRef): void {
+    if (this.overlayRef !== overlayRef) {
       return;
     }
 
-    popOverlay(this);
-    this.overlayRef.dispose();
+    this.dispose();
+    this.zVisible.set(false);
+  }
+
+  private dispose(): void {
+    this.clearDisposeTimer();
+    const overlayRef = this.overlayRef;
+    if (!overlayRef) {
+      return;
+    }
+
     this.overlayRef = null;
+    popOverlay(this);
+    overlayRef.dispose();
 
     if (this.previouslyFocused?.isConnected) {
       this.previouslyFocused.focus();

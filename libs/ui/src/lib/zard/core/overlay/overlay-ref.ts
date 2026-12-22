@@ -215,6 +215,10 @@ export abstract class ZardOverlayRefBase<T = unknown, R = unknown> {
   }
 
   private trigger(action: ZardOverlayTrigger): void {
+    if (this._isClosing()) {
+      return;
+    }
+
     const callback = action === ZardOverlayTrigger.OK ? this.overlayOptions.zOnOk : this.overlayOptions.zOnCancel;
 
     if (callback instanceof EventEmitter) {
