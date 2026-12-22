@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { provideTranslocoScope, TranslocoTestingModule } from '@jsverse/transloco';
 import { AUDIT_TEXT_KEYS } from '@vm-web/shared';
 import { of } from 'rxjs';
 
@@ -27,9 +27,10 @@ describe('AuditLog (V-25)', () => {
   async function render(mobile = false) {
     requests.length = 0;
     TestBed.configureTestingModule({
-      imports: [AuditLog, TranslocoTestingModule.forRoot({ langs: { 'de-DE': global, 'members/de-DE': members }, translocoConfig: { availableLangs: ['de-DE'], defaultLang: 'de-DE' }, preloadLangs: true })],
+      imports: [AuditLog, TranslocoTestingModule.forRoot({ langs: { 'de-DE': global, 'members/de-DE': members }, translocoConfig: { availableLangs: ['de-DE'], defaultLang: 'de-DE' }, preloadLangs: false })],
       providers: [
         provideRouter([]),
+        provideTranslocoScope('members'),
         { provide: ViewportService, useValue: { isMobile: signal(mobile) } },
         {
           provide: ApiClient,

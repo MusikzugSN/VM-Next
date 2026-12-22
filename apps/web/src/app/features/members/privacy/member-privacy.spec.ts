@@ -75,7 +75,7 @@ async function render(options: { needsGuardian?: boolean; account?: MemberAccoun
     ['/account', options.account ?? account()],
     ['/change-requests', changes],
   ];
-  const post = vi.fn((url: string, _body?: unknown) => of(Object.entries(options.answers ?? {}).find(([suffix]) => url.endsWith(suffix))?.[1] ?? changes.items[0]));
+  const post = vi.fn<(url: string, body?: unknown) => unknown>((url) => of(Object.entries(options.answers ?? {}).find(([suffix]) => url.endsWith(suffix))?.[1] ?? changes.items[0]));
   const api = { get: (url: string) => of(responses.find(([suffix]) => url.endsWith(suffix))?.[1]), post };
   await TestBed.configureTestingModule({
     imports: [

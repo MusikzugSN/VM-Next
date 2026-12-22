@@ -15,7 +15,7 @@ describe('autoSave', () => {
   const confirm = vi.fn();
   let answers: Subject<string>[];
   let respond: () => Observable<string>;
-  const save = vi.fn((_: Body) => respond());
+  const save = vi.fn<(body: Body) => Observable<string>>(() => respond());
   const saved = vi.fn();
   let form: AutoSave<Draft, Body, string>;
 

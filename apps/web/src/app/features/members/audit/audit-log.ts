@@ -34,7 +34,7 @@ export class AuditLog {
   private readonly actions = inject(ActionRunner);
 
   protected readonly viewport = inject(ViewportService);
-  private readonly texts = toSignal(inject(TranslocoService).selectTranslateObject<AuditTexts>('members.audit.texts'), { initialValue: null });
+  private readonly texts = toSignal(inject(TranslocoService).selectTranslateObject<AuditTexts>('audit.texts', {}, 'members'), { initialValue: null });
 
   readonly memberId = input<string | null>(null);
 

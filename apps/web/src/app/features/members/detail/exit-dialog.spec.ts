@@ -31,7 +31,7 @@ const preview: ExitPreviewResponse = {
 
 async function openDialog() {
   const post = vi.fn(() => of({}));
-  const get = vi.fn((..._: unknown[]) => of(preview));
+  const get = vi.fn<(...args: unknown[]) => unknown>(() => of(preview));
   await TestBed.configureTestingModule({
     imports: [
       ExitDialog,

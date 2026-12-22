@@ -18,7 +18,7 @@ const piece = (n: number) => ({ scoreId: `s${n}`, title: `Stück ${n}`, composer
 describe('EditEventPage (N-5, N-15, N-16)', () => {
   const notify = vi.fn();
   let respond: () => Observable<unknown>;
-  const postVoid = vi.fn((..._: unknown[]) => respond());
+  const postVoid = vi.fn<(...args: unknown[]) => ReturnType<typeof respond>>(() => respond());
 
   async function render(count: number, setlist: Observable<unknown> = of({ items: Array.from({ length: count }, (_, i) => piece(i + 1)), nextCursor: null })) {
     TestBed.configureTestingModule({

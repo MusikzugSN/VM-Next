@@ -36,7 +36,7 @@
             [attr.aria-current]="isActive(item, url()) ? 'page' : null"
             [class.bg-primary-container]="isActive(item, url())"
             (click)="navigate.emit()"
-            class="flex h-control items-center gap-spacing-md rounded-full px-spacing-md text-label-large text-on-surface no-underline transition-colors hover:not-aria-[current=page]:bg-on-surface/8 aria-[current=page]:text-on-primary-container xl:h-control-compact"
+            class="flex h-control scroll-my-12 items-center gap-spacing-md rounded-full px-spacing-md text-label-large text-on-surface no-underline transition-colors hover:not-aria-[current=page]:bg-on-surface/8 aria-[current=page]:text-on-primary-container xl:h-control-compact"
           >
             <ng-icon [name]="item.icon" size="var(--mat-sys-icon-size-md)" aria-hidden="true" />
             <span class="flex-1">{{ item.labelKey | transloco }}</span>

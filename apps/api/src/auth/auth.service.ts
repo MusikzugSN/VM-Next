@@ -109,14 +109,12 @@ export class AuthService {
     const end = (result: IdpAccountResult): CallbackResult => ({ kind: 'action', redirect: this.appUrl(this.actions.resultPath(action.memberId, result)) });
     if (!this.actions.startedBy(action, auth)) return end('expired');
     if (!readClaims) return end('cancelled');
-    let claims;
     try {
-      claims = await readClaims();
+      return end(await this.actions.finish(action, auth, await readClaims()));
     } catch (error) {
-      this.logger.warn(`Identity server action failed: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(`Identity server action failed: ${error instanceof Error ? error.message : String(error)}`);
       return end('unavailable');
     }
-    return end(await this.actions.finish(action, auth, claims));
   }
 
   async logout(sessionId: string): Promise<void> {

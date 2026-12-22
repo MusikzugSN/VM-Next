@@ -15,7 +15,7 @@ const voices = [1, 2, 3].map((n) => ({ id: `v${n}`, name: `Horn ${n}` }));
 
 describe('UserPage (S-1, R-6)', () => {
   const answers: Subject<unknown>[] = [];
-  const postVoid = vi.fn((..._: unknown[]) => {
+  const postVoid = vi.fn<(...args: unknown[]) => unknown>(() => {
     const answer = new Subject<unknown>();
     answers.push(answer);
     return answer;

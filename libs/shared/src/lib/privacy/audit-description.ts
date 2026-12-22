@@ -297,7 +297,7 @@ class ValueText {
   }
 
   private importRun(value: string): string {
-    const run = /^(.*): (\d+) created, (\d+) updated$/s.exec(value);
+    const run = /^([\s\S]*): (\d+) created, (\d+) updated$/.exec(value);
     return run ? `${run[1]}: ${run[2]} ${this.word('created')}, ${run[3]} ${this.word('updated')}` : this.word(value);
   }
 

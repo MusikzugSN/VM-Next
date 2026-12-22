@@ -219,6 +219,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
         expect(idpCalls).toEqual([]);
       });
 
+      it('returns to the member when the account cannot be saved', async () => {
+        const { state, session } = await start('oskar');
+        const save = vi.spyOn(t.app.get(AccountRepository), 'markPending').mockRejectedValueOnce(new Error('database gone'));
+        expect(await back(state, session)).toMatchObject({ result: 'unavailable', path: `/members/${m.bert}` });
+        save.mockRestore();
+      });
+
       it('creates nothing for another session or another person at the identity server', async () => {
         const first = await start('oskar');
         const other = await t.loginAs({ userId: ids.oskar });

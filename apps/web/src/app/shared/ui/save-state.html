@@ -1,5 +1,5 @@
 @let status = form().status();
-<p role="status">
+<p role="status" [class.absolute]="status === 'idle' || status === 'dirty' || status === 'saving'">
   @switch (status) {
     @case ('saved') {
       {{ 'common.save.saved' | transloco }}
