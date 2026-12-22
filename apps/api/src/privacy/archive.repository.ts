@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EXITED_STATUS_KEY } from '@vm-web/shared';
-import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
 import {
   changeRequests,
@@ -22,11 +22,13 @@ import {
 
 const latestStatus = sql<string | null>`(select h.status_key from member_status_history h where h.member_id = members.id order by h.valid_from desc limit 1)`;
 
+export type ReduceResult = 'reduced' | 'already-reduced' | 'not-exited';
+
 @Injectable()
 export class ArchiveRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async exited(condition: SQL | undefined) {
+  async exited(condition: SQL | undefined, today: string) {
     const rows = await this.db
       .select({
         id: members.id,
@@ -41,7 +43,7 @@ export class ArchiveRepository {
         memberStatusHistory,
         and(eq(memberStatusHistory.memberId, members.id), eq(memberStatusHistory.statusKey, EXITED_STATUS_KEY), sql`${memberStatusHistory.validFrom} = (select max(h2.valid_from) from member_status_history h2 where h2.member_id = members.id)`),
       )
-      .where(and(condition, sql`${latestStatus} = ${EXITED_STATUS_KEY}`))
+      .where(and(condition, sql`${latestStatus} = ${EXITED_STATUS_KEY}`, lte(memberStatusHistory.validFrom, today)))
       .orderBy(asc(memberStatusHistory.validFrom), asc(members.lastName));
     const ids = rows.map((r) => r.id);
     const assigned = ids.length
@@ -54,10 +56,18 @@ export class ArchiveRepository {
     return rows.map((r) => ({ ...r, ensembles: assigned.filter((a) => a.memberId === r.id).map((a) => a.name) }));
   }
 
-  reduce(memberId: string, keepOffices: boolean): Promise<boolean> {
+  reduce(memberId: string, keepOffices: boolean, today: string): Promise<ReduceResult> {
     return this.db.transaction(async (tx) => {
       const [member] = await tx.select({ id: members.id, reducedAt: members.reducedAt }).from(members).where(eq(members.id, memberId)).for('update');
-      if (!member || member.reducedAt) return false;
+      if (!member) return 'not-exited';
+      if (member.reducedAt) return 'already-reduced';
+      const [latest] = await tx
+        .select({ statusKey: memberStatusHistory.statusKey, validFrom: memberStatusHistory.validFrom })
+        .from(memberStatusHistory)
+        .where(eq(memberStatusHistory.memberId, memberId))
+        .orderBy(desc(memberStatusHistory.validFrom))
+        .limit(1);
+      if (latest?.statusKey !== EXITED_STATUS_KEY || latest.validFrom > today) return 'not-exited';
       for (const table of [memberFieldValues, memberRelations, memberEmergencyContacts, memberQualifications, criminalRecordNotes, memberConsents, changeRequests, honorProposals, clubMembershipMembers, consentForms]) {
         await tx.delete(table).where(eq(table.memberId, memberId));
       }
@@ -85,7 +95,7 @@ export class ArchiveRepository {
           updatedAt: new Date(),
         })
         .where(eq(members.id, memberId));
-      return true;
+      return 'reduced';
     });
   }
 }

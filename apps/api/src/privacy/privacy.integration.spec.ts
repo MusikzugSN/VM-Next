@@ -1,5 +1,5 @@
 import { addDays, EXITED_STATUS_KEY } from '@vm-web/shared';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { AccountRepository } from './account.repository';
 import { MemberLinkRepository } from '../auth/member-link.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -377,6 +377,28 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       const [soon] = await testDb.db.select({ reducedAt: members.reducedAt, email: members.email }).from(members).where(eq(members.id, m.soon));
       expect(soon).toMatchObject({ email: null });
       expect(soon.reducedAt).not.toBeNull();
+    });
+
+    it('keeps members with a planned exit or a planned return out of the archive', async () => {
+      const planned = await insertMember('Geplant', ens.orchestra);
+      await exit(planned, addDays(today, 1));
+      const leaving = await insertMember('Heute', ens.orchestra);
+      await exit(leaving, today);
+      const returning = await insertMember('Rückkehr', ens.orchestra);
+      await exit(returning, `${year - 20}-01-01`);
+      await testDb.db.insert(memberStatusHistory).values({ id: uuidv7(), memberId: returning, statusKey: 'active', validFrom: addDays(today, 5) });
+
+      const listed = (await api('yuna', 'member-archive/list')).body.items.map((i: { id: string }) => i.id);
+      expect(listed).toContain(leaving);
+      expect(listed).not.toContain(planned);
+      expect(listed).not.toContain(returning);
+
+      expect((await api('dora', `member-archive/${planned}/reduce-now`, {})).status).toBe(409);
+      expect((await api('dora', `member-archive/${returning}/reduce-now`, {})).status).toBe(409);
+      expect((await t.app.get(MaintenanceService).run(today)).reduced).toBe(0);
+      const kept = await testDb.db.select({ reducedAt: members.reducedAt, email: members.email }).from(members).where(inArray(members.id, [planned, returning]));
+      expect(kept.every((k) => k.reducedAt === null && k.email !== null)).toBe(true);
+      expect((await api('dora', `member-archive/${leaving}/reduce-now`, {})).status).toBe(204);
     });
 
     it('stores retention settings and prunes old audit entries', async () => {
