@@ -815,11 +815,10 @@
     "invitedOn": "Am {{ date }}, Benutzername {{ username }}",
     "create": "Konto anlegen",
     "createTitle": "Konto anlegen",
-    "createManaged": "VM-Web legt das Konto beim Identity-Server des Vereins mit deiner Anmeldung an.",
+    "createManaged": "VM-Web legt das Konto beim Identity-Server des Vereins mit deiner Anmeldung an. Dafür wirst du kurz zum Vereins-Login weitergeleitet.",
     "createManual": "Lege das Konto selbst in der Verwaltung des Identity-Servers an. VM-Web verknüpft es bei der ersten Anmeldung.",
     "createSubmit": "Konto anlegen",
     "markSubmit": "Als eingeladen markieren",
-    "created": "Das Konto ist angelegt.",
     "marked": "Als eingeladen markiert.",
     "openAdmin": "Verwaltung von {{ host }} öffnen",
     "copyFields": "Diese Angaben dort eintragen und die Einladung verschicken.",
@@ -847,7 +846,16 @@
     "grantedBy": "Erteilt von",
     "grantedByHint": "Bei Mitgliedern unter 16: Name der erziehungsberechtigten Person.",
     "grantedByRequired": "Unter 16 muss eine erziehungsberechtigte Person zustimmen. Trag ihren Namen ein.",
-    "inviteFailed": "Das Konto ist angelegt, aber die Einladung ging nicht raus. Schick sie im Identity-Server erneut."
+    "results": {
+      "created": "Das Konto ist angelegt.",
+      "invite-failed": "Das Konto ist angelegt, aber die Einladung ging nicht raus. Schick sie im Identity-Server erneut.",
+      "cancelled": "Du hast den Vorgang beim Vereins-Login abgebrochen. Das Konto ist nicht angelegt.",
+      "expired": "Deine Anmeldung hat sich geändert, während du beim Vereins-Login warst. Lege das Konto erneut an.",
+      "other-person": "Beim Vereins-Login ist eine andere Person angemeldet als in VM-Web. Melde dich dort mit deinem Konto an und lege das Konto erneut an.",
+      "rejected": "Der Vereins-Login hat das Konto abgelehnt. Prüfe Benutzername und E-Mail und ob du dort Konten anlegen darfst.",
+      "unavailable": "Der Vereins-Login ist nicht erreichbar. Versuche es später erneut.",
+      "not-possible": "Das Konto lässt sich nicht mehr anlegen. Prüfe Erlaubnis, E-Mail und Zugang des Mitglieds."
+    }
   },
   "changes": {
     "title": "Änderungsanträge",

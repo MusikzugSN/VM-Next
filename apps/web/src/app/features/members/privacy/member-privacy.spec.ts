@@ -2,7 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import type { ChangeRequestList, MemberAccountResponse, MemberConsentsResponse } from '@vm-web/shared';
 import { of } from 'rxjs';
@@ -68,14 +68,14 @@ const changes: ChangeRequestList = {
   ],
 };
 
-async function render(options: { needsGuardian?: boolean; account?: MemberAccountResponse } = {}) {
+async function render(options: { needsGuardian?: boolean; account?: MemberAccountResponse; result?: string; answers?: Record<string, unknown> } = {}) {
   setViewportWidth(1440);
   const responses: Array<[string, unknown]> = [
     ['/consents', consents(options.needsGuardian ?? false)],
     ['/account', options.account ?? account()],
     ['/change-requests', changes],
   ];
-  const post = vi.fn(() => of(changes.items[0]));
+  const post = vi.fn((url: string, _body?: unknown) => of(Object.entries(options.answers ?? {}).find(([suffix]) => url.endsWith(suffix))?.[1] ?? changes.items[0]));
   const api = { get: (url: string) => of(responses.find(([suffix]) => url.endsWith(suffix))?.[1]), post };
   await TestBed.configureTestingModule({
     imports: [
@@ -86,8 +86,9 @@ async function render(options: { needsGuardian?: boolean; account?: MemberAccoun
         preloadLangs: true,
       }),
     ],
-    providers: [provideRouter([]), { provide: ApiClient, useValue: api }, { provide: LOCALE_ID, useValue: 'de-DE' }],
+    providers: [provideRouter([]), { provide: ApiClient, useValue: api }, { provide: LOCALE_ID, useValue: 'de-DE' }, { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(options.result ? { account: options.result } : {}) } } }],
   }).compileComponents();
+  vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(MemberPrivacy);
   fixture.componentRef.setInput('memberId', ID);
   fixture.componentRef.setInput('name', 'Anna Daten');
@@ -116,6 +117,24 @@ describe('MemberPrivacy (V-22, V-24, V-27, V-28, V-30)', () => {
     const create = button(el, 'Konto anlegen');
     expect(create?.disabled || create?.getAttribute('aria-disabled') === 'true').toBe(true);
     expect(button(el, 'Erlaubnis hinzufügen')).toBeTruthy();
+  });
+
+  it('shows the invitation link once after coming back from the identity server', async () => {
+    const { fixture, el, post } = await render({ result: 'created', answers: { '/take-idp-invite': { inviteLink: 'https://idp.test/recover' } } });
+    await vi.waitFor(() => expect(post).toHaveBeenCalled());
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('vm-account-card [role="status"]')?.textContent).toContain('Das Konto ist angelegt.');
+    expect(el.querySelector<HTMLInputElement>('vm-account-card input[readonly]')?.value).toBe('https://idp.test/recover');
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why no account was created and offers to try again', async () => {
+    const granted = { granted: true, decidedOn: '2026-05-01', form: 'paper' as const };
+    const { el, post } = await render({ result: 'cancelled', account: account({ state: 'none', permission: granted }) });
+    expect(el.querySelector('vm-account-card [role="alert"]')?.textContent).toContain('abgebrochen');
+    expect(button(el, 'Erneut versuchen')).toBeDefined();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('offers lock and unlink for an active account', async () => {

@@ -227,7 +227,7 @@ Endpunkte: [api.md › 14a](api.md#einwilligungsarten-v-21), [14b](api.md#einwil
 ### Zugang (V-27, V-28)
 
 - Ein Konto setzt die Erlaubnis `account-access` voraus; „Erlaubnis erfassen“ legt die Art beim ersten Mal selbst an.
-- `IDP_KIND` wählt den Weg. **Keycloak** und **Authentik**: VM-Web ruft die Admin-API mit dem Access-Token der angemeldeten Person auf (in der Sitzung gespeichert, vor Ablauf per Refresh-Token erneuert); die Rechte dafür vergibt der Identity-Server. Keycloak schickt die Einladung per E-Mail, Authentik gibt einen Link zurück, den die Oberfläche zum Kopieren zeigt. **Pocket ID** und **andere**: Die Oberfläche zeigt Vorname, Nachname, E-Mail und Benutzername zum Kopieren und einen Link auf `IDP_ADMIN_URL`; VM-Web merkt sich nur „eingeladen“.
+- `IDP_KIND` wählt den Weg. **Keycloak** und **Authentik**: VM-Web ruft die Admin-API mit dem Access-Token der angemeldeten Person auf; die Rechte dafür vergibt der Identity-Server. Das Token holt VM-Web mit einer kurzen Umleitung zum Vereins-Login und speichert es nicht ([security.md](security.md#token-des-identity-servers)). Keycloak schickt die Einladung per E-Mail, Authentik gibt einen Link zurück, den die Oberfläche zum Kopieren zeigt. **Pocket ID** und **andere**: Die Oberfläche zeigt Vorname, Nachname, E-Mail und Benutzername zum Kopieren und einen Link auf `IDP_ADMIN_URL`; VM-Web merkt sich nur „eingeladen“.
 - Verknüpft wird beim ersten Login: über das gespeicherte Subjekt oder, wenn der Identity-Server die E-Mail als bestätigt meldet, über die E-Mail-Adresse, sofern genau ein eingeladenes Mitglied passt. Von Hand: „Vorhandenes Konto verknüpfen“.
 
 ### Meine Mitgliedsdaten und Änderungsanträge (V-29, V-30)

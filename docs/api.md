@@ -99,7 +99,7 @@ Gemeinsamer Zeilentyp `MemberScoreRow` (`common/sheet.schema.ts`):
 
 ### Anmeldung, Sitzung, CSRF
 
-- BFF: Die API führt OIDC (Authorization Code + PKCE) serverseitig aus. Der Browser erhält nur das Cookie `vmweb_session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`). Tokens bleiben in der Sitzung auf dem Server (`ICacheService`).
+- BFF: Die API führt OIDC (Authorization Code + PKCE) serverseitig aus. Der Browser erhält nur das Cookie `vmweb_session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`). Auf dem Server bleibt nur das ID-Token in der Sitzung; Access- und Refresh-Token speichert VM-Web nicht ([security.md](security.md#token-des-identity-servers)).
 - CSRF: Synchronizer-Token pro Sitzung, ausgeliefert im lesbaren Cookie `XSRF-TOKEN`, zurückgeschickt im Header `X-XSRF-TOKEN` (Angular-Standard). Pflicht für **alle** POST außer `auth/callback` (ist GET). Fehlt oder passt er nicht: `403 csrf-invalid`.
 - Gesperrte Konten (A-5): Login endet auf `/blocked`; bestehende Sitzungen werden beim nächsten Aufruf beendet → `403 account-blocked`.
 
@@ -258,6 +258,7 @@ Redirect-Ziel des Identity-Servers; legt Konto an bzw. aktualisiert es und start
 - **Query:** `code`, `state` bzw. `error`, `error_description`
 - **Ablauf:** Token-Tausch → ID-Token prüfen → Benutzer über `sub` suchen (A-4). Neu: Konto anlegen und Mitglied im Standard-Ensemble mit Standardrolle (A-3); ab Werk sind das Wurzel-Ensemble und `admin` (F-3, H-3). Erste Person überhaupt: zusätzlich Admin-Kennzeichen (S-5, H-2). `name`, `email`, `picture` bei jedem Login übernehmen, `lastLoginAt` setzen. Sitzungs-ID rotieren, Cookies `vmweb_session` und `XSRF-TOKEN` setzen.
 - **Response:** `302 Found` nach `returnTo` (Standard `DEFAULT_APP_PATH` = `/me`; alle Frontend-Pfade stehen als `APP_ROUTES` in `libs/shared/src/lib/app-routes.ts`); gesperrt → `302 /blocked` ohne Sitzung (A-5); Fehler → `302 /login?error=login-failed|state-mismatch|idp-error`
+- **Vorgemerkte Aktion:** Hat `start-idp-account` die Umleitung ausgelöst, legt der Callback das Konto beim Identity-Server an, lässt Sitzung und Cookies unverändert und leitet zurück zum Mitglied.
 - **Fehler:** keine JSON-Fehler, alles über Redirect
 
 ### `POST /internal/v1/auth/logout`
@@ -2305,10 +2306,22 @@ Lesen braucht `member.read`, Ändern `member.write` für das Mitglied; das Proto
 
 - **Body:** `{ "form", "decidedOn" }` · **Response:** wie `account`. Erfasst die Einwilligung mit Wirkung `account-access` (die Art wird beim ersten Mal angelegt).
 
+#### `POST /internal/v1/members/{memberId}/start-idp-account`
+
+- **Zweck:** legt mit `IDP_KIND=keycloak` oder `authentik` ein Konto an. · A-1, V-27, V-28
+- **Body:** `{ "username" (`[a-z0-9._-]`), "invite": "email" | "link" }` · **Response:** `{ "redirect" }`, die Adresse beim Identity-Server. Setzt das Cookie des Login-States.
+- **Fehler:** `400` (`/body/invite`: der Server kann diesen Weg nicht, oder es fehlt die E-Mail-Adresse), `409 account-permission-missing`, `409 already-linked`, `409 conflict` (Server ohne Admin-API), `502 idp-unavailable`
+- Der Browser geht zu `redirect`; danach legt [`auth/callback`](#get-internalv1authcallback-) das Konto mit dem frischen **Access-Token der angemeldeten Person** an (Admin-REST-API; die Person braucht dort die Rechte dazu). VM-Web speichert das Token nicht, siehe [security.md](security.md#token-des-identity-servers). Keycloak schickt die Einladung per E-Mail (`execute-actions-email`, 72 h); fehlt in der Antwort der `Location`-Header, sucht VM-Web das Konto über den Benutzernamen. Authentik liefert einen Wiederherstellungs-Link.
+- Zurück geht es nach `/members/{memberId}?tab=privacy&account=<ergebnis>`: `created`, `invite-failed` (Konto angelegt, Einladung nicht), `cancelled`, `expired` (Sitzung hat gewechselt), `other-person` (beim Identity-Server ist jemand anderes angemeldet), `rejected` (z. B. Name vergeben oder keine Rechte), `unavailable`, `not-possible` (Recht, Erlaubnis oder Zustand haben sich geändert).
+
+#### `POST /internal/v1/members/{memberId}/take-idp-invite`
+
+- **Response:** `{ "inviteLink" | null }`. Gibt den Link nach dem Anlegen genau einmal heraus, nur an die Person, die das Konto angelegt hat, höchstens 10 Minuten lang.
+
 #### `POST /internal/v1/members/{memberId}/create-idp-account`
 
-- **Body:** `{ "username" (`[a-z0-9._-]`), "invite": "email" | "link" }` · **Response:** `{ "account", "inviteLink" | null }` · **Fehler:** `409 account-permission-missing`, `409 already-linked`, `409 idp-rejected` (der Identity-Server lehnt ab, z. B. Name vergeben), `409 idp-unavailable` (kein Token in der Sitzung), `502 idp-unavailable` (Server antwortet nicht)
-- Mit `IDP_KIND=keycloak` oder `authentik` legt VM-Web das Konto mit dem **Access-Token der angemeldeten Person** an (Admin-REST-API; die Person braucht dort die Rechte dazu). Keycloak schickt die Einladung per E-Mail (`execute-actions-email`, 72 h); fehlt in der Antwort der `Location`-Header, sucht VM-Web das Konto über den Benutzernamen und antwortet `502 idp-unavailable`, wenn es keines findet, Authentik liefert einen Wiederherstellungs-Link. Sonst (`pocket-id`, `other`) markiert der Endpunkt das Mitglied nur als eingeladen; die Oberfläche zeigt Kopierfelder und `IDP_ADMIN_URL`.
+- **Body:** wie `start-idp-account` · **Response:** wie `account` · **Fehler:** `409 account-permission-missing`, `409 already-linked`, `409 conflict` (Server mit Admin-API)
+- Nur für `pocket-id` und `other`: markiert das Mitglied als eingeladen; die Oberfläche zeigt Kopierfelder und `IDP_ADMIN_URL`.
 - Verknüpft wird bei der ersten Anmeldung: über das Subjekt des angelegten Kontos oder über die bestätigte E-Mail-Adresse, wenn genau ein eingeladenes Mitglied passt.
 
 #### `GET …/{memberId}/linkable-accounts` · `POST …/link-account` · `…/unlink-account` · `…/lock-account`

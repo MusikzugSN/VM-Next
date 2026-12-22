@@ -299,6 +299,8 @@ export const API_ROUTES = {
     recordConsent: post(':memberId/record-consent'),
     account: get(':memberId/account'),
     confirmAccountPermission: post(':memberId/confirm-account-permission'),
+    startIdpAccount: post(':memberId/start-idp-account'),
+    takeIdpInvite: post(':memberId/take-idp-invite'),
     createIdpAccount: post(':memberId/create-idp-account'),
     linkableAccounts: get(':memberId/linkable-accounts'),
     linkAccount: post(':memberId/link-account'),

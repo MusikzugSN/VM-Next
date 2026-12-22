@@ -6,7 +6,7 @@ import { AccessRepository } from '../access/access.repository';
 import type { IdentityClaims } from '../auth/oidc.client';
 import { UsersRepository } from '../auth/users.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
-import { ADMIN_ROLE_NAME_KEY, FORMER_ADMIN_ROLE_NAME, SeedService } from '../seed/seed.service';
+import { ADMIN_ROLE_NAME_KEY, FORMER_ADMIN_ROLE_NAME, SESSIONS_WITHOUT_TOKENS_KEY, SeedService } from '../seed/seed.service';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import type { Database } from './database';
 import * as schema from './schema';
@@ -84,6 +84,19 @@ describe.skipIf(!TEST_DATABASE_URL)('database integration: auth and seed (TEST_D
 
     await db.delete(schema.roles).where(eq(schema.roles.id, ownId));
     await setAdminName('Vereinsverwaltung');
+  });
+
+  it('ends sessions once that may hold tokens of the identity server', async () => {
+    const remaining = async () => (await db.select({ key: schema.cacheEntries.key }).from(schema.cacheEntries)).map((row) => row.key);
+    const session = { key: 'session:old', value: {}, expiresAt: new Date(Date.now() + 60_000) };
+    await db.delete(schema.systemState).where(eq(schema.systemState.key, SESSIONS_WITHOUT_TOKENS_KEY));
+    await db.insert(schema.cacheEntries).values([session, { ...session, key: 'print-job:x' }]);
+    expect(await seed.endSessionsWithIdpTokens()).toBe(true);
+    expect(await remaining()).toEqual(['print-job:x']);
+    await db.insert(schema.cacheEntries).values(session);
+    expect(await seed.endSessionsWithIdpTokens()).toBe(false);
+    expect((await remaining()).sort()).toEqual(['print-job:x', 'session:old']);
+    await db.delete(schema.cacheEntries);
   });
 
   it('rejects a second root and unknown permission codes at database level', async () => {

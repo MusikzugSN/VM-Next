@@ -3,13 +3,18 @@ import { AUDIT_EXPORT_TEXTS } from './audit-export-texts';
 import { AuditViewService } from './audit-view.service';
 import { eq, inArray } from 'drizzle-orm';
 import { AccountRepository } from './account.repository';
+import { LOGIN_COOKIE } from '../access/cookies';
+import { AuthController } from '../auth/auth.controller';
+import { AuthService } from '../auth/auth.service';
+import { OIDC_CLIENT } from '../auth/oidc.client';
+import { LegalService } from '../legal/legal.service';
 import { MemberLinkRepository } from '../auth/member-link.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
 import { auditEntries, changeRequests, clubSettings, memberEnsembles, members, memberStatusHistory, users } from '../db/schema';
 import { MemberSettingsController } from '../member-settings/member-settings.controller';
 import { LibraryBuilder } from '../testing/library-builder';
-import { privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
+import { FakeOidcClient, privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
 import { DocumentService } from '../members-core/documents/document.service';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
@@ -114,8 +119,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
 
     t = await createTestApp(
       {
-        controllers: [MemberSettingsController, MemberPrivacyController, MePrivacyController, RequestsController, ApplicationsController, MemberArchiveController, AuditController],
-        providers: privacyTestProviders(fakeFetch),
+        controllers: [MemberSettingsController, MemberPrivacyController, MePrivacyController, RequestsController, ApplicationsController, MemberArchiveController, AuditController, AuthController],
+        providers: [...privacyTestProviders(fakeFetch), AuthService, { provide: LegalService, useValue: {} }],
       },
       { database: testDb.db, config: { APP_TIMEZONE: TIMEZONE, IDP_KIND: 'keycloak', OIDC_ISSUER_URL: ISSUER } },
     );
@@ -169,24 +174,92 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       const view = await api('yuna', `members/${m.bert}/account`);
       expect(view.body).toMatchObject({ state: 'none', permission: { granted: false }, canWrite: false, idp: { kind: 'keycloak', managed: true, invites: ['email'], host: 'idp.test' } });
       expect(view.body.proposal.username).toBe('bert.daten');
-      const missing = await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'bert.daten', invite: 'email' });
+      const missing = await api('oskar', `members/${m.bert}/start-idp-account`, { username: 'bert.daten', invite: 'email' });
       expect(missing.body.code).toBe('account-permission-missing');
       const confirmed = await api('oskar', `members/${m.bert}/confirm-account-permission`, { form: 'paper', decidedOn: today });
       expect(confirmed.body.permission).toMatchObject({ granted: true, form: 'paper' });
     });
 
-    it('creates the user with the caller token and sends the invite', async () => {
-      expect((await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'bert.daten', invite: 'link' })).status).toBe(400);
-      expect((await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'taken', invite: 'email' })).body.code).toBe('idp-rejected');
-      idpCalls.length = 0;
-      const created = await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'bert.daten', invite: 'email' });
-      expect(created.status).toBe(200);
-      expect(created.body.account).toMatchObject({ state: 'pending', pending: { username: 'bert.daten' } });
-      expect(idpCalls.map((c) => `${c.method} ${c.url.replace(/\?.*/, '')}`)).toEqual([
-        'POST https://idp.test/admin/realms/verein/users',
-        'PUT https://idp.test/admin/realms/verein/users/sub-bert.daten/execute-actions-email',
-      ]);
-      expect(idpCalls[0].body).toMatchObject({ username: 'bert.daten', email: 'bert@example.org', firstName: 'Bert' });
+    describe('created at the identity server', () => {
+      const start = async (who: Who, username = 'bert.daten', invite = 'email') => {
+        const headers = await t.loginAs({ userId: ids[who] });
+        const res = await fetch(`${t.baseUrl}/members/${m.bert}/start-idp-account`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ username, invite }) });
+        const body = (await res.json()) as { redirect?: string; code?: string };
+        const state = body.redirect ? (new URL(body.redirect).searchParams.get('state') ?? '') : '';
+        return { status: res.status, code: body.code, state, session: headers['cookie'] };
+      };
+      const back = async (state: string, session: string, query = 'code=abc') => {
+        const res = await fetch(`${t.baseUrl}/auth/callback?${query}&state=${state}`, { headers: { cookie: `${LOGIN_COOKIE}=${state}; ${session}` }, redirect: 'manual' });
+        const target = new URL(res.headers.get('location') ?? '');
+        return { result: target.searchParams.get('account'), path: target.pathname, cookies: res.headers.getSetCookie().join() };
+      };
+      const signedInAs = (sub: string, accessToken = 'fresh-token') => {
+        t.app.get<FakeOidcClient>(OIDC_CLIENT).claims = { sub, name: null, email: null, picture: null, idToken: null, accessToken };
+      };
+      const subjectOf = async (who: Who) => (await testDb.db.select({ sub: users.oidcSub }).from(users).where(eq(users.id, ids[who])))[0].sub;
+      const stateOfBert = async () => (await api('oskar', `members/${m.bert}/account`)).body.state;
+
+      beforeEach(async () => {
+        idpCalls.length = 0;
+        signedInAs(await subjectOf('oskar'));
+      });
+
+      it('needs the right and a supported invitation', async () => {
+        expect((await start('yuna')).status).toBe(403);
+        expect((await start('oskar', 'bert.daten', 'link')).status).toBe(400);
+        expect((await api('oskar', `members/${m.bert}/create-idp-account`, { username: 'bert.daten', invite: 'email' })).status).toBe(409);
+      });
+
+      it('creates nothing when it is cancelled or the identity server fails', async () => {
+        const cancelled = await start('oskar');
+        expect((await back(cancelled.state, cancelled.session, 'error=access_denied')).result).toBe('cancelled');
+        const failed = await start('oskar');
+        t.app.get<FakeOidcClient>(OIDC_CLIENT).claims = null;
+        expect((await back(failed.state, failed.session)).result).toBe('unavailable');
+        expect(idpCalls).toEqual([]);
+      });
+
+      it('creates nothing for another session or another person at the identity server', async () => {
+        const first = await start('oskar');
+        const other = await t.loginAs({ userId: ids.oskar });
+        expect((await back(first.state, other['cookie'])).result).toBe('expired');
+        const second = await start('oskar');
+        signedInAs('someone-else');
+        expect((await back(second.state, second.session)).result).toBe('other-person');
+        expect(idpCalls).toEqual([]);
+      });
+
+      it('checks the right again when the person comes back', async () => {
+        const { state, session } = await start('oskar');
+        const ensembles = await testDb.db.select().from(memberEnsembles).where(eq(memberEnsembles.memberId, m.bert));
+        await testDb.db.update(memberEnsembles).set({ ensembleId: ens.youth }).where(eq(memberEnsembles.memberId, m.bert));
+        expect((await back(state, session)).result).toBe('not-possible');
+        await testDb.db.update(memberEnsembles).set({ ensembleId: ensembles[0].ensembleId }).where(eq(memberEnsembles.memberId, m.bert));
+        expect(idpCalls).toEqual([]);
+      });
+
+      it('reports a rejected account', async () => {
+        const { state, session } = await start('oskar', 'taken');
+        expect((await back(state, session)).result).toBe('rejected');
+        expect(await stateOfBert()).toBe('none');
+      });
+
+      it('creates the user with the fresh token, once, and keeps the session', async () => {
+        const { state, session } = await start('oskar');
+        const done = await back(state, session);
+        expect(done).toMatchObject({ result: 'created', path: `/members/${m.bert}` });
+        expect(done.cookies).not.toContain('vmweb_session');
+        expect(await stateOfBert()).toBe('pending');
+        expect(idpCalls.map((c) => `${c.method} ${c.url.replace(/\?.*/, '')}`)).toEqual([
+          'POST https://idp.test/admin/realms/verein/users',
+          'PUT https://idp.test/admin/realms/verein/users/sub-bert.daten/execute-actions-email',
+        ]);
+        expect(idpCalls[0].body).toMatchObject({ username: 'bert.daten', email: 'bert@example.org', firstName: 'Bert' });
+        const [entry] = await testDb.db.select().from(auditEntries).where(eq(auditEntries.field, 'account.pending'));
+        expect(entry).toMatchObject({ memberId: m.bert, userId: ids.oskar, newValue: 'bert.daten' });
+        expect((await back(state, session)).path).toBe('/login');
+        expect((await api('oskar', `members/${m.bert}/take-idp-invite`, {})).body).toEqual({ inviteLink: null });
+      });
     });
 
     it('links the member on the first login by subject', async () => {

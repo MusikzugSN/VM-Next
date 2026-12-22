@@ -16,12 +16,17 @@ export const USERS_REPOSITORY = Symbol('UsersRepository');
 
 export interface IUsersRepository {
   upsertOnLogin(claims: IdentityClaims, now: Date): Promise<LoginUser>;
+  subjectOf(userId: string): Promise<string | null>;
 }
 
-/** Account handling at login (A-3, A-4, S-5, H-2, H-3). */
 @Injectable()
 export class UsersRepository implements IUsersRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async subjectOf(userId: string): Promise<string | null> {
+    const [user] = await this.db.select({ sub: users.oidcSub }).from(users).where(eq(users.id, userId));
+    return user?.sub ?? null;
+  }
 
   async upsertOnLogin(claims: IdentityClaims, now: Date): Promise<LoginUser> {
     const profile = {
@@ -31,8 +36,6 @@ export class UsersRepository implements IUsersRepository {
     };
 
     return this.db.transaction(async (tx) => {
-      // The club's single settings row (S-4) doubles as a lock: serializes concurrent first
-      // logins so exactly one person becomes the first admin (S-5). Released on commit/rollback.
       await tx.select().from(clubSettings).where(eq(clubSettings.id, 1)).for('update');
 
       const [existing] = await tx
@@ -67,7 +70,6 @@ export class UsersRepository implements IUsersRepository {
     });
   }
 
-  /** Standard ensemble and role for new accounts (A-3); ab Werk root + admin (H-3). */
   private async defaultTarget(tx: Tx): Promise<{ ensembleId: string; roleId: string } | null> {
     const [row] = await tx
       .select({ ensembleId: clubSettings.defaultEnsembleId, roleId: clubSettings.defaultRoleId })
@@ -77,7 +79,6 @@ export class UsersRepository implements IUsersRepository {
     return row?.ensembleId && row.roleId ? { ensembleId: row.ensembleId, roleId: row.roleId } : null;
   }
 
-  /** The first person always gets the admin role in the root ensemble (H-2), whatever the defaults say. */
   private async rootAdminTarget(tx: Tx): Promise<{ ensembleId: string; roleId: string } | null> {
     const [root] = await tx.select({ id: ensembles.id }).from(ensembles).where(eq(ensembles.isRoot, true));
     const [admin] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.defaultKey, 'admin'));

@@ -1,15 +1,17 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, like, sql } from 'drizzle-orm';
 import { lineupTemplateFile, rolesFile } from './defaults';
+import { SESSION_KEY_PREFIX } from '../access/session.store';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { clubSettings, ensembles, rolePermissions, roles, seedLock, systemState } from '../db/schema';
+import { cacheEntries, clubSettings, ensembles, rolePermissions, roles, seedLock, systemState } from '../db/schema';
 import { loadDefaultRoles, type DefaultRole } from './default-roles';
 import { importLineupTemplate, loadLineupTemplate } from './lineup-template';
 
 export const INITIAL_SEED_KEY = 'seed.initial';
 export const LINEUP_SEED_KEY = 'seed.lineup-template';
 export const ADMIN_ROLE_NAME_KEY = 'seed.admin-role-name';
+export const SESSIONS_WITHOUT_TOKENS_KEY = 'auth.sessions-without-idp-tokens';
 export const FORMER_ADMIN_ROLE_NAME = 'Administrator:in';
 export const ROOT_ENSEMBLE_NAME = 'Verein';
 
@@ -23,6 +25,19 @@ export class SeedService implements OnApplicationBootstrap {
     await this.runInitialSeed(rolesFile());
     await this.runAdminRoleRename(rolesFile());
     await this.runLineupTemplateSeed(lineupTemplateFile());
+    await this.endSessionsWithIdpTokens();
+  }
+
+  async endSessionsWithIdpTokens(): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      await tx.select().from(seedLock).where(eq(seedLock.id, 1)).for('update');
+      const [done] = await tx.select().from(systemState).where(eq(systemState.key, SESSIONS_WITHOUT_TOKENS_KEY));
+      if (done) return false;
+      const [ended] = await tx.delete(cacheEntries).where(like(cacheEntries.key, `${SESSION_KEY_PREFIX}%`));
+      await tx.insert(systemState).values({ key: SESSIONS_WITHOUT_TOKENS_KEY, value: { ended: ended.affectedRows, at: new Date().toISOString() } });
+      if (ended.affectedRows) this.logger.log(`Ended ${ended.affectedRows} sessions that may hold tokens of the identity server`);
+      return true;
+    });
   }
 
   async runLineupTemplateSeed(templateFile: string): Promise<boolean> {

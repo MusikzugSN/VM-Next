@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Res, StreamableFile } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   API_ROUTES,
   auditListResponseSchema,
@@ -6,8 +7,8 @@ import {
   changeRequestListSchema,
   confirmAccountPermissionBodySchema,
   createIdpAccountBodySchema,
-  createIdpAccountResponseSchema,
   dataExportQuerySchema,
+  idpInviteResponseSchema,
   linkableAccountsResponseSchema,
   linkAccountBodySchema,
   memberAccountResponseSchema,
@@ -16,7 +17,9 @@ import {
   recordConsentBodySchema,
   type AuditQuery,
   type ConfirmAccountPermissionBody,
+  startIdpAccountResponseSchema,
   type CreateIdpAccountBody,
+  type StartIdpAccountResponse,
   type DataExportQuery,
   type LinkAccountBody,
   type MemberParams,
@@ -24,6 +27,7 @@ import {
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
+import { setLoginCookie } from '../access/cookies';
 import { CurrentAccess, CurrentSessionId, CurrentUser, RequireAdmin, RequirePermission } from '../access/decorators';
 import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
@@ -89,18 +93,38 @@ export class MemberPrivacyController {
     return this.accounts.confirmPermission(access, user.id, p.memberId, body);
   }
 
+  @Post(R.startIdpAccount.path)
+  @HttpCode(200)
+  @Write()
+  @ResponseSchema(startIdpAccountResponseSchema)
+  async startIdpAccount(
+    @CurrentAccess() access: AccessContext,
+    @CurrentUser() user: AccessUser,
+    @CurrentSessionId() sessionId: string,
+    @Param(new Zod(memberParamsSchema)) p: MemberParams,
+    @Body(new Zod(createIdpAccountBodySchema)) body: CreateIdpAccountBody,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StartIdpAccountResponse> {
+    const { redirect, state } = await this.accounts.startIdpAccount(access, sessionId, user.id, p.memberId, body);
+    setLoginCookie(res, state);
+    return { redirect };
+  }
+
+  @Post(R.takeIdpInvite.path)
+  @HttpCode(200)
+  @Write()
+  @ResponseSchema(idpInviteResponseSchema)
+  takeIdpInvite(@CurrentUser() user: AccessUser, @Param(new Zod(memberParamsSchema)) p: MemberParams) {
+    return this.accounts.takeInvite(user.id, p.memberId);
+  }
+
   @Post(R.createIdpAccount.path)
   @HttpCode(200)
   @Write()
   @AuditMember('change', ACCOUNT_AUDIT_BLOCK)
-  @ResponseSchema(createIdpAccountResponseSchema)
-  createIdpAccount(
-    @CurrentAccess() access: AccessContext,
-    @CurrentSessionId() sessionId: string,
-    @Param(new Zod(memberParamsSchema)) p: MemberParams,
-    @Body(new Zod(createIdpAccountBodySchema)) body: CreateIdpAccountBody,
-  ) {
-    return this.accounts.createIdpAccount(access, sessionId, p.memberId, body);
+  @ResponseSchema(memberAccountResponseSchema)
+  createIdpAccount(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams, @Body(new Zod(createIdpAccountBodySchema)) body: CreateIdpAccountBody) {
+    return this.accounts.markInvited(access, p.memberId, body);
   }
 
   @Get(R.linkableAccounts.path)

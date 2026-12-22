@@ -1,38 +1,53 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   usernameProposal,
   type ConfirmAccountPermissionBody,
   type CreateIdpAccountBody,
-  type CreateIdpAccountResponse,
+  type IdpAccountResult,
+  type IdpInviteResponse,
   type LinkableAccountsResponse,
   type MemberAccountResponse,
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import { mayOnMember } from '../access/member-visibility';
-import { IdpTokenService } from '../auth/idp-token.service';
+import type { RequestAuth } from '../access/decorators';
+import type { IdpAccountAction } from '../access/session.store';
+import { IdpActionService } from '../auth/idp-action.service';
+import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
+import { AuditRepository } from '../members-core/audit/audit.repository';
 import { ConsentRepository } from '../members-core/consents/consent.repository';
 import { MemberAccessRepository } from '../members-core/member-access.repository';
 import { MemberScopeService } from '../members-core/member-scope.service';
 import { AccountRepository } from './account.repository';
-import { IdpRequestError } from './idp/identity-provider';
+import { IdpRequestError, type CreatedIdpUser } from './idp/identity-provider';
 import { IdentityProviderService } from './idp/identity-provider.service';
 import { MemberConsentsService } from './member-consents.service';
+import { ACCOUNT_AUDIT_BLOCK } from './privacy-audit-blocks';
 import { ACCOUNT_ACCESS_TYPE } from './privacy-texts';
+
+const INVITE_LINK_TTL_SECONDS = 600;
+const inviteKey = (userId: string, memberId: string) => `idp-invite:${userId}:${memberId}`;
 
 @Injectable()
 export class AccountService {
+  private readonly logger = new Logger(AccountService.name);
+
   constructor(
     @Inject(AccountRepository) private readonly repo: AccountRepository,
     @Inject(ConsentRepository) private readonly consents: ConsentRepository,
     @Inject(MemberConsentsService) private readonly memberConsents: MemberConsentsService,
     @Inject(IdentityProviderService) private readonly idp: IdentityProviderService,
-    @Inject(IdpTokenService) private readonly tokens: IdpTokenService,
+    @Inject(IdpActionService) private readonly actions: IdpActionService,
+    @Inject(AuditRepository) private readonly auditEntries: AuditRepository,
+    @Inject(CACHE_SERVICE) private readonly cache: ICacheService,
     @Inject(MemberAccessRepository) private readonly memberAccess: MemberAccessRepository,
     @Inject(MemberScopeService) private readonly scope: MemberScopeService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
-  ) {}
+  ) {
+    this.actions.onAccount((auth, action, accessToken) => this.createIdpAccount(auth, action, accessToken));
+  }
 
   async account(access: AccessContext, memberId: string): Promise<MemberAccountResponse> {
     const view = await this.repo.view(memberId);
@@ -60,32 +75,59 @@ export class AccountService {
     return this.account(access, memberId);
   }
 
-  async createIdpAccount(access: AccessContext, sessionId: string, memberId: string, body: CreateIdpAccountBody): Promise<CreateIdpAccountResponse> {
+  async startIdpAccount(access: AccessContext, sessionId: string, userId: string, memberId: string, body: CreateIdpAccountBody): Promise<{ redirect: string; state: string }> {
+    const admin = this.idp.managedAdmin();
+    if (!admin) throw ProblemException.conflict('conflict', 'This identity server has no admin API');
+    await this.assertCreatable(access, memberId, body);
+    if (!admin.invites.includes(body.invite)) throw ProblemException.validation([{ path: '/body/invite', code: 'invalid_value' }]);
+    return this.actions.start(sessionId, { userId, memberId, username: body.username, invite: body.invite }).catch((error: unknown) => {
+      throw new ProblemException(502, 'idp-unavailable', error instanceof Error ? error.message : String(error));
+    });
+  }
+
+  async markInvited(access: AccessContext, memberId: string, body: CreateIdpAccountBody): Promise<MemberAccountResponse> {
+    if (this.idp.managedAdmin()) throw ProblemException.conflict('conflict', 'Accounts of this identity server are created with start-idp-account');
+    await this.assertCreatable(access, memberId, body);
+    await this.repo.markPending(memberId, { subject: null, username: body.username });
+    this.audit.change({ field: 'account.pending', oldValue: null, newValue: body.username });
+    return this.account(access, memberId);
+  }
+
+  async takeInvite(userId: string, memberId: string): Promise<IdpInviteResponse> {
+    const key = inviteKey(userId, memberId);
+    const inviteLink = (await this.cache.get<string>(key)) ?? null;
+    if (inviteLink) await this.cache.delete(key);
+    return { inviteLink };
+  }
+
+  private async createIdpAccount({ access, user }: RequestAuth, action: IdpAccountAction, accessToken: string): Promise<IdpAccountResult> {
+    const { memberId, username, invite } = action;
+    const admin = this.idp.managedAdmin();
+    const current = await this.assertCreatable(access, memberId, action).catch((error: unknown) => {
+      if (error instanceof ProblemException) return null;
+      throw error;
+    });
+    if (!admin || !current?.canWrite) return 'not-possible';
+    const { firstName, lastName, email } = current.proposal;
+    let created: CreatedIdpUser;
+    try {
+      created = await admin.createUser(accessToken, { username, firstName, lastName, email }, invite);
+    } catch (error) {
+      this.logger.warn(`Account at the identity server not created: ${error instanceof Error ? error.message : String(error)}`);
+      return error instanceof IdpRequestError && error.status < 500 ? 'rejected' : 'unavailable';
+    }
+    await this.repo.markPending(memberId, { subject: created.subject, username });
+    await this.auditEntries.insert([{ kind: 'change', userId: user.id, userName: user.name, memberId, block: ACCOUNT_AUDIT_BLOCK, field: 'account.pending', oldValue: null, newValue: username }]);
+    if (created.inviteLink) await this.cache.set(inviteKey(user.id, memberId), created.inviteLink, INVITE_LINK_TTL_SECONDS);
+    return created.inviteSent ? 'created' : 'invite-failed';
+  }
+
+  private async assertCreatable(access: AccessContext, memberId: string, { invite }: Pick<CreateIdpAccountBody, 'invite'>): Promise<MemberAccountResponse> {
     const current = await this.account(access, memberId);
     if (!current.permission.granted) throw ProblemException.conflict('account-permission-missing', 'Permission "account-access" missing');
     if (current.state === 'active' || current.state === 'blocked') throw ProblemException.conflict('already-linked');
-    if (body.invite === 'email' && !current.proposal.email) throw ProblemException.validation([{ path: '/body/invite', code: 'invalid_value' }], 'No e-mail address for the invitation');
-    const admin = this.idp.managedAdmin();
-    let subject: string | null = null;
-    let inviteLink: string | null = null;
-    let inviteSent = false;
-    if (admin) {
-      if (!admin.invites.includes(body.invite)) throw ProblemException.validation([{ path: '/body/invite', code: 'invalid_value' }]);
-      const token = await this.tokens.accessToken(sessionId);
-      if (!token) throw ProblemException.conflict('idp-unavailable', 'No access token of the identity server in this session');
-      try {
-        const created = await admin.createUser(token, { username: body.username, firstName: current.proposal.firstName, lastName: current.proposal.lastName, email: current.proposal.email }, body.invite);
-        subject = created.subject;
-        inviteLink = created.inviteLink;
-        inviteSent = created.inviteSent;
-      } catch (error) {
-        if (error instanceof IdpRequestError) throw error.status >= 500 ? new ProblemException(502, 'idp-unavailable', error.message) : new ProblemException(409, 'idp-rejected', error.message);
-        throw error;
-      }
-    }
-    await this.repo.markPending(memberId, { subject, username: body.username });
-    this.audit.change({ field: 'account.pending', oldValue: null, newValue: body.username });
-    return { account: await this.account(access, memberId), inviteLink, inviteSent: admin ? inviteSent : true };
+    if (invite === 'email' && !current.proposal.email) throw ProblemException.validation([{ path: '/body/invite', code: 'invalid_value' }], 'No e-mail address for the invitation');
+    return current;
   }
 
   async linkable(access: AccessContext): Promise<LinkableAccountsResponse> {

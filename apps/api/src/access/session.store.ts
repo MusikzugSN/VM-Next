@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
+import type { IdpInvite } from '@vm-web/shared';
 import { CACHE_SERVICE, type ICacheService } from '../cache/cache.service';
 import { AppConfig } from '../config/app-config.service';
 
@@ -10,13 +11,21 @@ export interface SessionData {
   lastSeenAt: number;
   absoluteExpiresAt: number;
   idToken: string | null;
-  idpTokens?: { accessToken: string; refreshToken: string | null; expiresAt: number | null } | null;
 }
 
-interface LoginState {
+export interface IdpAccountAction {
+  sessionHash: string;
+  userId: string;
+  memberId: string;
+  username: string;
+  invite: IdpInvite;
+}
+
+export interface LoginState {
   codeVerifier: string;
   nonce: string;
   returnTo: string;
+  action?: IdpAccountAction;
 }
 
 const DAY_MS = 86_400_000;
@@ -24,8 +33,10 @@ const LOGIN_TTL_SECONDS = 600;
 const TOUCH_INTERVAL_MS = 60_000;
 
 const randomToken = () => randomBytes(32).toString('base64url');
-const sessionKey = (id: string) => `session:${createHash('sha256').update(id).digest('base64url')}`;
-const loginKey = (state: string) => `login:${createHash('sha256').update(state).digest('base64url')}`;
+export const SESSION_KEY_PREFIX = 'session:';
+const hashOf = (value: string) => createHash('sha256').update(value).digest('base64url');
+const sessionKey = (id: string) => `${SESSION_KEY_PREFIX}${hashOf(id)}`;
+const loginKey = (state: string) => `login:${hashOf(state)}`;
 
 @Injectable()
 export class SessionStore {
@@ -33,6 +44,10 @@ export class SessionStore {
     @Inject(CACHE_SERVICE) private readonly cache: ICacheService,
     @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
+
+  hash(id: string): string {
+    return hashOf(id);
+  }
 
   get idleTtlMs(): number {
     return this.config.get('SESSION_IDLE_TTL_DAYS') * DAY_MS;
@@ -42,7 +57,7 @@ export class SessionStore {
     return this.config.get('SESSION_ABSOLUTE_TTL_DAYS') * DAY_MS;
   }
 
-  async create(userId: string, idToken: string | null, now = Date.now(), idpTokens: SessionData['idpTokens'] = null): Promise<{ id: string; data: SessionData }> {
+  async create(userId: string, idToken: string | null, now = Date.now()): Promise<{ id: string; data: SessionData }> {
     const id = randomToken();
     const data: SessionData = {
       userId,
@@ -51,7 +66,6 @@ export class SessionStore {
       lastSeenAt: now,
       absoluteExpiresAt: now + this.absoluteTtlMs,
       idToken,
-      idpTokens,
     };
     await this.write(id, data, now);
     return { id, data };
@@ -69,12 +83,6 @@ export class SessionStore {
       await this.write(id, data, now);
     }
     return data;
-  }
-
-  async updateIdpTokens(id: string, idpTokens: SessionData['idpTokens'], now = Date.now()): Promise<void> {
-    const data = await this.cache.get<SessionData>(sessionKey(id));
-    if (!data) return;
-    await this.write(id, { ...data, idpTokens }, now);
   }
 
   async destroy(id: string): Promise<void> {

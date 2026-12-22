@@ -88,6 +88,7 @@ export const APP_QUERY = {
   error: 'error',
   loggedOut: 'loggedOut',
   tab: 'tab',
+  account: 'account',
 } as const;
 
 type Leaves<T> = T extends string ? T : { [K in keyof T]: Leaves<T[K]> }[keyof T];
