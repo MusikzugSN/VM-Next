@@ -2,16 +2,20 @@ import {
   ageOn,
   CONSENT_TARGET_PREFIX,
   IMPORT_DATE_FIELDS,
+  IMPORT_PERSON_FIELD,
   IMPORT_UPDATE_FIELDS,
   isMinorOn,
   REQUIRED_MEMBER_FIELDS,
+  type ImportDefaults,
   type ImportField,
+  type ImportGap,
   type ImportMode,
   type ImportRowState,
   type MemberGender,
 } from '@vm-web/shared';
 import { displayValue, type FieldDef } from '../common/custom-fields';
 import type { ImportMappingData } from '../db/schema';
+import { suggestHouseholds } from './import-households';
 import { fieldTarget, parseCustomValue } from './import-custom-fields';
 import { parseImportDate } from './import-table';
 
@@ -43,6 +47,8 @@ export interface ImportContext {
   consentTypeIds: readonly string[];
   existing: readonly ExistingMember[];
   acceptedFamilies: Readonly<Record<string, boolean>>;
+  acceptedGuardians?: Readonly<Record<string, readonly string[]>>;
+  defaults?: ImportDefaults;
   takenNumbers?: ReadonlySet<string>;
   customFields?: readonly FieldDef[];
   existingCustomValues?: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
@@ -76,13 +82,23 @@ export interface EvaluatedRow {
   state: ImportRowState;
   name: string;
   values: Record<string, string | null>;
-  errors: { field: string; code: string }[];
+  errors: RowError[];
   warnings: { field: string; code: string }[];
   duplicateOf: ExistingMember | null;
   matched: ExistingMember | null;
   changes: { field: string; before: string | null; after: string | null }[];
   familyKey: string | null;
+  familyKind: 'family' | 'same-address' | null;
+  guardianCandidates: string[];
+  guardianRowIds: string[];
+  gaps: ImportGap[];
   data: CreateData | null;
+}
+
+export interface RowError {
+  field: string;
+  code: string;
+  otherRow?: number;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -97,8 +113,9 @@ interface Lookup {
   byNumber: Map<string, ExistingMember>;
   byName: Map<string, ExistingMember>;
   byPerson: Map<string, ExistingMember[]>;
-  seenNumbers: Set<string>;
-  seenMatched: Set<string>;
+  seenNumbers: Map<string, number>;
+  seenMatched: Map<string, number>;
+  seenPersons: Map<string, number>;
 }
 
 function samePerson(lookup: Lookup, first: string, last: string, birth: string | null): ExistingMember | undefined {
@@ -129,30 +146,26 @@ export function evaluateRows(rows: readonly StoredRow[], context: ImportContext)
     byNumber: new Map(context.existing.map((m) => [m.memberNumber.toLowerCase(), m])),
     byName: new Map(context.existing.map((m) => [nameKey(m.firstName, m.lastName, m.birthDate), m])),
     byPerson,
-    seenNumbers: new Set(),
-    seenMatched: new Set(),
+    seenNumbers: new Map(),
+    seenMatched: new Map(),
+    seenPersons: new Map(),
   };
-  const seen = new Set<string>();
-  const evaluated = rows.map((row) => evaluateRow(row, context, lookup, seen));
-  if (context.mode === 'create' && context.familyModelKey) {
-    const groups = new Map<string, EvaluatedRow[]>();
-    for (const row of evaluated) {
-      if (row.state !== 'ok' || !row.data?.fields.street || !row.data.fields.postalCode || !row.data.fields.city) continue;
-      const key = `${norm(row.data.fields.street)}|${norm(row.data.fields.postalCode)}|${norm(row.data.fields.city)}`;
-      groups.set(key, [...(groups.get(key) ?? []), row]);
-    }
-    for (const [key, group] of groups) {
-      if (group.length < 2) continue;
-      for (const row of group) row.familyKey = key;
-    }
-  }
+  const evaluated = rows.map((row) => evaluateRow(row, context, lookup));
+  if (context.mode === 'create') suggestHouseholds(evaluated, context);
   return evaluated;
 }
 
-function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, seen: Set<string>): EvaluatedRow {
+function firstRow(seen: Map<string, number>, key: string, rowNumber: number): number | undefined {
+  const first = seen.get(key);
+  if (first === undefined) seen.set(key, rowNumber);
+  return first;
+}
+
+function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup): EvaluatedRow {
   const { byNumber, byName } = lookup;
   const values = rowValues(row, context.mapping);
-  const errors: { field: string; code: string }[] = [];
+  const errors: RowError[] = [];
+  const failed = (field: string) => errors.some((e) => e.field === field);
   const text = (field: ImportField) => {
     const value = values[field] ?? null;
     const limit = LIMITS[field];
@@ -170,11 +183,13 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   const firstName = text('firstName') ?? '';
   const lastName = text('lastName') ?? '';
   const name = `${firstName} ${lastName}`.trim();
-  const base = { id: row.id, rowNumber: row.rowNumber, name, values, warnings: [] as EvaluatedRow['warnings'], duplicateOf: null, matched: null, changes: [], familyKey: null };
+  const base = { id: row.id, rowNumber: row.rowNumber, name, values, warnings: [] as EvaluatedRow['warnings'], duplicateOf: null, matched: null, changes: [], familyKey: null, familyKind: null, guardianCandidates: [], guardianRowIds: [], gaps: [] as ImportGap[] };
   if (row.skipped) return { ...base, state: 'skipped', errors, data: null };
 
   const birthDate = date('birthDate');
-  const entryDate = date('entryDate');
+  const defaults = context.mode === 'create' ? context.defaults : undefined;
+  const ownEntryDate = date('entryDate');
+  const entryDate = ownEntryDate ?? (failed('entryDate') ? null : (defaults?.entryDate ?? null));
   const statusSince = date('statusSince');
   const consentDate = date('consentDate');
   const email = text('email');
@@ -223,8 +238,8 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   if (context.mode === 'update') {
     const matched = (memberNumber && byNumber.get(memberNumber.toLowerCase())) || (firstName && lastName && birthDate ? byName.get(nameKey(firstName, lastName, birthDate)) : undefined) || null;
     if (!matched) return { ...base, state: errors.length ? 'error' : 'unmatched', errors, data: null };
-    if (lookup.seenMatched.has(matched.id)) errors.push({ field: memberNumber ? 'memberNumber' : 'lastName', code: 'duplicate_in_file' });
-    lookup.seenMatched.add(matched.id);
+    const otherRow = firstRow(lookup.seenMatched, matched.id, row.rowNumber);
+    if (otherRow) errors.push({ field: IMPORT_PERSON_FIELD, code: 'duplicate_in_file', otherRow });
     const changes: EvaluatedRow['changes'] = [];
     for (const field of IMPORT_UPDATE_FIELDS) {
       if (field === 'memberNumber' || field === 'consentDate' || !(field in values)) continue;
@@ -267,20 +282,31 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
   if ((guardianFirst || guardianLast) && !guardianComplete) warnings.push({ field: 'guardianLastName', code: 'guardian_incomplete' });
   const guardian = guardianFirst && guardianLast ? { firstName: guardianFirst, lastName: guardianLast, phone: text('guardianPhone'), email: guardianEmail, street: text('guardianStreet'), postalCode: text('guardianPostalCode'), city: text('guardianCity') } : null;
   if (isMinorOn(birthDate, context.today) && !guardian) warnings.push({ field: 'guardianLastName', code: 'guardian_missing' });
-  for (const field of REQUIRED_MEMBER_FIELDS) if (!fields[field]) warnings.push({ field, code: 'missing' });
-  for (const def of context.customFields ?? []) if (def.required && customFields[def.id] === undefined) warnings.push({ field: fieldTarget(def.id), code: 'missing' });
+  for (const field of REQUIRED_MEMBER_FIELDS) if (!fields[field] && !failed(field)) warnings.push({ field, code: field === 'entryDate' && !statusSince ? 'entry_date_today' : 'missing' });
+  for (const def of context.customFields ?? []) if (def.required && customFields[def.id] === undefined && !failed(fieldTarget(def.id))) warnings.push({ field: fieldTarget(def.id), code: 'missing' });
   if (memberNumber && !/^[\p{L}\p{N}._/-]+$/u.test(memberNumber)) errors.push({ field: 'memberNumber', code: 'invalid_value' });
   const number = memberNumber?.toLowerCase();
-  if (number && lookup.seenNumbers.has(number)) errors.push({ field: 'memberNumber', code: 'duplicate_in_file' });
+  const sameNumberRow = number ? firstRow(lookup.seenNumbers, number, row.rowNumber) : undefined;
+  if (sameNumberRow) errors.push({ field: 'memberNumber', code: 'duplicate_in_file', otherRow: sameNumberRow });
   else if (number && context.takenNumbers?.has(number) && !byNumber.has(number)) errors.push({ field: 'memberNumber', code: 'number_taken' });
-  if (number) lookup.seenNumbers.add(number);
+
+  const defaultStatus = defaults?.statusKey && context.statusKeys.includes(defaults.statusKey) ? defaults.statusKey : null;
+  const defaultModel = defaults?.modelKey && context.modelKeys.includes(defaults.modelKey) ? defaults.modelKey : null;
+  const ownEnsembles = ensembleIds.length > 0;
+  if (!ownEnsembles) ensembleIds.push(...(defaults?.ensembleIds ?? []).filter((id) => context.ensembleIds.includes(id)));
+  if (values['status'] && status === null) warnings.push({ field: 'status', code: 'status_default' });
+  const gaps = base.gaps;
+  if (!model && !defaultModel) gaps.push('membership');
+  if (!ensembleIds.length) gaps.push('ensemble');
+  if (!entryDate) gaps.push('entryDate');
+  if (!status && !defaultStatus) gaps.push('status');
 
   const data: CreateData = {
     memberNumber,
     fields,
-    statusKey: status || context.defaultStatusKey,
+    statusKey: status || defaultStatus || context.defaultStatusKey,
     statusFrom: statusSince ?? entryDate ?? context.today,
-    modelKey: model ?? null,
+    modelKey: model || defaultModel,
     ensembleIds,
     guardian,
     consents,
@@ -288,11 +314,17 @@ function evaluateRow(row: StoredRow, context: ImportContext, lookup: Lookup, see
     customFields,
   };
   const key = nameKey(firstName, lastName, birthDate);
-  const inFile = !!firstName && !!lastName && seen.has(key);
-  if (firstName && lastName) seen.add(key);
-  if (inFile) errors.push({ field: 'lastName', code: 'duplicate_in_file' });
+  const samePersonRow = firstName && lastName ? firstRow(lookup.seenPersons, key, row.rowNumber) : undefined;
+  if (samePersonRow) errors.push({ field: IMPORT_PERSON_FIELD, code: 'duplicate_in_file', otherRow: samePersonRow });
   if (errors.length) return { ...base, state: 'error', errors, data };
   const duplicateOf = (memberNumber && byNumber.get(memberNumber.toLowerCase())) || samePerson(lookup, firstName, lastName, birthDate) || null;
   if (duplicateOf && (!row.included || (memberNumber && byNumber.has(memberNumber.toLowerCase())))) return { ...base, state: 'duplicate', errors, duplicateOf, data };
   return { ...base, state: 'ok', errors, duplicateOf, data };
+}
+
+export function countGaps(rows: readonly EvaluatedRow[], context: ImportContext): Record<ImportGap, number> {
+  const open = rows.filter((r) => r.state !== 'skipped');
+  const count = (gap: ImportGap) => open.filter((r) => r.gaps.includes(gap)).length;
+  const inFamily = open.filter((r) => r.gaps.includes('membership') && r.familyKey && context.acceptedFamilies[r.familyKey]).length;
+  return { membership: count('membership') - inFamily, ensemble: count('ensemble'), entryDate: count('entryDate'), status: count('status') };
 }

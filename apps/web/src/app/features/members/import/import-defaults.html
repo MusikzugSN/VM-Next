@@ -1,0 +1,53 @@
+@if (rows().length) {
+  <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-gaps">
+    <h2 id="h-gaps" class="text-title-large">{{ 'members.import.gaps.title' | transloco }}</h2>
+    <p class="text-body-medium text-muted-foreground">{{ 'members.import.gaps.intro' | transloco }}</p>
+    <ul class="flex flex-col gap-2">
+      @for (row of rows(); track row.gap) {
+        <li class="flex flex-col gap-2 rounded-small border px-3 py-2 md:flex-row md:items-center md:justify-between">
+          <span [id]="'gap-' + row.gap" [class.text-warning-ink]="row.count > 0">
+            @if (row.count) {
+              {{ 'members.import.gaps.' + row.gap | tPlural: row.count : { status: preview().defaultStatus?.name } }}
+            } @else {
+              {{ 'members.import.gaps.filled.' + row.gap | transloco }}
+            }
+          </span>
+          @if (row.gap === 'entryDate') {
+            <span class="flex flex-col gap-1">
+              <input
+                vm-input
+                type="date"
+                class="w-full md:w-64"
+                autocomplete="off"
+                [value]="row.value"
+                [disabled]="busy()"
+                [attr.aria-label]="'members.import.gaps.setAll.entryDate' | transloco"
+                [attr.aria-invalid]="dateProblem() ? 'true' : null"
+                [attr.aria-describedby]="dateProblem() ? 'gap-date-error' : 'gap-entryDate'"
+                (change)="set('entryDate', $any($event.target).value)"
+              />
+              @if (dateProblem()) {
+                <span vm-field-error id="gap-date-error" role="alert">{{ 'validation.date_in_future' | transloco }}</span>
+              }
+            </span>
+          } @else {
+            <select
+              vm-select
+              class="w-full md:w-64"
+              [value]="row.value"
+              [disabled]="busy()"
+              [attr.aria-label]="'members.import.gaps.setAll.' + row.gap | transloco"
+              [attr.aria-describedby]="'gap-' + row.gap"
+              (change)="set(row.gap, $any($event.target).value)"
+            >
+              <option value="">{{ 'members.import.gaps.none' | transloco }}</option>
+              @for (o of row.options; track o.value) {
+                <option [value]="o.value" [selected]="o.value === row.value">{{ o.label }}</option>
+              }
+            </select>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

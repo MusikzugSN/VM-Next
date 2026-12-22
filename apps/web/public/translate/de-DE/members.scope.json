@@ -79,7 +79,7 @@
     "intro": "Hier stehen alle Mitglieder, die du in deinen Ensembles sehen darfst, auch ohne Konto.",
     "create": "Mitglied anlegen",
     "search": "Mitglieder suchen",
-    "searchPlaceholder": "Name, E-Mail oder Mitgliedsnummer",
+    "searchPlaceholder": "Name, E-Mail oder Nummer",
     "allEnsembles": "Alle Ensembles",
     "status": "Status",
     "withoutExited": "Ohne Ausgetretene",
@@ -1215,7 +1215,8 @@
       "consentOptions": {
         "yes": "Erteilt",
         "no": "Nicht erteilt"
-      }
+      },
+      "defaultStatus": "Standardstatus verwenden ({{ name }})"
     },
     "filters": {
       "all": "Alle",
@@ -1233,24 +1234,28 @@
       "unchanged": "Unverändert",
       "skipped": "Übersprungen"
     },
+    "personErrors": {
+      "duplicate_in_file": "Diese Person steht schon in Zeile {{ row }}. Überspringe eine der beiden Zeilen."
+    },
     "errors": {
-      "required": "fehlt",
-      "invalid_date": "Datum ungültig",
-      "invalid_email": "E-Mail ungültig",
-      "unknown_value": "Wert nicht zugeordnet",
-      "guardian_required": "unter 18 Pflicht",
-      "too_long": "zu lang",
-      "duplicate_in_file": "steht doppelt in der Datei",
-      "invalid_value": "ungültig",
+      "required": "Dieses Feld ist ein Pflichtfeld.",
+      "invalid_date": "Dieses Datum gibt es nicht oder es passt nicht. Gib es als TT.MM.JJJJ ein.",
+      "invalid_email": "Diese E-Mail-Adresse ist ungültig.",
+      "unknown_value": "Dieser Wert ist keinem Eintrag zugeordnet. Ändere die Zuordnung.",
+      "guardian_required": "Unter 18 Jahren ist diese Angabe Pflicht.",
+      "too_long": "Die Eingabe ist zu lang.",
+      "duplicate_in_file": "Diese Nummer steht schon in Zeile {{ row }}.",
+      "invalid_value": "Dieser Wert ist ungültig.",
       "number_taken": "Diese Mitgliedsnummer ist schon vergeben.",
-      "invalid_number": "keine Zahl",
-      "invalid_format": "Format ungültig"
+      "invalid_number": "Dieser Wert ist keine Zahl.",
+      "invalid_format": "Das Format dieses Werts stimmt nicht."
     },
     "warnings": {
       "title": "Fehlende Pflichtinformationen",
-      "missing": "fehlt",
-      "guardian_missing": "unter 18, wird ohne erziehungsberechtigte Person angelegt",
-      "guardian_incomplete": "Vor- oder Nachname fehlt, wird nicht übernommen"
+      "guardian_missing": "Die Person ist unter 18 und wird ohne erziehungsberechtigte Person angelegt.",
+      "guardian_incomplete": "Vor- oder Nachname fehlt. Diese Person wird nicht übernommen.",
+      "entry_date_today": "Das Datum fehlt. Der Status beginnt heute.",
+      "status_default": "Der Wert ist nicht zugeordnet. Es gilt der Status „{{ status }}“."
     },
     "preview": {
       "title": "Prüfen",
@@ -1270,25 +1275,44 @@
       "none": "Die Datei enthält keine Zeilen.",
       "back": "Zuordnung ändern",
       "blocked": "Erst alle Fehler und Doppelten klären.",
-      "commitCreate": "{{ count }} Mitglieder anlegen",
-      "commitUpdate": "{{ count }} Mitglieder ergänzen",
-      "editTitle": "Zeile {{ row }} korrigieren"
+      "commitCreate": {
+        "one": "1 Mitglied anlegen",
+        "other": "{{ count }} Mitglieder anlegen"
+      },
+      "commitUpdate": {
+        "one": "1 Mitglied ergänzen",
+        "other": "{{ count }} Mitglieder ergänzen"
+      },
+      "editTitle": "Zeile {{ row }} korrigieren",
+      "dateHint": "Format: TT.MM.JJJJ"
     },
     "families": {
-      "title": "Familien-Mitgliedschaften",
-      "intro": "Diese Personen wohnen zusammen. Übernommen werden sie gemeinsam als „{{ model }}“.",
-      "accept": "Familie {{ names }} übernehmen"
+      "family": {
+        "title": "Familien",
+        "intro": "Diese Personen haben denselben Nachnamen und dieselbe Anschrift. Schalte ein, wer die gemeinsame Mitgliedschaft „{{ model }}“ bekommt."
+      },
+      "same-address": {
+        "title": "Gleiche Anschrift",
+        "intro": "Diese Personen haben dieselbe Anschrift, aber verschiedene Namen. Schalte die gemeinsame Mitgliedschaft „{{ model }}“ nur ein, wenn sie zusammengehören."
+      },
+      "accept": "„{{ model }}“ für {{ names }}"
     },
     "done": {
       "title": "Import übernommen",
       "summary": "Der Import ist fertig: angelegt {{ created }}, ergänzt {{ updated }}, nicht übernommen {{ skipped }}.",
       "rollbackUntil": "Rücknahme möglich bis {{ date }}, solange niemand die Mitglieder bearbeitet.",
       "formsHint": "Gib den neuen Mitgliedern die Einwilligungserklärung mit QR-Code und die Datenschutzhinweise. So sind Information und Einwilligung ein Schritt.",
-      "forms": "Serien-PDF für {{ count }} Mitglieder erzeugen",
+      "forms": {
+        "one": "Serien-PDF für 1 Mitglied erzeugen",
+        "other": "Serien-PDF für {{ count }} Mitglieder erzeugen"
+      },
       "formsIssued": "Formulare erzeugt.",
       "download": "Serien-PDF herunterladen",
       "toMembers": "Zur Mitgliederliste",
-      "again": "Weitere Datei importieren"
+      "again": "Weitere Datei importieren",
+      "formsGone": "Das bisherige Serien-PDF ist gelöscht. Ein neues Serien-PDF enthält neue Codes.",
+      "rolledBackTitle": "Import zurückgenommen",
+      "rolledBackText": "Die Änderungen aus {{ file }} sind rückgängig gemacht."
     },
     "history": {
       "title": "Bisherige Importe",
@@ -1308,7 +1332,13 @@
       "rollbackTitle": "Import zurücknehmen?",
       "rollbackText": "Alle Änderungen aus {{ file }} werden rückgängig gemacht; angelegte Mitglieder werden gelöscht.",
       "rolledBack": "Import zurückgenommen.",
-      "none": "Noch keine Importe."
+      "none": "Noch keine Importe.",
+      "blocked": {
+        "one": "Die Rücknahme ist nicht mehr möglich, weil 1 Mitglied geändert wurde.",
+        "other": "Die Rücknahme ist nicht mehr möglich, weil {{ count }} Mitglieder geändert wurden."
+      },
+      "expired": "Die Rücknahme war bis {{ date }} möglich.",
+      "showBlockers": "Geänderte Mitglieder anzeigen"
     },
     "createFields": {
       "created": "Die Felder sind angelegt: {{ count }}.",
@@ -1318,6 +1348,57 @@
         "too_many_options": "Die Spalte hat zu viele verschiedene Werte für eine Auswahl.",
         "no_options": "Die Spalte hat keine Werte für eine Auswahl.",
         "invalid_value": "Diese Spalte gibt es nicht."
+      }
+    },
+    "gaps": {
+      "title": "Fehlende Angaben",
+      "intro": "Du kannst eine Vorgabe für alle Zeilen setzen, in denen die Angabe fehlt.",
+      "none": "Keine Vorgabe",
+      "membership": {
+        "one": "1 Person bekommt keine Mitgliedschaft.",
+        "other": "{{ count }} Personen bekommen keine Mitgliedschaft."
+      },
+      "ensemble": {
+        "one": "1 Person gehört zu keinem Ensemble.",
+        "other": "{{ count }} Personen gehören zu keinem Ensemble."
+      },
+      "entryDate": {
+        "one": "1 Person hat kein Eintrittsdatum.",
+        "other": "{{ count }} Personen haben kein Eintrittsdatum."
+      },
+      "status": {
+        "one": "1 Person bekommt den Status „{{ status }}“.",
+        "other": "{{ count }} Personen bekommen den Status „{{ status }}“."
+      },
+      "filled": {
+        "membership": "Alle Personen haben eine Mitgliedschaft.",
+        "ensemble": "Alle Personen gehören zu einem Ensemble.",
+        "entryDate": "Alle Personen haben ein Eintrittsdatum.",
+        "status": "Alle Personen haben einen Status."
+      },
+      "setAll": {
+        "membership": "Mitgliedschaft für alle ohne Angabe",
+        "ensemble": "Ensemble für alle ohne Angabe",
+        "entryDate": "Eintrittsdatum für alle ohne Angabe",
+        "status": "Status für alle ohne Angabe"
+      }
+    },
+    "guardians": {
+      "title": "Erziehungsberechtigte",
+      "intro": "Diese Minderjährigen haben keine Angabe. Wähle aus, wer erziehungsberechtigt ist.",
+      "accept": "{{ name }} ist erziehungsberechtigt"
+    },
+    "blockers": {
+      "title": "Geänderte Mitglieder",
+      "failed": "Die geänderten Mitglieder lassen sich nicht laden.",
+      "text": "Diese Mitglieder wurden nach dem Import geändert. Deshalb lässt sich der Import nicht zurücknehmen. Ändere oder lösche die Mitglieder einzeln.",
+      "reasons": {
+        "edited": "Die Angaben wurden nach dem Import geändert.",
+        "guardian": "Die Person ist bei einem anderen Mitglied als erziehungsberechtigt eingetragen."
+      },
+      "hidden": {
+        "one": "1 weiteres Mitglied darfst du nicht sehen.",
+        "other": "{{ count }} weitere Mitglieder darfst du nicht sehen."
       }
     }
   },
@@ -1380,6 +1461,11 @@
     "development": {
       "start": "Bestand 01.01.",
       "entries": "Eintritte",
+      "withoutEntryDate": "Ohne Datum",
+      "withoutEntryDateHint": {
+        "one": "1 Mitglied wurde ohne Eintrittsdatum erfasst und zählt nicht als Eintritt.",
+        "other": "{{ count }} Mitglieder wurden ohne Eintrittsdatum erfasst und zählen nicht als Eintritte."
+      },
       "exits": "Austritte",
       "deaths": "Todesfälle",
       "end": "Bestand 31.12.",

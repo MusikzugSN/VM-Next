@@ -1,3 +1,4 @@
+import type { ImportDefaults } from '@vm-web/shared';
 import { sql } from 'drizzle-orm';
 import { check, index, int, json, mysqlTable, timestamp, varchar } from 'drizzle-orm/mysql-core';
 import { users } from '../users';
@@ -18,6 +19,8 @@ export const importRuns = mysqlTable(
     columns: json('columns').$type<string[]>().notNull(),
     mapping: json('mapping').$type<ImportMappingData>(),
     families: json('families').$type<Record<string, boolean>>(),
+    guardians: json('guardians').$type<Record<string, string[]>>(),
+    defaults: json('defaults').$type<ImportDefaults>(),
     createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
     createdByName: varchar('created_by_name', { length: 255 }),
     committedAt: timestamp('committed_at', { fsp: 6 }),

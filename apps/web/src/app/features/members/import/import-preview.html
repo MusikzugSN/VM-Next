@@ -19,18 +19,48 @@
   </nav>
 </section>
 
-@if (p.families.length && p.familyModel; as model) {
-  <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-families">
-    <h2 id="h-families" class="text-title-large">{{ 'members.import.families.title' | transloco }}</h2>
-    <p class="text-body-medium text-muted-foreground">{{ 'members.import.families.intro' | transloco: { model: model.name } }}</p>
+@if (p.mode === 'create' && p.state === 'validated') {
+  <vm-import-defaults [preview]="p" (changed)="changed.emit($event)" />
+}
+
+@if (p.familyModel; as model) {
+  @for (kind of familyKinds; track kind) {
+    @if (families(kind); as group) {
+      @if (group.length) {
+        <section vm-card class="flex flex-col gap-3 p-4 md:p-6" [attr.aria-labelledby]="'h-' + kind">
+          <h2 [id]="'h-' + kind" class="text-title-large">{{ 'members.import.families.' + kind + '.title' | transloco }}</h2>
+          <p class="text-body-medium text-muted-foreground">{{ 'members.import.families.' + kind + '.intro' | transloco: { model: model.name } }}</p>
+          <ul class="flex flex-col gap-2">
+            @for (f of group; track f.key) {
+              <li class="flex items-center justify-between gap-3 rounded-small border px-3 py-2">
+                <span>
+                  <span class="font-medium">{{ f.names.join(', ') }}</span>
+                  <span class="block text-body-small text-muted-foreground">{{ f.address }}</span>
+                </span>
+                <vm-switch [checked]="f.accepted" [label]="'members.import.families.accept' | transloco: { names: f.names.join(', '), model: model.name }" [disabled]="busy()" (toggled)="family(f.key, $event)" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+}
+
+@if (p.guardians.length) {
+  <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="h-guardians">
+    <h2 id="h-guardians" class="text-title-large">{{ 'members.import.guardians.title' | transloco }}</h2>
+    <p class="text-body-medium text-muted-foreground">{{ 'members.import.guardians.intro' | transloco }}</p>
     <ul class="flex flex-col gap-2">
-      @for (f of p.families; track f.key) {
-        <li class="flex items-center justify-between gap-3 rounded-small border px-3 py-2">
-          <span>
-            <span class="font-medium">{{ f.names.join(', ') }}</span>
-            <span class="block text-body-small text-muted-foreground">{{ f.address }}</span>
-          </span>
-          <vm-switch [checked]="f.accepted" [label]="'members.import.families.accept' | transloco: { names: f.names.join(', ') }" [disabled]="busy()" (toggled)="family(f.key, $event)" />
+      @for (child of p.guardians; track child.childRowId) {
+        <li class="flex flex-col gap-1 rounded-small border px-3 py-2">
+          <span class="font-medium">{{ child.childName }}</span>
+          @for (c of child.candidates; track c.rowId) {
+            <label class="flex min-h-target items-center gap-2">
+              <input vm-checkbox type="checkbox" [checked]="c.accepted" [disabled]="busy()" (change)="guardian(child.childRowId, c.rowId, $any($event.target).checked)" />
+              {{ 'members.import.guardians.accept' | transloco: { name: c.name } }}
+            </label>
+          }
         </li>
       }
     </ul>
@@ -56,15 +86,28 @@
           <td class="px-3 py-2"><span vm-badge [tone]="tone(r.state)">{{ 'members.import.states.' + r.state | transloco }}</span></td>
           <td class="px-3 py-2 text-body-small">
             @for (e of r.errors; track e.field + e.code) {
-              <span class="block text-destructive-ink">{{ fieldLabelKey(e.field) | transloco: { name: targetName(e.field) } }}: {{ 'members.import.errors.' + e.code | transloco }}</span>
-            }
-            @if (r.warnings.length && r.state !== 'skipped') {
-              <span class="block text-warning-ink">
-                {{ 'members.import.warnings.title' | transloco }}:
-                @for (w of r.warnings; track w.field + w.code; let last = $last) {
-                  {{ fieldLabelKey(w.field) | transloco: { name: targetName(w.field) } }}{{ w.code === 'missing' ? '' : ' (' + ('members.import.warnings.' + w.code | transloco) + ')' }}{{ last ? '' : ', ' }}
+              <span class="block text-destructive-ink">
+                @if (e.field === personField) {
+                  {{ 'members.import.personErrors.' + e.code | transloco: { row: e.otherRow } }}
+                } @else {
+                  {{ fieldLabelKey(e.field) | transloco: { name: targetName(e.field) } }}: {{ 'members.import.errors.' + e.code | transloco: { row: e.otherRow } }}
                 }
               </span>
+            }
+            @if (r.state !== 'skipped') {
+              @if (missing(r); as fields) {
+                @if (fields.length) {
+                  <span class="block text-warning-ink">
+                    {{ 'members.import.warnings.title' | transloco }}:
+                    @for (w of fields; track w.field; let last = $last) {
+                      {{ fieldLabelKey(w.field) | transloco: { name: targetName(w.field) } }}{{ last ? '' : ', ' }}
+                    }
+                  </span>
+                }
+              }
+              @for (w of notes(r); track w.field + w.code) {
+                <span class="block text-warning-ink">{{ fieldLabelKey(w.field) | transloco }}: {{ 'members.import.warnings.' + w.code | transloco: { status: effectiveStatus() } }}</span>
+              }
             }
             @if (r.duplicateOf; as d) {
               <span class="block">{{ 'members.import.preview.duplicateOf' | transloco }} <a [routerLink]="memberPath(d.id)">{{ d.name }} ({{ d.memberNumber }})</a></span>
@@ -111,20 +154,11 @@
       <span class="text-body-medium text-warning-ink">{{ 'members.import.preview.blocked' | transloco }}</span>
     }
     <button vm-button variant="filled" type="button" [zDisabled]="blocked() || nothing()" [zLoading]="busy()" (click)="commit()">
-      {{ (p.mode === 'create' ? 'members.import.preview.commitCreate' : 'members.import.preview.commitUpdate') | transloco: { count: p.counts.ok } }}
+      {{ (p.mode === 'create' ? 'members.import.preview.commitCreate' : 'members.import.preview.commitUpdate') | tPlural: p.counts.ok }}
     </button>
   </span>
 </div>
 
 @if (editRow(); as row) {
-  <vm-form-dialog [(open)]="editOpen" titleKey="members.import.preview.editTitle" [titleParams]="{ row: row.rowNumber }" [busy]="busy()" (submitted)="saveEdit()">
-    <div class="grid gap-3 sm:grid-cols-2">
-      @for (entry of editValues() | keyvalue; track entry.key) {
-        <label vm-field>
-          <span vm-field-label>{{ fieldLabelKey(entry.key) | transloco: { name: targetName(entry.key) } }}</span>
-          <input vm-input type="text" [value]="entry.value" (input)="setEdit(entry.key, $any($event.target).value)" />
-        </label>
-      }
-    </div>
-  </vm-form-dialog>
+  <vm-import-row-dialog [(open)]="editOpen" [runId]="p.runId" [row]="row" [targetNames]="targetNames()" (saved)="changed.emit($event)" />
 }

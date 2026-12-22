@@ -350,7 +350,11 @@ export const API_ROUTES = {
     preview: get(':runId/preview'),
     resolveRow: post(':runId/resolve-row'),
     acceptFamily: post(':runId/accept-family'),
+    acceptGuardian: post(':runId/accept-guardian'),
+    setDefaults: post(':runId/set-defaults'),
     commit: post(':runId/commit'),
+    result: get(':runId/result'),
+    rollbackBlockers: get(':runId/rollback-blockers'),
     rollback: post(':runId/rollback'),
   },
 

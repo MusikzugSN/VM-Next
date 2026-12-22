@@ -172,6 +172,7 @@ export class ReportsService {
         const figures = [
           [d.rows.start, r.startCount],
           [d.rows.entries, r.entries],
+          ...(r.withoutEntryDate ? [[d.rows.withoutEntryDate, r.withoutEntryDate]] : []),
           [d.rows.exits, r.exits],
           [d.rows.deaths, r.deaths],
           [d.rows.end, r.endCount],

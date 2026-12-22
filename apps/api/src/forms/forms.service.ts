@@ -147,6 +147,7 @@ export class FormsService implements OnModuleInit {
     const today = this.scope.today();
     let chosen: Awaited<ReturnType<FormsRepository["candidates"]>>;
     let ensembleName: string | null = null;
+    const importRunId = body.kind === "import" ? body.importRunId : null;
     if (body.kind === "open-consents")
       chosen = await this.openConsentMembers(access, today);
     else if (body.kind === "ensemble") {
@@ -242,6 +243,7 @@ export class FormsService implements OnModuleInit {
           kind,
           ensembleId: body.kind === "ensemble" ? body.ensembleId : null,
           ensembleName,
+          importRunId,
           createdBy: user.id,
           createdByName: user.name,
           pdfKey,

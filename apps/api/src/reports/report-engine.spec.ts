@@ -76,6 +76,13 @@ describe('report engine', () => {
     expect(result.startCount + result.entries - result.exits - result.deaths).toBe(result.endCount);
   });
 
+  it('lists members without entry date apart from the entries (V-36)', () => {
+    const imported = member({ entryDate: null, statuses: [{ statusKey: 'active', validFrom: '2026-12-01', validTo: null, exitReasonKey: null }] });
+    const result = development([member(), imported], 2026, DEFAULT_STATUTE_CONTENT, EXITED);
+    expect(result).toMatchObject({ startCount: 1, entries: 0, withoutEntryDate: 1, endCount: 2 });
+    expect(development([imported], 2025, DEFAULT_STATUTE_CONTENT, EXITED).withoutEntryDate).toBe(0);
+  });
+
   it('groups the age structure and reports average, youngest and oldest (V-37)', () => {
     const result = ageStructure([member({ birthDate: '2016-01-01' }), member({ birthDate: '1956-01-01', gender: 'male' }), member({ birthDate: null })], '2026-12-31', EXITED);
     expect(result).toMatchObject({ withoutBirthDate: 1, averageAge: 40, youngest: 10, oldest: 70 });

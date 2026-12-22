@@ -4,7 +4,7 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import type { ImportMappingResponse, ImportPreviewResponse } from '@vm-web/shared';
+import { NO_IMPORT_DEFAULTS, type ImportMappingResponse, type ImportPreviewResponse } from '@vm-web/shared';
 import { of } from 'rxjs';
 
 import global from '../../../../../public/translate/de-DE/global.json';
@@ -25,6 +25,7 @@ const OPTION = '01900000-0000-7000-8000-000000001305';
 const mapping: ImportMappingResponse = {
   runId: RUN,
   mode: 'create',
+  state: 'uploaded',
   fileName: 'mitglieder.csv',
   rowCount: 2,
   columns: [
@@ -40,6 +41,7 @@ const mapping: ImportMappingResponse = {
     { key: `field:${FIELD}`, kind: 'custom', required: false, label: 'Jackengröße', fieldType: 'select' },
   ],
   values: { gender: [], status: [], model: [], ensembles: [{ value: ENSEMBLE, label: 'Hauptorchester' }], consent: [], fields: { [`field:${FIELD}`]: [{ value: OPTION, label: 'M' }] } },
+  defaultStatus: { key: 'active', name: 'Aktiv' },
   canCreateFields: true,
   valueMapping: {},
 };
@@ -51,6 +53,11 @@ const preview = (state: ImportPreviewResponse['rows'][number]['state']): ImportP
   counts: { ok: state === 'ok' ? 1 : 0, error: state === 'error' ? 1 : 0, duplicate: 0, unmatched: 0, unchanged: 0, skipped: 0, families: 0 },
   families: [],
   familyModel: null,
+  guardians: [],
+  gaps: { membership: 0, ensemble: 0, entryDate: 0, status: 0 },
+  defaults: NO_IMPORT_DEFAULTS,
+  defaultOptions: { models: [{ value: 'active', label: 'Aktive' }], ensembles: [], statuses: [] },
+  defaultStatus: { key: 'active', name: 'Aktiv' },
   rows: [{ id: ROW, rowNumber: 2, state, name: 'Kim Kind', values: { firstName: 'Kim', lastName: 'Kind' }, errors: state === 'error' ? [{ field: 'guardianLastName', code: 'guardian_required' }] : [], warnings: [], duplicateOf: null, matched: null, changes: [], familyKey: null }],
 });
 
@@ -103,12 +110,74 @@ describe('Import (V-52, V-53)', () => {
     fixture.componentRef.setInput('preview', preview('error'));
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Erziehungsberechtigte Person: Nachname: unter 18 Pflicht');
+    expect(el.textContent).toContain('Erziehungsberechtigte Person: Nachname: Unter 18 Jahren ist diese Angabe Pflicht.');
     const commit = button(el, '0 Mitglieder anlegen');
     expect(commit.disabled || commit.getAttribute('aria-disabled') === 'true').toBe(true);
     button(el, 'Überspringen').click();
     await fixture.whenStable();
     expect(post).toHaveBeenCalledWith(expect.stringContaining(`/member-import/${RUN}/resolve-row`), { action: 'skip', rowId: ROW }, expect.anything());
+  });
+
+  it('corrects a row field by field and stays open while errors remain (V-53)', async () => {
+    const broken = preview('error');
+    broken.rows[0].values = { street: 'Weg 1', birthDate: '31.02.2010', lastName: 'Kind', firstName: 'Kim' };
+    broken.rows[0].errors = [{ field: 'birthDate', code: 'invalid_date' }, { field: 'person', code: 'duplicate_in_file', otherRow: 4 }];
+    let answer = broken;
+    const post = await setup(vi.fn(() => of(answer)));
+    const fixture = TestBed.createComponent(ImportPreview);
+    fixture.componentRef.setInput('preview', broken);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Diese Person steht schon in Zeile 4.');
+    button(fixture.nativeElement as HTMLElement, 'Korrigieren').click();
+    await fixture.whenStable();
+    const dialog = () => document.querySelector('[role="dialog"]') as HTMLElement;
+    expect([...dialog().querySelectorAll('[vm-field-label]')].map((l) => l.textContent?.trim())).toEqual(['Vorname', 'Nachname', 'Geburtsdatum', 'Straße']);
+    const date = dialog().querySelector('[aria-invalid="true"]') as HTMLInputElement;
+    expect(date.value).toBe('31.02.2010');
+    expect(document.getElementById(date.getAttribute('aria-describedby')?.split(' ')[0] ?? '')?.textContent).toContain('TT.MM.JJJJ');
+    const submit = () => dialog().querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    submit();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(dialog()).not.toBeNull();
+    answer = preview('ok');
+    submit();
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+  });
+
+  it('names missing data and sets a default for all rows (V-53)', async () => {
+    const post = await setup();
+    const fixture = TestBed.createComponent(ImportPreview);
+    fixture.componentRef.setInput('preview', { ...preview('ok'), gaps: { membership: 20, ensemble: 0, entryDate: 0, status: 1 } });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('20 Personen bekommen keine Mitgliedschaft.');
+    expect(el.textContent).toContain('1 Person bekommt den Status „Aktiv“.');
+    const select = el.querySelector('select') as HTMLSelectElement;
+    select.value = 'active';
+    select.dispatchEvent(new Event('change'));
+    expect(post).toHaveBeenCalledWith(expect.stringContaining('/set-defaults'), { ...NO_IMPORT_DEFAULTS, modelKey: 'active' }, expect.anything());
+  });
+
+  it('separates families from people at the same address and offers guardians (V-3, V-9)', async () => {
+    const post = await setup();
+    const fixture = TestBed.createComponent(ImportPreview);
+    fixture.componentRef.setInput('preview', {
+      ...preview('ok'),
+      familyModel: { key: 'family', name: 'Familie' },
+      families: [
+        { key: 'a', kind: 'family', address: 'Weg 1', names: ['A Fam', 'B Fam'], accepted: false },
+        { key: 'b', kind: 'same-address', address: 'Weg 2', names: ['C Eins', 'D Zwei'], accepted: false },
+      ],
+      guardians: [{ childRowId: ROW, childName: 'Kim Kind', candidates: [{ rowId: FIELD, name: 'Petra Kind', accepted: false }] }],
+    });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect([...el.querySelectorAll('h2')].map((h) => h.textContent?.trim())).toEqual(['Prüfen', 'Familien', 'Gleiche Anschrift', 'Erziehungsberechtigte']);
+    const check = el.querySelector('input[type=checkbox]') as HTMLInputElement;
+    check.click();
+    expect(post).toHaveBeenCalledWith(expect.stringContaining('/accept-guardian'), { childRowId: ROW, guardianRowId: FIELD, accept: true }, expect.anything());
   });
 
   it('commits a clean preview', async () => {
@@ -118,7 +187,7 @@ describe('Import (V-52, V-53)', () => {
     const committed = vi.fn();
     fixture.componentInstance.committed.subscribe(committed);
     await fixture.whenStable();
-    button(fixture.nativeElement as HTMLElement, '1 Mitglieder anlegen').click();
+    button(fixture.nativeElement as HTMLElement, '1 Mitglied anlegen').click();
     await fixture.whenStable();
     await vi.waitFor(() => expect(committed).toHaveBeenCalledWith(expect.objectContaining({ created: 1 })));
     expect(post).toHaveBeenCalledWith(expect.stringContaining(`/member-import/${RUN}/commit`), {}, expect.anything());
@@ -147,8 +216,12 @@ describe('Import (V-52, V-53)', () => {
   it('checks new fields before sending and names errors per column (V-2, V-52)', () => {
     const drafts = { 2: newFieldDraft(mapping.columns[2], ''), 3: { ...newFieldDraft(mapping.columns[3], 'Bestellung der Vereinsjacken'), name: 'gruppe' } };
     expect(drafts[2]).toEqual({ name: 'Gruppe', type: 'select', purpose: '' });
-    expect(newFieldProblems([2, 3], drafts)).toEqual({ 2: { purpose: 'too_small' }, 3: { name: 'name_taken' } });
-    expect(errorsByColumn([2, 3], [{ path: '/body/fields/1/name', code: 'name_taken' }])).toEqual({ 3: { name: 'name_taken' } });
+    expect(newFieldProblems([2, 3], drafts)).toEqual({ 2: { purpose: 'required' }, 3: { name: 'name_taken' } });
+    const short = { ...drafts, 2: { ...drafts[2], purpose: '  123456789 ' } };
+    expect(newFieldProblems([2], short)).toEqual({ 2: { purpose: 'purpose_too_short' } });
+    expect(newFieldProblems([2], { 2: { ...drafts[2], purpose: '1234567890' } })).toEqual({});
+    expect(errorsByColumn([2, 3], short, [{ path: '/body/fields/0/purpose', code: 'too_small' }])).toEqual({ 2: { purpose: 'purpose_too_short' } });
+    expect(errorsByColumn([2, 3], drafts, [{ path: '/body/fields/1/name', code: 'name_taken' }])).toEqual({ 3: { name: 'name_taken' } });
   });
 
   it('creates a new field when checking and maps the column and its values to it (V-2, V-52)', async () => {

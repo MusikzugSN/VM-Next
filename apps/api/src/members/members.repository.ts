@@ -451,21 +451,25 @@ export class MembersRepository {
       const member = await lockMember(tx, memberId);
       if (!member) return "not-found";
       check(member);
-      await tx
-        .update(memberRelations)
-        .set({
-          guardianMemberId: null,
-          firstName: member.firstName,
-          lastName: member.lastName,
-          phone: member.mobile ?? member.phone,
-          email: member.email,
-          street: member.street,
-          postalCode: member.postalCode,
-          city: member.city,
-        })
-        .where(eq(memberRelations.guardianMemberId, memberId));
+      await keepGuardianAsPerson(tx, member);
       await tx.delete(members).where(eq(members.id, memberId));
       return { firstName: member.firstName, lastName: member.lastName };
     });
   }
+}
+
+export async function keepGuardianAsPerson(tx: Tx, member: typeof members.$inferSelect): Promise<void> {
+  await tx
+    .update(memberRelations)
+    .set({
+      guardianMemberId: null,
+      firstName: member.firstName,
+      lastName: member.lastName,
+      phone: member.mobile ?? member.phone,
+      email: member.email,
+      street: member.street,
+      postalCode: member.postalCode,
+      city: member.city,
+    })
+    .where(eq(memberRelations.guardianMemberId, member.id));
 }

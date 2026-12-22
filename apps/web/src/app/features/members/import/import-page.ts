@@ -13,12 +13,13 @@ import {
   importHistoryResponseSchema,
   importMappingResponseSchema,
   importPreviewResponseSchema,
+  importResultResponseSchema,
   importUploadResponseSchema,
   issueBatchResponseSchema,
-  type ImportCommitResponse,
   type ImportMappingResponse,
   type ImportMode,
   type ImportPreviewResponse,
+  type ImportResultResponse,
 } from '@vm-web/shared';
 import { VmBadge, VmButton, VmCard, VmTable } from '@vm-web/ui';
 import { firstValueFrom } from 'rxjs';
@@ -27,8 +28,10 @@ import { ActionRunner, ConfirmService } from '../../../core/actions/action-runne
 import { ApiClient } from '../../../core/api/api-client';
 import { SessionStore } from '../../../core/auth/session.store';
 import { isApiProblem } from '../../../core/api/api-problem';
+import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { readCsvFile, type CsvTable } from '../../../shared/csv/csv';
 import { importFileProblem, importUploadBody, withoutLongCells, type IgnoredCell, type ImportFileProblem } from './import-file';
+import { ImportBlockersDialog } from './import-blockers-dialog';
 import { ImportMapping } from './import-mapping';
 import { ImportPreview } from './import-preview';
 import { BackLink } from '../../../shared/ui/back-link';
@@ -41,7 +44,7 @@ export function targetNamesOf(targets: ImportMappingResponse['targets']): Record
 
 @Component({
   selector: 'vm-import-page',
-  imports: [BackLink, TranslocoPipe, DatePipe, RouterLink, NgIcon, VmBadge, VmButton, VmCard, VmTable, ImportMapping, ImportPreview],
+  imports: [BackLink, TranslocoPipe, DatePipe, RouterLink, NgIcon, VmBadge, VmButton, VmCard, VmTable, PluralPipe, ImportBlockersDialog, ImportMapping, ImportPreview],
   viewProviders: [provideIcons({ lucideCircleAlert })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-page.html',
@@ -71,8 +74,9 @@ export class ImportPage {
   protected readonly step = signal<Step>('start');
   protected readonly mapping = signal<ImportMappingResponse | null>(null);
   protected readonly preview = signal<ImportPreviewResponse | null>(null);
-  protected readonly result = signal<ImportCommitResponse | null>(null);
-  protected readonly batchId = signal<string | null>(null);
+  protected readonly result = signal<ImportResultResponse | null>(null);
+  protected readonly blockedRun = signal<string | null>(null);
+  protected readonly blockersOpen = signal(false);
   protected readonly history = rxResource({ stream: () => this.api.get(apiUrl('memberImport', 'history'), importHistoryResponseSchema) });
   protected readonly createdMapping = signal<ImportMappingResponse | null>(null);
   protected readonly targetNames = computed(() => targetNamesOf((this.createdMapping() ?? this.mapping())?.targets ?? []));
@@ -127,10 +131,15 @@ export class ImportPage {
     this.step.set('mapping');
   }
 
-  protected committed(result: ImportCommitResponse): void {
-    this.result.set(result);
-    this.step.set('done');
+  protected async committed(): Promise<void> {
+    const run = this.run();
+    if (run) await this.loadResult(run);
     this.history.reload();
+  }
+
+  protected showBlockers(runId: string): void {
+    this.blockedRun.set(runId);
+    this.blockersOpen.set(true);
   }
 
   protected async issueForms(): Promise<void> {
@@ -140,13 +149,23 @@ export class ImportPage {
       busy: this.busy,
       success: { key: 'members.import.done.formsIssued' },
     });
-    if (done) this.batchId.set(done.value.batchId);
+    if (done) await this.loadResult(run);
   }
 
   protected async rollback(id: string, fileName: string): Promise<void> {
     if (!(await this.confirm.confirm('members.import.history.rollbackTitle', 'members.import.history.rollbackText', { file: fileName }, 'members.import.history.rollback'))) return;
-    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('memberImport', 'rollback', { runId: id }), {}), { success: { key: 'members.import.history.rolledBack' } });
-    if (done) this.history.reload();
+    const done = await this.actions.runOnce(() => this.api.postVoid(apiUrl('memberImport', 'rollback', { runId: id }), {}), {
+      success: { key: 'members.import.history.rolledBack' },
+      onProblem: (problem) => {
+        if (!isApiProblem(problem) || problem.code !== 'import-rollback-blocked') return false;
+        this.showBlockers(id);
+        this.history.reload();
+        return true;
+      },
+    });
+    if (!done) return;
+    this.history.reload();
+    if (this.run() === id) await this.loadResult(id);
   }
 
   private reset(): void {
@@ -155,7 +174,6 @@ export class ImportPage {
     this.createdMapping.set(null);
     this.preview.set(null);
     this.result.set(null);
-    this.batchId.set(null);
     this.clearFile();
   }
 
@@ -168,21 +186,33 @@ export class ImportPage {
   }
 
   private async open(run: string): Promise<void> {
-    const preview = await firstValueFrom(this.api.get(apiUrl('memberImport', 'preview', { runId: run }), importPreviewResponseSchema)).catch((error: unknown) => error);
-    await this.loadMapping(run);
-    if (isApiProblem(preview)) {
-      this.step.set(preview.code === 'import-not-ready' ? 'mapping' : 'start');
-      return;
-    }
-    const p = preview as ImportPreviewResponse;
-    this.preview.set(p);
-    this.step.set(p.state === 'validated' ? 'preview' : 'start');
+    this.preview.set(null);
+    this.result.set(null);
+    const mapping = await this.loadMapping(run);
+    if (this.run() !== run) return;
+    if (!mapping) this.step.set('start');
+    else if (mapping.state === 'uploaded') this.step.set('mapping');
+    else if (mapping.state === 'validated') await this.loadPreview(run);
+    else await this.loadResult(run);
   }
 
-  private async loadMapping(run: string): Promise<void> {
-    const done = await this.actions.run(() => firstValueFrom(this.api.get(apiUrl('memberImport', 'mapping', { runId: run }), importMappingResponseSchema)));
-    if (!done) return;
+  private async loadPreview(run: string): Promise<void> {
+    const done = await this.actions.runOnce(() => this.api.get(apiUrl('memberImport', 'preview', { runId: run }), importPreviewResponseSchema));
+    if (done && this.run() === run) this.checked(done.value);
+  }
+
+  private async loadResult(run: string): Promise<void> {
+    const done = await this.actions.runOnce(() => this.api.get(apiUrl('memberImport', 'result', { runId: run }), importResultResponseSchema));
+    if (!done || this.run() !== run) return;
+    this.result.set(done.value);
+    this.step.set('done');
+  }
+
+  private async loadMapping(run: string): Promise<ImportMappingResponse | null> {
+    const done = await this.actions.runOnce(() => this.api.get(apiUrl('memberImport', 'mapping', { runId: run }), importMappingResponseSchema));
+    if (!done || this.run() !== run) return null;
     this.createdMapping.set(null);
     this.mapping.set(done.value);
+    return done.value;
   }
 }

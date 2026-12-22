@@ -18,7 +18,7 @@ registerLocaleData(localeDe);
 
 const ANNA = '01900000-0000-7000-8000-000000000001';
 const counts = (female = 0, male = 0) => ({ female, male, diverse: 0, unknown: 0 });
-const development: DevelopmentResponse = { complete: true, year: 2026, startCount: 241, endCount: 248, entries: 19, exits: 9, deaths: 3, net: 7, exitReasons: [{ key: 'relocation', name: 'Umzug', count: 4 }] };
+const development: DevelopmentResponse = { complete: true, year: 2026, startCount: 241, endCount: 248, entries: 19, withoutEntryDate: 0, exits: 9, deaths: 3, net: 7, exitReasons: [{ key: 'relocation', name: 'Umzug', count: 4 }] };
 const voting: VotingListResponse = {
   complete: false,
   date: '2027-03-13',

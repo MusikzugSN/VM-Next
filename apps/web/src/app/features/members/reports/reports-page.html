@@ -82,10 +82,12 @@
             @for (bar of [
               { key: 'start', from: 0, value: d.startCount, tone: 'bg-primary' },
               { key: 'entries', from: d.startCount, value: d.entries, tone: 'bg-success' },
-              { key: 'exits', from: d.startCount + d.entries - d.exits, value: d.exits, tone: 'bg-destructive' },
-              { key: 'deaths', from: d.startCount + d.entries - d.exits - d.deaths, value: d.deaths, tone: 'bg-destructive' },
+              { key: 'withoutEntryDate', from: d.startCount + d.entries, value: d.withoutEntryDate, tone: 'bg-success' },
+              { key: 'exits', from: d.startCount + d.entries + d.withoutEntryDate - d.exits, value: d.exits, tone: 'bg-destructive' },
+              { key: 'deaths', from: d.startCount + d.entries + d.withoutEntryDate - d.exits - d.deaths, value: d.deaths, tone: 'bg-destructive' },
               { key: 'end', from: 0, value: d.endCount, tone: 'bg-primary' }
             ]; track bar.key) {
+              @if (bar.key !== 'withoutEntryDate' || bar.value) {
               <div class="grid grid-cols-[8rem_minmax(0,1fr)_3rem] items-center gap-3 text-body-medium" aria-hidden="true">
                 <span>{{ 'members.reports.development.' + bar.key | transloco }}</span>
                 <div class="h-4">
@@ -93,8 +95,12 @@
                 </div>
                 <span class="text-end tabular-nums">{{ bar.value }}</span>
               </div>
+              }
             }
           </div>
+          @if (d.withoutEntryDate) {
+            <p class="text-body-medium text-warning-ink">{{ 'members.reports.development.withoutEntryDateHint' | tPlural: d.withoutEntryDate }}</p>
+          }
           @if (d.exitReasons.length) {
             <div vm-card class="p-4">
               <h2 class="text-title-medium">{{ 'members.reports.development.reasons' | transloco }}</h2>

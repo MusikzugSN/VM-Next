@@ -121,6 +121,7 @@ export class FormsRepository {
       kind: BatchKind;
       ensembleId: string | null;
       ensembleName: string | null;
+      importRunId: string | null;
       createdBy: string;
       createdByName: string;
       pdfKey: string;

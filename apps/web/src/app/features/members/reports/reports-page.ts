@@ -26,6 +26,7 @@ import {
 import { VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable } from '@vm-web/ui';
 import { of, type Observable } from 'rxjs';
 
+import { PluralPipe } from '../../../core/i18n/plural.pipe';
 import { ApiClient } from '../../../core/api/api-client';
 import { PageProblem } from '../../../shared/ui/page-problem';
 import { AgeGroupLabel } from '../ui/age-group-label';
@@ -36,7 +37,7 @@ const DATELESS_REPORTS: readonly ReportKey[] = ['data-quality'];
 
 @Component({
   selector: 'vm-reports-page',
-  imports: [DownloadMenu, RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem, AgeGroupLabel],
+  imports: [PluralPipe, DownloadMenu, RouterLink, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmCard, VmField, VmFieldLabel, VmInput, VmSelect, VmTable, PageProblem, AgeGroupLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reports-page.html',
 })
@@ -96,7 +97,7 @@ export class ReportsPage {
 
   protected readonly developmentMax = computed(() => {
     const d = this.development.value();
-    return d ? Math.max(1, d.startCount + d.entries, d.endCount) : 1;
+    return d ? Math.max(1, d.startCount + d.entries + d.withoutEntryDate, d.endCount) : 1;
   });
   protected readonly ageMax = computed(() => Math.max(1, ...(this.ageStructure.value()?.groups.map((g) => g.total) ?? [])));
 

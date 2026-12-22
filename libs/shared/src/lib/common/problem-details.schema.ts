@@ -50,6 +50,7 @@ export const problemCodeSchema = z.enum([
   'import-invalid-file',
   'import-not-ready',
   'import-rollback-blocked',
+  'import-rollback-expired',
   'internal-error',
 ]);
 export type ProblemCode = z.infer<typeof problemCodeSchema>;

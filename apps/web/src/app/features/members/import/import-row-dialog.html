@@ -1,0 +1,27 @@
+<vm-form-dialog [(open)]="open" titleKey="members.import.preview.editTitle" [titleParams]="{ row: row().rowNumber }" [busy]="busy()" (submitted)="save()">
+  @for (e of rowErrors(); track e.code) {
+    <p role="alert" class="rounded-small bg-destructive-soft p-3 text-destructive-ink">{{ 'members.import.personErrors.' + e.code | transloco: { row: e.otherRow } }}</p>
+  }
+  <div class="grid gap-3 sm:grid-cols-2">
+    @for (field of fields(); track field) {
+      <label vm-field>
+        <span vm-field-label>{{ fieldKey(field) | transloco: { name: targetNames()[field] ?? '' } }}</span>
+        <input
+          vm-input
+          type="text"
+          autocomplete="off"
+          [value]="values()[field] ?? ''"
+          (input)="set(field, $any($event.target).value)"
+          [attr.aria-invalid]="error(field) ? 'true' : null"
+          [attr.aria-describedby]="describedBy(field)"
+        />
+        @if (error(field); as e) {
+          <span vm-field-error [id]="'import-error-' + field">{{ 'members.import.errors.' + e.code | transloco: { row: e.otherRow } }}</span>
+        }
+        @if (isDate(field)) {
+          <span class="text-body-small text-muted-foreground" [id]="'import-hint-' + field">{{ 'members.import.preview.dateHint' | transloco }}</span>
+        }
+      </label>
+    }
+  </div>
+</vm-form-dialog>

@@ -2615,7 +2615,7 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `GET /internal/v1/member-import/{runId}/mapping`
 
-- **Response:** `{ "runId", "mode", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct", "suggestedType" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent" | "custom", "required", "label", "fieldType" | null }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }], "fields": { "field:<id>": [{ "value", "label" }] } }, "canCreateFields", "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`. Eigene Felder (V-2) haben den Schlüssel `field:<id>`; `suggestedType` ist der vorgeschlagene Feldtyp für eine neue Spalte, `canCreateFields` = Recht `member.settings`.
+- **Response:** `{ "runId", "mode", "state", "fileName", "rowCount", "columns": [{ "index", "header", "target", "samples", "distinct", "suggestedType" }], "targets": [{ "key", "kind": "text" | "date" | "value" | "consent" | "custom", "required", "label", "fieldType" | null }], "values": { "gender" | "status" | "model" | "ensembles" | "consent": [{ "value", "label" }], "fields": { "field:<id>": [{ "value", "label" }] } }, "defaultStatus": { "key", "name" } | null, "canCreateFields", "valueMapping" }`. `target` ist die gespeicherte Zuordnung oder ein Vorschlag aus dem Spaltennamen; Ensembles nur die eigenen mit `member.write`. Eigene Felder (V-2) haben den Schlüssel `field:<id>`; `suggestedType` ist der vorgeschlagene Feldtyp für eine neue Spalte, `canCreateFields` = Recht `member.settings`.
 
 #### `POST /internal/v1/member-import/{runId}/set-mapping`
 
@@ -2628,11 +2628,14 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `GET /internal/v1/member-import/{runId}/preview?filter=all|error|duplicate|family|unmatched|ok`
 
-- **Response:** `{ "runId", "mode", "state", "counts": { "ok", "error", "duplicate", "unmatched", "unchanged", "skipped", "families" }, "families": [{ "key", "address", "names", "accepted" }], "familyModel", "rows": [{ "id", "rowNumber", "state", "name", "values", "errors": [{ "field", "code" }], "duplicateOf", "matched", "changes": [{ "field", "before", "after" }], "familyKey" }] }`. Wird bei jedem Aufruf aus den Rohdaten neu berechnet.
+- **Response:** `{ "runId", "mode", "state", "counts": { "ok", "error", "duplicate", "unmatched", "unchanged", "skipped", "families" }, "families": [{ "key", "kind": "family" | "same-address", "address", "names", "accepted" }], "familyModel", "guardians": [{ "childRowId", "childName", "candidates": [{ "rowId", "name", "accepted" }] }], "gaps": { "membership", "ensemble", "entryDate", "status" }, "defaults", "defaultOptions": { "models", "ensembles", "statuses" }, "defaultStatus", "rows": [{ "id", "rowNumber", "state", "name", "values", "errors": [{ "field", "code", "otherRow"? }], "warnings": [{ "field", "code" }], "duplicateOf", "matched", "changes": [{ "field", "before", "after" }], "familyKey" }] }`. Wird bei jedem Aufruf aus den Rohdaten neu berechnet. Das Feld `person` steht für die ganze Zeile (Person doppelt in der Datei), `otherRow` nennt die Zeile, in der sie zuerst vorkommt. `gaps` zählt die nicht übersprungenen Zeilen ohne die Angabe.
 
-#### `POST …/{runId}/resolve-row` · `POST …/{runId}/accept-family`
+#### `POST …/{runId}/resolve-row` · `accept-family` · `accept-guardian` · `set-defaults`
 
-- **resolve-row:** `{ "action": "skip" | "include", "rowId" }` oder `{ "action": "edit", "rowId", "values": { "<Feld>": "<Wert>" | null } }` · **accept-family:** `{ "familyKey", "accept" }` · beide antworten wie `preview`.
+- **resolve-row:** `{ "action": "skip" | "include", "rowId" }` oder `{ "action": "edit", "rowId", "values": { "<Feld>": "<Wert>" | null } }` · **accept-family:** `{ "familyKey", "accept" }`
+- **accept-guardian:** `{ "childRowId", "guardianRowId", "accept" }`, nur Vorschläge aus `guardians` (sonst `400`)
+- **set-defaults:** `{ "modelKey" | null, "ensembleIds", "statusKey" | null, "entryDate" | null }`, gilt für alle Zeilen ohne die Angabe. `400` bei Gruppenmodell, fremdem Ensemble, unbekanntem Status oder Datum in der Zukunft
+- Alle antworten wie `preview`. Die letzten drei gibt es nur im Modus `create` (`409 import-not-ready`).
 
 #### `POST /internal/v1/member-import/{runId}/commit`
 
@@ -2640,11 +2643,19 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 
 #### `POST /internal/v1/member-import/{runId}/rollback`
 
-- **Response:** `204` · **Fehler:** `409 import-rollback-blocked` (Frist vorbei, oder Mitglieder danach bearbeitet: `errors` mit `/members/<id>`, Code `edited`).
+- **Response:** `204` · **Fehler:** `409 import-rollback-expired` (Frist vorbei), `409 import-rollback-blocked` (Mitglieder danach bearbeitet oder anderswo als erziehungsberechtigt verknüpft: `errors` mit `/members/<id>`, Code `edited`).
+
+#### `GET /internal/v1/member-import/{runId}/rollback-blockers`
+
+- **Response:** `{ "items": [{ "memberId", "name", "memberNumber", "reason": "edited" | "guardian" }], "hiddenCount" }`. Namen nur von Mitgliedern, die die Person sehen darf (V-56); der Rest steht in `hiddenCount`.
+
+#### `GET /internal/v1/member-import/{runId}/result`
+
+- **Response:** `{ "runId", "mode", "state", "fileName", "counts": { "created", "updated", "skipped" }, "committedAt", "rollback", "batch": { "id", "createdAt", "pdfAvailable" } | null }`. `batch` ist die jüngste Serie aus `forms/issue-batch` zu diesem Lauf.
 
 #### `GET /internal/v1/member-import/history`
 
-- **Response:** `{ "items": [{ "id", "mode", "fileName", "state", "createdAt", "createdBy", "committedAt", "rollbackUntil", "counts": { "created", "updated" }, "canRollback" }] }` (die letzten 30).
+- **Response:** `{ "items": [{ "id", "mode", "fileName", "state", "createdAt", "createdBy", "committedAt", "counts": { "created", "updated" }, "rollback": { "state": "possible" | "expired" | "edited" | "none", "blockedCount", "until" } }] }` (die letzten 30).
 
 `POST forms/issue-batch` nimmt zusätzlich `{ "kind": "import", "importRunId" }` und erzeugt das Serien-PDF für alle Mitglieder eines übernommenen Erstimports (V-55).
 
@@ -2658,7 +2669,7 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 |---|---|---|
 | `GET reports/catalog` | – | `{ "items": [{ "key", "group": "agm" \| "federation" \| "admin" }], "complete", "canHonors" }` |
 | `GET reports/association-stats` | `date` | `{ "date", "groups": [{ "group": { "min", "max" \| null }, "active", "passive", "total" }], "withoutBirthDate", "totals" }`, Geschlechter `{ "female", "male", "diverse", "unknown" }` |
-| `GET reports/development` | `year` | `{ "year", "startCount", "endCount", "entries", "exits", "deaths", "net", "exitReasons": [{ "key", "name", "count" }] }` |
+| `GET reports/development` | `year` | `{ "year", "startCount", "endCount", "entries", "withoutEntryDate", "exits", "deaths", "net", "exitReasons": [{ "key", "name", "count" }] }` |
 | `GET reports/age-structure` | `date` | `{ "date", "groups": [{ "group", "counts", "total" }], "withoutBirthDate", "averageAge", "youngest", "oldest" }` |
 | `GET reports/birthdays-anniversaries` | `year` | `{ "year", "items": [{ "member", "kind": "birthday" \| "anniversary", "on", "years" }], "withoutConsent" }` |
 | `GET reports/voting-list` | `date` | `{ "date", "minAge", "items": [{ "member" ("Nachname, Vorname"), "status", "birthDate" }], "notListed": [{ "reason": "status" \| "age" \| "no-birth-date", "count" }] }` |
@@ -2666,7 +2677,7 @@ Seite „Import“ (V-51 bis V-55). Alle Endpunkte `@RequireMember()`; der Servi
 | `GET reports/data-quality` | – | `{ "quality": [wie checks/data-quality], "expired": [Fristen mit Stand abgelaufen] }` |
 | `GET reports/{report}/export` 📄 | `format=pdf\|xlsx`, `year`, `date` | Datei; Protokoll `export`, Baustein `reports` |
 
-## 14n. mailing – Empfängerlisten & E-Mail
+## 14n. mailing – Verteiler & E-Mail
 
 `@RequireMember()`; alle Endpunkte brauchen `member.reports` in einem Ensemble (`403`). V-44, V-45.
 

@@ -211,7 +211,8 @@
     "rate-limited": "Es kamen zu viele Anfragen in kurzer Zeit. Versuche es in einer Minute erneut.",
     "import-invalid-file": "Die Datei enthält keine Zeile mit Daten. Nutze eine CSV-Datei mit einer Kopfzeile, höchstens 2000 Zeilen.",
     "import-not-ready": "Der Import ist noch nicht bereit. Prüfe die Zuordnung und die Vorschau.",
-    "import-rollback-blocked": "Der Import lässt sich nicht mehr zurücknehmen: Die Frist ist abgelaufen oder Mitglieder wurden inzwischen bearbeitet.",
+    "import-rollback-blocked": "Der Import lässt sich nicht zurücknehmen, weil Mitglieder danach geändert wurden.",
+    "import-rollback-expired": "Der Import lässt sich nicht zurücknehmen, weil die Frist abgelaufen ist.",
     "rule-version-order": "Eine neue Fassung muss nach der letzten beginnen. Ändere sonst die bestehende Fassung über „Korrigieren“.",
     "rule-overlap": "Die Zeiträume dieser Regel überschneiden sich mit einer anderen Fassung.",
     "rules-invalid": "Damit wären die Regeln an einem Tag unvollständig, z. B. ohne Mitgliedsmodell, ohne Status „Ausgetreten“ oder mit einem Verweis auf eine Regel, die es dann nicht gibt."
@@ -238,6 +239,7 @@
     "custom": "Dieser Wert ist ungültig. Prüfe die Eingabe.",
     "po_box": "Gib die Anschrift des Vereinssitzes an, kein Postfach.",
     "too_short": "Die Eingabe ist zu kurz.",
+    "purpose_too_short": "Beschreibe den Zweck mit mindestens {{ min }} Zeichen.",
     "too_many_characters": "Der Suchbegriff darf höchstens {{ max }} Zeichen lang sein.",
     "too_many_pages": "Die PDF hat zu viele Seiten.",
     "not_eea": "Nur Standorte in der EU oder im EWR sind möglich.",
@@ -321,7 +323,7 @@
     "join": "Aufnahmeantrag",
     "memberImport": "Mitglieder importieren",
     "memberReports": "Berichte",
-    "memberMailing": "Empfängerlisten & E-Mail",
+    "memberMailing": "Verteiler & E-Mail",
     "unsubscribe": "E-Mails abbestellen"
   },
   "pdf": {
