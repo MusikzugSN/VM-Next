@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { addDays, earliestExitDate, EXITED_STATUS_KEY, noticeDateProblem, type ChangeStatusBody, type ExitMemberBody, type ExitPreviewResponse, type StatusHistoryResponse } from '@vm-web/shared';
+import { addDays, earliestExitDate, EXITED_STATUS_KEY, noticeDateProblem, reasonRequiresNotice, type ChangeStatusBody, type ExitMemberBody, type ExitPreviewResponse, type StatusHistoryResponse } from '@vm-web/shared';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { StatuteService } from '../member-settings/statute.service';
 import { AuditRecorder } from '../members-core/audit/audit-recorder';
@@ -70,7 +70,7 @@ export class MemberStatusService {
       earliestExitDate: earliestExitDate(notice, content.notice),
       minExitDate: latest ? latest.validFrom : notice,
       notice: content.notice,
-      reasons: content.exitReasons.map((r) => ({ key: r.key, name: r.name })),
+      reasons: content.exitReasons.map((r) => ({ key: r.key, name: r.name, requiresNotice: reasonRequiresNotice(r) })),
       account: {
         status: account?.status ?? 'none',
         name: account?.name ?? null,
@@ -80,22 +80,16 @@ export class MemberStatusService {
   }
 
   async exit(memberId: string, userId: string, body: ExitMemberBody): Promise<StatusHistoryResponse> {
-    const noticeProblem = noticeDateProblem(body.noticeDate, body.exitDate, this.scope.today());
-    if (noticeProblem) throw ProblemException.validation([{ path: '/body/noticeDate', code: noticeProblem }]);
-    const content = await this.statute.at(body.noticeDate);
-    if (!(await this.statute.at(body.exitDate)).exitReasons.some((r) => r.key === body.reasonKey)) {
-      throw ProblemException.validation([{ path: '/body/reasonKey', code: 'invalid_value' }]);
-    }
-    const earliest = earliestExitDate(body.noticeDate, content.notice);
-    const shortened = body.exitDate < earliest;
-    if (shortened && !body.deviationReason) throw ProblemException.conflict('notice-period-violated', `Earliest exit date is ${earliest}`);
+    const reason = (await this.statute.at(body.exitDate)).exitReasons.find((r) => r.key === body.reasonKey);
+    if (!reason) throw ProblemException.validation([{ path: '/body/reasonKey', code: 'invalid_value' }]);
+    const { noticeDate, deviationReason } = reasonRequiresNotice(reason) ? await this.checkedNotice(body) : { noticeDate: null, deviationReason: null };
 
     const result = await this.records.exit(memberId, {
       exitedKey: EXITED_STATUS_KEY,
       exitDate: body.exitDate,
-      noticeDate: body.noticeDate,
+      noticeDate,
       reasonKey: body.reasonKey,
-      deviationReason: shortened ? body.deviationReason : null,
+      deviationReason,
       lockAccount: body.lockAccount,
       userId,
     });
@@ -106,14 +100,24 @@ export class MemberStatusService {
       {
         status: EXITED_STATUS_KEY,
         exitDate: body.exitDate,
-        noticeDate: body.noticeDate,
+        noticeDate,
         reason: body.reasonKey,
-        deviationReason: shortened ? body.deviationReason : null,
+        deviationReason,
         accountLocked: result.lockedAccount ? true : null,
       },
       { prefix: 'exit' },
     );
     return this.history(memberId);
+  }
+
+  private async checkedNotice(body: ExitMemberBody): Promise<{ noticeDate: string; deviationReason: string | null }> {
+    if (body.noticeDate === null) throw ProblemException.validation([{ path: '/body/noticeDate', code: 'required' }]);
+    const problem = noticeDateProblem(body.noticeDate, body.exitDate, this.scope.today());
+    if (problem) throw ProblemException.validation([{ path: '/body/noticeDate', code: problem }]);
+    const earliest = earliestExitDate(body.noticeDate, (await this.statute.at(body.noticeDate)).notice);
+    if (body.exitDate >= earliest) return { noticeDate: body.noticeDate, deviationReason: null };
+    if (!body.deviationReason) throw ProblemException.conflict('notice-period-violated', `Earliest exit date is ${earliest}`);
+    return { noticeDate: body.noticeDate, deviationReason: body.deviationReason };
   }
 }
 

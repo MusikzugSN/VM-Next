@@ -28,6 +28,10 @@
       "countsAsActive": "Zählt als aktiv",
       "canVote": "Stimmberechtigt"
     },
+    "exitReasons": {
+      "requiresNotice": "Kündigung nötig",
+      "requiresNoticeHint": "Beim Austritt wird nach dem Eingang der Kündigung gefragt und die Kündigungsfrist geprüft."
+    },
     "notice": {
       "amount": "Dauer",
       "unit": "Einheit",
@@ -232,6 +236,7 @@
     "submit": "Austritt erfassen",
     "noticeDate": "Kündigung eingegangen am",
     "exitDate": "Austritt zum",
+    "deathDate": "Verstorben am",
     "earliest": "Frühestens zum {{ date }} ({{ notice }} {{ until }}).",
     "notice": {
       "weeks": {

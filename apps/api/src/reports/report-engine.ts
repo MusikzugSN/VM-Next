@@ -6,6 +6,7 @@ import {
   ageOn,
   averageAge,
   dayInYear,
+  DECEASED_REASON_KEY,
   isRoundAnniversary,
   isRoundBirthday,
   yearsReached,
@@ -18,8 +19,6 @@ import {
   type StatuteContent,
   type VotingListResponse,
 } from '@vm-web/shared';
-
-export const DECEASED_REASON_KEY = 'deceased';
 
 export interface StatusRow {
   statusKey: string;

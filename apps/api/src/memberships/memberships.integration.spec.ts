@@ -89,7 +89,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitgliedschaften und Prüfungen (TEST_DATAB
     m.jonas = await insertMember('Jonas', [ens.orchestra], { lastName: 'Weber', birthDate: yearsBefore(S, 18) });
     m.karin = await insertMember('Karin', [ens.orchestra], { lastName: 'Weiss' });
     m.kurt = await insertMember('Kurt', [ens.orchestra], { lastName: 'Weiss' });
-    m.lisa = await insertMember('Lisa', [ens.orchestra], { lastName: 'Graf', birthDate: yearsBefore(today, 21), trainingProofOn: addDays(today, -300), trainingProofUntil: addDays(today, 10) });
+    m.lisa = await insertMember('Lisa', [ens.orchestra], { lastName: 'Graf', birthDate: yearsBefore(today, 21), trainingProofOn: addDays(today, -300), trainingProofUntil: [addDays(today, 10), addDays(S, -1)].sort()[0] });
     m.nobody = await insertMember('Ohne', [ens.orchestra], { lastName: 'Daten', birthDate: null });
 
     t = await createTestApp(

@@ -1955,7 +1955,7 @@ Satzung, Beitragsordnung und Ehrungsregeln bestehen aus einzelnen **Regeln** (Ta
 |---|---|---|---|
 | `model` | `membership` | mehrere | Mitgliedschaftsmodell ohne `key` |
 | `status` | `membership` | mehrere | Mitgliedsstatus ohne `key` |
-| `exit-reason` | `membership` | mehrere | `{ "name" }` |
+| `exit-reason` | `membership` | mehrere | `{ "name", "requiresNotice"? }` (ohne Angabe `true`, nur bei `deceased` `false`) |
 | `notice` | `membership` | eine | Kündigungsfrist |
 | `age-limits` | `membership` | eine | Altersgrenzen |
 | `voting` | `rights` | eine | `{ "minAge" }` |
@@ -2216,13 +2216,13 @@ Scheibe 2 der Mitgliederverwaltung (V-1 bis V-8, V-56). Schemas: `libs/shared/sr
 
 - **Zweck:** Vorschlag für den Austritt. · V-6, V-8
 - **Query:** `noticeDate` (Eingang der Kündigung, Standard heute)
-- **Response:** `{ "noticeDate", "earliestExitDate", "minExitDate", "notice": { "amount", "unit", "until" }, "reasons": [{ "key", "name" }], "account": { "status": "none|active|blocked", "name" }, "alreadyExited" }`. Frist und Gründe aus der Fassung zum `noticeDate`. `earliestExitDate`: `noticeDate` plus Frist, dann bis zum Ende des Zeitraums (`month-end`, `quarter-end`, `half-year-end`, `year-end`; `any-day` ohne Aufrunden), siehe `earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`.
+- **Response:** `{ "noticeDate", "earliestExitDate", "minExitDate", "notice": { "amount", "unit", "until" }, "reasons": [{ "key", "name", "requiresNotice" }], "account": { "status": "none|active|blocked", "name" }, "alreadyExited" }`. Frist und Gründe aus der Fassung zum `noticeDate`. `earliestExitDate`: `noticeDate` plus Frist, dann bis zum Ende des Zeitraums (`month-end`, `quarter-end`, `half-year-end`, `year-end`; `any-day` ohne Aufrunden), siehe `earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`.
 
 #### `POST /internal/v1/members/{memberId}/exit`
 
-- **Body:** `{ "noticeDate", "exitDate", "reasonKey", "deviationReason": "…" | null, "lockAccount": true }`
-- **Ablauf:** `exitDate` ist der letzte Tag der Mitgliedschaft; der vorige Status endet dort, `exited` gilt ab dem Folgetag (mit Grund, Kündigungsdatum, Begründung). Liegt `exitDate` vor `earliestExitDate`, ist `deviationReason` Pflicht und wird protokolliert. `lockAccount` sperrt ein verknüpftes Konto in VM-Web (`users.status = blocked`); beim Identity-Server deaktivieren folgt in Scheibe 5. Ensemble-Zuordnungen bleiben.
-- **Response:** `200` wie `status-history` · **Fehler:** `409 notice-period-violated`, `409 already-exited`, `409 last-admin` (Konto der letzten aktiven Administrator:in), `400` (`/body/reasonKey`, `/body/exitDate` vor dem letzten Status)
+- **Body:** `{ "noticeDate": "…" | null, "exitDate", "reasonKey", "deviationReason": "…" | null, "lockAccount": true }`
+- **Ablauf:** `exitDate` ist der letzte Tag der Mitgliedschaft; der vorige Status endet dort, `exited` gilt ab dem Folgetag (mit Grund, Kündigungsdatum, Begründung). Liegt `exitDate` vor `earliestExitDate`, ist `deviationReason` Pflicht und wird protokolliert. Braucht der Grund keine Kündigung (`requiresNotice: false`), werden `noticeDate` und `deviationReason` nicht gespeichert und keine Frist geprüft; sonst ist `noticeDate` Pflicht. `lockAccount` sperrt ein verknüpftes Konto in VM-Web (`users.status = blocked`); beim Identity-Server deaktivieren folgt in Scheibe 5. Ensemble-Zuordnungen bleiben.
+- **Response:** `200` wie `status-history` · **Fehler:** `409 notice-period-violated`, `409 already-exited`, `409 last-admin` (Konto der letzten aktiven Administrator:in), `400` (`/body/noticeDate`, `/body/reasonKey`, `/body/exitDate` vor dem letzten Status)
 
 #### `POST /internal/v1/members/{memberId}/delete`
 
@@ -2523,7 +2523,7 @@ Seite „Anträge“ (V-30, V-57). Änderungsanträge brauchen `member.write` f�
 
 #### `POST /internal/v1/member-archive/{memberId}/reduce-now`
 
-- **Rechte:** `member.delete` für das Mitglied · **Response:** `204` · **Fehler:** `409 conflict` (nicht ausgetreten oder schon reduziert)
+- **Rechte:** `member.delete` für das Mitglied · **Response:** `204` · **Fehler:** `409 conflict` (noch nicht ausgetreten, auch bei geplantem Austritt, oder schon reduziert)
 
 ## 14h. audit – Protokoll
 

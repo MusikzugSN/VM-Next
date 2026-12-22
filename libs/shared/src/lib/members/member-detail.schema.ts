@@ -128,7 +128,7 @@ export const exitPreviewResponseSchema = z.object({
   earliestExitDate: isoDateSchema,
   minExitDate: isoDateSchema,
   notice: noticePeriodSchema,
-  reasons: z.array(statusRefSchema),
+  reasons: z.array(statusRefSchema.extend({ requiresNotice: z.boolean() })),
   account: z.object({
     status: memberAccountStatusSchema,
     name: z.string().nullable(),
@@ -138,7 +138,7 @@ export const exitPreviewResponseSchema = z.object({
 export type ExitPreviewResponse = z.infer<typeof exitPreviewResponseSchema>;
 
 export const exitMemberBodySchema = z.object({
-  noticeDate: isoDateSchema,
+  noticeDate: isoDateSchema.nullable(),
   exitDate: isoDateSchema,
   reasonKey: statuteKeySchema,
   deviationReason: z.string().trim().min(1).max(MEMBER_LIMITS.deviationReason).nullable(),

@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, exitPreviewResponseSchema, MEMBER_LIMITS, noticeDateProblem, statusHistoryResponseSchema, type ExitMemberBody } from '@vm-web/shared';
+import { apiUrl, DECEASED_REASON_KEY, exitPreviewResponseSchema, MEMBER_LIMITS, noticeDateProblem, statusHistoryResponseSchema, type ExitMemberBody } from '@vm-web/shared';
 import { VmField, VmFieldError, VmFieldLabel, VmInput, VmSelect, VmTextarea } from '@vm-web/ui';
 import { of } from 'rxjs';
 
@@ -37,7 +37,7 @@ export class ExitDialog {
   protected readonly deviationReason = signal('');
   protected readonly lockAccount = signal(true);
   protected readonly busy = signal(false);
-  private previousEarliest = '';
+  private proposed = '';
 
   protected readonly preview = rxResource({
     params: () => (this.open() ? { memberId: this.memberId(), noticeDate: this.noticeQuery() || undefined } : null),
@@ -45,20 +45,23 @@ export class ExitDialog {
       params ? this.api.get(apiUrl('members', 'exitPreview', { memberId: params.memberId }), exitPreviewResponseSchema, { noticeDate: params.noticeDate }) : of(null),
   });
   protected readonly info = computed(() => (this.preview.hasValue() ? this.preview.value() : null));
+  protected readonly reason = computed(() => this.info()?.reasons.find((r) => r.key === this.reasonKey()) ?? null);
+  protected readonly needsNotice = computed(() => this.reason()?.requiresNotice ?? true);
+  protected readonly deceased = computed(() => this.reasonKey() === DECEASED_REASON_KEY);
   protected readonly noticeProblem = computed(() => {
     const info = this.info();
-    return info && this.noticeDate() ? noticeDateProblem(this.noticeDate(), this.exitDate(), info.today) : null;
+    return info && this.needsNotice() && this.noticeDate() ? noticeDateProblem(this.noticeDate(), this.exitDate(), info.today) : null;
   });
   protected readonly shortened = computed(() => {
     const info = this.info();
-    return !!info && !!this.exitDate() && this.exitDate() < info.earliestExitDate;
+    return !!info && this.needsNotice() && !!this.exitDate() && this.exitDate() < info.earliestExitDate;
   });
   protected readonly valid = computed(() => {
     const info = this.info();
     return (
       !!info &&
       !info.alreadyExited &&
-      !!this.noticeDate() &&
+      (!this.needsNotice() || !!this.noticeDate()) &&
       !this.noticeProblem() &&
       !!this.exitDate() &&
       this.exitDate() >= info.minExitDate &&
@@ -83,17 +86,29 @@ export class ExitDialog {
       if (!info) return;
       untracked(() => {
         if (!this.noticeDate()) this.noticeDate.set(info.noticeDate);
-        if (!this.exitDate() || this.exitDate() === this.previousEarliest) this.exitDate.set(info.earliestExitDate);
-        this.previousEarliest = info.earliestExitDate;
+        if (this.needsNotice()) this.proposeEarliest(info.earliestExitDate);
       });
     });
+  }
+
+  protected chooseReason(key: string): void {
+    this.reasonKey.set(key);
+    const info = this.info();
+    if (!info) return;
+    if (this.needsNotice()) this.proposeEarliest(info.earliestExitDate);
+    else if (this.exitDate() === this.proposed) this.exitDate.set('');
+  }
+
+  private proposeEarliest(earliest: string): void {
+    if (!this.exitDate() || this.exitDate() === this.proposed) this.exitDate.set(earliest);
+    this.proposed = earliest;
   }
 
   protected submit(): void {
     if (!this.valid() || this.busy()) return;
     const info = this.info();
     const body: ExitMemberBody = {
-      noticeDate: this.noticeDate(),
+      noticeDate: this.needsNotice() ? this.noticeDate() : null,
       exitDate: this.exitDate(),
       reasonKey: this.reasonKey(),
       deviationReason: this.shortened() ? this.deviationReason().trim() : null,

@@ -59,8 +59,14 @@ export const memberStatusSchema = z.object({
 });
 export type MemberStatus = z.infer<typeof memberStatusSchema>;
 
-export const exitReasonSchema = z.object({ key: statuteKeySchema, name: shortNameSchema });
+export const DECEASED_REASON_KEY = 'deceased';
+
+export const exitReasonSchema = z.object({ key: statuteKeySchema, name: shortNameSchema, requiresNotice: z.boolean().optional() });
 export type ExitReason = z.infer<typeof exitReasonSchema>;
+
+export function reasonRequiresNotice(reason: Pick<ExitReason, 'key' | 'requiresNotice'>): boolean {
+  return reason.requiresNotice ?? reason.key !== DECEASED_REASON_KEY;
+}
 
 export const NOTICE_UNITS = ['weeks', 'months'] as const;
 export const NOTICE_UNTIL = ['any-day', 'month-end', 'quarter-end', 'half-year-end', 'year-end'] as const;

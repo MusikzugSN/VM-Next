@@ -104,6 +104,12 @@
   <span vm-field-error id="rule-name-error">{{ 'validation.' + code | transloco }}</span>
   }
 </label>
+<vm-toggle-field
+  [label]="'members.statute.exitReasons.requiresNotice' | transloco"
+  [hint]="'members.statute.exitReasons.requiresNoticeHint' | transloco"
+  [checked]="requiresNotice()"
+  (toggled)="patch({ requiresNotice: $event })"
+/>
 } @case ('notice') { @let n = notice();
 <div class="grid gap-3 sm:grid-cols-3">
   <label vm-field>

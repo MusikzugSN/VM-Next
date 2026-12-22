@@ -70,6 +70,7 @@ Endpunkte: [api.md › 14b](api.md#14b-members--mitglieder). Code: `apps/api/src
 
 - Das **Austrittsdatum ist der letzte Tag der Mitgliedschaft** („Austritt zum 31.12.“), so wie Satzungen die Frist formulieren. Der Status `exited` gilt ab dem Folgetag.
 - Frühestes Datum: Eingang der Kündigung plus Frist (Wochen oder Monate, Monatsende wird gekürzt), dann aufgerundet auf das Ende des Zeitraums der Fassung zum Kündigungsdatum (`earliestExitDate()` in `libs/shared/src/lib/members/member-dates.ts`). Beispiel „6 Wochen zum Quartalsende“: Kündigung am 19.11. → 31.12.; am 20.11. → 31.03. des Folgejahres.
+- Ob ein Grund eine Kündigung braucht, legt die Satzung je Austrittsgrund fest (`requiresNotice`). Ohne Kündigung entfallen Kündigungseingang, Frist und Begründung. Mitgeliefert ohne Kündigung sind „Verstorben“ und „Ausschluss“; gespeicherte Gründe ohne Angabe brauchen eine, außer `deceased`.
 - Ein früheres Datum braucht eine Begründung (`deviationReason`); sie steht in der Historie und im Protokoll. Ohne Begründung antwortet die API `409 notice-period-violated`.
 - Ensemble-Zuordnungen bleiben offen, damit Ausgetretene sichtbar bleiben (V-56). Die Liste blendet Ausgetretene standardmäßig aus.
 - „Konto sperren“ setzt ein verknüpftes Konto in VM-Web auf gesperrt, nicht aber das Konto der letzten aktiven Administrator:in (`409 last-admin`). Deaktivieren beim Identity-Server folgt mit Scheibe 5.
@@ -236,7 +237,7 @@ Endpunkte: [api.md › 14a](api.md#einwilligungsarten-v-21), [14b](api.md#einwil
 
 ### Archiv und Wartungsjob (V-23, V-25)
 
-- Ausgetreten ist, wessen jüngster Status `exited` ist. Reduziert wird `archive_years` Jahre nach dem letzten Mitgliedstag (Austritt − 1 Tag): Beziehungen, Notfallkontakte, Qualifikationen, Führungszeugnis-Vermerke, Einwilligungen, Anträge, Vorschläge und Mitgliedschaften werden gelöscht, Kontaktdaten und Konto-Verknüpfung geleert; Name, Ein- und Austritt, Status, Ehrungen und (mit `keep_offices`) Ämter bleiben.
+- Ausgetreten ist, wessen jüngster Status `exited` ist und bereits gilt. Ein geplanter Austritt steht erst ab dem Folgetag des Austrittsdatums im Archiv und lässt sich vorher nicht reduzieren, auch nicht, wer ausgetreten ist und schon einen geplanten Wiedereintritt hat. Reduziert wird `archive_years` Jahre nach dem letzten Mitgliedstag (Austritt − 1 Tag): Beziehungen, Notfallkontakte, Qualifikationen, Führungszeugnis-Vermerke, Einwilligungen, Anträge, Vorschläge und Mitgliedschaften werden gelöscht, Kontaktdaten und Konto-Verknüpfung geleert; Name, Ein- und Austritt, Status, Ehrungen und (mit `keep_offices`) Ämter bleiben.
 - `MaintenanceService` läuft stündlich und arbeitet einmal je Tag: fällige Reduzierungen, geplante Anträge, Protokolleinträge älter als `audit_months` löschen. Einträge des Jobs stehen mit Person „VM-Web“ im Protokoll. In Tests (`NODE_ENV=test`) startet er nicht.
 
 ### Protokoll-Ansicht (V-25)
