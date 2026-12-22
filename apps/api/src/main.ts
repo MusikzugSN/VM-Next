@@ -4,7 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@vm-web/shared';
 import { AppModule } from './app/app.module';
 import { useBodyParsers } from './app/body-parsers';
-import { describeError } from './common/logging/describe-error';
+import { describeErrorWithStack } from './common/logging/describe-error';
 import { AppConfig } from './config/app-config.service';
 
 const LOG_LEVELS: LogLevel[] = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'];
@@ -39,7 +39,10 @@ async function bootstrap() {
   Logger.log(`VM-Next ${build} listening on http://${host}:${port}${API_PREFIX}`, 'Bootstrap');
 }
 
-bootstrap().catch((error: unknown) => {
-  console.error(describeError(error));
+function exitWith(error: unknown): void {
+  console.error(describeErrorWithStack(error));
   process.exit(1);
-});
+}
+
+process.on('uncaughtException', exitWith);
+bootstrap().catch(exitWith);

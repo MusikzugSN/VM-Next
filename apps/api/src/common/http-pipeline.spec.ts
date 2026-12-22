@@ -32,6 +32,11 @@ class TestController {
     throw new DrizzleQueryError('insert into `members` values (?)', ['Geheim'], cause);
   }
 
+  @Post('forms/:code/invalidate')
+  failingForm() {
+    throw new Error('failed');
+  }
+
   @Post('create')
   create(@Body(new ZodValidationPipe(z.object({ name: z.string().min(1) }))) body: { name: string }) {
     if (body.name === 'taken') throw ProblemException.conflict('name-taken');
@@ -123,5 +128,15 @@ describe('HTTP pipeline (filter, pipe, response schema)', () => {
     expect(lines[0]).toContain('GET /internal/v1/test/print-job/:token/documents');
     expect(lines[0]).toContain('ER_DUP_ENTRY (members.name)');
     expect(lines[0]).not.toMatch(/Geheim|abc-Token_1/);
+  });
+
+  it('writes no form code to log or answer (V-23)', async () => {
+    const lines: string[] = [];
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation((...args: unknown[]) => void lines.push(args.join('\n')));
+    const res = await fetch(`${base}/forms/EW-7K3Q-9M2D/invalidate`, { method: 'POST' });
+    error.mockRestore();
+    expect((await res.json()).instance).toBe('/internal/v1/test/forms/:code/invalidate');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain('7K3Q');
   });
 });

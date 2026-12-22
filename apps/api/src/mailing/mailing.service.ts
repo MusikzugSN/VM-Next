@@ -24,6 +24,7 @@ import {
 } from '@vm-web/shared';
 import type { AccessContext } from '../access/access-context';
 import type { AccessUser } from '../access/access.repository';
+import { describeErrorWithStack } from '../common/logging/describe-error';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { startOfDayIn } from '../common/time/today';
 import { AppConfig } from '../config/app-config.service';
@@ -92,7 +93,7 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
 
   onApplicationBootstrap(): void {
     if (this.config.get('NODE_ENV') === 'test') return;
-    this.timer = setInterval(() => void this.processQueue(), MAIL_QUEUE.intervalMs);
+    this.timer = setInterval(() => this.processInBackground(), MAIL_QUEUE.intervalMs);
     this.timer.unref();
   }
 
@@ -181,7 +182,7 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
     });
     const sendId = await this.repo.createSend({ userId: user.id, userName: user.name, listName: list?.name ?? null, subject: body.subject, body: body.body, necessary: body.necessary }, rows);
     for (const r of resolved.recipients) for (const memberId of r.memberIds) this.audit.change({ field: 'mail', oldValue: list?.name ?? null, newValue: body.subject, memberId });
-    void this.processQueue();
+    this.processInBackground();
     return { sendId, recipients: rows.length };
   }
 
@@ -239,6 +240,10 @@ export class MailingService implements OnModuleInit, OnApplicationBootstrap, OnM
     if (this.running) return this.running;
     this.running = this.drain().finally(() => (this.running = null));
     return this.running;
+  }
+
+  private processInBackground(): void {
+    this.processQueue().catch((error: unknown) => this.logger.error('processing the mail queue failed', describeErrorWithStack(error)));
   }
 
   private async drain(): Promise<number> {

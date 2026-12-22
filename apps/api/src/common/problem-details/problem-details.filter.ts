@@ -124,10 +124,14 @@ function isHttpError(e: unknown): e is { status: number; message: string } {
   );
 }
 
-function pathWithoutToken(req: Request): string {
+const SECRET_PARAMS = ['token', 'code'];
+
+function pathWithoutSecrets(req: Request): string {
   const path = (req.originalUrl ?? req.url ?? '').split('?')[0];
-  const token = req.params?.['token'];
-  return typeof token === 'string' && token ? path.replace(`/${encodeURIComponent(token)}`, '/:token') : path;
+  return SECRET_PARAMS.reduce((masked, name) => {
+    const value = req.params?.[name];
+    return typeof value === 'string' && value ? masked.replace(`/${encodeURIComponent(value)}`, `/:${name}`) : masked;
+  }, path);
 }
 
 @Catch()
@@ -138,7 +142,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const req = http.getRequest<Request>();
     const res = http.getResponse<Response>();
-    const instance = pathWithoutToken(req);
+    const instance = pathWithoutSecrets(req);
     const body = toProblemDetails(exception, instance);
 
     if (body.status >= 500) {

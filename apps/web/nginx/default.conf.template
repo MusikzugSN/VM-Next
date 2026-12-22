@@ -8,9 +8,10 @@ map $http_x_forwarded_proto $vm_forwarded_proto {
     ''      $scheme;
 }
 
-# Access log without query strings, referrers and tokens (print jobs, links from mails)
+# Access log without query strings, referrers and tokens (print jobs, links from mails, form codes)
 map $request_uri $vm_log_path {
-    "~^(?<vm_head>[^?]*/(?:print-job|bestaetigen|abbestellen)/)[^/?]+(?<vm_tail>[^?]*)" "$vm_head:token$vm_tail";
+    "~*^(?<vm_head>[^?]*/(?:print-job|bestaetigen|abbestellen|einwilligung|consent-code)/+)[^/?]+(?<vm_tail>[^?]*)" "$vm_head:token$vm_tail";
+    "~*^(?<vm_form_head>[^?]*/forms/+)[^/?]+(?<vm_form_tail>/+(?:record-paper|invalidate)[^?]*)" "$vm_form_head:token$vm_form_tail";
     "~^(?<vm_path>[^?]*)" $vm_path;
 }
 

@@ -65,7 +65,7 @@ Betrifft A-2, A-4, D-2, D-3, S-7. Stand: Dezember 2026.
 
 nginx im Web-Image setzt für alle Dateien der Web-App eine Content-Security-Policy, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy` und `Permissions-Policy`. Sie stehen einmal in `apps/web/nginx/security-headers.conf`. Der Reverse Proxy des Vereins muss dafür nichts einstellen.
 
-Ein `add_header` in einem `location`-Block ersetzt alle Header von außen. Deshalb bindet jeder Block mit eigenem `add_header` diese Datei ein. Antworten der API erhalten nur den Schutz vor Einbetten; Endpunkte mit eigener Policy (Logo) behalten sie zusätzlich.
+Ein `add_header` in einem `location`-Block ersetzt alle Header von außen. Deshalb bindet jeder Block mit eigenem `add_header` diese Datei ein. Antworten der API erhalten nur `X-Content-Type-Options`, `Referrer-Policy` und den Schutz vor Einbetten; Endpunkte mit eigener Policy (Logo) behalten sie zusätzlich.
 
 | Ausnahme | Grund |
 | --- | --- |
@@ -77,17 +77,17 @@ Ein `add_header` in einem `location`-Block ersetzt alle Header von außen. Desha
 
 Kritisches CSS wird nicht eingebettet (`inlineCritical: false`), weil es ein Inline-Skript braucht, das die Policy blockiert. `upgrade-insecure-requests` ist bewusst nicht gesetzt: Installationen ohne TLS und der Druckservice würden sonst nicht mehr funktionieren.
 
-Der Release-Workflow prüft die Header am gestarteten Image.
+Die CI prüft Header und Zugriffslog in jedem Pull Request am gestarteten Image, der Release-Workflow noch einmal die Header.
 
 ## Was im Log steht
 
 Betrifft V-23, V-25, D-1, S-6. Stand: Dezember 2026.
 
-- Fehler kommen nur über `describeError` oder `describeErrorWithStack` (`apps/api/src/common/logging/describe-error.ts`) ins Log. Bei Datenbankfehlern stehen dort die Anweisung ohne Werte, der Fehlercode und der Name des Schlüssels. Ein direkter Zugriff auf `.stack` ist ein Lint-Fehler.
+- Fehler kommen nur über `describeError` oder `describeErrorWithStack` (`apps/api/src/common/logging/describe-error.ts`) ins Log. Bei Datenbankfehlern stehen dort die Anweisung ohne Werte, der Fehlercode und der Name des Schlüssels oder der Spalte. Ein direkter Zugriff auf `.stack` ist ein Lint-Fehler.
 - Von E-Mail-Adressen bleibt nur die Domain.
-- Das Token eines Druckauftrags erscheint weder im Log noch im Feld `instance` der Fehlerantwort, sondern als `:token`.
+- Das Token eines Druckauftrags und der Code eines Formulars erscheinen weder im Log noch im Feld `instance` der Fehlerantwort, sondern als `:token` und `:code`.
 - Passt eine Antwort nicht zu ihrem Schema, stehen nur Feldpfad und Fehlerart im Log.
-- Das Zugriffslog von nginx enthält keine Query-Parameter, keinen Referrer und keine Tokens aus Pfaden. Das Fehlerlog von nginx nennt bei nicht erreichbarer API weiterhin die ganze Anfragezeile; das lässt sich in nginx nicht ändern.
+- Das Zugriffslog von nginx enthält keine Query-Parameter, keinen Referrer und keine Tokens oder Formular-Codes aus Pfaden. Das Fehlerlog von nginx nennt bei nicht erreichbarer API weiterhin die ganze Anfragezeile und den Referrer. Sein Format lässt sich nicht ändern, und abgeschaltet würde auch der Grund des Ausfalls fehlen.
 
 ## Verbindung zur Datenbank
 
