@@ -9,6 +9,7 @@ import { ACCOUNTING_TEXTS } from './accounting-texts';
 import { AccountsRepository } from './accounts.repository';
 import { AccountsService } from './accounts.service';
 import { CashAuditRepository } from './cash-audit.repository';
+import { ClaimsService } from './claims.service';
 import { ClosingRepository } from './closing.repository';
 import { ClosingService } from './closing.service';
 import { EntriesRepository } from './entries.repository';
@@ -44,6 +45,7 @@ export class AccountingReportService {
     @Inject(EntriesService) private readonly entries: EntriesService,
     @Inject(ReceiptsRepository) private readonly receipts: ReceiptsRepository,
     @Inject(CashAuditRepository) private readonly audits: CashAuditRepository,
+    @Inject(ClaimsService) private readonly claims: ClaimsService,
     @Inject(ClosingRepository) private readonly closings: ClosingRepository,
     @Inject(ClosingService) private readonly closing: ClosingService,
     @Inject(MasterDataRepository) private readonly master: MasterDataRepository,
@@ -54,12 +56,13 @@ export class AccountingReportService {
   async overview(access: AccessContext): Promise<AccountingOverviewResponse> {
     const { accounts, visible, complete } = await this.accounting.visibility(access);
     const year = Number(this.accounting.today().slice(0, 4));
-    const [figures, tax, counts, openReceipts, openQuestions, openMonth, described, latest] = await Promise.all([
+    const [figures, tax, counts, openReceipts, openQuestions, openClaims, openMonth, described, latest] = await Promise.all([
       this.repo.figures(visible),
       this.master.tax(),
       this.entryRows.counts(visible),
       this.accounting.receiptScope(access).then((scope) => this.receipts.openCount(scope)),
       this.audits.openQuestions(visible),
+      this.claims.openCount(access),
       this.closings.nextToClose(),
       this.accounts.describe(access, accounts.filter((account) => !account.archived)),
       this.entries.latest(access, LATEST_ENTRIES),
@@ -75,6 +78,7 @@ export class AccountingReportService {
       openReceipts,
       withoutReceipt: counts.withoutReceipt,
       openQuestions,
+      openClaims,
       business: complete ? { incomeCents: business.incomeCents, limitCents: tax.businessLimitCents, warnCents: tax.businessWarnCents } : null,
       totals: resultOf(current),
       latest,

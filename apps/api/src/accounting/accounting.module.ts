@@ -7,6 +7,7 @@ import { AppConfig } from '../config/app-config.service';
 import { MembersCoreModule } from '../members-core/members-core.module';
 import { ACCOUNTING_CONTROLLERS, ACCOUNTING_PROVIDERS } from './accounting.providers';
 import { AccountsRepository } from './accounts.repository';
+import { ClaimsRepository } from './claims.repository';
 import { EntriesRepository } from './entries.repository';
 
 @Module({
@@ -28,10 +29,12 @@ export class AccountingModule implements OnModuleInit {
     @Inject(EnsembleResolvers) private readonly resolvers: EnsembleResolvers,
     @Inject(AccountsRepository) private readonly accounts: AccountsRepository,
     @Inject(EntriesRepository) private readonly entries: EntriesRepository,
+    @Inject(ClaimsRepository) private readonly claims: ClaimsRepository,
   ) {}
 
   onModuleInit(): void {
     this.resolvers.register('accounting-account', (id) => this.accounts.ensembleOf(id));
     this.resolvers.register('accounting-entry', (id) => this.entries.ensembleOf(id));
+    this.resolvers.register('accounting-claim', (id) => this.claims.ensembleOf(id));
   }
 }

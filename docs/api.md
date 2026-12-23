@@ -218,7 +218,7 @@ Alle Fehler als `application/problem+json` (RFC 9457). `type` = `urn:vm-web:prob
 | 415 | `unsupported-media-type` | Dateityp nicht erlaubt | 📤 |
 | 500 | `internal-error` | unerwarteter Fehler (ohne Details) | alle |
 
-Weitere fachliche Codes: `404 folder-not-found` (Stück wurde mit einer Mappe aufgerufen, zu der es nicht gehört, M-6), `404 event-not-found` (ebenso mit einem Event, M-5), `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9), `409 entry-posted` (Buchung ist festgeschrieben, BU-9), `409 entry-incomplete` (Angaben fehlen zum Festschreiben, BU-4), `409 entry-already-reversed` (BU-6), `409 period-closed` (Monat ist abgeschlossen, BU-10), `409 account-in-use` (BU-1), `409 closing-blocked` (`errors[]` nennt `drafts`, `month_not_over` oder `earlier_month_open`, BU-10), `409 audit-finished` und `409 audit-incomplete` (BU-12).
+Weitere fachliche Codes: `404 folder-not-found` (Stück wurde mit einer Mappe aufgerufen, zu der es nicht gehört, M-6), `404 event-not-found` (ebenso mit einem Event, M-5), `409 conflict` (allgemein, z. B. veraltete Reihenfolge), `409 name-taken`, `409 in-use`, `409 sheet-exists`, `409 last-admin`, `409 not-default-role`, `409 upload-not-pending`, `409 version-not-planned` (Fassung gilt schon, V-46), `409 version-date-taken` (Fassung mit diesem Datum existiert, V-21), `409 rule-version-order` (neue Fassung beginnt nicht nach der letzten, V-46), `409 rule-overlap` (Fassungen einer Regel überschneiden sich, V-46), `409 rules-invalid` (Regeln wären an einem Tag unvollständig, V-46), `409 notice-period-violated` (Austritt vor Ablauf der Kündigungsfrist ohne Begründung, V-6), `409 already-exited` (V-6), `409 guardian-required` (letzte erziehungsberechtigte Person eines minderjährigen Mitglieds, V-3), `409 membership-limit-exceeded` (Grenze des Mitgliedschaftsmodells, V-11), `409 membership-overlap` (Person gehört im Zeitraum schon zu einer Mitgliedschaft, V-9), `409 entry-posted` (Buchung ist festgeschrieben, BU-9), `409 entry-incomplete` (Angaben fehlen zum Festschreiben, BU-4), `409 entry-already-reversed` (BU-6), `409 period-closed` (Monat ist abgeschlossen, BU-10), `409 account-in-use` (BU-1), `409 closing-blocked` (`errors[]` nennt `drafts`, `month_not_over` oder `earlier_month_open`, BU-10), `409 audit-finished` und `409 audit-incomplete` (BU-12), `409 entry-of-claim` und `409 receipt-of-claim` (gehört zu einer Erstattung, BU-15), `409 claim-decided` (über die Erstattung ist entschieden, BU-15), `409 own-claim` (eigene Erstattung, BU-15).
 
 In den Endpunkten unten steht unter **Fehler** nur, was über die Standardfehler hinausgeht.
 
@@ -2729,7 +2729,7 @@ Filter (`RecipientFilter`): `{ "ensembleIds", "statusKeys", "modelKeys", "minAge
 
 ## 14o. accounting – Buchhaltung
 
-Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting/accounting.schema.ts`. Beträge sind ganze Cent mit Vorzeichen. Alle Pfade unter `/internal/v1/accounting`. „Mitglied“ heißt: Der Service liefert nur, was die Person nach BU-2 sehen darf, und ohne jedes `accounting.*`-Recht 403.
+Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting/accounting.schema.ts` und `claims.schema.ts`. Beträge sind ganze Cent mit Vorzeichen. Alle Pfade unter `/internal/v1/accounting`. „Mitglied“ heißt: Der Service liefert nur, was die Person nach BU-2 sehen darf, und ohne jedes `accounting.*`-Recht 403. Ausgenommen sind `nav-counts`, `receipts/{receiptId}/file` und die mit „jedes Mitglied“ markierten Erstattungen: Sie liefern jeder angemeldeten Person nur Eigenes.
 
 | Endpunkt | Recht | Zweck |
 | --- | --- | --- |
@@ -2746,6 +2746,13 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `POST receipts/create-own` | `accounting.receipts` | Eigenbeleg als PDF |
 | `POST receipts/{receiptId}/delete` | Mitglied | braucht `accounting.receipts` im Ensemble des Belegs; nur unverknüpft |
 | `POST receipts/{receiptId}/create-entry` | `accounting.book` | Entwurf aus dem Beleg |
+| `GET claims/options` · `GET claims/mine?cursor` | jedes Mitglied | Kassen, Projekte, Kilometerpauschale und letzte IBAN; eigene Erstattungen (BU-13) |
+| `POST claims/create` 📤 | jedes Mitglied | Feld `meta` als JSON, `files` in der Reihenfolge der Belege; 201 mit `id` (BU-13, BU-16) |
+| `GET claims?view&cursor` | Mitglied | Erstattungen der sichtbaren Ensembles, `view` = `open`, `approved`, `all` |
+| `GET claims/{claimId}/details` | jedes Mitglied | eigene oder sichtbare Erstattung, sonst 404 (BU-14) |
+| `POST claims/{claimId}/approve` | `accounting.book` | Entwurf mit Belegen, 201 mit `id` der Buchung (BU-15) |
+| `POST claims/{claimId}/reject` · `/withdraw-decision` | `accounting.book` | ablehnen mit Grund; Annahme zurückziehen (BU-15) |
+| `POST claims/{claimId}/delete` | jedes Mitglied | nur die eigene, solange nicht angenommen (BU-14) |
 | `GET accounts` · `GET accounts/{accountId}/history` | Mitglied | Konten mit Stand, Verlauf des Stands |
 | `POST accounts/create` · `accounts/{accountId}/update-details` · `/archive` · `/restore` | `accounting.book` | Konten (BU-1) |
 | `GET closing?year` | `accounting.close` oder `accounting.audit` | Monate, Prüfpunkte, Prüfkette |
@@ -2787,8 +2794,8 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `consent-code` | 1 | 2 | 3 | 0 / 0 |
 | `join` | 1 | 2 | 3 | 0 / 0 |
 | `member-import` | 4 | 7 | 11 | 1 / 1 |
-| `accounting` | 16 | 29 | 45 | 4 / 1 |
-| **Summe** | **148** | **172** | **320** | **21 / 4** |
+| `accounting` | 20 | 34 | 54 | 4 / 2 |
+| **Summe** | **152** | **177** | **329** | **21 / 5** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

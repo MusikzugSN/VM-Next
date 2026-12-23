@@ -16,8 +16,10 @@ import type { AccessUser } from '../access/access.repository';
 import { decodeCursor, toPage } from '../common/pagination/cursor';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { AccountingAccessService } from './accounting-access.service';
+import { hasAccounting } from './accounting-scope';
 import { AccountsRepository } from './accounts.repository';
 import { namedEnsembles } from './accounts.service';
+import { ClaimsService } from './claims.service';
 import { EntriesRepository, type EntryListRow, type SplitRow } from './entries.repository';
 import { journalCsv } from './journal-csv';
 import { MasterDataRepository } from './master-data.repository';
@@ -34,13 +36,16 @@ export class EntriesService {
     @Inject(MasterDataRepository) private readonly master: MasterDataRepository,
     @Inject(ReceiptsRepository) private readonly receiptRows: ReceiptsRepository,
     @Inject(ReceiptsService) private readonly receipts: ReceiptsService,
+    @Inject(ClaimsService) private readonly claims: ClaimsService,
     @Inject(AccountingAccessService) private readonly accounting: AccountingAccessService,
   ) {}
 
   async navCounts(access: AccessContext): Promise<AccountingNavCountsResponse> {
+    const canClaim = (await this.claims.ensembles(access)).length > 0;
+    if (!hasAccounting(access)) return { drafts: 0, openReceipts: 0, openClaims: 0, canClaim };
     const scope = await this.accounting.receiptScope(access);
-    const [{ drafts }, openReceipts] = await Promise.all([this.repo.counts(scope.accounts), this.receiptRows.openCount(scope)]);
-    return { drafts, openReceipts };
+    const [{ drafts }, openReceipts, openClaims] = await Promise.all([this.repo.counts(scope.accounts), this.receiptRows.openCount(scope), this.claims.openCount(access)]);
+    return { drafts, openReceipts, openClaims, canClaim };
   }
 
   async options(access: AccessContext): Promise<AccountingOptionsResponse> {
@@ -115,6 +120,7 @@ export class EntriesService {
       receipts: receipts.map((receipt) => ({ ...receipt, sealed: sealed.get(receipt.id) ?? false })),
       reverses: reference(found.reverses),
       reversedBy: reference(found.reversedBy),
+      claim: await this.claims.ofEntry(entryId),
       canEdit: mayBook(entry.accountId) && mayBook(entry.counterAccountId),
       log: found.log.map((row) => ({ action: row.action as EntryDetailsResponse['log'][number]['action'], by: row.by, at: row.at.toISOString() })),
     };

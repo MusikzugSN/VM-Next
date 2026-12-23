@@ -27,6 +27,17 @@ export const ACCOUNTING_TEXTS = {
     columns: ['Angabe', 'Inhalt'],
     rows: { issuedOn: 'Datum', amount: 'Betrag', recipient: 'Empfänger:in', purpose: 'Zweck', reason: 'Grund für den Eigenbeleg', ensemble: 'Ensemble', by: 'Erstellt von' },
   },
+  claim: {
+    title: 'Auslagenerstattung',
+    file: (name: string) => `Auslagenerstattung ${name}`,
+    columns: ['Angabe', 'Inhalt'],
+    rows: { title: 'Wofür', ensemble: 'Kasse', project: 'Projekt', by: 'Eingereicht von', submittedOn: 'Eingereicht am', approvedBy: 'Angenommen von', approvedOn: 'Angenommen am' },
+    items: 'Ausgaben',
+    itemColumns: ['Datum', 'Ausgabe', 'Nachweis', 'Betrag'],
+    travel: (km: number, rate: string) => `${km} km × ${rate}`,
+    total: 'Summe',
+    waived: (name: string) => `${name} hat beim Einreichen auf die Erstattung verzichtet. Der Betrag gilt als Spende.`,
+  },
   audit: {
     title: (year: number) => `Kassenprüfung ${year}`,
     file: (year: number) => `kassenpruefung-${year}`,

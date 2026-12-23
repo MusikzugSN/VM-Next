@@ -1,8 +1,8 @@
 # Buchhaltung
 
-Stand: 2026-12-22 · Einnahmen-Überschuss-Rechnung für einen gemeinnützigen Verein. Vorlage sind die Mockups „VM-Next Buchhaltung“, Phase 1. Auslagenerstattung (Phase 2) ist nicht enthalten.
+Stand: 2026-12-23 · Einnahmen-Überschuss-Rechnung für einen gemeinnützigen Verein. Vorlage sind die Mockups „VM-Next Buchhaltung“, Phase 1 (BU-1 bis BU-12) und Phase 2, die Auslagenerstattung (BU-13 bis BU-16).
 
-Dieses Dokument beschreibt die Regeln (BU-1 bis BU-12). Endpunkte stehen in [api.md](api.md#14o-accounting--buchhaltung), Tabellen in [db-schema.md](db-schema.md#buchhaltung-migrationen-0027-und-0028), Seiten in [frontend-plan.md](frontend-plan.md#buchhaltung).
+Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api.md](api.md#14o-accounting--buchhaltung), Tabellen in [db-schema.md](db-schema.md#buchhaltung-migrationen-0027-bis-0029), Seiten in [frontend-plan.md](frontend-plan.md#buchhaltung).
 
 ## Anforderungen
 
@@ -20,6 +20,10 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-12). Endpunkte stehen in [api
 | BU-10 | **Abschluss:** Monate schließen der Reihe nach und bleiben zu. Entwürfe im Monat verhindern den Abschluss, fehlende Belege und negative Konten sind nur Hinweise. Nach dem Dezember folgt der Jahresabschluss. |
 | BU-11 | **Berichte:** Kassenbericht nach vier steuerlichen Bereichen mit Vorjahr und Vermögen, Ergebnis je Bereich und je Projekt, PDF und XLSX; Journal als CSV für die Steuerberatung (nur Festgeschriebenes). |
 | BU-12 | **Kassenprüfung** je Jahr: Bestände mit Nachweis vergleichen, Rückfragen zu Buchungen, Abschluss, ZIP mit Bericht, Journal und Belegen. |
+| BU-13 | **Erstattung einreichen:** Jedes Mitglied reicht Auslagen bei einer Kasse des Vereins oder eines eigenen Ensembles ein, die ein aktives Konto hat. Eine Ausgabe ist ein Beleg mit Betrag oder eine Fahrt in Kilometern mal Kilometerpauschale. Ohne Verzicht gehört eine gültige IBAN dazu. |
+| BU-14 | **Sichtbarkeit:** Die Person selbst und alle, die das Ensemble in der Buchhaltung sehen, sehen Erstattung und Belege. Die IBAN sehen nur die Person selbst und wer dort buchen darf. Offene und abgelehnte Erstattungen löscht die Person selbst, mit ihren Belegen. |
+| BU-15 | **Entscheiden:** Wer im Ensemble buchen darf, nimmt an oder lehnt mit Grund ab, nie die eigene Erstattung. Annehmen erzeugt den Entwurf einer Buchung mit allen Belegen und einer Auslagenerstattung als PDF; Festschreiben heißt „Ausgezahlt“. |
+| BU-16 | **Verzicht:** Die Person kann auf das Geld verzichten. Dann bucht die Kasse die Ausgaben und eine gleich hohe Spende mit Betrag 0,00 €; Festschreiben heißt „Gespendet“. |
 
 ## Beträge
 
@@ -28,6 +32,21 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-12). Endpunkte stehen in [api
 - Die Teile einer Buchung ergeben zusammen ihren Betrag. Ein Teil darf das andere Vorzeichen haben.
 - Umsatzsteuer ist im Betrag enthalten. Mit Kleinunternehmerregelung oder in einem nicht steuerbaren Bereich setzt die API sie auf 0.
 - Kontostände und Berichte enthalten Entwürfe; ein Bericht heißt deshalb „Vorläufig“, bis das Jahr abgeschlossen ist.
+
+## Auslagenerstattung
+
+| Stand | Bedeutung | Wie es weitergeht |
+| --- | --- | --- |
+| Eingereicht (`submitted`) | wartet auf die Kasse | annehmen, ablehnen, zurückziehen |
+| Angenommen (`approved`) | der Entwurf der Buchung besteht | auszahlen und festschreiben, Entscheidung zurückziehen |
+| Ausgezahlt / Gespendet | die Buchung ist festgeschrieben | ein Storno macht die Erstattung wieder zu „Eingereicht“ |
+| Abgelehnt (`rejected`) | Grund ist angegeben, IBAN gelöscht | die Person kann sie löschen |
+
+- „Ausgezahlt“ und „Gespendet“ stehen nicht in der Datenbank, sondern ergeben sich aus dem Stand der Buchung.
+- Gehört ein Projekt zu einem Ensemble, bestimmt es die Kasse. Beendete Projekte stehen nicht zur Auswahl.
+- Die Kilometerpauschale steht in den Einstellungen (Vorgabe 0,30 €); jede Fahrt behält den Satz vom Tag des Einreichens. Bei 0 € gibt es keine Fahrtkosten.
+- Betrag und Belege einer Erstattung lassen sich in der Buchung nicht ändern, und der Entwurf lässt sich nicht einzeln löschen (`entry-of-claim`, `receipt-of-claim`). „Entscheidung zurückziehen“ löscht Entwurf und PDF.
+- Die IBAN ist mit der aus der letzten Erstattung vorbelegt, weil das Mitgliedsprofil keine IBAN führt.
 
 ## Gleichzeitige Zugriffe
 
@@ -45,5 +64,8 @@ Hat eine Person das Recht zur Kassenprüfung und zum Buchen, warnt die Kassenpr�
 
 - Beträge aus Fotos und gewöhnlichen PDF werden nicht erkannt.
 - Der Kontakt ist freier Text mit Vorschlägen aus früheren Buchungen, kein eigener Datensatz.
+- VM-Web erzeugt keine Zuwendungsbestätigung; die Kasse stellt sie außerhalb aus.
+- Über den Stand einer Erstattung geht keine E-Mail hinaus. Für eine Auslage ohne Beleg gibt es keinen eigenen Weg.
+- Die IBAN einer ausgezahlten Erstattung bleibt gespeichert, es gibt keine Löschfrist.
 - Die Datenschutzerklärung (S-7) enthält noch keinen Abschnitt zur Buchhaltung.
 - Die Freigrenze ist ein Einstellwert. VM-Web prüft nicht, ob er dem geltenden Recht entspricht.

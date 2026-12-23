@@ -1,0 +1,262 @@
+import { MulterModule } from '@nestjs/platform-express';
+import type { CreateClaimMeta } from '@vm-web/shared';
+import { eq } from 'drizzle-orm';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PDFDocument } from 'pdf-lib';
+import { EnsembleResolvers } from '../access/ensemble-resolvers';
+import { ensureUploadTempDir } from '../common/files/upload-temp';
+import { uuidv7 } from '../common/ids/uuid-v7';
+import { todayIn } from '../common/time/today';
+import { accountingCategories, accountingProjects, clubSettings } from '../db/schema';
+import { DocumentService } from '../members-core/documents/document.service';
+import { SeedService } from '../seed/seed.service';
+import { ClubSettingsRepository } from '../settings/club-settings.repository';
+import { FILE_STORAGE } from '../storage/file-storage';
+import { FsFileStorage } from '../storage/fs-file-storage';
+import { LibraryBuilder } from '../testing/library-builder';
+import { createTestApp, type TestApp } from '../testing/test-app';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
+import { ACCOUNTING_CONTROLLERS, ACCOUNTING_PROVIDERS } from './accounting.providers';
+import { AccountsRepository } from './accounts.repository';
+import { ClaimsRepository } from './claims.repository';
+import { EntriesRepository } from './entries.repository';
+
+const TIMEZONE = 'Europe/Berlin';
+const IBAN = 'DE89370400440532013000';
+type Who = 'kim' | 'jo' | 'vera' | 'mia' | 'ole';
+
+describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', () => {
+  let testDb: TestDatabase;
+  let t: TestApp;
+  let storageDir: string;
+  const today = todayIn(TIMEZONE);
+  const ens = {} as Record<'root' | 'youth' | 'choir', string>;
+  const ids = {} as Record<Who, string>;
+  const accounts = {} as Record<'club' | 'youth', string>;
+  const categories = {} as Record<'sheet' | 'donation', string>;
+  const projects = { camp: uuidv7(), old: uuidv7() };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Reply = { status: number; body: any };
+  const send = async (who: Who, path: string, init: RequestInit = {}): Promise<Reply> => {
+    const res = await fetch(`${t.baseUrl}/accounting/${path}`, { ...init, headers: { ...(init.headers as Record<string, string>), ...(await t.loginAs({ userId: ids[who] })) } });
+    return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()) };
+  };
+  const get = (who: Who, path: string) => send(who, path);
+  const post = (who: Who, path: string, body: unknown = {}) => send(who, path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+
+  const meta = (change: Partial<CreateClaimMeta> = {}): CreateClaimMeta => ({
+    title: 'Zeltlager: Bastelmaterial',
+    ensembleId: ens.youth,
+    projectId: projects.camp,
+    iban: 'DE89 3704 0044 0532 0130 00',
+    waived: false,
+    items: [
+      { kind: 'receipt', text: 'Bastelbedarf Kunterbunt', spentOn: today, amountCents: 4890 },
+      { kind: 'travel', text: 'Fahrt zum Einkauf', spentOn: today, km: 42 },
+    ],
+    ...change,
+  });
+  const submit = async (who: Who, body: CreateClaimMeta, files?: Uint8Array[]) => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    const form = new FormData();
+    form.append('meta', JSON.stringify(body));
+    for (const bytes of files ?? [await doc.save()]) form.append('files', new Blob([bytes as Uint8Array<ArrayBuffer>]), 'bon.pdf');
+    return send(who, 'claims/create', { method: 'POST', body: form });
+  };
+  const submitted = async (who: Who, body = meta()): Promise<string> => {
+    const { status, body: created } = await submit(who, body);
+    expect(status).toBe(201);
+    return created.id;
+  };
+  const details = async (who: Who, id: string) => (await get(who, `claims/${id}/details`)).body;
+  const approval = async (who: Who, id: string, change: Record<string, unknown> = {}) => ({
+    accountId: accounts.youth,
+    bookedOn: today,
+    categories: (await details(who, id)).items.map((item: { id: string }) => ({ itemId: item.id, categoryId: categories.sheet })),
+    donationCategoryId: null,
+    ...change,
+  });
+  const approve = async (who: Who, id: string, change: Record<string, unknown> = {}) => post(who, `claims/${id}/approve`, await approval(who, id, change));
+  const storedFiles = async () => (await readdir(join(storageDir, 'receipts')).catch(() => [])).length;
+
+  beforeAll(async () => {
+    testDb = await createTestDatabase('claims');
+    storageDir = await mkdtemp(join(tmpdir(), 'vmweb-claims-'));
+    const storage = new FsFileStorage(storageDir);
+    await storage.init();
+    const b = new LibraryBuilder(testDb.db);
+    ens.root = await b.ensemble('Verein', null);
+    ens.youth = await b.ensemble('Jugendorchester', ens.root);
+    ens.choir = await b.ensemble('Chor', ens.root);
+    await testDb.db.insert(clubSettings).values({ clubName: 'Musikverein Talheim' });
+    const people: [Who, keyof typeof ens, Parameters<LibraryBuilder['role']>[1]][] = [
+      ['kim', 'root', ['accounting.book']],
+      ['jo', 'youth', ['accounting.book']],
+      ['vera', 'youth', ['accounting.view']],
+      ['mia', 'youth', ['sheet.upload']],
+      ['ole', 'choir', ['sheet.upload']],
+    ];
+    for (const [who, ensemble, permissions] of people) {
+      ids[who] = await b.user(who);
+      await b.member(ids[who], ens[ensemble], await b.role(`Rolle ${who}`, permissions));
+    }
+    await new SeedService(testDb.db).runAccountingSeed();
+    const idOf = async (name: string) => (await testDb.db.select().from(accountingCategories).where(eq(accountingCategories.name, name)))[0].id;
+    categories.sheet = await idOf('Noten');
+    categories.donation = await idOf('Spenden');
+    await testDb.db.insert(accountingProjects).values([
+      { id: projects.camp, name: 'Zeltlager', ensembleId: ens.youth },
+      { id: projects.old, name: 'Alte Reise', ensembleId: ens.youth, finished: true },
+    ]);
+
+    t = await createTestApp(
+      { imports: [MulterModule.register({ dest: ensureUploadTempDir() })], controllers: ACCOUNTING_CONTROLLERS, providers: [...ACCOUNTING_PROVIDERS, DocumentService, ClubSettingsRepository] },
+      { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: storage }], config: { APP_TIMEZONE: TIMEZONE } },
+    );
+    const resolvers = t.app.get(EnsembleResolvers);
+    resolvers.register('accounting-account', (id) => t.app.get(AccountsRepository).ensembleOf(id));
+    resolvers.register('accounting-entry', (id) => t.app.get(EntriesRepository).ensembleOf(id));
+    resolvers.register('accounting-claim', (id) => t.app.get(ClaimsRepository).ensembleOf(id));
+
+    const account = { type: 'bank', iban: null, openingCents: 100_000, openingOn: `${today.slice(0, 4)}-01-01`, warnNegative: true };
+    await post('kim', 'accounts/create', { ...account, name: 'Vereinskonto', ensembleId: ens.root, numberPrefix: '' });
+    await post('kim', 'accounts/create', { ...account, name: 'Jugendkasse', ensembleId: ens.youth, numberPrefix: 'JK-' });
+    for (const item of (await get('kim', 'accounts')).body.items) accounts[item.name === 'Jugendkasse' ? 'youth' : 'club'] = item.id;
+  });
+
+  afterAll(async () => {
+    await t?.close();
+    await testDb?.close();
+    if (storageDir) await rm(storageDir, { recursive: true, force: true });
+  });
+
+  it('offers the club and the own ensembles that have an account (BU-13)', async () => {
+    const options = (await get('mia', 'claims/options')).body;
+    expect(options.ensembles.map((ensemble: { name: string }) => ensemble.name)).toEqual(['Verein', 'Jugendorchester']);
+    expect(options.projects.map((project: { name: string }) => project.name)).toEqual(['Zeltlager']);
+    expect(options).toMatchObject({ mileageRateCents: 30, lastIban: null, today });
+    const foreign = (await get('ole', 'claims/options')).body;
+    expect(foreign.ensembles.map((ensemble: { name: string }) => ensemble.name)).toEqual(['Verein']);
+    expect(foreign.projects).toEqual([]);
+  });
+
+  it('checks a claim before it stores anything (BU-13)', async () => {
+    const before = await storedFiles();
+    const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    expect((await submit('mia', meta({ iban: null }))).body.errors).toEqual([{ path: '/body/meta/iban', code: 'required' }]);
+    expect((await submit('mia', meta(), [])).body.errors).toEqual([{ path: '/body/meta/items', code: 'count_mismatch' }]);
+    expect((await submit('mia', meta(), [new Uint8Array([1, 2, 3])])).body.errors).toEqual([{ path: '/files/0', code: 'unsupported' }]);
+    expect((await submit('mia', meta({ items: [{ kind: 'travel', text: 'Fahrt', spentOn: tomorrow, km: 1 }] }), [])).body.errors).toEqual([{ path: '/body/meta/items/0/spentOn', code: 'date_in_future' }]);
+    expect((await submit('mia', meta({ projectId: projects.old }))).status).toBe(404);
+    expect((await submit('mia', meta({ ensembleId: ens.root }))).status).toBe(404);
+    expect((await submit('ole', meta({ projectId: null }))).status).toBe(404);
+    expect(await storedFiles()).toBe(before);
+    expect((await get('mia', 'claims/mine')).body.items).toEqual([]);
+  });
+
+  it('shows a claim and its receipts only to the person and to the cash desk (BU-14)', async () => {
+    const id = await submitted('mia');
+    const own = await details('mia', id);
+    expect(own).toMatchObject({ status: 'submitted', amountCents: 6150, iban: IBAN, isOwn: true, canDecide: false, canDelete: true, project: 'Zeltlager', entryId: null });
+    expect(own.items.map((item: { amountCents: number }) => item.amountCents)).toEqual([4890, 1260]);
+    expect(own.items[1]).toMatchObject({ travel: { km: 42, rateCents: 30 }, receipt: null });
+    expect((await get('mia', 'claims/options')).body.lastIban).toBe(IBAN);
+
+    expect(await details('jo', id)).toMatchObject({ iban: IBAN, isOwn: false, canDecide: true, canDelete: false });
+    expect(await details('vera', id)).toMatchObject({ iban: null, canDecide: false });
+    expect((await get('ole', `claims/${id}/details`)).status).toBe(404);
+
+    const file = `receipts/${own.items[0].receipt.id}/file`;
+    expect((await get('mia', file)).status).toBe(200);
+    expect((await get('jo', file)).status).toBe(200);
+    expect((await get('ole', file)).status).toBe(404);
+
+    expect((await get('mia', 'claims')).status).toBe(403);
+    expect((await get('jo', 'claims')).body).toMatchObject({ items: [{ id, submittedBy: 'mia' }], counts: { open: 1, approved: 0 } });
+    expect((await get('jo', 'nav-counts')).body).toMatchObject({ openClaims: 1, openReceipts: 0 });
+    expect((await get('jo', 'overview')).body.openClaims).toBe(1);
+    for (const action of ['approve', 'reject', 'withdraw-decision']) {
+      expect((await post('mia', `claims/${id}/${action}`, {})).status, action).toBe(404);
+      expect((await post('vera', `claims/${id}/${action}`, {})).status, action).toBe(403);
+    }
+
+    expect((await post('jo', `receipts/${own.items[0].receipt.id}/create-entry`, { accountId: accounts.youth })).body.code).toBe('receipt-of-claim');
+    expect((await post('jo', `claims/${id}/delete`)).status).toBe(404);
+    const before = await storedFiles();
+    expect((await post('mia', `claims/${id}/delete`)).status).toBe(204);
+    expect(await storedFiles()).toBe(before - 1);
+    expect((await get('mia', `claims/${id}/details`)).status).toBe(404);
+  });
+
+  it('turns an approved claim into a draft with receipts and calls it paid once posted (BU-15)', async () => {
+    const id = await submitted('mia');
+    expect((await approve('jo', id, { accountId: accounts.club })).status).toBe(403);
+    expect((await approve('kim', id, { accountId: accounts.club })).status).toBe(404);
+    expect((await approve('jo', id, { categories: [] })).status).toBe(400);
+    const beforeApproval = await storedFiles();
+    const results = await Promise.all([approve('jo', id), approve('kim', id)]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect(await storedFiles()).toBe(beforeApproval + 1);
+
+    const { entryId } = await details('jo', id);
+    const entry = (await get('jo', `entries/${entryId}/details`)).body;
+    expect(entry).toMatchObject({ status: 'draft', amountCents: -6150, contact: 'mia', text: 'Zeltlager: Bastelmaterial', claim: { id, submittedBy: 'mia' } });
+    expect(entry.splits).toEqual([expect.objectContaining({ amountCents: -6150, projectId: projects.camp, categoryId: categories.sheet })]);
+    expect(entry.receipts.map((receipt: { kind: string }) => receipt.kind).sort()).toEqual(['own', 'upload']);
+    expect(await details('mia', id)).toMatchObject({ status: 'approved', entryId: null, canDelete: false });
+    expect((await post('mia', `claims/${id}/delete`)).body.code).toBe('claim-decided');
+
+    expect((await post('jo', `entries/${entryId}/delete`)).body.code).toBe('entry-of-claim');
+    expect((await post('jo', `entries/${entryId}/unlink-receipt`, { receiptId: entry.receipts[0].id })).body.code).toBe('receipt-of-claim');
+    const { accountId, counterAccountId, bookedOn, text, contact, splits } = entry;
+    expect((await post('jo', `entries/${entryId}/update-details`, { accountId, counterAccountId, bookedOn, text, contact, splits, amountCents: -1 })).body.code).toBe('entry-of-claim');
+
+    expect((await post('jo', `claims/${id}/withdraw-decision`)).status).toBe(204);
+    expect(await storedFiles()).toBe(beforeApproval);
+    expect((await get('jo', `entries/${entryId}/details`)).status).toBe(404);
+    expect(await details('mia', id)).toMatchObject({ status: 'submitted', decidedBy: null });
+
+    const again = (await approve('jo', id)).body.id;
+    expect((await post('jo', `entries/${again}/post`)).status).toBe(204);
+    expect((await details('mia', id)).status).toBe('paid');
+    expect((await post('jo', `claims/${id}/withdraw-decision`)).body.code).toBe('entry-posted');
+
+    expect((await post('jo', `entries/${again}/reverse`, { bookedOn: today, reason: 'IBAN falsch' })).status).toBe(201);
+    expect((await details('mia', id)).status).toBe('submitted');
+    expect((await post('mia', `claims/${id}/delete`)).body.code).toBe('claim-decided');
+    const third = (await approve('jo', id)).body.id;
+    expect((await get('jo', `entries/${third}/details`)).body.receipts).toHaveLength(2);
+  });
+
+  it('books a waived claim as expense and donation without moving money (BU-16)', async () => {
+    const balance = async () => (await get('jo', 'accounts')).body.items[0].balanceCents;
+    const before = await balance();
+    const id = await submitted('mia', meta({ waived: true }));
+    expect((await details('jo', id)).iban).toBeNull();
+    expect((await approve('jo', id)).body.errors).toEqual([{ path: '/body/donationCategoryId', code: 'invalid_value' }]);
+    const entryId = (await approve('jo', id, { donationCategoryId: categories.donation })).body.id;
+    const entry = (await get('jo', `entries/${entryId}/details`)).body;
+    expect(entry.amountCents).toBe(0);
+    expect(entry.splits.map((split: { amountCents: number }) => split.amountCents)).toEqual([-6150, 6150]);
+    expect((await post('jo', `entries/${entryId}/post`)).status).toBe(204);
+    expect((await details('mia', id)).status).toBe('donated');
+    expect(await balance()).toBe(before);
+    expect((await post('jo', `entries/${entryId}/reverse`, { bookedOn: today, reason: 'Doppelt' })).status).toBe(201);
+  });
+
+  it('rejects with a reason and lets nobody decide the own claim (BU-15)', async () => {
+    const own = await submitted('jo');
+    expect((await details('jo', own)).canDecide).toBe(false);
+    expect((await approve('jo', own)).body.code).toBe('own-claim');
+    expect((await post('jo', `claims/${own}/reject`, { reason: 'x' })).body.code).toBe('own-claim');
+    expect((await post('kim', `claims/${own}/reject`, { reason: ' ' })).status).toBe(400);
+    expect((await post('kim', `claims/${own}/reject`, { reason: 'Der Bon ist unlesbar.' })).status).toBe(204);
+    expect(await details('jo', own)).toMatchObject({ status: 'rejected', rejectReason: 'Der Bon ist unlesbar.', decidedBy: 'kim', iban: null, canDelete: true });
+    expect((await approve('kim', own)).body.code).toBe('claim-decided');
+    expect((await post('jo', `claims/${own}/delete`)).status).toBe(204);
+  });
+});

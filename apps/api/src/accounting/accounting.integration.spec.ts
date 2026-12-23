@@ -136,9 +136,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Buchhaltung (TEST_DATABASE_URL)', () => {
   });
 
   it('keeps people without accounting rights out and shows others only their accounts (BU-2)', async () => {
-    for (const path of ['nav-counts', 'overview', 'options', 'entries', 'receipts', 'accounts', `closing?year=${year}`, `report?year=${year}`, `audit?year=${year}`, 'settings', `journal/export?year=${year}`, `audit/export?year=${year}`]) {
+    for (const path of ['overview', 'options', 'entries', 'receipts', 'accounts', `closing?year=${year}`, `report?year=${year}`, `audit?year=${year}`, 'settings', `journal/export?year=${year}`, `audit/export?year=${year}`]) {
       expect((await get('mia', path)).status, path).toBe(403);
     }
+    expect((await get('mia', 'nav-counts')).body).toEqual({ drafts: 0, openReceipts: 0, openClaims: 0, canClaim: true });
     expect((await get('vera', 'accounts')).body.items.map((item: { name: string }) => item.name)).toEqual(['Jugendkasse']);
     expect((await get('paul', 'accounts')).body.items).toHaveLength(2);
     expect((await get('jo', `accounts/${accounts.club}/history`)).status).toBe(404);
@@ -338,7 +339,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Buchhaltung (TEST_DATABASE_URL)', () => {
     expect((await post('kim', 'categories/create', { name: 'beiträge', direction: 'income', sphere: 'ideal' })).body.code).toBe('name-taken');
     expect((await post('kim', 'projects/create', { name: 'Konzertreise', ensembleId: ens.youth })).status).toBe(204);
     expect((await post('kim', 'areas/create', { name: 'Jugendarbeit' })).status).toBe(204);
-    expect((await post('kim', 'settings/update-tax', { smallBusiness: false, businessLimitCents: 1, businessWarnCents: 2 })).status).toBe(400);
+    expect((await post('kim', 'settings/update-tax', { smallBusiness: false, businessLimitCents: 1, businessWarnCents: 2, mileageRateCents: 30 })).status).toBe(400);
     expect((await get('kim', 'settings')).body).toMatchObject({ projects: [{ name: 'Konzertreise', ensemble: { name: 'Jugendorchester' } }], areas: [{ name: 'Jugendarbeit' }] });
   });
 

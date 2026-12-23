@@ -9,6 +9,8 @@ export interface Actor {
 
 export type MayBook = (ensembleId: string) => boolean;
 
+export const hasAccounting = (access: AccessContext): boolean => [...access.anyEnsemble].some((permission) => permission.startsWith('accounting.'));
+
 export const accountScope = (access: AccessContext): AccountScope =>
   access.has('accounting.audit') || access.has('accounting.close') ? 'all' : access.ensemblesWith('accounting.view');
 

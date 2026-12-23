@@ -17,14 +17,14 @@ import { InvalidPdfError, inspectPdf } from '../uploads/pdf-tools';
 import { AccountingAccessService } from './accounting-access.service';
 import { ACCOUNTING_TEXTS as T } from './accounting-texts';
 import { readInvoice, receiptMime } from './e-invoice';
-import { ReceiptsRepository, type LinkedEntry, type ReceiptListRow, type ReceiptScope } from './receipts.repository';
+import { ReceiptsRepository, type LinkedEntry, type ReceiptInsert, type ReceiptListRow, type ReceiptScope } from './receipts.repository';
 
-interface UploadedReceipt {
+export interface UploadedReceipt {
   originalname: string;
   path: string;
 }
 
-interface NewReceipt {
+export interface NewReceipt {
   fileName: string;
   bytes: Uint8Array;
   mime: string;
@@ -103,7 +103,7 @@ export class ReceiptsService {
   }
 
   async file(access: AccessContext, receiptId: string, download: boolean): Promise<StreamableFile> {
-    const file = await this.repo.file(await this.accounting.receiptScope(access), receiptId);
+    const file = await this.repo.file(await this.accounting.fileScope(access), receiptId);
     if (!file) throw ProblemException.notFound();
     const body = await readOrNotFound(this.storage, file.fileKey, this.logger, `Receipt ${receiptId} missing in storage`);
     const inline = !download && file.mime !== 'application/xml';
@@ -121,7 +121,7 @@ export class ReceiptsService {
     return this.repo.entriesOf(rows.map((row) => row.id), scope.accounts);
   }
 
-  private async inspect(files: readonly UploadedReceipt[]): Promise<NewReceipt[]> {
+  async inspect(files: readonly UploadedReceipt[]): Promise<NewReceipt[]> {
     const errors: ValidationError[] = [];
     const result: NewReceipt[] = [];
     for (const [index, file] of files.entries()) {
@@ -139,10 +139,21 @@ export class ReceiptsService {
     return result;
   }
 
-  private async store(user: AccessUser, ensembleId: string, receipts: readonly NewReceipt[]): Promise<string[]> {
+  private store(user: AccessUser, ensembleId: string, receipts: readonly NewReceipt[]): Promise<string[]> {
+    return this.storeWith(user, ensembleId, receipts, async (rows) => {
+      await this.repo.insert(rows);
+      return rows.map((row) => row.id);
+    });
+  }
+
+  async discard(fileKeys: readonly string[]): Promise<void> {
+    await Promise.all(fileKeys.map((key) => this.storage.delete(key)));
+  }
+
+  async storeWith<T>(user: AccessUser, ensembleId: string, receipts: readonly NewReceipt[], insert: (rows: ReceiptInsert[]) => Promise<T>): Promise<T> {
     const written: string[] = [];
     try {
-      const rows = [];
+      const rows: ReceiptInsert[] = [];
       for (const { bytes, extension, ...receipt } of receipts) {
         const id = uuidv7();
         const fileKey = `receipts/${id}.${extension}`;
@@ -150,8 +161,7 @@ export class ReceiptsService {
         written.push(fileKey);
         rows.push({ ...receipt, id, fileKey, ensembleId, sizeBytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), uploadedBy: user.id, uploadedByName: user.name });
       }
-      await this.repo.insert(rows);
-      return rows.map((row) => row.id);
+      return await insert(rows);
     } catch (error) {
       await Promise.all(written.map((key) => this.storage.delete(key).catch(() => undefined)));
       throw error;
@@ -194,7 +204,8 @@ function toReceipt(access: AccessContext, row: ReceiptListRow, entries: readonly
     issuedOn: row.issuedOn,
     amountCents: row.amountCents,
     entries: entries.map(({ id, number, bookedOn, text }) => ({ id, number, bookedOn, text })),
-    canBook: access.ensemblesWith('accounting.book').length > 0,
+    claimId: row.claimId,
+    canBook: !row.claimId && access.ensemblesWith('accounting.book').length > 0,
     canDelete: !row.used && mayDelete(access, row.ensembleId),
   };
 }

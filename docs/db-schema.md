@@ -425,13 +425,13 @@ Schema in `apps/api/src/db/schema/members/`. Weitere Tabellen der Mitgliederverw
 | `honor_proposals` | Entscheidung zu einem Vorschlag je Mitglied, Regel und Jahr: `approve`, `later`, `agm`, Begründung, wer und wann | `member_id` `CASCADE`, `decided_by` `SET NULL`; UK `(member_id, rule_key, year)`; Index `(year)`. Offene Vorschläge werden berechnet, nicht gespeichert | V-19 |
 | `member_honors` | Vergebene Ehrung: Regel (oder ohne Regel nur Name), Vergeber, Datum, Anlass | `member_id` `CASCADE`, `created_by` `SET NULL`; UK `(member_id, rule_key)` (jede Regel einmal; Einträge ohne Regel beliebig); Index `(member_id, awarded_on)`, `(awarded_on)` | V-19 |
 
-### Buchhaltung (Migrationen `0027` und `0028`)
+### Buchhaltung (Migrationen `0027` bis `0029`)
 
 Schema in `apps/api/src/db/schema/accounting.ts`, Regeln in [accounting.md](accounting.md). Beträge sind `bigint` in Cent mit Vorzeichen. Namen von Personen stehen zusätzlich als Text (`*_name`), damit das Journal nach dem Löschen eines Kontos lesbar bleibt.
 
 | Tabelle | Zweck | Schlüssel, Indizes, Regeln | Anforderungen |
 | --- | --- | --- | --- |
-| `accounting_settings` | Steuereinstellungen und Stand der Prüfkette; eine Zeile (Migration `0028`), dient als Sperre | Check `id = 1` | BU-3, BU-5 |
+| `accounting_settings` | Steuereinstellungen, Kilometerpauschale und Stand der Prüfkette; eine Zeile (Migration `0028`), dient als Sperre | Check `id = 1` | BU-3, BU-5 |
 | `accounting_accounts` | Bankkonten und Barkassen | `ensemble_id` `RESTRICT`; UK `(ensemble_id, lower(name))`, UK `number_prefix` | BU-1 |
 | `accounting_categories`, `accounting_areas`, `accounting_projects` | Stammdaten | UK auf `lower(name)`, bei Kategorien je `direction` | BU-3 |
 | `accounting_entries` | Buchungen, Umbuchungen, Stornos | UK `number`, `chain_index`, `reverses_id`; Checks: festgeschrieben genau dann, wenn Nummer und Kette gesetzt sind; Storno genau dann, wenn `reverses_id` gesetzt ist | BU-4 bis BU-7, BU-9 |
@@ -439,4 +439,5 @@ Schema in `apps/api/src/db/schema/accounting.ts`, Regeln in [accounting.md](acco
 | `accounting_receipts`, `accounting_entry_receipts` | Belege und ihre Verknüpfung; `sealed` = beim Festschreiben verknüpft | beide Fremdschlüssel `RESTRICT`, damit ein verwendeter Beleg nicht gelöscht wird | BU-8, BU-9 |
 | `accounting_log` | Verlauf einer Buchung | `entry_id` `CASCADE` (Entwürfe dürfen verschwinden) | BU-4 |
 | `accounting_month_closings`, `accounting_year_closings` | Abschlüsse | PK `(year, month)` bzw. `year` | BU-10 |
+| `accounting_claims`, `accounting_claim_items` | Erstattungen und ihre Ausgaben (Migration `0029`); „Ausgezahlt“ ergibt sich aus der Buchung | Person `SET NULL`, Name bleibt; Buchung, PDF, Beleg `RESTRICT`; Checks: angenommen genau dann, wenn Buchung und PDF gesetzt sind; abgelehnt genau dann, wenn ein Grund da ist; Ausgabe hat Beleg oder Kilometer mit Satz | BU-13 bis BU-16 |
 | `accounting_audits`, `accounting_audit_balances`, `accounting_questions`, `accounting_question_messages` | Kassenprüfung | `year` bzw. `(year, account_id)`; Buchung und Nachweis `RESTRICT` | BU-12 |

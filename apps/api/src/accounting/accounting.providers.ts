@@ -9,6 +9,9 @@ import { AccountsService } from './accounts.service';
 import { CashAuditController } from './cash-audit.controller';
 import { CashAuditRepository } from './cash-audit.repository';
 import { CashAuditService } from './cash-audit.service';
+import { ClaimsController } from './claims.controller';
+import { ClaimsRepository } from './claims.repository';
+import { ClaimsService } from './claims.service';
 import { ClosingController } from './closing.controller';
 import { ClosingRepository } from './closing.repository';
 import { ClosingService } from './closing.service';
@@ -21,7 +24,7 @@ import { ReceiptsController } from './receipts.controller';
 import { ReceiptsRepository } from './receipts.repository';
 import { ReceiptsService } from './receipts.service';
 
-export const ACCOUNTING_CONTROLLERS = [AccountsController, EntriesController, ReceiptsController, ClosingController, CashAuditController, AccountingSettingsController];
+export const ACCOUNTING_CONTROLLERS = [AccountsController, EntriesController, ReceiptsController, ClaimsController, ClosingController, CashAuditController, AccountingSettingsController];
 
 export const ACCOUNTING_PROVIDERS = [
   AccountingAccessService,
@@ -33,6 +36,8 @@ export const ACCOUNTING_PROVIDERS = [
   ReceiptsRepository,
   ReceiptsService,
   MasterDataRepository,
+  ClaimsRepository,
+  ClaimsService,
   AccountingSettingsService,
   ClosingRepository,
   ClosingService,

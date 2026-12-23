@@ -22,7 +22,7 @@ export const splitSum = (splits: readonly { amountCents: number }[]): number => 
 
 export function entryProblems(entry: EntryDraft): EntryProblem[] {
   const problems: EntryProblem[] = [];
-  if (entry.amountCents === 0) problems.push('amount');
+  if (entry.amountCents === 0 && !entry.splits.some((split) => split.amountCents !== 0)) problems.push('amount');
   if (!entry.text.trim()) problems.push('text');
   if (entry.kind === 'transfer') {
     if (!entry.counterAccountId) problems.push('counter-account');

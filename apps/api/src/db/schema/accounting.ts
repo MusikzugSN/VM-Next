@@ -18,6 +18,7 @@ export const accountingSettings = mysqlTable(
     smallBusiness: boolean('small_business').notNull().default(true),
     businessLimitCents: cents('business_limit_cents').notNull().default(5_000_000),
     businessWarnCents: cents('business_warn_cents').notNull().default(4_500_000),
+    mileageRateCents: int('mileage_rate_cents').notNull().default(30),
     chainLength: int('chain_length').notNull().default(0),
     chainHash: varchar('chain_hash', { length: 64 }).notNull().default(''),
   },
@@ -228,4 +229,56 @@ export const accountingQuestionMessages = mysqlTable(
     createdAt: instant('created_at').notNull().defaultNow(),
   },
   (t) => [foreignKey({ columns: [t.questionId], foreignColumns: [accountingQuestions.id], name: 'accounting_question_messages_question_fk' }).onDelete('cascade')],
+);
+
+export const accountingClaims = mysqlTable(
+  'accounting_claims',
+  {
+    id: id('id').primaryKey(),
+    title: varchar('title', { length: 200 }).notNull(),
+    ensembleId: id('ensemble_id').notNull().references(() => ensembles.id, { onDelete: 'restrict' }),
+    projectId: id('project_id').references(() => accountingProjects.id, { onDelete: 'restrict' }),
+    amountCents: cents('amount_cents').notNull(),
+    iban: varchar('iban', { length: 34 }),
+    waived: boolean('waived').notNull(),
+    status: varchar('status', { length: 10, enum: ['submitted', 'approved', 'rejected'] }).notNull().default('submitted'),
+    submittedBy: personId('submitted_by'),
+    submittedByName: personName('submitted_by_name').notNull(),
+    submittedAt: instant('submitted_at').notNull().defaultNow(),
+    decidedByName: personName('decided_by_name'),
+    decidedAt: instant('decided_at'),
+    rejectReason: varchar('reject_reason', { length: 500 }),
+    entryId: id('entry_id'),
+    statementReceiptId: id('statement_receipt_id'),
+  },
+  (t) => [
+    foreignKey({ columns: [t.entryId], foreignColumns: [accountingEntries.id], name: 'accounting_claims_entry_fk' }).onDelete('restrict'),
+    foreignKey({ columns: [t.statementReceiptId], foreignColumns: [accountingReceipts.id], name: 'accounting_claims_statement_fk' }).onDelete('restrict'),
+    uniqueIndex('accounting_claims_entry_idx').on(t.entryId),
+    uniqueIndex('accounting_claims_statement_idx').on(t.statementReceiptId),
+    index('accounting_claims_status_idx').on(t.status, t.ensembleId),
+    check('accounting_claims_approved_check', sql`(${t.status} = 'approved') = (${t.entryId} is not null and ${t.statementReceiptId} is not null)`),
+    check('accounting_claims_rejected_check', sql`(${t.status} = 'rejected') = (${t.rejectReason} is not null)`),
+  ],
+);
+
+export const accountingClaimItems = mysqlTable(
+  'accounting_claim_items',
+  {
+    id: id('id').primaryKey(),
+    claimId: id('claim_id').notNull().references(() => accountingClaims.id, { onDelete: 'cascade' }),
+    position: int('position').notNull(),
+    text: varchar('text', { length: 150 }).notNull(),
+    spentOn: day('spent_on').notNull(),
+    amountCents: cents('amount_cents').notNull(),
+    km: int('km'),
+    rateCents: int('rate_cents'),
+    receiptId: id('receipt_id'),
+  },
+  (t) => [
+    foreignKey({ columns: [t.receiptId], foreignColumns: [accountingReceipts.id], name: 'accounting_claim_items_receipt_fk' }).onDelete('restrict'),
+    uniqueIndex('accounting_claim_items_position_idx').on(t.claimId, t.position),
+    uniqueIndex('accounting_claim_items_receipt_idx').on(t.receiptId),
+    check('accounting_claim_items_proof_check', sql`(${t.receiptId} is null) = (${t.km} is not null and ${t.rateCents} is not null)`),
+  ],
 );

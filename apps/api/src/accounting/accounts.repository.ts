@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { SaveAccountBody } from '@vm-web/shared';
-import { asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { DATABASE, type Database, type Tx } from '../db/database';
@@ -127,6 +127,15 @@ export class AccountsRepository {
       await this.locked(tx, accountId);
       await tx.update(accounts).set({ archivedAt: null }).where(eq(accounts.id, accountId));
     });
+  }
+
+  activeEnsembles(): Promise<{ id: string; name: string; isRoot: boolean }[]> {
+    return this.db
+      .selectDistinct({ id: ensembles.id, name: ensembles.name, isRoot: ensembles.isRoot })
+      .from(accounts)
+      .innerJoin(ensembles, eq(ensembles.id, accounts.ensembleId))
+      .where(isNull(accounts.archivedAt))
+      .orderBy(desc(ensembles.isRoot), asc(ensembles.name));
   }
 
   async usedEnsembleIds(): Promise<string[]> {

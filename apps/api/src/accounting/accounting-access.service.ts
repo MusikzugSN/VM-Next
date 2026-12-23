@@ -4,7 +4,7 @@ import type { AccessContext } from '../access/access-context';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { todayIn } from '../common/time/today';
 import { AppConfig } from '../config/app-config.service';
-import { accountScope, mayBookIn } from './accounting-scope';
+import { accountScope, hasAccounting, mayBookIn } from './accounting-scope';
 import { AccountsRepository, type AccountRow } from './accounts.repository';
 import type { VisibleAccounts } from './entries.repository';
 import type { Booking } from './posting.repository';
@@ -31,8 +31,12 @@ export class AccountingAccessService {
     return { actor: { id: user.id, name: user.name }, today: this.today(), mayBook: mayBookIn(access) };
   }
 
+  async fileScope(access: AccessContext): Promise<ReceiptScope> {
+    return hasAccounting(access) ? this.receiptScope(access) : { userId: access.userId, accounts: [], ensembleIds: [] };
+  }
+
   async visibility(access: AccessContext, ensembleId?: string): Promise<Visibility> {
-    if (![...access.anyEnsemble].some((permission) => permission.startsWith('accounting.'))) throw ProblemException.forbidden();
+    if (!hasAccounting(access)) throw ProblemException.forbidden();
     const scope = accountScope(access);
     const all = await this.accounts.list(scope);
     const accounts = ensembleId ? all.filter((account) => account.ensembleId === ensembleId) : all;

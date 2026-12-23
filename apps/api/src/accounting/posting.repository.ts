@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { entryProblems, isTaxableSphere, type ACCOUNTING_LOG_ACTIONS, type CreateEntryBody, type EntrySplit, type ReverseEntryBody, type UpdateEntryBody } from '@vm-web/shared';
+import { entryProblems, isTaxableSphere, splitSum, type ACCOUNTING_LOG_ACTIONS, type CreateEntryBody, type EntrySplit, type ReverseEntryBody, type UpdateEntryBody } from '@vm-web/shared';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { MySqlColumn } from 'drizzle-orm/mysql-core';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -21,6 +21,7 @@ import {
 import { replaceRows } from '../db/table-helpers';
 import { assertPeriodOpen, closedThrough, lockAccounting, type AccountingSettingsRow } from './accounting-lock';
 import type { Actor, MayBook } from './accounting-scope';
+import { assertNotClaimEntry, assertNotClaimReceipt, detachClaim } from './claim-links';
 import { chainHash } from './entry-chain';
 
 type EntryRow = typeof entries.$inferSelect;
@@ -31,6 +32,15 @@ export interface Booking {
   actor: Actor;
   today: string;
   mayBook: MayBook;
+}
+
+export interface ClaimDraft {
+  accountId: string;
+  bookedOn: string;
+  text: string;
+  contact: string;
+  splits: readonly EntrySplit[];
+  receiptIds: readonly string[];
 }
 
 const invalidDate = (code: string) => ProblemException.validation([{ path: '/body/bookedOn', code }]);
@@ -54,6 +64,7 @@ export class PostingRepository {
       if (!receipt) throw ProblemException.notFound();
       const [linked] = await tx.select({ id: links.entryId }).from(links).where(eq(links.receiptId, receiptId)).limit(1);
       if (linked) throw ProblemException.conflict('conflict', 'The receipt already belongs to an entry');
+      await assertNotClaimReceipt(tx, receiptId);
       const bookedOn = await this.nearestOpenDay(tx, receipt.issuedOn ?? booking.today, accountId, booking.today);
       await this.assertBookable(tx, accountId, null, bookedOn, booking);
       const id = await this.insertDraft(
@@ -75,6 +86,7 @@ export class PostingRepository {
       await this.assertBookable(tx, body.accountId, counterAccountId, body.bookedOn, booking);
       await this.assertKnown(tx, body.splits);
       const amountCents = transfer ? -Math.abs(body.amountCents) : body.amountCents;
+      if (amountCents !== entry.amountCents) await assertNotClaimEntry(tx, entryId);
       await tx
         .update(entries)
         .set({ accountId: body.accountId, counterAccountId, bookedOn: body.bookedOn, amountCents, text: body.text, contact: transfer ? null : body.contact || null })
@@ -87,10 +99,31 @@ export class PostingRepository {
 
   remove(entryId: string, booking: Booking): Promise<void> {
     return this.write(async (tx) => {
-      await this.draft(tx, entryId, booking);
-      await tx.delete(links).where(eq(links.entryId, entryId));
-      await tx.delete(entries).where(eq(entries.id, entryId));
+      await assertNotClaimEntry(tx, entryId);
+      await this.dropDraft(tx, entryId, booking);
     });
+  }
+
+  async addClaimDraft(tx: Tx, draft: ClaimDraft, ensembleId: string, booking: Booking): Promise<string> {
+    const { splits: parts, receiptIds, ...values } = draft;
+    await this.assertBookable(tx, draft.accountId, null, draft.bookedOn, booking);
+    const [account] = await tx.select({ ensembleId: accounts.ensembleId }).from(accounts).where(eq(accounts.id, draft.accountId));
+    if (account.ensembleId !== ensembleId) throw ProblemException.notFound('The account belongs to another ensemble');
+    const entryId = await this.insertDraft(tx, { ...values, kind: 'booking', amountCents: splitSum(parts) }, booking.actor);
+    await tx.insert(splits).values(parts.map((split, position) => ({ id: uuidv7(), entryId, position, ...split })));
+    await tx.insert(links).values(receiptIds.map((receiptId) => ({ entryId, receiptId })));
+    return entryId;
+  }
+
+  async areLinked(tx: Tx, receiptIds: readonly string[]): Promise<boolean> {
+    const [link] = await tx.select({ id: links.entryId }).from(links).where(inArray(links.receiptId, [...receiptIds])).limit(1);
+    return !!link;
+  }
+
+  async dropDraft(tx: Tx, entryId: string, booking: Booking): Promise<void> {
+    await this.draft(tx, entryId, booking);
+    await tx.delete(links).where(eq(links.entryId, entryId));
+    await tx.delete(entries).where(eq(entries.id, entryId));
   }
 
   post(entryId: string, booking: Booking): Promise<void> {
@@ -120,7 +153,7 @@ export class PostingRepository {
           accountId: original.accountId,
           counterAccountId: original.counterAccountId,
           bookedOn: body.bookedOn,
-          amountCents: -original.amountCents,
+          amountCents: 0 - original.amountCents,
           text: body.reason,
           contact: original.contact,
           reversesId: entryId,
@@ -132,6 +165,7 @@ export class PostingRepository {
       await this.seal(tx, settings, await this.entry(tx, id), parts, booking.actor);
       await this.log(tx, id, 'posted', booking.actor);
       await this.log(tx, entryId, 'reversed', booking.actor);
+      await detachClaim(tx, entryId);
       return id;
     });
   }
@@ -142,6 +176,7 @@ export class PostingRepository {
       await this.accountsOf(tx, entry.accountId, entry.counterAccountId, booking.mayBook);
       const [known] = await tx.select({ id: links.receiptId }).from(links).where(and(eq(links.entryId, entryId), eq(links.receiptId, receiptId)));
       if (known) return;
+      await assertNotClaimReceipt(tx, receiptId);
       await tx.insert(links).values({ entryId, receiptId });
       await this.log(tx, entryId, 'receipt-linked', booking.actor);
     });
@@ -150,6 +185,7 @@ export class PostingRepository {
   unlinkReceipt(entryId: string, receiptId: string, booking: Booking): Promise<void> {
     return this.write(async (tx) => {
       await this.draft(tx, entryId, booking);
+      await assertNotClaimReceipt(tx, receiptId);
       await tx.delete(links).where(and(eq(links.entryId, entryId), eq(links.receiptId, receiptId)));
       await this.log(tx, entryId, 'receipt-unlinked', booking.actor);
     });

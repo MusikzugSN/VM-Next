@@ -7,7 +7,7 @@ import { likePattern } from '../common/sql';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { DATABASE, type Database } from '../db/database';
 import { retryDeadlock } from '../db/db-errors';
-import { accountingAuditBalances, accountingEntries as entries, accountingEntryReceipts as links, accountingReceipts as receipts, ensembles } from '../db/schema';
+import { accountingAuditBalances, accountingClaimItems, accountingClaims, accountingEntries as entries, accountingEntryReceipts as links, accountingReceipts as receipts, ensembles } from '../db/schema';
 import { lockAccounting } from './accounting-lock';
 import { onAccounts, type VisibleAccounts } from './entries.repository';
 
@@ -16,6 +16,8 @@ export interface ReceiptScope {
   accounts: VisibleAccounts;
   ensembleIds: 'all' | readonly string[];
 }
+
+export type ReceiptInsert = typeof receipts.$inferInsert;
 
 export interface ReceiptListRow {
   id: string;
@@ -32,6 +34,7 @@ export interface ReceiptListRow {
   issuer: string | null;
   issuedOn: string | null;
   amountCents: number | null;
+  claimId: string | null;
   used: boolean;
 }
 
@@ -44,8 +47,12 @@ export interface LinkedEntry {
 }
 
 const usedAsProof = sql`exists (select 1 from ${accountingAuditBalances} ab where ab.receipt_id = ${receipts.id})`;
+const claimId = sql<string | null>`coalesce(
+  (select ci.claim_id from ${accountingClaimItems} ci where ci.receipt_id = ${receipts.id}),
+  (select c.id from ${accountingClaims} c where c.statement_receipt_id = ${receipts.id})
+)`;
 const linked = sql`exists (select 1 from ${links} er where er.receipt_id = ${receipts.id})`;
-const open = sql`(not ${linked} and not ${usedAsProof})`;
+const open = sql`(not ${linked} and not ${usedAsProof} and ${claimId} is null)`;
 
 @Injectable()
 export class ReceiptsRepository {
@@ -105,7 +112,7 @@ export class ReceiptsRepository {
       .orderBy(receipts.fileName);
   }
 
-  async insert(rows: (typeof receipts.$inferInsert)[]): Promise<void> {
+  async insert(rows: ReceiptInsert[]): Promise<void> {
     await this.db.insert(receipts).values(rows);
   }
 
@@ -115,7 +122,7 @@ export class ReceiptsRepository {
         await lockAccounting(tx);
         const [row] = await tx.select({ fileKey: receipts.fileKey, open: sql<number>`${open}` }).from(receipts).where(eq(receipts.id, receiptId));
         if (!row) throw ProblemException.notFound();
-        if (!row.open) throw ProblemException.conflict('in-use', 'The receipt belongs to an entry or a cash audit');
+        if (!row.open) throw ProblemException.conflict('in-use', 'The receipt belongs to an entry, a claim or a cash audit');
         await tx.delete(receipts).where(eq(receipts.id, receiptId));
         return row.fileKey;
       }),
@@ -139,6 +146,7 @@ export class ReceiptsRepository {
         issuer: receipts.issuer,
         issuedOn: receipts.issuedOn,
         amountCents: receipts.amountCents,
+        claimId,
         open: sql<number>`${open}`,
       })
       .from(receipts)

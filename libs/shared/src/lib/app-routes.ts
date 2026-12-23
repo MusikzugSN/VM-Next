@@ -22,6 +22,9 @@ export const APP_ROUTES = {
     personalTag: '/me/tags/personal/:tagId',
     score: '/me/scores/:scoreId',
     uploads: '/me/uploads',
+    claims: '/me/claims',
+    newClaim: '/me/claims/new',
+    claim: '/me/claims/:claimId',
     profile: '/me/profile',
   },
 
@@ -84,6 +87,8 @@ export const APP_ROUTES = {
     entries: '/accounting/entries',
     entry: '/accounting/entries/:entryId',
     receipts: '/accounting/receipts',
+    claims: '/accounting/claims',
+    claim: '/accounting/claims/:claimId',
     accounts: '/accounting/accounts',
     reports: '/accounting/reports',
     closing: '/accounting/closing',

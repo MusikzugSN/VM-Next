@@ -4,6 +4,7 @@ import { cursorQuerySchema, pageSchema, SEARCH_MAX } from '../common/pagination.
 import { ENTRY_KINDS, SPHERES, VAT_RATES } from './accounting-math';
 
 export const AMOUNT_MAX_CENTS = 99_999_999_999;
+export const MILEAGE_RATE_MAX_CENTS = 200;
 export const ENTRY_TEXT_MAX = 200;
 export const CONTACT_MAX = 150;
 export const SPLITS_MAX = 50;
@@ -100,6 +101,7 @@ export const taxSettingsSchema = z.object({
   smallBusiness: z.boolean(),
   businessLimitCents: z.number().int().min(0).max(AMOUNT_MAX_CENTS),
   businessWarnCents: z.number().int().min(0).max(AMOUNT_MAX_CENTS),
+  mileageRateCents: z.number().int().min(0).max(MILEAGE_RATE_MAX_CENTS),
 });
 export type TaxSettings = z.infer<typeof taxSettingsSchema>;
 
@@ -178,6 +180,7 @@ export const receiptSchema = z.object({
   issuedOn: isoDateSchema.nullable(),
   amountCents: z.number().int().nullable(),
   entries: z.array(z.object({ id: idSchema, number: z.string().nullable(), bookedOn: isoDateSchema, text: z.string() })),
+  claimId: idSchema.nullable(),
   canBook: z.boolean(),
   canDelete: z.boolean(),
 });
@@ -261,6 +264,7 @@ export const entryDetailsResponseSchema = z.object({
   receipts: z.array(receiptSchema.extend({ sealed: z.boolean() })),
   reverses: z.object({ id: idSchema, number: z.string() }).nullable(),
   reversedBy: z.object({ id: idSchema, number: z.string() }).nullable(),
+  claim: z.object({ id: idSchema, submittedBy: z.string() }).nullable(),
   canEdit: z.boolean(),
   log: z.array(z.object({ action: z.enum(ACCOUNTING_LOG_ACTIONS), by: z.string(), at: isoDateTimeSchema })),
 });
@@ -324,12 +328,13 @@ export const accountingOverviewResponseSchema = z.object({
   openReceipts: z.number().int(),
   withoutReceipt: z.number().int(),
   openQuestions: z.number().int(),
+  openClaims: z.number().int(),
   business: z.object({ incomeCents: z.number().int(), limitCents: z.number().int(), warnCents: z.number().int() }).nullable(),
   totals: z.object(resultShape),
   latest: z.array(entryRowSchema),
 });
 export type AccountingOverviewResponse = z.infer<typeof accountingOverviewResponseSchema>;
-export const accountingNavCountsResponseSchema = z.object({ drafts: z.number().int(), openReceipts: z.number().int() });
+export const accountingNavCountsResponseSchema = z.object({ drafts: z.number().int(), openReceipts: z.number().int(), openClaims: z.number().int(), canClaim: z.boolean() });
 export type AccountingNavCountsResponse = z.infer<typeof accountingNavCountsResponseSchema>;
 
 export const cashAuditResponseSchema = z.object({
