@@ -1,0 +1,65 @@
+@let c = claim();
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="accounting.claims.approveTitle"
+  [titleParams]="{ name: c.submittedBy }"
+  [descriptionKey]="c.waived ? 'accounting.claims.approveWaivedIntro' : 'accounting.claims.approveIntro'"
+  submitKey="common.actions.accept"
+  [canSubmit]="!!body()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.account' | transloco }} *</span>
+      <select vm-select aria-required="true" (change)="accountId.set($any($event.target).value)">
+        <option value="" [selected]="!accountId()">{{ 'accounting.common.choose' | transloco }}</option>
+        @for (account of accounts(); track account.id) {
+          <option [value]="account.id" [selected]="account.id === accountId()">{{ account.name }}</option>
+        }
+      </select>
+    </label>
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.fields.date' | transloco }} *</span>
+      <input
+        vm-input
+        type="date"
+        aria-required="true"
+        [min]="firstDay()"
+        [max]="options().today"
+        [value]="bookedOn()"
+        (input)="bookedOn.set($any($event.target).value)"
+        [attr.aria-invalid]="errors()['bookedOn'] ? 'true' : null"
+        [attr.aria-describedby]="errors()['bookedOn'] ? 'approve-date-error' : null"
+      />
+      @if (errors()['bookedOn']; as code) {
+        <span vm-field-error id="approve-date-error" role="alert">{{ 'validation.' + code | transloco }}</span>
+      }
+    </label>
+  </div>
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 font-medium">{{ 'accounting.claims.categories' | transloco }}</legend>
+    @for (item of c.items; track item.id) {
+      <label vm-field>
+        <span vm-field-label>{{ item.text }}, {{ item.amountCents | euro }} *</span>
+        <select vm-select aria-required="true" (change)="choose(item.id, $any($event.target).value)">
+          <option value="" [selected]="!categoryOf()[item.id]">{{ 'accounting.common.choose' | transloco }}</option>
+          @for (category of expenses(); track category.id) {
+            <option [value]="category.id" [selected]="category.id === categoryOf()[item.id]">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (c.waived) {
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.claims.donationCategory' | transloco }} *</span>
+        <select vm-select aria-required="true" (change)="donationCategoryId.set($any($event.target).value)">
+          <option value="" [selected]="!donationCategoryId()">{{ 'accounting.common.choose' | transloco }}</option>
+          @for (category of incomes(); track category.id) {
+            <option [value]="category.id" [selected]="category.id === donationCategoryId()">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+    }
+  </fieldset>
+</vm-form-dialog>

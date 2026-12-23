@@ -171,6 +171,7 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | Mitgliedschaft | „Modell wechseln“, „Status ändern“, „Grenze überschreiben“ | – |
 | Buchung | „Festschreiben“ macht einen Entwurf unveränderlich, „Stornieren“ legt eine Gegenbuchung an | `stamp`, – |
 | Buchhaltung | „Monat abschließen“, „Jahr abschließen“, „Prüfung abschließen“ | – |
+| Erstattung | „Beleg fotografieren“ öffnet die Kamera, „Einreichen“ übergibt die Erstattung an die Kasse | `camera`, – |
 
 ### Bedienelemente
 
@@ -406,6 +407,8 @@ Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch ein
 | Entwurf / Festgeschrieben | noch änderbar / mit Nummer und unveränderlich | offen, gebucht |
 | Storno | Gegenbuchung, die eine festgeschriebene Buchung aufhebt | Löschung, Rückbuchung |
 | Beleg / Eigenbeleg | Datei zu einer Buchung / selbst ausgestellter Ersatz | Anhang, Quittung (allgemein) |
+| Erstattung | Geld zurück für eine Auslage | Abrechnung, Spesen |
+| Kasse (bei Erstattungen) | wer im Ensemble über Geld entscheidet und auszahlt | Zahlstelle |
 | Steuerlicher Bereich | ideeller Bereich, Vermögensverwaltung, Zweckbetrieb oder wirtschaftlicher Geschäftsbetrieb | Sphäre |
 | Abschluss | Monat oder Jahr wird endgültig geschlossen | Sperre |
 | Kassenprüfung | jährliche Prüfung durch Kassenprüfer:innen | Audit, Revision |
@@ -427,7 +430,7 @@ Objekt-Icons kennzeichnen Navigation, Überschriften und Leerzustände; sie steh
 | Buchhaltung | `landmark` | Buchung | `notebook-text` |
 | Beleg | `receipt-text` | Konten & Kassen | `wallet` |
 | Bericht (Buchhaltung) | `chart-pie` | Abschluss | `calendar-check` |
-| Kassenprüfung | `search-check` | | |
+| Kassenprüfung | `search-check` | Erstattung | `hand-coins` |
 
 | Status | Icon | Farbe |
 | --- | --- | --- |

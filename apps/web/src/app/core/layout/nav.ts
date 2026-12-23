@@ -1,6 +1,6 @@
 import { APP_ROUTES, type Permission } from '@vm-web/shared';
 
-export type NavAccess = { member: true } | { admin: true } | { anyOf: readonly Permission[] };
+export type NavAccess = { member: true } | { claims: true } | { admin: true } | { anyOf: readonly Permission[] };
 
 export interface NavItem {
   readonly labelKey: string;
@@ -10,7 +10,7 @@ export interface NavItem {
   readonly exact?: boolean;
   readonly activeFor?: readonly string[];
   readonly inactiveFor?: readonly string[];
-  readonly badge?: 'review' | 'member-tasks' | 'accounting-drafts' | 'accounting-receipts';
+  readonly badge?: 'review' | 'member-tasks' | 'accounting-drafts' | 'accounting-receipts' | 'accounting-claims';
 }
 
 export interface NavSection {
@@ -22,6 +22,7 @@ export interface NavCheck {
   readonly isMember: boolean;
   readonly can: (permission: Permission) => boolean;
   readonly isAdmin?: boolean;
+  readonly canClaim?: boolean;
 }
 
 export type NavContext = 'me' | 'library';
@@ -78,6 +79,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       meEvents,
       { labelKey: 'nav.me.tags', path: APP_ROUTES.me.tags, icon: 'lucideTag', access: member },
       { labelKey: 'nav.me.uploads', path: APP_ROUTES.me.uploads, icon: 'lucideUpload', access: member },
+      { labelKey: 'nav.me.claims', path: APP_ROUTES.me.claims, icon: 'lucideHandCoins', access: { claims: true } },
       meProfile,
     ],
   },
@@ -117,6 +119,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { labelKey: 'nav.accounting.overview', path: APP_ROUTES.accounting.root, icon: 'lucideLandmark', access: anyOf(...ACCOUNTING_READ), exact: true },
       { labelKey: 'nav.accounting.entries', path: APP_ROUTES.accounting.entries, icon: 'lucideNotebookText', access: anyOf(...ACCOUNTING_READ), badge: 'accounting-drafts' },
       { labelKey: 'nav.accounting.receipts', path: APP_ROUTES.accounting.receipts, icon: 'lucideReceiptText', access: anyOf('accounting.receipts', ...ACCOUNTING_READ), badge: 'accounting-receipts' },
+      { labelKey: 'nav.accounting.claims', path: APP_ROUTES.accounting.claims, icon: 'lucideHandCoins', access: anyOf(...ACCOUNTING_READ), badge: 'accounting-claims' },
       { labelKey: 'nav.accounting.accounts', path: APP_ROUTES.accounting.accounts, icon: 'lucideWallet', access: anyOf(...ACCOUNTING_READ) },
       { labelKey: 'nav.accounting.reports', path: APP_ROUTES.accounting.reports, icon: 'lucideChartPie', access: anyOf(...ACCOUNTING_READ) },
       { labelKey: 'nav.accounting.closing', path: APP_ROUTES.accounting.closing, icon: 'lucideCalendarCheck', access: anyOf('accounting.close', 'accounting.audit') },
@@ -205,6 +208,7 @@ export function isActive(item: NavItem, url: string): boolean {
 
 export function canSee(access: NavAccess, check: NavCheck): boolean {
   if ('member' in access) return check.isMember;
+  if ('claims' in access) return check.canClaim === true;
   if ('admin' in access) return check.isAdmin === true;
   return access.anyOf.some((permission) => check.can(permission));
 }

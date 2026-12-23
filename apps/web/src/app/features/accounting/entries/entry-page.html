@@ -15,6 +15,9 @@
         } @else {
           <span>{{ 'accounting.entry.numberLater' | transloco }}</span>
         }
+        @if (e.claim; as claim) {
+          <a [routerLink]="claimPath(claim.id)">{{ 'accounting.claims.of' | transloco: { name: claim.submittedBy } }}</a>
+        }
         @if (e.reverses; as original) {
           <a [routerLink]="entryPath(original.id)">{{ 'accounting.entries.reverses' | transloco: { number: original.number } }}</a>
         }
@@ -25,7 +28,9 @@
     </div>
     <div class="flex flex-wrap gap-2">
       @if (editable()) {
-        <button vm-button variant="outlined" type="button" (click)="remove()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}</button>
+        @if (!e.claim) {
+          <button vm-button variant="outlined" type="button" (click)="remove()"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}</button>
+        }
         <button vm-button type="button" [zLoading]="busy()" [zDisabled]="busy()" (click)="post()"><ng-icon name="lucideStamp" aria-hidden="true" />{{ 'accounting.entry.post' | transloco }}</button>
       } @else if (canReverse()) {
         <button vm-button variant="outlined" type="button" (click)="reversing.set(true)">{{ 'accounting.entry.reverse' | transloco }}</button>
@@ -50,7 +55,7 @@
       <form class="flex min-w-0 flex-col gap-4" novalidate [vmAutoSave]="form">
         <vm-save-state [form]="form" />
         <vm-required-hint />
-        <vm-entry-form [kind]="e.kind" [draft]="form.draft()" (draftChange)="changeDraft($event)" [options]="options.value()" [errors]="errors()" />
+        <vm-entry-form [kind]="e.kind" [amountLocked]="!!e.claim" [draft]="form.draft()" (draftChange)="changeDraft($event)" [options]="options.value()" [errors]="errors()" />
       </form>
     } @else {
       <vm-entry-view class="min-w-0" [entry]="e" [options]="options.value()" />

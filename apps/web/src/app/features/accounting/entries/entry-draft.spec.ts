@@ -14,6 +14,14 @@ describe('entry draft (BU-4)', () => {
     expect(bodyOf({ ...draft, direction: 'income' })).toMatchObject({ amountCents: 11900, splits: [{ amountCents: 10000 }, { amountCents: 1900 }] });
   });
 
+  it('keeps the zero of a waived claim, whose parts cancel each other out (BU-16)', () => {
+    const waived = [splits[0], { ...splits[0], amountCents: 10000 }];
+    const draft = draftOf({ ...entry, amountCents: 0, splits: waived });
+    expect([draft.amount, draft.splits.map((split) => split.amount)]).toEqual(['0,00', ['100,00', '−100,00']]);
+    expect(problemsOf('booking', draft)).toEqual([]);
+    expect(bodyOf(draft)).toMatchObject({ amountCents: 0, splits: waived });
+  });
+
   it('keeps a single part equal to the total and suggests the rest for the next one', () => {
     const single = withAmount(draftOf(entry), '50,00');
     expect(single.splits[0].amount).toBe('50,00');

@@ -13,6 +13,7 @@
       "events": "Events",
       "tags": "Tags",
       "uploads": "Meine Uploads",
+      "claims": "Erstattungen",
       "profile": "Profil"
     },
     "library": {
@@ -40,6 +41,7 @@
       "overview": "Übersicht",
       "entries": "Buchungen",
       "receipts": "Belege",
+      "claims": "Erstattungen",
       "accounts": "Konten & Kassen",
       "reports": "Berichte",
       "closing": "Abschluss",
@@ -249,7 +251,11 @@
     "account-in-use": "Dieses Konto wird noch benutzt. Es lässt sich erst archivieren, wenn der Stand 0,00 € beträgt und keine Entwürfe offen sind.",
     "closing-blocked": "Der Abschluss ist noch nicht möglich. Prüfe Entwürfe und frühere Monate.",
     "audit-finished": "Diese Kassenprüfung ist schon abgeschlossen.",
-    "audit-incomplete": "Die Kassenprüfung ist noch nicht vollständig. Prüfe alle Bestände und erledige die Rückfragen."
+    "audit-incomplete": "Die Kassenprüfung ist noch nicht vollständig. Prüfe alle Bestände und erledige die Rückfragen.",
+    "entry-of-claim": "Diese Buchung gehört zu einer Erstattung. Öffne die Erstattung und ziehe dort die Entscheidung zurück.",
+    "receipt-of-claim": "Dieser Beleg gehört zu einer Erstattung. Öffne die Erstattung, um ihn zu bearbeiten.",
+    "claim-decided": "Über diese Erstattung ist schon entschieden. Lade die Seite neu.",
+    "own-claim": "Über die eigene Erstattung entscheidet eine andere Person. Wende dich an jemanden mit Zugriff auf diese Kasse."
   },
   "validation": {
     "required": "Dieses Feld ist ein Pflichtfeld.",
@@ -332,6 +338,10 @@
     "openReceipts": {
       "one": "1 Beleg ohne Buchung",
       "other": "{{ count }} Belege ohne Buchung"
+    },
+    "openClaims": {
+      "one": "1 offene Erstattung",
+      "other": "{{ count }} offene Erstattungen"
     }
   },
   "pages": {
@@ -356,7 +366,8 @@
         "ensemble": "Ensemble nicht gefunden",
         "role": "Rolle nicht gefunden",
         "user": "Konto nicht gefunden",
-        "entry": "Buchung nicht gefunden"
+        "entry": "Buchung nicht gefunden",
+        "claim": "Erstattung nicht gefunden"
       },
       "text": "Diese Adresse gibt es nicht oder nicht mehr. Vielleicht wurde die Mappe oder das Event umbenannt oder archiviert.",
       "requested": "Aufgerufen:"
@@ -380,7 +391,9 @@
     "memberReports": "Berichte",
     "memberMailing": "Verteiler & E-Mail",
     "unsubscribe": "E-Mails abbestellen",
-    "accountingEntry": "Buchung"
+    "accountingEntry": "Buchung",
+    "claim": "Erstattung",
+    "newClaim": "Neue Erstattung"
   },
   "pdf": {
     "label": "PDF-Vorschau, Seite {{ page }} von {{ count }}. Mit den Pfeiltasten blättern.",

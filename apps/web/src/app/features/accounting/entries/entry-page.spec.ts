@@ -45,6 +45,7 @@ const DRAFT: EntryDetailsResponse = {
   log: [],
   reverses: null,
   reversedBy: null,
+  claim: null,
   canEdit: true,
 };
 

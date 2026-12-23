@@ -8,6 +8,7 @@ import {
   lucideArrowUp,
   lucideBan,
   lucideCheck,
+  lucideCamera,
   lucideChevronDown,
   lucideChevronLeft,
   lucideChevronRight,
@@ -114,6 +115,7 @@ export const SPECIAL_ACTION_ICONS = {
   exit: 'lucideDoorOpen',
   scan: 'lucideScanLine',
   post: 'lucideStamp',
+  photograph: 'lucideCamera',
 } as const;
 
 export const CONTROL_ICONS = {
@@ -125,7 +127,7 @@ export const CONTROL_ICONS = {
   openNavigation: 'lucideMenu',
 } as const;
 
-export type ActionIcon = (typeof ACTION_ICONS)[keyof typeof ACTION_ICONS] | typeof SPECIAL_ACTION_ICONS.post;
+export type ActionIcon = (typeof ACTION_ICONS)[keyof typeof ACTION_ICONS] | typeof SPECIAL_ACTION_ICONS.post | typeof SPECIAL_ACTION_ICONS.photograph;
 
 export const BUTTON_ICONS: ReadonlySet<string> = new Set([...Object.values(ACTION_ICONS), ...Object.values(SPECIAL_ACTION_ICONS), ...Object.values(CONTROL_ICONS)]);
 
@@ -134,7 +136,7 @@ const NO_ICON = null;
 const ACTION_BY_LABEL: readonly (readonly [RegExp, ActionIcon | null])[] = [
   [/^(speichern|abbrechen|mehr laden|weiter|später|neu laden|filter zurücksetzen|als .+ speichern)$/, NO_ICON],
   [/^festschreiben$/, SPECIAL_ACTION_ICONS.post],
-  [/(^stornieren|abschließen)$/, NO_ICON],
+  [/(^stornieren|abschließen|einreichen)$/, NO_ICON],
   [/^auf standard zurücksetzen$|^alle auf standard zurücksetzen$/, ACTION_ICONS.resetDefault],
   [/löschen$/, ACTION_ICONS.delete],
   [/entfernen$/, ACTION_ICONS.remove],
@@ -142,6 +144,7 @@ const ACTION_BY_LABEL: readonly (readonly [RegExp, ActionIcon | null])[] = [
   [/hinzufügen$/, ACTION_ICONS.add],
   [/bearbeiten$/, ACTION_ICONS.edit],
   [/herunterladen$/, ACTION_ICONS.download],
+  [/fotografieren$/, SPECIAL_ACTION_ICONS.photograph],
   [/hochladen$/, ACTION_ICONS.upload],
   [/^datei wählen$/, ACTION_ICONS.chooseFile],
   [/importieren$/, ACTION_ICONS.import],
@@ -199,6 +202,7 @@ export function provideActionIcons(): EnvironmentProviders {
       lucideArrowLeft,
       lucideArrowUp,
       lucideBan,
+      lucideCamera,
       lucideCheck,
       lucideChevronDown,
       lucideChevronLeft,

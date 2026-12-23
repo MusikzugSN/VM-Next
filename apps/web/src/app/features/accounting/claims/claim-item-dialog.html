@@ -1,0 +1,29 @@
+<vm-form-dialog [(open)]="open" [titleKey]="titleKey()" [submitKey]="isNew() ? 'common.actions.add' : 'accounting.claims.item.apply'" [canSubmit]="complete()" (submitted)="submit()">
+  @if (draft(); as d) {
+    @if (d.file) {
+      <p class="rounded-small bg-muted px-3 py-2 wrap-anywhere">{{ d.file.name }}</p>
+    }
+    <label vm-field>
+      <span vm-field-label>{{ (d.kind === 'travel' ? 'accounting.claims.item.route' : 'accounting.claims.item.shop') | transloco }} *</span>
+      <input vm-input type="text" autocomplete="off" aria-required="true" [maxLength]="textMax" [value]="d.text" (input)="set({ text: $any($event.target).value })" />
+    </label>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.fields.date' | transloco }} *</span>
+        <input vm-input type="date" aria-required="true" [max]="options().today" [value]="d.spentOn" (input)="set({ spentOn: $any($event.target).value })" />
+      </label>
+      @if (d.kind === 'travel') {
+        <label vm-field>
+          <span vm-field-label>{{ 'accounting.claims.item.km' | transloco }} *</span>
+          <input vm-input type="number" inputmode="numeric" min="1" step="1" autocomplete="off" aria-required="true" [max]="kmMax" [value]="d.km" (input)="set({ km: $any($event.target).value })" aria-describedby="claim-km-hint" />
+          <span id="claim-km-hint" class="text-body-small text-muted-foreground" aria-live="polite">{{ 'accounting.claims.item.kmHint' | transloco: { rate: (options().mileageRateCents | euro), amount: (cents() | euro) } }}</span>
+        </label>
+      } @else {
+        <label vm-field>
+          <span vm-field-label>{{ 'accounting.fields.amountEuro' | transloco }} *</span>
+          <input vm-input type="text" inputmode="decimal" autocomplete="off" aria-required="true" [pattern]="amountPattern" [value]="d.amount" (input)="set({ amount: $any($event.target).value })" />
+        </label>
+      }
+    </div>
+  }
+</vm-form-dialog>

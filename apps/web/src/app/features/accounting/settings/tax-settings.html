@@ -23,4 +23,16 @@
       }
     </label>
   </div>
+  <div class="flex flex-col gap-3 border-t pt-4">
+    <h3 class="font-medium">{{ 'accounting.claims.plural' | transloco }}</h3>
+    <label vm-field class="sm:max-w-sm">
+      <span vm-field-label>{{ 'accounting.settings.mileageRate' | transloco }}</span>
+      <input vm-input type="text" inputmode="decimal" autocomplete="off" [value]="d.mileageRate" (input)="set({ mileageRate: $any($event.target).value })" [attr.aria-invalid]="errors()['mileageRateCents'] ? 'true' : null" [attr.aria-describedby]="errors()['mileageRateCents'] ? 'tax-mileage-error' : 'tax-mileage-hint'" />
+      @if (errors()['mileageRateCents']; as code) {
+        <span vm-field-error id="tax-mileage-error">{{ (code === 'too_big' ? 'accounting.settings.mileageRateMax' : 'accounting.common.amountFormat') | transloco: { max: (rateMaxCents | euro) } }}</span>
+      } @else {
+        <span id="tax-mileage-hint" class="text-body-small text-muted-foreground">{{ 'accounting.settings.mileageRateHint' | transloco }}</span>
+      }
+    </label>
+  </div>
 </form>

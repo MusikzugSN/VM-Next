@@ -1,0 +1,55 @@
+@if (viewport.isMobile()) {
+  <ul class="flex flex-col gap-2">
+    @for (claim of claims(); track claim.id) {
+      <li>
+        <a vm-card [routerLink]="link(claim)" class="flex flex-col gap-2 p-4 text-foreground no-underline">
+          <span class="flex items-start justify-between gap-3">
+            <span class="flex min-w-0 flex-col">
+              <span class="font-medium wrap-anywhere">{{ claim.title }}</span>
+              @if (showPerson()) {
+                <span class="text-body-small text-muted-foreground">{{ claim.submittedBy }}</span>
+              }
+            </span>
+            <span class="shrink-0 font-medium tabular-nums">{{ claim.amountCents | euro }}</span>
+          </span>
+          <span class="flex flex-wrap items-center gap-2 text-body-small text-muted-foreground">
+            <vm-claim-status-badge [status]="claim.status" />
+            {{ claim.submittedAt | date: 'dd.MM.yyyy' }}
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else if (claims().length) {
+  <div vm-card class="relative overflow-x-auto">
+    <table vm-table>
+      <thead>
+        <tr>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.claims.submittedOn' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.claims.purpose' | transloco }}</th>
+          @if (showPerson()) {
+            <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.claims.person' | transloco }}</th>
+          }
+          <th scope="col" class="px-4 py-3 text-start">{{ 'accounting.fields.status' | transloco }}</th>
+          <th scope="col" class="px-4 py-3 text-end">{{ 'accounting.fields.amount' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (claim of claims(); track claim.id) {
+          <tr>
+            <td class="px-4 py-3 whitespace-nowrap tabular-nums">{{ claim.submittedAt | date: 'dd.MM.yyyy' }}</td>
+            <td class="min-w-40 px-4 py-3">
+              <a [routerLink]="link(claim)" class="font-medium wrap-anywhere">{{ claim.title }}</a>
+              <span class="block text-body-small text-muted-foreground">{{ target(claim) }}</span>
+            </td>
+            @if (showPerson()) {
+              <td class="px-4 py-3">{{ claim.submittedBy }}</td>
+            }
+            <td class="px-4 py-3"><vm-claim-status-badge [status]="claim.status" /></td>
+            <td class="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{{ claim.amountCents | euro }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -81,6 +81,10 @@ export class EntryPage {
     this.form.update(change);
   }
 
+  protected claimPath(claimId: string): string {
+    return appPath(APP_ROUTES.accounting.claim, { claimId });
+  }
+
   protected entryPath(entryId: string): string {
     return appPath(APP_ROUTES.accounting.entry, { entryId });
   }

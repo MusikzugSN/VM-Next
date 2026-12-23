@@ -51,6 +51,7 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Tags | `/me/tags`, `/me/tags/club/:tagId`, `/me/tags/personal/:tagId` | Mitglied |
 | Stück (Mein Bereich) | `/me/scores/:scoreId` | Mitglied |
 | Meine Uploads | `/me/uploads` | Mitglied |
+| Erstattungen / Neue Erstattung / Erstattung | `/me/claims`, `/me/claims/new`, `/me/claims/:claimId` | Mitglied; in der Seitenleiste nur, wenn eine Kasse erreichbar ist (`canClaim`) |
 | Profil | `/me/profile` | Mitglied |
 | Stücke / anlegen / Stück | `/library/scores`, `/library/scores/new`, `/library/scores/:scoreId` | `score.view` / `score.create` |
 | Stücke importieren (CSV) | `/library/scores/import` | `score.create` und `score.edit` |
@@ -66,6 +67,7 @@ Die Routen weichen bewusst von den deutschen Vorschlägen in `requirements.md` a
 | Mitglied | `/members/:memberId` (Stammdaten; weitere Tabs folgen mit ihren Scheiben) | `member.read`, Bearbeiten nach `canWrite`/`canDelete` aus `header` |
 | Satzung & Regeln | `/members/settings` (ohne Reiter: Regeln mit Zeitraum, gruppiert, „Stand am“, „+ Regel hinzufügen“; darunter „Weitere Einstellungen“) | `member.settings-read`; ohne `member.settings` nur Ansicht |
 | Buchhaltung: Übersicht, Buchungen, Buchung, Konten & Kassen, Berichte | `/accounting`, `/accounting/entries` (`?tab=drafts\|without-receipt`), `/accounting/entries/:entryId`, `/accounting/accounts`, `/accounting/reports` (`?tab=cash\|areas\|projects\|export`) | `accounting.view`, `accounting.close` oder `accounting.audit` |
+| Erstattungen / Erstattung | `/accounting/claims` (`?tab=open\|approved\|all`), `/accounting/claims/:claimId` | wie Übersicht |
 | Belege | `/accounting/receipts` | wie oben oder `accounting.receipts` |
 | Abschluss / Kassenprüfung / Einstellungen | `/accounting/closing`, `/accounting/audit`, `/accounting/settings` | `accounting.close` oder `accounting.audit` / wie Übersicht / `accounting.settings` |
 | Benutzer / Detail | `/system/users`, `/system/users/:userId` | `user.view` |
@@ -355,11 +357,12 @@ Regeln: [members.md](members.md#berichte--kommunikation-scheibe-9-v-35-bis-v-45)
 
 Regeln: [accounting.md](accounting.md). Bereich `features/accounting`, Scope `accounting`.
 
-- Seitenleiste „Buchhaltung“ mit Zählern für Entwürfe und Belege ohne Buchung (`AccountingCountStore`).
+- Seitenleiste „Buchhaltung“ mit Zählern für Entwürfe, Belege ohne Buchung und offene Erstattungen (`AccountingCountStore`).
 - Übersicht: Konten mit Stand, offene Punkte, Jahreszahlen mit Freigrenze, letzte Buchungen (BU-1, BU-3).
 - Buchungen: Journal mit Suche, Zeitraum, Konto und Sortierung. Entwürfe tragen statt der Nummer das Kennzeichen „Entwurf“.
 - Buchung: Der Entwurf speichert automatisch. „Festschreiben“ nennt zuerst, was fehlt, speichert offene Eingaben und fragt nach (BU-4, BU-9). Das Formular gibt Änderungen als Funktion auf den aktuellen Entwurf weiter, damit schnell aufeinanderfolgende Eingaben sich nicht überschreiben.
 - Belege: Karten mit Vorschau; aus einem Beleg entsteht ein Entwurf oder eine Verknüpfung (BU-8).
+- Erstattungen (`features/accounting/claims`): Mein Bereich und Buchhaltung teilen Liste und Detailseite; die Routen unter `/me` laden dafür den Scope `accounting` mit. „Beleg fotografieren“ erscheint nur auf Geräten mit Touch-Bedienung. Die Eingabe bleibt bis „Einreichen“ im Browser; beim Verlassen fragt die Seite nach (BU-13 bis BU-16).
 - Konten: Verlauf als Stufenlinie mit Tabelle (BU-1).
 - Abschluss: Monatskacheln, Prüfpunkte des nächsten Monats, Jahresabschluss, Prüfkette (BU-5, BU-10).
 - Kassenprüfung: Bestände, Rückfragen, Abschluss, ZIP (BU-12).

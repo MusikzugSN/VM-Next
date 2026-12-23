@@ -17,7 +17,7 @@
         </div>
         <div class="flex shrink-0">
           <a vm-icon-button [href]="downloadUrl(receipt)" download [attr.aria-label]="'common.actions.downloadNamed' | transloco: { name: receipt.fileName }"><ng-icon name="lucideDownload" aria-hidden="true" /></a>
-          @if (draft() && e.canEdit) {
+          @if (draft() && e.canEdit && !receipt.claimId) {
             <button vm-icon-button type="button" (click)="unlink(receipt)" [attr.aria-label]="'accounting.entry.unlinkReceipt' | transloco: { name: receipt.fileName }"><ng-icon name="lucideUnlink" aria-hidden="true" /></button>
           }
         </div>

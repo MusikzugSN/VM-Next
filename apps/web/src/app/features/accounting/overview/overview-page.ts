@@ -32,6 +32,7 @@ export class OverviewPage {
     const data = this.data();
     if (!data) return [];
     return [
+      { key: 'openClaims', count: data.openClaims, path: this.routes.claims, tab: 'open' },
       { key: 'drafts', count: data.drafts, path: this.routes.entries, tab: 'drafts' },
       { key: 'openReceipts', count: data.openReceipts, path: this.routes.receipts, tab: 'open' },
       { key: 'withoutReceipt', count: data.withoutReceipt, path: this.routes.entries, tab: 'without-receipt' },

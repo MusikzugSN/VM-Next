@@ -1,0 +1,115 @@
+@if (options.error()) {
+  <vm-page-problem [error]="options.error()" [backPath]="listPath" backKey="accounting.claims.all" (retry)="options.reload()" />
+} @else if (options.hasValue()) {
+  @let o = options.value();
+  @let d = draft();
+  <vm-back-link [path]="listPath" labelKey="accounting.claims.all" />
+  <h1 class="text-headline-small">{{ 'pages.newClaim' | transloco }}</h1>
+  @if (!o.ensembles.length) {
+    <p class="rounded-medium border border-dashed p-8 text-center text-muted-foreground">{{ 'accounting.claims.unavailable' | transloco }}</p>
+  } @else {
+    <form class="flex w-full max-w-2xl flex-col gap-5" novalidate [vmFormProblems]="!!meta()" [vmFormProblemsKey]="d.items.length ? 'common.formIncomplete' : 'accounting.claims.needsItem'" (submit)="submit($event)">
+      <vm-required-hint />
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.claims.purposeQuestion' | transloco }} *</span>
+        <input vm-input type="text" autocomplete="off" aria-required="true" [maxLength]="titleMax" [value]="d.title" (input)="set({ title: $any($event.target).value })" />
+      </label>
+      @if (o.projects.length) {
+        <label vm-field>
+          <span vm-field-label>{{ 'accounting.fields.project' | transloco }}</span>
+          <select vm-select (change)="set({ projectId: $any($event.target).value })">
+            <option value="" [selected]="!d.projectId">{{ 'accounting.claims.noProject' | transloco }}</option>
+            @for (project of o.projects; track project.id) {
+              <option [value]="project.id" [selected]="project.id === d.projectId">{{ project.name }}{{ project.ensemble ? ' · ' + project.ensemble.name : '' }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (chooseEnsemble()) {
+        <label vm-field>
+          <span vm-field-label>{{ 'accounting.claims.desk' | transloco }} *</span>
+          <select vm-select aria-required="true" (change)="set({ ensembleId: $any($event.target).value })" aria-describedby="claim-desk-hint">
+            <option value="" [selected]="!d.ensembleId">{{ 'accounting.common.choose' | transloco }}</option>
+            @for (ensemble of o.ensembles; track ensemble.id) {
+              <option [value]="ensemble.id" [selected]="ensemble.id === d.ensembleId">{{ ensemble.name }}</option>
+            }
+          </select>
+          <span id="claim-desk-hint" class="text-body-small text-muted-foreground">{{ 'accounting.claims.deskHint' | transloco }}</span>
+        </label>
+      }
+
+      <section class="flex flex-col gap-2" aria-labelledby="claim-items-title">
+        <h2 id="claim-items-title" class="text-title-large">{{ 'accounting.claims.items' | transloco }}</h2>
+        @if (d.items.length) {
+          <ul class="flex flex-col gap-2">
+            @for (item of d.items; track item.key) {
+              <li><vm-claim-item-card [item]="item" [rateCents]="o.mileageRateCents" [problem]="fileProblems()[item.key] ?? null" [locked]="busy()" (edit)="edit(item)" (removed)="remove(item)" /></li>
+            }
+          </ul>
+        }
+        @if (d.items.length < itemsMax) {
+          <div #addButtons class="grid gap-2 sm:flex sm:flex-wrap">
+            <button vm-button variant="outlined" type="button" class="hidden pointer-coarse:flex" (click)="camera.click()"><ng-icon name="lucideCamera" aria-hidden="true" />{{ 'accounting.claims.photo' | transloco }}</button>
+            <button vm-button variant="outlined" type="button" (click)="fileInput.click()"><ng-icon name="lucideUpload" aria-hidden="true" />{{ 'accounting.receipts.upload' | transloco }}</button>
+            @if (o.mileageRateCents > 0) {
+              <button vm-button variant="outlined" type="button" (click)="start({ kind: 'travel', file: null })"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'accounting.claims.addTravel' | transloco }}</button>
+            }
+          </div>
+          <input #camera type="file" class="hidden" accept="image/jpeg,image/png" capture="environment" (change)="pick($event)" />
+          <input #fileInput type="file" class="hidden" [accept]="accept" (change)="pick($event)" />
+        }
+        <p class="flex items-baseline justify-between gap-3 border-t pt-3">
+          <span class="font-semibold">{{ 'accounting.claims.sum' | transloco }}</span>
+          <span class="text-title-large tabular-nums" aria-live="polite">{{ sum() | euro }}</span>
+        </p>
+      </section>
+
+      @if (!d.waived) {
+        <label vm-field>
+          <span vm-field-label>{{ 'accounting.claims.payTo' | transloco }} *</span>
+          <input
+            vm-input
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            aria-required="true"
+            [value]="d.iban"
+            (input)="set({ iban: $any($event.target).value })"
+            (blur)="ibanChecked.set(true)"
+            [attr.aria-invalid]="ibanInvalid() ? 'true' : null"
+            [attr.aria-describedby]="ibanInvalid() ? 'claim-iban-error' : ibanRemembered() ? 'claim-iban-hint' : null"
+          />
+          @if (ibanInvalid()) {
+            <span vm-field-error id="claim-iban-error">{{ 'accounting.accounts.ibanInvalid' | transloco }}</span>
+          } @else if (ibanRemembered()) {
+            <span id="claim-iban-hint" class="text-body-small text-muted-foreground">{{ 'accounting.claims.ibanRemembered' | transloco }}</span>
+          }
+        </label>
+      }
+
+      <label class="flex cursor-pointer items-start gap-3 rounded-medium bg-warning-soft p-4 text-warning-ink forced-colors:border">
+        <input type="checkbox" class="mt-0.5 size-5 shrink-0 accent-current" [checked]="d.waived" (change)="set({ waived: $any($event.target).checked })" />
+        <span class="flex flex-col gap-0.5">
+          <span class="font-medium">{{ 'accounting.claims.waive' | transloco }}</span>
+          <span class="text-body-medium">{{ 'accounting.claims.waiveHint' | transloco }}</span>
+        </span>
+      </label>
+
+      <p class="rounded-small bg-primary-soft p-4 text-body-medium">
+        @if (paidBy(); as name) {
+          {{ 'accounting.claims.decidedBy' | transloco: { name } }}
+        }
+        {{ 'accounting.claims.whereStatus' | transloco }}
+      </p>
+
+      <button vm-button type="submit" class="w-full sm:w-auto sm:self-start" [zLoading]="busy()" [zDisabled]="busy()">{{ 'accounting.claims.submit' | transloco }}</button>
+    </form>
+
+    @if (openItem(); as item) {
+      <vm-claim-item-dialog [(open)]="dialogOpen" [item]="item" [isNew]="isNew()" [options]="o" (saved)="save($event)" />
+    }
+  }
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

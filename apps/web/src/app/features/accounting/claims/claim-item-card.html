@@ -1,0 +1,29 @@
+@let i = item();
+<div vm-card class="flex items-start gap-3 p-3">
+  <span class="flex h-15 w-12 shrink-0 items-center justify-center overflow-hidden rounded-small bg-muted text-muted-foreground">
+    @if (photo(); as url) {
+      <img [src]="url" alt="" class="size-full object-cover" />
+    } @else {
+      <ng-icon [name]="i.kind === 'travel' ? 'lucideCar' : 'lucideReceiptText'" size="var(--mat-sys-icon-size-md)" aria-hidden="true" />
+    }
+  </span>
+  <span class="flex min-w-0 flex-1 flex-col">
+    <span class="font-medium wrap-anywhere">{{ i.text }}</span>
+    <span class="text-body-small text-muted-foreground">
+      @if (i.kind === 'travel') {
+        {{ 'accounting.claims.item.distance' | transloco: { km: i.km, rate: (rateCents() | euro) } }} ·
+      }
+      {{ i.spentOn | date: 'dd.MM.yyyy' }}
+    </span>
+    @if (problem(); as code) {
+      <span vm-field-error role="alert">{{ 'accounting.receipts.problems.' + code | transloco }}</span>
+    }
+  </span>
+  <span class="flex shrink-0 flex-col items-end">
+    <span class="font-semibold tabular-nums">{{ cents() | euro }}</span>
+    <span class="-me-2 flex">
+      <button vm-icon-button type="button" [zDisabled]="locked()" (click)="edit.emit()" [attr.aria-label]="'common.actions.editNamed' | transloco: { name: i.text }"><ng-icon name="lucidePencil" aria-hidden="true" /></button>
+      <button vm-icon-button type="button" [zDisabled]="locked()" (click)="removed.emit()" [attr.aria-label]="'common.actions.removeNamed' | transloco: { name: i.text }"><ng-icon name="lucideX" aria-hidden="true" /></button>
+    </span>
+  </span>
+</div>

@@ -1,0 +1,9 @@
+<div>
+  <h1 class="text-headline-small">{{ 'nav.accounting.claims' | transloco }}</h1>
+  <p class="mt-2 text-muted-foreground">{{ 'accounting.claims.intro' | transloco }}</p>
+</div>
+<vm-tab-nav [label]="'accounting.claims.sections' | transloco" [path]="routes.claims" [tabs]="tabs()" [current]="view()" />
+@if (list.items().length) {
+  <vm-claim-list [claims]="list.items()" [path]="routes.claim" [showPerson]="true" />
+}
+<vm-list-state [list]="list" [emptyKey]="'accounting.claims.noneIn.' + view()" />

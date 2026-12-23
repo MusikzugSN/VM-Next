@@ -76,8 +76,8 @@ function deepestPageData(route: ActivatedRouteSnapshot): PageData | null {
 }
 
 export function guardedPageFactory(root: AppPath, section: Crumb, parents: Partial<Record<AppPath, Crumb>>) {
-  return (path: AppPath, titleKey: string, guard: CanActivateFn, loadComponent: Route['loadComponent']): Route => {
+  return (path: AppPath, titleKey: string, guard: CanActivateFn, loadComponent: Route['loadComponent'], data: Record<string, unknown> = {}): Route => {
     const meta = page(titleKey, section, parents[path]);
-    return { path: childSegment(path, root), canActivate: [guard], canDeactivate: [settleBeforeLeaving], runGuardsAndResolvers: pathOrTabChanged, title: meta.title, data: meta.data, loadComponent };
+    return { path: childSegment(path, root), canActivate: [guard], canDeactivate: [settleBeforeLeaving], runGuardsAndResolvers: pathOrTabChanged, title: meta.title, data: { ...meta.data, ...data }, loadComponent };
   };
 }

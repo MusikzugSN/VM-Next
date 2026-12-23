@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, euroInput, type TaxSettings } from '@vm-web/shared';
+import { apiUrl, euroInput, MILEAGE_RATE_MAX_CENTS, type TaxSettings } from '@vm-web/shared';
 import { VmCard, VmField, VmFieldError, VmFieldLabel, VmInput } from '@vm-web/ui';
 
 import { ApiClient } from '../../../core/api/api-client';
@@ -9,16 +9,18 @@ import { AutoSaveForm } from '../../../shared/ui/auto-save-form';
 import { SaveState } from '../../../shared/ui/save-state';
 import { ToggleField } from '../../../shared/ui/toggle-field';
 import { centsOf } from '../ui/amount';
+import { EuroPipe } from '../ui/euro.pipe';
 
 interface TaxDraft {
   smallBusiness: boolean;
   limit: string;
   warn: string;
+  mileageRate: string;
 }
 
 @Component({
   selector: 'vm-tax-settings',
-  imports: [TranslocoPipe, VmCard, VmField, VmFieldError, VmFieldLabel, VmInput, AutoSaveForm, SaveState, ToggleField],
+  imports: [TranslocoPipe, VmCard, VmField, VmFieldError, VmFieldLabel, VmInput, AutoSaveForm, EuroPipe, SaveState, ToggleField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   templateUrl: './tax-settings.html',
@@ -26,19 +28,20 @@ interface TaxDraft {
 export class TaxSettingsCard {
   private readonly api = inject(ApiClient);
 
+  protected readonly rateMaxCents = MILEAGE_RATE_MAX_CENTS;
   readonly tax = input.required<TaxSettings>();
 
   protected readonly form = autoSave({
-    initial: { smallBusiness: true, limit: '', warn: '' } as TaxDraft,
-    body: (draft): TaxSettings | null => (Object.keys(problemsOf(draft)).length ? null : { smallBusiness: draft.smallBusiness, businessLimitCents: centsOf(draft.limit) ?? 0, businessWarnCents: centsOf(draft.warn) ?? 0 }),
+    initial: { smallBusiness: true, limit: '', warn: '', mileageRate: '' } as TaxDraft,
+    body: (draft): TaxSettings | null => (Object.keys(problemsOf(draft)).length ? null : { smallBusiness: draft.smallBusiness, businessLimitCents: centsOf(draft.limit) ?? 0, businessWarnCents: centsOf(draft.warn) ?? 0, mileageRateCents: centsOf(draft.mileageRate) ?? 0 }),
     save: (body) => this.api.postVoid(apiUrl('accounting', 'updateTaxSettings'), body),
   });
   protected readonly errors = computed<Record<string, string>>(() => (this.form.status() === 'invalid' ? { ...this.form.fieldErrors(), ...problemsOf(this.form.draft()) } : {}));
 
   constructor() {
     effect(() => {
-      const { smallBusiness, businessLimitCents, businessWarnCents } = this.tax();
-      untracked(() => this.form.load({ smallBusiness, limit: euroInput(businessLimitCents), warn: euroInput(businessWarnCents) }));
+      const { smallBusiness, businessLimitCents, businessWarnCents, mileageRateCents } = this.tax();
+      untracked(() => this.form.load({ smallBusiness, limit: euroInput(businessLimitCents), warn: euroInput(businessWarnCents), mileageRate: euroInput(mileageRateCents) }));
     });
   }
 
@@ -47,9 +50,12 @@ export class TaxSettingsCard {
   }
 }
 
-function problemsOf({ limit, warn }: TaxDraft): Record<string, string> {
+function problemsOf({ limit, warn, mileageRate }: TaxDraft): Record<string, string> {
   const problems: Record<string, string> = {};
   const [limitCents, warnCents] = [centsOf(limit), centsOf(warn)];
+  const rateCents = centsOf(mileageRate);
+  if (rateCents === null || rateCents < 0) problems['mileageRateCents'] = 'format';
+  else if (rateCents > MILEAGE_RATE_MAX_CENTS) problems['mileageRateCents'] = 'too_big';
   if (limitCents === null || limitCents < 0) problems['businessLimitCents'] = 'format';
   if (warnCents === null || warnCents < 0) problems['businessWarnCents'] = 'format';
   else if (limitCents !== null && warnCents > limitCents) problems['businessWarnCents'] = 'above_limit';

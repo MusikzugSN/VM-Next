@@ -18,6 +18,12 @@ describe('navigation', () => {
     expect(visible(true, ['sheet.upload'])).toEqual(['/me', '/me/folders', '/me/events', '/me/tags', '/me/uploads', '/me/profile', '/print']);
   });
 
+  it('shows the claims in Mein Bereich only where an ensemble keeps accounts (BU-13)', () => {
+    const claims = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.path === '/me/claims');
+    const seen = (canClaim: boolean) => !!claims && canSee(claims.access, { isMember: true, can: () => false, canClaim });
+    expect([seen(true), seen(false)]).toEqual([true, false]);
+  });
+
   it('shows the library to librarians, but not the club settings (E-2)', () => {
     const paths = visible(true, ['score.view', 'score.edit', 'sheet.approve', 'folder.view', 'event.view', 'tag.view', 'voice.view']);
     expect(paths).toContain('/library/review');

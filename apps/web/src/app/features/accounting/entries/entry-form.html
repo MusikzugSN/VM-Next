@@ -5,7 +5,7 @@
     @if (kind() === 'booking') {
       <label vm-field>
         <span vm-field-label>{{ 'accounting.fields.direction' | transloco }}</span>
-        <select vm-select (change)="set({ direction: $any($event.target).value })">
+        <select vm-select [disabled]="amountLocked()" (change)="set({ direction: $any($event.target).value })">
           @for (direction of directions; track direction) {
             <option [value]="direction" [selected]="direction === d.direction">{{ 'accounting.directions.' + direction | transloco }}</option>
           }
@@ -64,13 +64,16 @@
         inputmode="decimal"
         autocomplete="off"
         aria-required="true"
+        [readOnly]="amountLocked()"
         [value]="d.amount"
         (input)="setAmount($any($event.target).value)"
         [attr.aria-invalid]="e['amountCents'] ? 'true' : null"
-        [attr.aria-describedby]="e['amountCents'] ? 'entry-amount-error' : null"
+        [attr.aria-describedby]="e['amountCents'] ? 'entry-amount-error' : amountLocked() ? 'entry-amount-hint' : null"
       />
       @if (e['amountCents']) {
         <span vm-field-error id="entry-amount-error">{{ 'accounting.common.amountFormat' | transloco }}</span>
+      } @else if (amountLocked()) {
+        <span id="entry-amount-hint" class="text-body-small text-muted-foreground">{{ 'accounting.claims.amountLocked' | transloco }}</span>
       }
     </label>
   </div>

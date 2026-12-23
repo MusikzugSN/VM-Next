@@ -18,7 +18,7 @@ async function render(url = '/me') {
       { provide: SessionStore, useValue: { isMember: () => true, access: () => ({ isAdmin: true }), can: () => true } },
       { provide: ReviewCountStore, useValue: { pending: signal(3) } },
       { provide: MemberTasksCountStore, useValue: { open: signal(0) } },
-      { provide: AccountingCountStore, useValue: { drafts: signal(2), openReceipts: signal(4) } },
+      { provide: AccountingCountStore, useValue: { drafts: signal(2), openReceipts: signal(4), openClaims: signal(1), canClaim: signal(true) } },
     ],
   }).compileComponents();
   await TestBed.inject(Router).navigateByUrl(url);

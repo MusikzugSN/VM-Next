@@ -273,7 +273,7 @@ Die erste Version enthält Mein Bereich, Notenverwaltung mit Prüfung und den Dr
 | Rechte | R-1 bis R-7 | – |
 | Systemverwaltung | S-1 bis S-5, S-7 | Änderungsprotokoll (S-6); Rechtstext für E-Mail-Benachrichtigungen (Modul vorbereitet) |
 | Oberfläche | Lightmode, responsiv | Darkmode |
-| Buchhaltung | nicht Teil der ersten Version | BU-1 bis BU-12 ([accounting.md](accounting.md)), danach Auslagenerstattung |
+| Buchhaltung | nicht Teil der ersten Version | BU-1 bis BU-16 ([accounting.md](accounting.md)), mit Auslagenerstattung |
 | Daten | Neustart; Stücke und Mappen per CSV-Import (N-19) | Import von Noten-PDFs aus Altdaten |
 
 ## Entscheidungen & Annahmen

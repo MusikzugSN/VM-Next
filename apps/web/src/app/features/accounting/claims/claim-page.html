@@ -1,0 +1,125 @@
+@if (details.error()) {
+  <vm-page-problem [error]="details.error()" notFoundKey="pages.notFound.titles.claim" [backPath]="listPath()" backKey="accounting.claims.all" (retry)="details.reload()" />
+} @else if (claim()) {
+  @let c = claim()!;
+  <vm-back-link [path]="listPath()" labelKey="accounting.claims.all" />
+  <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <div class="flex min-w-0 flex-col gap-2">
+      <h1 class="text-headline-small wrap-anywhere">{{ c.title }}</h1>
+      <div class="flex flex-wrap items-center gap-2 text-muted-foreground">
+        <vm-claim-status-badge [status]="c.status" />
+        <span>{{ 'accounting.claims.submittedBy' | transloco: { name: c.submittedBy, date: (c.submittedAt | date: 'dd.MM.yyyy') } }}</span>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 md:shrink-0">
+      @if (c.canDelete) {
+        @if (c.status === 'rejected') {
+          <button vm-button variant="outlined" type="button" [zDisabled]="busy()" (click)="remove(c)"><ng-icon name="lucideTrash2" aria-hidden="true" />{{ 'common.actions.delete' | transloco }}</button>
+        } @else {
+          <button vm-button variant="outlined" type="button" [zDisabled]="busy()" (click)="remove(c)"><ng-icon name="lucideUndo2" aria-hidden="true" />{{ 'common.actions.withdraw' | transloco }}</button>
+        }
+      }
+      @if (c.canWithdrawDecision) {
+        <button vm-button variant="outlined" type="button" [zDisabled]="busy()" (click)="withdrawDecision(c)"><ng-icon name="lucideUndo2" aria-hidden="true" />{{ 'accounting.claims.undo' | transloco }}</button>
+      }
+      @if (c.canDecide) {
+        <button vm-button variant="outlined" type="button" (click)="rejecting.set(true)"><ng-icon name="lucideBan" aria-hidden="true" />{{ 'common.actions.reject' | transloco }}</button>
+        <button vm-button type="button" [zLoading]="options.isLoading()" [zDisabled]="!options.hasValue()" (click)="approving.set(true)"><ng-icon name="lucideCheck" aria-hidden="true" />{{ 'common.actions.accept' | transloco }}</button>
+      }
+    </div>
+  </div>
+
+  @if (options.error()) {
+    <vm-section-problem [error]="options.error()" (retry)="options.reload()" />
+  }
+  @if (c.rejectReason) {
+    <p class="rounded-small bg-destructive-soft p-4 text-destructive-ink">{{ 'accounting.claims.rejectedBecause' | transloco: { name: c.decidedBy, reason: c.rejectReason } }}</p>
+  }
+  @if (nextStep(); as key) {
+    <p class="rounded-small bg-primary-soft p-4">
+      {{ key | transloco: { name: c.submittedBy, amount: (c.amountCents | euro), desk: c.ensemble.name } }}
+      @if (entryPath() && c.status === 'approved') {
+        <a [routerLink]="entryPath()" class="font-medium">{{ 'accounting.claims.openEntry' | transloco }}</a>
+      }
+    </p>
+  }
+
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <section vm-card class="flex min-w-0 flex-col gap-3 p-4 md:p-6" aria-labelledby="claim-view-items">
+      <h2 id="claim-view-items" class="text-title-large">{{ 'accounting.claims.items' | transloco }}</h2>
+      <ul class="flex flex-col divide-y">
+        @for (item of c.items; track item.id) {
+          <li class="flex items-center gap-3 py-2">
+            <ng-icon [name]="item.travel ? 'lucideCar' : 'lucideReceiptText'" size="var(--mat-sys-icon-size-md)" class="shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="font-medium wrap-anywhere">{{ item.text }}</span>
+              <span class="text-body-small text-muted-foreground">
+                @if (item.travel; as travel) {
+                  {{ 'accounting.claims.item.distance' | transloco: { km: travel.km, rate: (travel.rateCents | euro) } }} ·
+                }
+                {{ item.spentOn | date: 'dd.MM.yyyy' }}
+              </span>
+            </span>
+            @if (item.receipt; as receipt) {
+              <button vm-icon-button type="button" (click)="view(item)" [attr.aria-label]="'accounting.receipts.view' | transloco: { name: item.text }"><ng-icon name="lucideEye" aria-hidden="true" /></button>
+            }
+            <span class="shrink-0 font-medium tabular-nums">{{ item.amountCents | euro }}</span>
+          </li>
+        }
+      </ul>
+      <p class="flex items-baseline justify-between gap-3 border-t pt-3">
+        <span class="font-semibold">{{ 'accounting.claims.sum' | transloco }}</span>
+        <span class="text-title-large tabular-nums">{{ c.amountCents | euro }}</span>
+      </p>
+    </section>
+
+    <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="claim-view-payout">
+      <h2 id="claim-view-payout" class="text-title-large">{{ 'accounting.claims.payout' | transloco }}</h2>
+      <dl class="flex flex-col gap-3">
+        <div>
+          <dt class="text-body-medium text-muted-foreground">{{ 'accounting.claims.desk' | transloco }}</dt>
+          <dd>{{ c.ensemble.name }}</dd>
+        </div>
+        @if (c.project) {
+          <div>
+            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.fields.project' | transloco }}</dt>
+            <dd>{{ c.project }}</dd>
+          </div>
+        }
+        @if (c.iban) {
+          <div>
+            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.accounts.iban' | transloco }}</dt>
+            <dd class="flex items-center justify-between gap-2">
+              <span class="tabular-nums">{{ iban() }}</span>
+              <button vm-icon-button type="button" (click)="copyIban()" [attr.aria-label]="'accounting.claims.iban.copy' | transloco"><ng-icon name="lucideCopy" aria-hidden="true" /></button>
+            </dd>
+          </div>
+        }
+        @if (c.decidedBy && c.status !== 'rejected') {
+          <div>
+            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.claims.approvedBy' | transloco }}</dt>
+            <dd>{{ c.decidedBy }}, {{ c.decidedAt | date: 'dd.MM.yyyy' }}</dd>
+          </div>
+        }
+      </dl>
+      @if (c.waived) {
+        <p class="rounded-small bg-warning-soft p-3 text-warning-ink">{{ 'accounting.claims.waivedInfo' | transloco: { name: c.submittedBy } }}</p>
+      }
+    </section>
+  </div>
+
+  @if (options.hasValue()) {
+    <vm-approve-dialog [(open)]="approving" [claim]="c" [options]="options.value()" (approved)="reload()" />
+  }
+  <vm-reject-claim-dialog [(open)]="rejecting" [claim]="c" (rejected)="reload()" />
+  <vm-dialog [(zVisible)]="previewing" zWidth="840px">
+    <vm-dialog-header>
+      <h2 vm-dialog-title>{{ shown()?.fileName }}</h2>
+    </vm-dialog-header>
+    @if (previewing() && shown(); as receipt) {
+      <div class="min-h-0 flex-1 overflow-y-auto md:max-h-[75dvh]"><vm-receipt-preview [receipt]="receipt" /></div>
+    }
+  </vm-dialog>
+} @else {
+  <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+}

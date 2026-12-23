@@ -1,0 +1,15 @@
+<vm-form-dialog
+  [(open)]="open"
+  titleKey="accounting.claims.rejectTitle"
+  [titleParams]="{ name: claim().submittedBy }"
+  descriptionKey="accounting.claims.rejectIntro"
+  submitKey="common.actions.reject"
+  [canSubmit]="!!reason().trim()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  <label vm-field>
+    <span vm-field-label>{{ 'accounting.reverse.reason' | transloco }} *</span>
+    <textarea vm-textarea rows="3" autocomplete="off" aria-required="true" [maxLength]="reasonMax" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+  </label>
+</vm-form-dialog>

@@ -35,7 +35,7 @@ export function draftOf(entry: EntrySource): EntryDraftState {
   const transfer = entry.kind === 'transfer';
   const direction = transfer ? 'expense' : directionOf(entry.amountCents);
   const sign = signOf(direction);
-  const amount = amountText(signed(entry.amountCents, sign));
+  const amount = entry.amountCents === 0 && entry.splits.length ? '0,00' : amountText(signed(entry.amountCents, sign));
   const splits = entry.splits.map((split, key) => ({
     key,
     amount: amountText(signed(split.amountCents, sign)),

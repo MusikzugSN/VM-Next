@@ -19,6 +19,7 @@ export class EntryForm {
   readonly kind = input.required<EntryKind>();
   readonly draft = input.required<EntryDraftState>();
   readonly options = input.required<AccountingOptionsResponse>();
+  readonly amountLocked = input(false);
   readonly errors = input<Record<string, string>>({});
   readonly draftChange = output<(draft: EntryDraftState) => EntryDraftState>();
 

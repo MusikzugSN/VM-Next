@@ -1,0 +1,14 @@
+<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+  <div>
+    <h1 class="text-headline-small">{{ 'nav.me.claims' | transloco }}</h1>
+    <p class="mt-2 text-muted-foreground">{{ 'accounting.claims.myIntro' | transloco }}</p>
+  </div>
+  @if (available()) {
+    <a vm-button [routerLink]="routes.newClaim" class="w-full md:w-auto md:shrink-0"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.claims.create' | transloco }}</a>
+  }
+</div>
+
+@if (list.items().length) {
+  <vm-claim-list [claims]="list.items()" [path]="routes.claim" />
+}
+<vm-list-state [list]="list" [emptyKey]="available() ? 'accounting.claims.empty' : 'accounting.claims.unavailable'" />

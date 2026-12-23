@@ -44,7 +44,9 @@
           @if (receipt.kind === 'own') {
             <span vm-badge>{{ 'accounting.receipts.own' | transloco }}</span>
           }
-          @if (!receipt.entries.length) {
+          @if (receipt.claimId) {
+            <span vm-badge>{{ 'accounting.claims.one' | transloco }}</span>
+          } @else if (!receipt.entries.length) {
             <span vm-badge tone="warning">{{ 'accounting.receipts.withoutEntry' | transloco }}</span>
           }
         </div>
@@ -55,8 +57,11 @@
             }
           </ul>
         }
+        @if (receipt.claimId && !receipt.entries.length) {
+          <a [routerLink]="claimPath(receipt.claimId)" class="self-start font-medium">{{ 'accounting.claims.open' | transloco }}</a>
+        }
         <div class="mt-auto flex flex-wrap items-center gap-1">
-          @if (!receipt.entries.length && receipt.canBook) {
+          @if (!receipt.entries.length && !receipt.claimId && receipt.canBook) {
             <button vm-button variant="tonal" size="sm" type="button" (click)="start(receipt, 'booking')"><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'accounting.entries.create' | transloco }}</button>
             <button vm-button variant="outlined" size="sm" type="button" (click)="start(receipt, 'linking')"><ng-icon name="lucideLink" aria-hidden="true" />{{ 'accounting.common.link' | transloco }}</button>
           }

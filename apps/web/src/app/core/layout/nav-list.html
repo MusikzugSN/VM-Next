@@ -72,6 +72,12 @@
                 <span class="sr-only">{{ 'shell.openReceipts' | tPlural: receiptsCount() }}</span>
               </span>
             }
+            @if (item.badge === 'accounting-claims' && claimsCount() > 0) {
+              <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-label-small leading-5 text-on-primary tabular-nums">
+                <span aria-hidden="true">{{ claimsCount() }}</span>
+                <span class="sr-only">{{ 'shell.openClaims' | tPlural: claimsCount() }}</span>
+              </span>
+            }
           </a>
         </li>
       }
