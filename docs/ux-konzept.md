@@ -352,7 +352,7 @@ Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch ein
 | Benutzer: Stimmen | Rollen und Rechte | Eine halbe Änderung wirkt sofort auf Zugriffe. |
 | Besetzung, Druckregeln | Satzung & Regeln, Aufbewahrungsfristen | Eine Änderung erzeugt eine neue Fassung oder löscht Daten endgültig. |
 | Eigene IBAN in Meine Mitgliedsdaten | Übrige eigene Mitgliedsdaten („Änderung beantragen“) | Der Verein prüft die Angaben. |
-| Buchung im Entwurf, Steuern der Buchhaltung | Buchung festschreiben | Danach ist sie unveränderlich. |
+| Buchung im Entwurf, Steuern und Gemeinnützigkeit der Buchhaltung | Buchung festschreiben | Danach ist sie unveränderlich. |
 | Konfiguration: Verein & Anmeldung, Standardwerte, Uploads | Rechtliches, Online-Aufnahme, Mitgliedsnummern | Die Änderung ist öffentlich oder gilt sofort für neue Nummern. |
 
 1. **Zeitpunkt:** Texteingaben speichern 2 Sekunden nach der letzten Änderung und beim Verlassen des Formulars; Auswahlfelder, Schalter und Listen speichern sofort. Umgesetzt mit `autoSave()` (`core/forms/auto-save.ts`) und der Direktive `vmAutoSave` am Formular.
@@ -410,6 +410,7 @@ Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch ein
 | Beleg / Eigenbeleg | Datei zu einer Buchung / selbst ausgestellter Ersatz | Anhang, Quittung (allgemein) |
 | Erstattung | Geld zurück für eine Auslage | Abrechnung, Spesen |
 | Kasse (bei Erstattungen) | wer im Ensemble über Geld entscheidet und auszahlt | Zahlstelle |
+| Zuwendungsbestätigung | Bescheinigung über eine Spende für das Finanzamt, nur unterschrieben gültig | Spendenquittung, Spendenbescheinigung |
 | Steuerlicher Bereich | ideeller Bereich, Vermögensverwaltung, Zweckbetrieb oder wirtschaftlicher Geschäftsbetrieb | Sphäre |
 | Abschluss | Monat oder Jahr wird endgültig geschlossen | Sperre |
 | Kassenprüfung | jährliche Prüfung durch Kassenprüfer:innen | Audit, Revision |

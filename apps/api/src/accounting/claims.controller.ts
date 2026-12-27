@@ -11,12 +11,15 @@ import {
   claimsQuerySchema,
   claimsResponseSchema,
   createdResponseSchema,
+  createDonationCertificateBodySchema,
+  donationCertificateDraftResponseSchema,
   idSchema,
   myClaimsQuerySchema,
   myClaimsResponseSchema,
   rejectClaimBodySchema,
   type ApproveClaimBody,
   type ClaimsQuery,
+  type CreateDonationCertificateBody,
   type MyClaimsQuery,
   type RejectClaimBody,
 } from '@vm-web/shared';
@@ -27,13 +30,17 @@ import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import type { UploadedFileInfo } from '../uploads/uploads.service';
 import { ClaimsService } from './claims.service';
+import { DonationCertificatesService } from './donation-certificates.service';
 
 const R = API_ROUTES.accounting;
 const OF_CLAIM = { ensembleFrom: { resolver: 'accounting-claim', from: 'param:claimId' } } as const;
 
 @Controller(R.base)
 export class ClaimsController {
-  constructor(@Inject(ClaimsService) private readonly claims: ClaimsService) {}
+  constructor(
+    @Inject(ClaimsService) private readonly claims: ClaimsService,
+    @Inject(DonationCertificatesService) private readonly certificates: DonationCertificatesService,
+  ) {}
 
   @RequireMember()
   @Get(R.claims.path)
@@ -97,5 +104,24 @@ export class ClaimsController {
   @HttpCode(204)
   withdrawDecision(@CurrentAccess() access: AccessContext, @CurrentUser() user: AccessUser, @Param('claimId', new Zod(idSchema)) claimId: string) {
     return this.claims.withdrawDecision(access, user, claimId);
+  }
+
+  @RequirePermission('accounting.book', OF_CLAIM)
+  @Get(R.donationCertificateDraft.path)
+  @ResponseSchema(donationCertificateDraftResponseSchema)
+  certificateDraft(@CurrentAccess() access: AccessContext, @Param('claimId', new Zod(idSchema)) claimId: string) {
+    return this.certificates.draft(access, claimId);
+  }
+
+  @RequirePermission('accounting.book', OF_CLAIM)
+  @Post(R.createDonationCertificate.path)
+  @ResponseSchema(createdResponseSchema)
+  createCertificate(
+    @CurrentAccess() access: AccessContext,
+    @CurrentUser() user: AccessUser,
+    @Param('claimId', new Zod(idSchema)) claimId: string,
+    @Body(new Zod(createDonationCertificateBodySchema)) body: CreateDonationCertificateBody,
+  ) {
+    return this.certificates.create(access, user, claimId, body);
   }
 }

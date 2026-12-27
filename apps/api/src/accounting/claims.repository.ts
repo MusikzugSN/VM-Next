@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ApproveClaimBody, ClaimStatus, ClaimView } from '@vm-web/shared';
-import { and, asc, desc, eq, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { DATABASE, type Database, type Tx } from '../db/database';
 import { retryDeadlock } from '../db/db-errors';
@@ -8,6 +8,7 @@ import {
   accountingCategories as categories,
   accountingClaimItems as items,
   accountingClaims as claims,
+  accountingDonationCertificates as certificates,
   accountingEntries as entries,
   accountingProjects as projects,
   accountingReceipts as receipts,
@@ -45,6 +46,12 @@ export interface ClaimDetailRow extends ClaimListRow {
   decidedBy: string | null;
   decidedAt: Date | null;
   entryId: string | null;
+}
+
+export interface EntryClaim {
+  id: string;
+  submittedBy: string;
+  certified: boolean;
 }
 
 export interface ClaimItemRow {
@@ -143,9 +150,13 @@ export class ClaimsRepository {
     return { claim, items: rows };
   }
 
-  async ofEntry(entryId: string): Promise<{ id: string; submittedBy: string } | null> {
-    const [row] = await this.db.select({ id: claims.id, submittedBy: claims.submittedByName }).from(claims).where(eq(claims.entryId, entryId));
-    return row ?? null;
+  async ofEntry(entryId: string): Promise<EntryClaim | null> {
+    const [row] = await this.db
+      .select({ id: claims.id, submittedBy: claims.submittedByName, certificateId: certificates.id })
+      .from(claims)
+      .leftJoin(certificates, and(eq(certificates.entryId, claims.entryId), isNull(certificates.voidedAt)))
+      .where(eq(claims.entryId, entryId));
+    return row ? { id: row.id, submittedBy: row.submittedBy, certified: !!row.certificateId } : null;
   }
 
   async ensembleOf(claimId: string): Promise<string | null> {
@@ -181,6 +192,8 @@ export class ClaimsRepository {
       const claim = await this.claim(tx, claimId);
       if (claim.submittedBy !== userId) throw ProblemException.notFound();
       if (claim.status === 'approved') throw ProblemException.conflict('claim-decided');
+      const [certificate] = await tx.select({ id: certificates.id }).from(certificates).where(eq(certificates.claimId, claimId)).limit(1);
+      if (certificate) throw ProblemException.conflict('claim-decided', 'The claim has a donation certificate');
       const files = await tx.select({ id: receipts.id, fileKey: receipts.fileKey }).from(items).innerJoin(receipts, eq(receipts.id, items.receiptId)).where(eq(items.claimId, claimId));
       const ids = files.map((file) => file.id);
       if (ids.length && (await this.posting.areLinked(tx, ids))) throw ProblemException.conflict('claim-decided', 'The receipts belong to a reversed entry');

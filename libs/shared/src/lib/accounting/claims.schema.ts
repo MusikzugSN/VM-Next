@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { idSchema, isoDateSchema, isoDateTimeSchema, refSchema } from '../common/ids.schema';
 import { cursorQuerySchema, pageSchema } from '../common/pagination.schema';
 import { AMOUNT_MAX_CENTS, ENTRY_TEXT_MAX, ibanSchema } from './accounting.schema';
+import { donationCertificateSchema } from './donations.schema';
 
 export const CLAIM_ITEMS_MAX = 20;
 export const CLAIM_ITEM_TEXT_MAX = 150;
@@ -96,6 +97,8 @@ export const claimDetailsResponseSchema = claimRowSchema.extend({
   canDecide: z.boolean(),
   canWithdrawDecision: z.boolean(),
   canDelete: z.boolean(),
+  canCertify: z.boolean(),
+  certificates: z.array(donationCertificateSchema),
 });
 export type ClaimDetailsResponse = z.infer<typeof claimDetailsResponseSchema>;
 

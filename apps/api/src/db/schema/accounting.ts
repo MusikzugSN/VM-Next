@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, check, date, foreignKey, index, int, mysqlTable, primaryKey, text, timestamp, tinyint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
+import { bigint, boolean, check, date, foreignKey, index, int, json, mysqlTable, primaryKey, text, timestamp, tinyint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { ENTRY_KINDS, SPHERES } from '@vm-web/shared';
 import { ensembles } from './ensembles';
 import { users } from './users';
@@ -21,6 +21,7 @@ export const accountingSettings = mysqlTable(
     mileageRateCents: int('mileage_rate_cents').notNull().default(30),
     claimIbanDays: int('claim_iban_days').notNull().default(90),
     claimMails: boolean('claim_mails').notNull().default(true),
+    donationSettings: json('donation_settings'),
     chainLength: int('chain_length').notNull().default(0),
     chainHash: varchar('chain_hash', { length: 64 }).notNull().default(''),
   },
@@ -283,5 +284,24 @@ export const accountingClaimItems = mysqlTable(
     uniqueIndex('accounting_claim_items_position_idx').on(t.claimId, t.position),
     uniqueIndex('accounting_claim_items_receipt_idx').on(t.receiptId),
     check('accounting_claim_items_proof_check', sql`(${t.receiptId} is not null) + (${t.km} is not null and ${t.rateCents} is not null) + (${t.missingReason} is not null) = 1`),
+  ],
+);
+
+export const accountingDonationCertificates = mysqlTable(
+  'accounting_donation_certificates',
+  {
+    id: id('id').primaryKey(),
+    claimId: id('claim_id').notNull(),
+    entryId: id('entry_id').notNull(),
+    receiptId: id('receipt_id').notNull(),
+    issuedOn: day('issued_on').notNull(),
+    voidedAt: instant('voided_at'),
+  },
+  (t) => [
+    foreignKey({ columns: [t.claimId], foreignColumns: [accountingClaims.id], name: 'accounting_donation_certificates_claim_fk' }).onDelete('restrict'),
+    foreignKey({ columns: [t.entryId], foreignColumns: [accountingEntries.id], name: 'accounting_donation_certificates_entry_fk' }).onDelete('restrict'),
+    foreignKey({ columns: [t.receiptId], foreignColumns: [accountingReceipts.id], name: 'accounting_donation_certificates_receipt_fk' }).onDelete('restrict'),
+    uniqueIndex('accounting_donation_certificates_receipt_idx').on(t.receiptId),
+    uniqueIndex('accounting_donation_certificates_valid_idx').on(sql`(case when ${t.voidedAt} is null then ${t.entryId} end)`),
   ],
 );

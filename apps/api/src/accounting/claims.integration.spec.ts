@@ -1,5 +1,5 @@
 import { MulterModule } from '@nestjs/platform-express';
-import { addDays, type CreateClaimMeta } from '@vm-web/shared';
+import { addDays, EMPTY_DONATION_SETTINGS, type CreateClaimMeta, type DonationSettings } from '@vm-web/shared';
 import { eq } from 'drizzle-orm';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import { EnsembleResolvers } from '../access/ensemble-resolvers';
 import { ensureUploadTempDir } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { accountingCategories, accountingClaimItems, accountingEntries, accountingProjects, clubSettings, members } from '../db/schema';
+import { accountingCategories, accountingClaimItems, accountingEntries, accountingProjects, clubSettings, legalData, members } from '../db/schema';
 import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { DocumentService } from '../members-core/documents/document.service';
 import { germanDate } from '../members-core/documents/text-layout';
@@ -17,6 +17,7 @@ import { SeedService } from '../seed/seed.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE } from '../storage/file-storage';
 import { FsFileStorage } from '../storage/fs-file-storage';
+import { pdfText } from '../testing/pdf-text';
 import { LibraryBuilder } from '../testing/library-builder';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
@@ -30,7 +31,7 @@ const TIMEZONE = 'Europe/Berlin';
 const IBAN = 'DE89370400440532013000';
 const REASON = 'Der Parkautomat druckt keine Quittung.';
 const missing = (spentOn: string) => ({ kind: 'missing' as const, text: 'Parkgebühr Stadthalle', spentOn, amountCents: 350, reason: REASON });
-type Who = 'kim' | 'jo' | 'vera' | 'mia' | 'ole';
+type Who = 'kim' | 'jo' | 'vera' | 'mia' | 'ole' | 'sam';
 
 async function pdfText(bytes: Uint8Array): Promise<string> {
   const doc = await PDFDocument.load(bytes);
@@ -110,6 +111,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
       ['vera', 'youth', ['accounting.view']],
       ['mia', 'youth', ['sheet.upload']],
       ['ole', 'choir', ['sheet.upload']],
+      ['sam', 'root', ['accounting.settings']],
     ];
     for (const [who, ensemble, permissions] of people) {
       ids[who] = await b.user(who);
@@ -359,6 +361,112 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     expect((await details('jo', id)).ibanMissing).toBe(true);
     expect((await post('jo', `entries/${again}/post`)).status).toBe(204);
     expect(await details('jo', id)).toMatchObject({ status: 'paid', ibanMissing: false });
+  });
+
+  describe('donation certificate (BU-18)', () => {
+    const party = { name: 'Mia Muster', street: 'Hauptstraße 5', postalCode: '12345', city: 'Talheim' };
+    const club = { name: 'Musikverein Talheim e. V.', street: 'Am Bach 1', postalCode: '12345', city: 'Talheim' };
+    const settings: DonationSettings = {
+      ...EMPTY_DONATION_SETTINGS,
+      issuer: club,
+      notice: 'exemption',
+      noticeOn: today,
+      taxOffice: 'Talheim',
+      taxNumber: '12/345/67890',
+      assessmentPeriod: '2024',
+      purposes: 'Kunst und Kultur',
+      signer: 'Alex Beispiel',
+    };
+    const save = async (change: Partial<DonationSettings> = {}) => post('sam', 'settings/update-donations', { ...settings, ...change });
+    const donated = async (who: Who): Promise<{ id: string; entryId: string }> => {
+      const id = await submitted(who, meta({ waived: true, projectId: null }));
+      const entryId = (await approve('jo', id, { donationCategoryId: categories.donation })).body.id;
+      expect((await post('jo', `entries/${entryId}/post`)).status).toBe(204);
+      return { id, entryId };
+    };
+    const certify = (who: Who, id: string, body: Record<string, unknown> = {}) => post(who, `claims/${id}/donation-certificates/create`, { donor: party, replacesId: null, ...body });
+
+    it('keeps the settings to those who may change them and checks them', async () => {
+      expect((await post('kim', 'settings/update-donations', settings)).status).toBe(403);
+      expect((await get('sam', 'settings')).body).toMatchObject({ donations: EMPTY_DONATION_SETTINGS, legalIssuer: null, today });
+      expect((await save({ noticeOn: '2999-01-01' })).body.errors).toEqual([{ path: '/body/noticeOn', code: 'date_in_future' }]);
+      expect((await save({ issuer: { ...club, city: 'Łódź' } })).body.errors).toEqual([{ path: '/body/issuer/city', code: 'unprintable' }]);
+      expect((await get('sam', 'settings')).body.donations).toEqual(EMPTY_DONATION_SETTINGS);
+    });
+
+    it('creates one certificate per donation and only with valid settings', async () => {
+      const { id, entryId } = await donated('mia');
+      const draft = async () => (await get('jo', `claims/${id}/donation-certificates/draft`)).body;
+      expect(await draft()).toEqual({ donor: { name: 'mia', street: null, postalCode: null, city: null }, amountCents: 6150, donatedOn: today, problems: ['issuer', 'notice', 'noticeOn', 'taxOffice', 'taxNumber', 'purposes', 'signer'], replaces: null });
+      const before = await storedFiles();
+      expect((await certify('jo', id)).body).toMatchObject({ code: 'donation-settings-incomplete', errors: expect.arrayContaining([{ path: '/settings/taxOffice', code: 'incomplete' }]) });
+      expect((await save({ noticeOn: '2019-01-01' })).status).toBe(204);
+      expect((await draft()).problems).toEqual(['expired']);
+      expect((await certify('jo', id)).body.code).toBe('donation-notice-expired');
+      expect((await save()).status).toBe(204);
+
+      await testDb.db.insert(members).values({ id: uuidv7(), memberNumber: '1', firstName: 'Mia', lastName: 'Muster', street: party.street, postalCode: party.postalCode, city: party.city, accountUserId: ids.mia });
+      expect(await draft()).toMatchObject({ donor: party, problems: [] });
+
+      for (const [who, status] of [['mia', 404], ['vera', 403], ['ole', 404], ['sam', 404]] as const) {
+        expect((await certify(who, id)).status, who).toBe(status);
+        expect((await get(who, `claims/${id}/donation-certificates/draft`)).status, who).toBe(status);
+      }
+      expect((await certify('jo', id, { donor: { ...party, street: ' ' } })).body.errors[0].path).toBe('/body/donor/street');
+      expect((await certify('jo', id, { donor: { ...party, name: 'Łucja' } })).body.errors).toEqual([{ path: '/body/donor/name', code: 'unprintable' }]);
+      expect(await storedFiles()).toBe(before);
+
+      const results = await Promise.all([certify('jo', id), certify('kim', id)]);
+      expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+      expect(results.find((result) => result.status === 409)?.body.code).toBe('donation-certificate-exists');
+      expect(await storedFiles()).toBe(before + 1);
+
+      const first = results.find((result) => result.status === 201)?.body.id;
+      expect((await details('jo', id)).certificates).toEqual([{ id: first, fileName: 'Zuwendungsbestätigung Mia Muster.pdf', mime: 'application/pdf', issuedOn: today, valid: true }]);
+      const text = await pdfText((await get('mia', `receipts/${first}/file`)).body);
+      expect(text).toContain('Musikverein Talheim e. V.');
+      expect(text).toContain('X einundsechzig Euro und fünfzig Cent X');
+      expect((await get('ole', `receipts/${first}/file`)).status).toBe(404);
+      expect((await details('mia', id)).canCertify).toBe(false);
+
+      const entry = (await get('jo', `entries/${entryId}/details`)).body;
+      expect(entry.claim.certified).toBe(true);
+      expect(entry.receipts.map((receipt: { id: string }) => receipt.id)).toContain(first);
+      expect((await get('kim', 'nav-counts')).body.openReceipts).toBe(0);
+      expect((await post('jo', `receipts/${first}/delete`)).status).toBe(409);
+      expect((await post('jo', `receipts/${first}/create-entry`, { accountId: accounts.youth })).status).toBe(409);
+
+      expect((await draft()).replaces).toEqual({ id: first, issuedOn: today });
+      const second = (await certify('jo', id, { replacesId: first })).body.id;
+      expect((await details('jo', id)).certificates.map((certificate: { id: string; valid: boolean }) => [certificate.id, certificate.valid])).toEqual([[second, true], [first, false]]);
+
+      expect((await post('jo', `entries/${entryId}/reverse`, { bookedOn: today, reason: 'Doppelt' })).status).toBe(201);
+      const reversed = await details('mia', id);
+      expect(reversed).toMatchObject({ status: 'submitted', canDelete: false });
+      expect(reversed.certificates.every((certificate: { valid: boolean }) => !certificate.valid)).toBe(true);
+      expect((await post('mia', `claims/${id}/delete`)).body.code).toBe('claim-decided');
+      expect((await certify('jo', id)).body.code).toBe('claim-not-donated');
+
+      const again = (await approve('jo', id, { donationCategoryId: categories.donation })).body.id;
+      expect((await certify('jo', id)).body.code).toBe('claim-not-donated');
+      await post('jo', `entries/${again}/post`);
+      expect((await certify('jo', id)).status).toBe(201);
+    });
+
+    it('refuses paid claims and takes name and address from the imprint', async () => {
+      const paid = await submitted('mia');
+      const entryId = (await approve('jo', paid)).body.id;
+      await post('jo', `entries/${entryId}/post`);
+      expect((await certify('jo', paid)).body.code).toBe('claim-not-donated');
+
+      const address = { street: 'Lindenweg 2', postalCode: '12345', city: 'Talheim' };
+      const imprintData = { legalName: 'Musikverein Impressum e. V.', address, representatives: [], email: null, phone: null, isRegistered: false, registerCourt: null, registerNumber: null, vatId: null, contentResponsible: null };
+      await testDb.db.insert(legalData).values({ id: 1, imprintData, privacyData: {} });
+      expect((await get('sam', 'settings')).body.legalIssuer).toEqual({ name: 'Musikverein Impressum e. V.', ...address });
+      const { id } = await donated('mia');
+      const certificate = (await certify('jo', id)).body.id;
+      expect(await pdfText((await get('jo', `receipts/${certificate}/file`)).body)).toContain('Musikverein Impressum e. V. Lindenweg 2');
+    });
   });
 
   it('rejects with a reason and lets nobody decide the own claim (BU-15)', async () => {

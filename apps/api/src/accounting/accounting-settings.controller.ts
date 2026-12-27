@@ -2,11 +2,13 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/co
 import {
   accountingSettingsResponseSchema,
   API_ROUTES,
+  donationSettingsSchema,
   idSchema,
   saveAreaBodySchema,
   saveCategoryBodySchema,
   saveProjectBodySchema,
   taxSettingsSchema,
+  type DonationSettings,
   type SaveAreaBody,
   type SaveCategoryBody,
   type SaveProjectBody,
@@ -39,6 +41,12 @@ export class AccountingSettingsController {
   @HttpCode(204)
   updateTax(@Body(new Zod(taxSettingsSchema)) body: TaxSettings) {
     return this.settings.updateTax(body);
+  }
+
+  @Post(R.updateDonationSettings.path)
+  @HttpCode(204)
+  updateDonations(@Body(new Zod(donationSettingsSchema)) body: DonationSettings) {
+    return this.settings.updateDonations(body);
   }
 
   @Post(R.createCategory.path)

@@ -40,6 +40,34 @@ export const ACCOUNTING_TEXTS = {
     total: 'Summe',
     waived: (name: string) => `${name} hat beim Einreichen auf die Erstattung verzichtet. Der Betrag gilt als Spende.`,
   },
+  certificate: {
+    file: (name: string) => `Zuwendungsbestätigung ${name}`,
+    number: (entry: string) => `Nr. ${entry}`,
+    issuer: 'Aussteller (Bezeichnung und Anschrift der steuerbegünstigten Einrichtung)',
+    title: 'Bestätigung über Geldzuwendungen/Mitgliedsbeitrag',
+    subtitle:
+      'im Sinne des § 10b des Einkommensteuergesetzes an eine der in § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes bezeichneten Körperschaften, Personenvereinigungen oder Vermögensmassen',
+    donor: 'Name und Anschrift des Zuwendenden:',
+    amount: 'Betrag der Zuwendung - in Ziffern -',
+    amountInWords: '- in Buchstaben -',
+    donatedOn: 'Tag der Zuwendung:',
+    waiver: 'Es handelt sich um den Verzicht auf Erstattung von Aufwendungen',
+    yes: 'Ja',
+    no: 'Nein',
+    exemption: (notice: { purposes: string; taxOffice: string; taxNumber: string; noticeOn: string; assessmentPeriod: string }) =>
+      `Wir sind wegen Förderung (${notice.purposes}) nach dem Freistellungsbescheid bzw. nach der Anlage zum Körperschaftsteuerbescheid des Finanzamtes ${notice.taxOffice}, StNr. ${notice.taxNumber}, vom ${notice.noticeOn} für den letzten Veranlagungszeitraum ${notice.assessmentPeriod} nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.`,
+    statutes: (notice: { purposes: string; taxOffice: string; taxNumber: string; noticeOn: string }) =>
+      `Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom Finanzamt ${notice.taxOffice}, StNr. ${notice.taxNumber} mit Bescheid vom ${notice.noticeOn} nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung (${notice.purposes}).`,
+    use: (purposes: string) => `Es wird bestätigt, dass die Zuwendung nur zur Förderung (${purposes}) verwendet wird.`,
+    feesOnly: 'Nur für steuerbegünstigte Einrichtungen, bei denen die Mitgliedsbeiträge steuerlich nicht abziehbar sind:',
+    noFee: 'Es wird bestätigt, dass es sich nicht um einen Mitgliedsbeitrag handelt, dessen Abzug nach § 10b Abs. 1 des Einkommensteuergesetzes ausgeschlossen ist.',
+    signature: '(Ort, Datum und Unterschrift des Zuwendungsempfängers)',
+    hint: 'Hinweis:',
+    liability:
+      'Wer vorsätzlich oder grob fahrlässig eine unrichtige Zuwendungsbestätigung erstellt oder veranlasst, dass Zuwendungen nicht zu den in der Zuwendungsbestätigung angegebenen steuerbegünstigten Zwecken verwendet werden, haftet für die entgangene Steuer (§ 10b Abs. 4 EStG, § 9 Abs. 3 KStG, § 9 Nr. 5 GewStG).',
+    validity:
+      'Diese Bestätigung wird nicht als Nachweis für die steuerliche Berücksichtigung der Zuwendung anerkannt, wenn das Datum des Freistellungsbescheides länger als 5 Jahre bzw. das Datum der Feststellung der Einhaltung der satzungsmäßigen Voraussetzungen nach § 60a Abs. 1 AO länger als 3 Jahre seit Ausstellung des Bescheides zurückliegt (§ 63 Abs. 5 AO).',
+  },
   audit: {
     title: (year: number) => `Kassenprüfung ${year}`,
     file: (year: number) => `kassenpruefung-${year}`,

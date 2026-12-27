@@ -255,7 +255,11 @@
     "entry-of-claim": "Diese Buchung gehört zu einer Erstattung. Öffne die Erstattung und ziehe dort die Entscheidung zurück.",
     "receipt-of-claim": "Dieser Beleg gehört zu einer Erstattung. Öffne die Erstattung, um ihn zu bearbeiten.",
     "claim-decided": "Über diese Erstattung ist schon entschieden. Lade die Seite neu.",
-    "own-claim": "Über die eigene Erstattung entscheidet eine andere Person. Wende dich an jemanden mit Zugriff auf diese Kasse."
+    "own-claim": "Über die eigene Erstattung entscheidet eine andere Person. Wende dich an jemanden mit Zugriff auf diese Kasse.",
+    "claim-not-donated": "Eine Zuwendungsbestätigung gibt es nur für eine festgeschriebene Spende. Lade die Seite neu.",
+    "donation-certificate-exists": "Für diese Spende gibt es schon eine Zuwendungsbestätigung. Lade die Seite neu.",
+    "donation-notice-expired": "Der Bescheid des Finanzamts ist zu alt für Zuwendungsbestätigungen. Trage den neuen Bescheid in den Einstellungen der Buchhaltung ein.",
+    "donation-settings-incomplete": "Für die Zuwendungsbestätigung fehlen Angaben zur Gemeinnützigkeit. Ergänze sie in den Einstellungen der Buchhaltung."
   },
   "validation": {
     "required": "Dieses Feld ist ein Pflichtfeld.",
@@ -292,6 +296,7 @@
     "not_a_number": "Dieser Wert ist keine Zahl.",
     "email": "Diese E-Mail-Adresse ist ungültig.",
     "format": "Das Format dieses Werts stimmt nicht.",
+    "unprintable": "Ein Zeichen in diesem Feld lässt sich nicht drucken. Schreibe es mit den Buchstaben A bis Z.",
     "before_opening": "Das Datum liegt vor dem Anfangsbestand des Kontos.",
     "before_original": "Das Datum liegt vor der stornierten Buchung.",
     "same_account": "Wähle zwei verschiedene Konten.",

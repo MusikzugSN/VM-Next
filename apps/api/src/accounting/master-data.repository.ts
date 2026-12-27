@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Area, Category, Project, SaveAreaBody, SaveCategoryBody, SaveProjectBody, TaxSettings } from '@vm-web/shared';
+import { donationSettingsSchema, EMPTY_DONATION_SETTINGS, type Area, type Category, type DonationSettings, type Project, type SaveAreaBody, type SaveCategoryBody, type SaveProjectBody, type TaxSettings } from '@vm-web/shared';
 import { asc, eq } from 'drizzle-orm';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { ProblemException } from '../common/problem-details/problem.exception';
@@ -20,6 +20,17 @@ export class MasterDataRepository {
   updateTax(tax: TaxSettings): Promise<void> {
     return this.write(async (tx) => {
       await tx.update(accountingSettings).set(tax).where(eq(accountingSettings.id, 1));
+    });
+  }
+
+  async donations(): Promise<DonationSettings> {
+    const [row] = await this.db.select({ settings: accountingSettings.donationSettings }).from(accountingSettings).where(eq(accountingSettings.id, 1));
+    return row.settings === null ? EMPTY_DONATION_SETTINGS : donationSettingsSchema.parse(row.settings);
+  }
+
+  updateDonations(donationSettings: DonationSettings): Promise<void> {
+    return this.write(async (tx) => {
+      await tx.update(accountingSettings).set({ donationSettings }).where(eq(accountingSettings.id, 1));
     });
   }
 

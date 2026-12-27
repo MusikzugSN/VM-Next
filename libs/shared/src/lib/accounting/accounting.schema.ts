@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { idSchema, isoDateSchema, isoDateTimeSchema, queryBoolean, refSchema, shortNameSchema } from '../common/ids.schema';
 import { cursorQuerySchema, pageSchema, SEARCH_MAX } from '../common/pagination.schema';
 import { ENTRY_KINDS, SPHERES, VAT_RATES } from './accounting-math';
+import { donationPartySchema, donationSettingsSchema } from './donations.schema';
 
 export const AMOUNT_MAX_CENTS = 99_999_999_999;
 export const MILEAGE_RATE_MAX_CENTS = 200;
@@ -114,6 +115,9 @@ export const accountingSettingsResponseSchema = z.object({
   areas: z.array(areaSchema),
   projects: z.array(projectSchema),
   ensembles: z.array(refSchema),
+  donations: donationSettingsSchema,
+  legalIssuer: donationPartySchema.nullable(),
+  today: isoDateSchema,
 });
 export type AccountingSettingsResponse = z.infer<typeof accountingSettingsResponseSchema>;
 
@@ -267,7 +271,7 @@ export const entryDetailsResponseSchema = z.object({
   receipts: z.array(receiptSchema.extend({ sealed: z.boolean() })),
   reverses: z.object({ id: idSchema, number: z.string() }).nullable(),
   reversedBy: z.object({ id: idSchema, number: z.string() }).nullable(),
-  claim: z.object({ id: idSchema, submittedBy: z.string() }).nullable(),
+  claim: z.object({ id: idSchema, submittedBy: z.string(), certified: z.boolean() }).nullable(),
   canEdit: z.boolean(),
   log: z.array(z.object({ action: z.enum(ACCOUNTING_LOG_ACTIONS), by: z.string(), at: isoDateTimeSchema })),
 });

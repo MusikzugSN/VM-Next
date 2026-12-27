@@ -1,3 +1,4 @@
+import { DrizzleLegalStore, LEGAL_STORE } from '../legal/legal.store';
 import { AccountingAccessService } from './accounting-access.service';
 import { AccountingReportService } from './accounting-report.service';
 import { AccountingReportsRepository } from './accounting-reports.repository';
@@ -16,6 +17,9 @@ import { ClaimsService } from './claims.service';
 import { ClosingController } from './closing.controller';
 import { ClosingRepository } from './closing.repository';
 import { ClosingService } from './closing.service';
+import { DonationCertificatesRepository } from './donation-certificates.repository';
+import { DonationCertificatesService } from './donation-certificates.service';
+import { DonationIssuerService } from './donation-issuer.service';
 import { EntriesController } from './entries.controller';
 import { EntriesRepository } from './entries.repository';
 import { EntriesService } from './entries.service';
@@ -40,6 +44,10 @@ export const ACCOUNTING_PROVIDERS = [
   ClaimsRepository,
   ClaimMailsService,
   ClaimsService,
+  { provide: LEGAL_STORE, useClass: DrizzleLegalStore },
+  DonationIssuerService,
+  DonationCertificatesRepository,
+  DonationCertificatesService,
   AccountingSettingsService,
   ClosingRepository,
   ClosingService,

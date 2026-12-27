@@ -7,7 +7,7 @@ import { likePattern } from '../common/sql';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { DATABASE, type Database } from '../db/database';
 import { retryDeadlock } from '../db/db-errors';
-import { accountingAuditBalances, accountingClaimItems, accountingClaims, accountingEntries as entries, accountingEntryReceipts as links, accountingReceipts as receipts, ensembles } from '../db/schema';
+import { accountingAuditBalances, accountingClaimItems, accountingClaims, accountingDonationCertificates, accountingEntries as entries, accountingEntryReceipts as links, accountingReceipts as receipts, ensembles } from '../db/schema';
 import { lockAccounting } from './accounting-lock';
 import { onAccounts, type VisibleAccounts } from './entries.repository';
 
@@ -49,7 +49,8 @@ export interface LinkedEntry {
 const usedAsProof = sql`exists (select 1 from ${accountingAuditBalances} ab where ab.receipt_id = ${receipts.id})`;
 const claimId = sql<string | null>`coalesce(
   (select ci.claim_id from ${accountingClaimItems} ci where ci.receipt_id = ${receipts.id}),
-  (select c.id from ${accountingClaims} c where c.statement_receipt_id = ${receipts.id})
+  (select c.id from ${accountingClaims} c where c.statement_receipt_id = ${receipts.id}),
+  (select dc.claim_id from ${accountingDonationCertificates} dc where dc.receipt_id = ${receipts.id})
 )`;
 const linked = sql`exists (select 1 from ${links} er where er.receipt_id = ${receipts.id})`;
 const open = sql`(not ${linked} and not ${usedAsProof} and ${claimId} is null)`;
@@ -161,6 +162,14 @@ export class ReceiptsRepository {
     if (scope.ensembleIds === 'all') return undefined;
     return or(
       eq(receipts.uploadedBy, scope.userId),
+      inArray(
+        receipts.id,
+        this.db
+          .select({ id: accountingDonationCertificates.receiptId })
+          .from(accountingDonationCertificates)
+          .innerJoin(accountingClaims, eq(accountingClaims.id, accountingDonationCertificates.claimId))
+          .where(eq(accountingClaims.submittedBy, scope.userId)),
+      ),
       scope.ensembleIds.length ? inArray(receipts.ensembleId, [...scope.ensembleIds]) : undefined,
       inArray(receipts.id, this.db.select({ id: links.receiptId }).from(links).innerJoin(entries, eq(entries.id, links.entryId)).where(onAccounts(scope.accounts))),
     );

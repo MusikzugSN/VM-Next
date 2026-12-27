@@ -36,7 +36,8 @@ import { accountScope, hasAccounting, inScope } from './accounting-scope';
 import { ACCOUNTING_TEXTS } from './accounting-texts';
 import { AccountsRepository } from './accounts.repository';
 import { ClaimMailsService } from './claim-mails.service';
-import { ClaimsRepository, type ClaimDetailRow, type ClaimItemRow, type ClaimListRow } from './claims.repository';
+import { ClaimsRepository, type ClaimDetailRow, type ClaimItemRow, type ClaimListRow, type EntryClaim } from './claims.repository';
+import { DonationCertificatesRepository } from './donation-certificates.repository';
 import { MasterDataRepository } from './master-data.repository';
 import { ReceiptsService, type NewReceipt, type UploadedReceipt } from './receipts.service';
 
@@ -46,6 +47,7 @@ const T = ACCOUNTING_TEXTS.claim;
 export class ClaimsService {
   constructor(
     @Inject(ClaimsRepository) private readonly repo: ClaimsRepository,
+    @Inject(DonationCertificatesRepository) private readonly certificates: DonationCertificatesRepository,
     @Inject(AccountsRepository) private readonly accounts: AccountsRepository,
     @Inject(MasterDataRepository) private readonly master: MasterDataRepository,
     @Inject(ReceiptsService) private readonly receipts: ReceiptsService,
@@ -64,7 +66,7 @@ export class ClaimsService {
     return (await this.repo.counts(accountScope(access))).open;
   }
 
-  ofEntry(entryId: string): Promise<{ id: string; submittedBy: string } | null> {
+  ofEntry(entryId: string): Promise<EntryClaim | null> {
     return this.repo.ofEntry(entryId);
   }
 
@@ -94,6 +96,7 @@ export class ClaimsService {
 
   async details(access: AccessContext, claimId: string): Promise<ClaimDetailsResponse> {
     const { claim, items } = await this.visible(access, claimId);
+    const certificates = await this.certificates.ofClaim(claimId);
     const isOwn = claim.submittedById === access.userId;
     const books = access.has('accounting.book', claim.ensembleId);
     return {
@@ -108,7 +111,9 @@ export class ClaimsService {
       isOwn,
       canDecide: books && !isOwn && claim.status === 'submitted',
       canWithdrawDecision: books && claim.status === 'approved',
-      canDelete: isOwn && (claim.status === 'submitted' || claim.status === 'rejected'),
+      canDelete: isOwn && !certificates.length && (claim.status === 'submitted' || claim.status === 'rejected'),
+      canCertify: books && !isOwn && claim.status === 'donated',
+      certificates,
     };
   }
 
@@ -176,13 +181,13 @@ export class ClaimsService {
     return this.repo.clearIbans((days) => startOfDayIn(addDays(today, -days), this.config.get('APP_TIMEZONE')));
   }
 
-  private async visible(access: AccessContext, claimId: string) {
+  async visible(access: AccessContext, claimId: string) {
     const found = await this.repo.find(claimId);
     if (!found || (found.claim.submittedById !== access.userId && !inScope(accountScope(access), found.claim.ensembleId))) throw ProblemException.notFound();
     return found;
   }
 
-  private async foreign(access: AccessContext, claimId: string) {
+  async foreign(access: AccessContext, claimId: string) {
     const found = await this.visible(access, claimId);
     if (found.claim.submittedById === access.userId) throw ProblemException.conflict('own-claim');
     return found;
@@ -242,7 +247,7 @@ export class ClaimsService {
     });
   }
 
-  private dayOf(date: Date): string {
+  dayOf(date: Date): string {
     return todayIn(this.config.get('APP_TIMEZONE'), date);
   }
 }

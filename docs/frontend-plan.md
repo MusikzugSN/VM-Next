@@ -364,6 +364,7 @@ Regeln: [accounting.md](accounting.md). Bereich `features/accounting`, Scope `ac
 - Belege: Karten mit Vorschau; aus einem Beleg entsteht ein Entwurf oder eine Verknüpfung (BU-8).
 - Erstattungen (`features/accounting/claims`): Mein Bereich und Buchhaltung teilen Liste und Detailseite; die Routen unter `/me` laden dafür den Scope `accounting` mit. „Beleg fotografieren“ erscheint nur auf Geräten mit Touch-Bedienung. Die Eingabe bleibt bis „Einreichen“ im Browser; beim Verlassen fragt die Seite nach (BU-13 bis BU-16). Eine Ausgabe ohne Beleg trägt in Eingabe und Detailseite „Ohne Beleg“ mit der Begründung; der Annehmen-Dialog nennt beides an der Kategorie (BU-21). Fehlt nach einem Storno die IBAN, steht an ihrer Stelle ein Hinweis; die Löschfrist steht in den Einstellungen bei der Kilometerpauschale (BU-17).
 - Einstellungen: Die Karte „Steuern“ enthält im Abschnitt „Erstattungen“ Kilometerpauschale und Schalter „E-Mails zu Erstattungen“ (BU-19).
+- Zuwendungsbestätigung: Karte auf der Detailseite einer gespendeten Erstattung (`vm-claim-certificates`) mit Dialog für die Anschrift. Fehlen Vereinsangaben, nennt der Dialog sie und führt zu den Einstellungen. Die Karte „Gemeinnützigkeit“ in den Einstellungen speichert automatisch, auch unvollständig (BU-18).
 - Konten: Verlauf als Stufenlinie mit Tabelle (BU-1).
 - Abschluss: Monatskacheln, Prüfpunkte des nächsten Monats, Jahresabschluss, Prüfkette (BU-5, BU-10).
 - Kassenprüfung: Bestände, Rückfragen, Abschluss, ZIP (BU-12).

@@ -28,6 +28,7 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 | BU-17 | **Datenschutz:** Die IBAN einer ausgezahlten Erstattung wird nach einer einstellbaren Frist gelöscht (1 bis 365 Tage, Vorgabe 90). Die erzeugte Datenschutzerklärung (S-7) beschreibt die Buchhaltung, sobald es ein Konto gibt. Die Datenauskunft (V-24) enthält die eigenen Erstattungen. |
 | BU-19 | **E-Mails zu Erstattungen:** Bei einer neuen Erstattung bekommen alle nicht gesperrten Personen eine E-Mail, die im Ensemble buchen dürfen, außer der einreichenden Person. Diese bekommt eine E-Mail bei Annahme, Ablehnung (mit Grund) und beim Festschreiben als „Ausgezahlt“ oder „Gespendet“. Der ganze Verein kann die E-Mails in den Einstellungen abschalten (Vorgabe an). |
 | BU-20 | **IBAN im Profil:** Wer mit einem Mitglied verknüpft ist, hinterlegt freiwillig eine IBAN unter „Mein Profil“ › „Meine Mitgliedsdaten“. Sie füllt neue Erstattungen vor; ohne sie gilt die IBAN der letzten Erstattung. Nur die Person selbst sieht sie. |
+| BU-18 | **Zuwendungsbestätigung:** Wer im Ensemble buchen darf, legt für eine Erstattung mit Stand „Gespendet“ eine Bestätigung nach amtlichem Muster als PDF an, nie für die eigene. Ohne vollständige Vereinsangaben oder mit zu altem Bescheid entsteht keine. Je Spende gilt höchstens eine; eine neue macht die alte ungültig, ebenso ein Storno. |
 
 ## Beträge
 
@@ -68,6 +69,27 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 - „Entscheidung zurückziehen“ und Storno lösen keine E-Mail aus: Beides korrigiert die Kasse selbst, und die nächste Entscheidung meldet sich wieder. Wer die eigene Erstattung festschreibt, bekommt ebenfalls keine.
 - Mit „darf buchen“ sind auch vererbte Rechte und Admins gemeint. Ohne eingerichteten E-Mail-Versand oder ohne Adresse im Konto geht nichts hinaus.
 
+## Zuwendungsbestätigung
+
+Sie gilt nur für den Verzicht auf eine Erstattung (Aufwandsspende), nicht für Geld- oder Sachspenden.
+
+- **Wortlaut:** Anlage 3 des BMF-Schreibens vom 07.11.2013 (IV C 4 - S 2223/07/0018 :005), „Bestätigung über Geldzuwendungen/Mitgliedsbeitrag“. Wortwahl und Reihenfolge sind verbindlich, eine DIN-A4-Seite ist die Obergrenze, Dank und Werbung sind nicht erlaubt. Der Text steht in `accounting-texts.ts` (`certificate`) und wird nur geändert, wenn das Bundesfinanzministerium das Muster ändert.
+- **Zwecke** stehen in Klammern hinter „Förderung“, an der Stelle, an der das Muster ihre Angabe vorsieht.
+- **Tag der Zuwendung** ist der Tag, an dem die Erstattung mit dem Verzicht eingereicht wurde, nicht der Tag der Buchung.
+- **Verein:** Name und Anschrift kommen aus den Impressumsdaten unter „Rechtliches“. Sind sie dort unvollständig, etwa weil das Impressum nur verlinkt ist, stehen sie in den Einstellungen der Buchhaltung. Finanzamt, Steuernummer, Bescheid, Zwecke und unterzeichnende Person stehen immer dort.
+- **Bescheid:** Ein Freistellungsbescheid (oder die Anlage zum Körperschaftsteuerbescheid) gilt 5 Jahre, ein Feststellungsbescheid nach § 60a AO 3 Jahre, taggenau ab seinem Datum (§ 63 Abs. 5 AO). Geprüft wird der Tag, an dem die Bestätigung entsteht; er steht auch neben der Unterschrift.
+- **Spendende Person:** Name und Anschrift kommen aus dem Mitglied, das mit dem Konto verknüpft ist, und lassen sich im Dialog ändern. Die Kasse sieht die Anschrift dafür auch ohne Recht auf die Mitgliederverwaltung.
+- **Unterschrift:** Gültig wird die Bestätigung erst mit der Unterschrift auf Papier. VM-Web unterschreibt nicht und übermittelt nichts an das Finanzamt.
+- **Doppel:** Das PDF ist als Beleg mit der Buchung verknüpft und lässt sich nicht löschen (§ 50 EStDV). Es kommt auch ins ZIP der Kassenprüfung. Wer die Belege der Buchung sieht, sieht damit die Anschrift. Die spendende Person sieht ihre Bestätigungen an der eigenen Erstattung.
+- **Zeichen:** Die Schrift im PDF kennt nur westeuropäische Buchstaben. Andere Zeichen (z. B. „ł“) lehnt die API ab, statt sie zu ersetzen.
+
+VM-Web prüft die steuerlichen Voraussetzungen des Verzichts nicht (BMF-Schreiben vom 25.11.2014, IV C 4 - S 2223/07/0010 :005). Der Verein achtet selbst darauf:
+
+- Der Anspruch bestand vor der Ausgabe, durch Satzung, Vertrag oder Beschluss des Vorstands auf Grundlage der Satzung, und war nicht an den Verzicht geknüpft.
+- Der Verein hätte das Geld auszahlen können.
+- Der Verzicht folgt innerhalb von drei Monaten, nachdem der Anspruch fällig war.
+- Die Ausgabe diente den satzungsmäßigen Zwecken.
+
 ## Gleichzeitige Zugriffe
 
 Festschreiben, Stornieren und Abschließen sperren die Zeile in `accounting_settings` (`FOR UPDATE`, `accounting-lock.ts`). Dadurch bekommen zwei Buchungen nie dieselbe Nummer, die Prüfkette hat keine Verzweigung, und in einen Monat wird nicht gebucht, während er schließt.
@@ -84,7 +106,7 @@ Hat eine Person das Recht zur Kassenprüfung und zum Buchen, warnt die Kassenpr�
 
 - Beträge aus Fotos und gewöhnlichen PDF werden nicht erkannt.
 - Der Kontakt ist freier Text mit Vorschlägen aus früheren Buchungen, kein eigener Datensatz.
-- VM-Web erzeugt keine Zuwendungsbestätigung; die Kasse stellt sie außerhalb aus.
+- Zuwendungsbestätigungen gibt es nur für den Verzicht auf eine Erstattung, nicht für andere Spenden und nicht als Sammelbestätigung.
 - E-Mails zu Erstattungen lassen sich nur für den ganzen Verein abschalten, nicht je Person.
 - Buchungen, verknüpfte Belege und ihre Erstattungen lassen sich auch nach Ablauf der Aufbewahrungsfrist nicht in VM-Web löschen.
 - Eine abgelehnte Erstattung löscht nur die Person selbst. Ist ihr Konto gelöscht, bleibt die Erstattung mit Name und Belegen stehen.
