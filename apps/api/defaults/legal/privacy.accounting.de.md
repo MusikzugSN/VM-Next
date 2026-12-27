@@ -11,6 +11,7 @@ Der Verein führt seine Buchhaltung in VM-Web. Dabei verarbeiten wir auch Daten 
 - **Buchungen**: Datum, Betrag, Verwendungszweck, Kategorie und der Name der Person oder Firma, mit der die Zahlung zu tun hat
 - **Belege**: Rechnungen, Quittungen und andere Nachweise mit den Angaben, die darauf stehen, zum Beispiel Name und Anschrift
 - **Auslagenerstattung**: Name, Zweck, Ausgaben mit Datum und Betrag, Fahrten mit Strecke und Kilometern, Belege, die Begründung bei fehlendem Beleg, IBAN, die Entscheidung der Kasse und bei einer Ablehnung der Grund
+- **Zuwendungsbestätigung**: Name, Anschrift, Betrag und Tag der Zuwendung, wenn Sie auf eine Erstattung verzichten und der Verein dafür eine Bestätigung ausstellt. Die Anschrift stammt aus Ihren Mitgliedsdaten oder von Ihnen; ein Doppel bleibt bei der Buchung
 - **Bearbeitung**: wer eine Buchung oder einen Beleg angelegt, geändert, festgeschrieben oder geprüft hat und wann
 
 Die Daten erhalten wir von Ihnen selbst, aus Rechnungen und Kontoauszügen oder von dem Mitglied, das einen Beleg einreicht (Art. 14 DSGVO).

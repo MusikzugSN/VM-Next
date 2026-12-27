@@ -67,7 +67,7 @@
               }
             </span>
             @if (item.receipt; as receipt) {
-              <button vm-icon-button type="button" (click)="view(item)" [attr.aria-label]="'accounting.receipts.view' | transloco: { name: item.text }"><ng-icon name="lucideEye" aria-hidden="true" /></button>
+              <button vm-icon-button type="button" (click)="view(receipt)" [attr.aria-label]="'accounting.receipts.view' | transloco: { name: item.text }"><ng-icon name="lucideEye" aria-hidden="true" /></button>
             }
             <span class="shrink-0 font-medium tabular-nums">{{ item.amountCents | euro }}</span>
           </li>
@@ -79,45 +79,50 @@
       </p>
     </section>
 
-    <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="claim-view-payout">
-      <h2 id="claim-view-payout" class="text-title-large">{{ 'accounting.claims.payout' | transloco }}</h2>
-      <dl class="flex flex-col gap-3">
-        <div>
-          <dt class="text-body-medium text-muted-foreground">{{ 'accounting.claims.desk' | transloco }}</dt>
-          <dd>{{ c.ensemble.name }}</dd>
-        </div>
-        @if (c.project) {
+    <div class="flex min-w-0 flex-col gap-5">
+      <section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="claim-view-payout">
+        <h2 id="claim-view-payout" class="text-title-large">{{ 'accounting.claims.payout' | transloco }}</h2>
+        <dl class="flex flex-col gap-3">
           <div>
-            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.fields.project' | transloco }}</dt>
-            <dd>{{ c.project }}</dd>
+            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.claims.desk' | transloco }}</dt>
+            <dd>{{ c.ensemble.name }}</dd>
           </div>
+          @if (c.project) {
+            <div>
+              <dt class="text-body-medium text-muted-foreground">{{ 'accounting.fields.project' | transloco }}</dt>
+              <dd>{{ c.project }}</dd>
+            </div>
+          }
+          @if (c.iban) {
+            <div>
+              <dt class="text-body-medium text-muted-foreground">{{ 'accounting.accounts.iban' | transloco }}</dt>
+              <dd class="flex items-center justify-between gap-2">
+                <span class="tabular-nums">{{ iban() }}</span>
+                <button vm-icon-button type="button" (click)="copyIban()" [attr.aria-label]="'accounting.claims.iban.copy' | transloco"><ng-icon name="lucideCopy" aria-hidden="true" /></button>
+              </dd>
+            </div>
+          }
+          @if (c.ibanMissing) {
+            <div>
+              <dt class="text-body-medium text-muted-foreground">{{ 'accounting.accounts.iban' | transloco }}</dt>
+              <dd class="mt-1 rounded-small bg-warning-soft p-3 text-warning-ink">{{ (c.isOwn ? 'accounting.claims.iban.missingOwn' : 'accounting.claims.iban.missing') | transloco: { name: c.submittedBy, desk: c.ensemble.name } }}</dd>
+            </div>
+          }
+          @if (c.decidedBy && c.status !== 'rejected') {
+            <div>
+              <dt class="text-body-medium text-muted-foreground">{{ 'accounting.claims.approvedBy' | transloco }}</dt>
+              <dd>{{ c.decidedBy }}, {{ c.decidedAt | date: 'dd.MM.yyyy' }}</dd>
+            </div>
+          }
+        </dl>
+        @if (c.waived) {
+          <p class="rounded-small bg-warning-soft p-3 text-warning-ink">{{ 'accounting.claims.waivedInfo' | transloco: { name: c.submittedBy } }}</p>
         }
-        @if (c.iban) {
-          <div>
-            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.accounts.iban' | transloco }}</dt>
-            <dd class="flex items-center justify-between gap-2">
-              <span class="tabular-nums">{{ iban() }}</span>
-              <button vm-icon-button type="button" (click)="copyIban()" [attr.aria-label]="'accounting.claims.iban.copy' | transloco"><ng-icon name="lucideCopy" aria-hidden="true" /></button>
-            </dd>
-          </div>
-        }
-        @if (c.ibanMissing) {
-          <div>
-            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.accounts.iban' | transloco }}</dt>
-            <dd class="mt-1 rounded-small bg-warning-soft p-3 text-warning-ink">{{ (c.isOwn ? 'accounting.claims.iban.missingOwn' : 'accounting.claims.iban.missing') | transloco: { name: c.submittedBy, desk: c.ensemble.name } }}</dd>
-          </div>
-        }
-        @if (c.decidedBy && c.status !== 'rejected') {
-          <div>
-            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.claims.approvedBy' | transloco }}</dt>
-            <dd>{{ c.decidedBy }}, {{ c.decidedAt | date: 'dd.MM.yyyy' }}</dd>
-          </div>
-        }
-      </dl>
-      @if (c.waived) {
-        <p class="rounded-small bg-warning-soft p-3 text-warning-ink">{{ 'accounting.claims.waivedInfo' | transloco: { name: c.submittedBy } }}</p>
+      </section>
+      @if (c.canCertify || c.certificates.length) {
+        <vm-claim-certificates [claim]="c" (viewed)="view($event)" (changed)="reload()" />
       }
-    </section>
+    </div>
   </div>
 
   @if (options.hasValue()) {

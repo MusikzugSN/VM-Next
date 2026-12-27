@@ -216,6 +216,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     for (const who of ['kim', 'jo', 'ole'] as const) expect(JSON.stringify((await get(who, 'claims/options')).body), who).not.toContain(other);
     expect(JSON.stringify(await details('jo', id))).not.toContain(other);
     expect((await testDb.db.select({ iban: members.iban }).from(members).where(eq(members.id, memberId)))[0].iban).toBe(other);
+    await testDb.db.delete(members).where(eq(members.id, memberId));
     expect((await post('mia', `claims/${id}/delete`)).status).toBe(204);
   });
 

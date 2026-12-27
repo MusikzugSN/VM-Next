@@ -6,6 +6,7 @@ import { claimStatus } from '../accounting/claims.repository';
 import {
   accountingClaimItems,
   accountingClaims,
+  accountingDonationCertificates,
   accountingEntries,
   changeRequests,
   clubMembershipMembers,
@@ -93,6 +94,15 @@ export class DataExportRepository {
       .from(accountingClaimItems)
       .where(inArray(accountingClaimItems.claimId, rows.map((row) => row.id)))
       .orderBy(asc(accountingClaimItems.position));
-    return rows.map(({ id, ...claim }) => ({ ...claim, items: items.filter((item) => item.claimId === id).map(({ text, spentOn, amountCents, km, missingReason }) => ({ text, spentOn, amountCents, km, missingReason })) }));
+    const certificates = await this.db
+      .select({ claimId: accountingDonationCertificates.claimId, issuedOn: accountingDonationCertificates.issuedOn, voidedAt: accountingDonationCertificates.voidedAt })
+      .from(accountingDonationCertificates)
+      .where(inArray(accountingDonationCertificates.claimId, rows.map((row) => row.id)))
+      .orderBy(asc(accountingDonationCertificates.id));
+    return rows.map(({ id, ...claim }) => ({
+      ...claim,
+      certificates: certificates.filter((certificate) => certificate.claimId === id).map(({ issuedOn, voidedAt }) => ({ issuedOn, valid: voidedAt === null })),
+      items: items.filter((item) => item.claimId === id).map(({ text, spentOn, amountCents, km, missingReason }) => ({ text, spentOn, amountCents, km, missingReason })),
+    }));
   }
 }

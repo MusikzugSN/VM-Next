@@ -1,0 +1,180 @@
+@let d = form.draft();
+<form vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate [vmAutoSave]="form" aria-labelledby="donations-title">
+  <div class="flex flex-col gap-1">
+    <h2 id="donations-title" class="text-title-large">{{ 'accounting.donations.settings.title' | transloco }}</h2>
+    <vm-save-state [form]="form" />
+  </div>
+  <p class="text-muted-foreground">{{ 'accounting.donations.settings.intro' | transloco }}</p>
+  @if (expired() && validity(); as v) {
+    <p class="rounded-small bg-warning-soft p-3 text-warning-ink" role="status">{{ 'accounting.donations.settings.expired' | transloco: v }}</p>
+  }
+  @if (missing()) {
+    <p class="rounded-small bg-primary-soft p-3">{{ 'accounting.donations.settings.missing' | transloco: { fields: missing() } }}</p>
+  }
+
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 font-medium">{{ 'accounting.donations.fields.issuer' | transloco }}</legend>
+    @if (legalIssuer(); as issuer) {
+      <p>{{ issuer.name }}, {{ issuer.street }}, {{ issuer.postalCode }} {{ issuer.city }}</p>
+      <p class="text-body-small text-muted-foreground">{{ 'accounting.donations.settings.issuerFromLegal' | transloco }}</p>
+    } @else {
+      <p class="text-body-small text-muted-foreground">{{ 'accounting.donations.settings.issuerHint' | transloco }}</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        @for (field of issuerFields; track field.name) {
+          <label vm-field>
+            <span vm-field-label>{{ 'accounting.donations.party.' + field.name | transloco }}</span>
+            <input
+              vm-input
+              type="text"
+              autocomplete="off"
+              [maxLength]="field.max"
+              [value]="d[field.name]"
+              (input)="setText(field.name, $any($event.target).value)"
+              [attr.aria-invalid]="errors()['issuer/' + field.name] ? 'true' : null"
+              [attr.aria-describedby]="errors()['issuer/' + field.name] ? 'donations-' + field.name + '-error' : null"
+            />
+            @if (errors()['issuer/' + field.name]; as code) {
+              <span vm-field-error [id]="'donations-' + field.name + '-error'">{{ 'validation.' + code | transloco }}</span>
+            }
+          </label>
+        }
+      </div>
+    }
+  </fieldset>
+
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 font-medium">{{ 'accounting.donations.settings.noticeTitle' | transloco }}</legend>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.donations.fields.notice' | transloco }}</span>
+        <select vm-select (change)="set({ notice: $any($event.target).value })">
+          <option value="" [selected]="!d.notice">{{ 'accounting.common.choose' | transloco }}</option>
+          @for (notice of notices; track notice) {
+            <option [value]="notice" [selected]="notice === d.notice">{{ 'accounting.donations.notices.' + notice | transloco }}</option>
+          }
+        </select>
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.donations.fields.noticeOn' | transloco }}</span>
+        <input
+          vm-input
+          type="date"
+          [max]="today()"
+          [value]="d.noticeOn"
+          (input)="set({ noticeOn: $any($event.target).value })"
+          [attr.aria-invalid]="errors()['noticeOn'] ? 'true' : null"
+          [attr.aria-describedby]="errors()['noticeOn'] ? 'donations-notice-on-error' : validity() ? 'donations-notice-on-hint' : null"
+        />
+        @if (errors()['noticeOn']; as code) {
+          <span vm-field-error id="donations-notice-on-error">{{ 'validation.' + code | transloco }}</span>
+        } @else if (validity(); as v) {
+          @if (!expired()) {
+            <span id="donations-notice-on-hint" class="text-body-small text-muted-foreground">{{ 'accounting.donations.settings.validThrough' | transloco: v }}</span>
+          }
+        }
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.donations.fields.taxOffice' | transloco }}</span>
+        <input
+          vm-input
+          type="text"
+          autocomplete="off"
+          [maxLength]="taxOfficeMax"
+          [value]="d.taxOffice"
+          (input)="set({ taxOffice: $any($event.target).value })"
+          [attr.aria-invalid]="errors()['taxOffice'] ? 'true' : null"
+          [attr.aria-describedby]="errors()['taxOffice'] ? 'donations-tax-office-error' : 'donations-tax-office-hint'"
+        />
+        @if (errors()['taxOffice']; as code) {
+          <span vm-field-error id="donations-tax-office-error">{{ 'validation.' + code | transloco }}</span>
+        } @else {
+          <span id="donations-tax-office-hint" class="text-body-small text-muted-foreground">{{ 'accounting.donations.settings.taxOfficeHint' | transloco }}</span>
+        }
+      </label>
+      <label vm-field>
+        <span vm-field-label>{{ 'accounting.donations.fields.taxNumber' | transloco }}</span>
+        <input
+          vm-input
+          type="text"
+          autocomplete="off"
+          [maxLength]="taxNumberMax"
+          [value]="d.taxNumber"
+          (input)="set({ taxNumber: $any($event.target).value })"
+          [attr.aria-invalid]="errors()['taxNumber'] ? 'true' : null"
+          [attr.aria-describedby]="errors()['taxNumber'] ? 'donations-tax-number-error' : null"
+        />
+        @if (errors()['taxNumber']; as code) {
+          <span vm-field-error id="donations-tax-number-error">{{ 'validation.' + code | transloco }}</span>
+        }
+      </label>
+      @if (d.notice !== 'statutes') {
+        <label vm-field>
+          <span vm-field-label>{{ 'accounting.donations.fields.assessmentPeriod' | transloco }}</span>
+          <input
+            vm-input
+            type="text"
+            autocomplete="off"
+            [maxLength]="periodMax"
+            [value]="d.assessmentPeriod"
+            (input)="set({ assessmentPeriod: $any($event.target).value })"
+            [attr.aria-invalid]="errors()['assessmentPeriod'] ? 'true' : null"
+            [attr.aria-describedby]="errors()['assessmentPeriod'] ? 'donations-period-error' : 'donations-period-hint'"
+          />
+          @if (errors()['assessmentPeriod']; as code) {
+            <span vm-field-error id="donations-period-error">{{ 'validation.' + code | transloco }}</span>
+          } @else {
+            <span id="donations-period-hint" class="text-body-small text-muted-foreground">{{ 'accounting.donations.settings.assessmentPeriodHint' | transloco }}</span>
+          }
+        </label>
+      }
+    </div>
+    <label vm-field>
+      <span vm-field-label>{{ 'accounting.donations.fields.purposes' | transloco }}</span>
+      <input
+        vm-input
+        type="text"
+        autocomplete="off"
+        [maxLength]="purposesMax"
+        [value]="d.purposes"
+        (input)="set({ purposes: $any($event.target).value })"
+        [attr.aria-invalid]="errors()['purposes'] ? 'true' : null"
+        [attr.aria-describedby]="errors()['purposes'] ? 'donations-purposes-error' : 'donations-purposes-hint'"
+      />
+      @if (errors()['purposes']; as code) {
+        <span vm-field-error id="donations-purposes-error">{{ 'validation.' + code | transloco }}</span>
+      } @else {
+        <span id="donations-purposes-hint" class="text-body-small text-muted-foreground">{{ 'accounting.donations.settings.purposesHint' | transloco }}</span>
+      }
+    </label>
+    <vm-toggle-field
+      [label]="'accounting.donations.settings.feesExcluded' | transloco"
+      [hint]="'accounting.donations.settings.feesExcludedHint' | transloco"
+      [checked]="d.feesExcluded"
+      (toggled)="set({ feesExcluded: $event }, 'now')"
+    />
+  </fieldset>
+
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 font-medium">{{ 'accounting.donations.settings.signerTitle' | transloco }}</legend>
+    <div class="grid gap-3 sm:grid-cols-2">
+      @for (field of signerFields; track field.name) {
+        <label vm-field>
+          <span vm-field-label>{{ 'accounting.donations.fields.' + field.name | transloco }}</span>
+          <input
+            vm-input
+            type="text"
+            autocomplete="off"
+            [maxLength]="field.max"
+            [value]="d[field.name]"
+            (input)="setText(field.name, $any($event.target).value)"
+            [attr.aria-invalid]="errors()[field.name] ? 'true' : null"
+            [attr.aria-describedby]="errors()[field.name] ? 'donations-' + field.name + '-error' : null"
+          />
+          @if (errors()[field.name]; as code) {
+            <span vm-field-error [id]="'donations-' + field.name + '-error'">{{ 'validation.' + code | transloco }}</span>
+          }
+        </label>
+      }
+    </div>
+  </fieldset>
+</form>

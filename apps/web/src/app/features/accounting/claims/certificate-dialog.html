@@ -1,0 +1,61 @@
+<vm-form-dialog
+  [(open)]="open"
+  [titleKey]="ready()?.replaces ? 'accounting.donations.certificate.replace' : 'accounting.donations.certificate.create'"
+  [submitKey]="possible() ? 'common.actions.create' : null"
+  [canSubmit]="valid()"
+  [busy]="busy()"
+  (submitted)="submit()"
+>
+  @if (draft.error()) {
+    <vm-section-problem [error]="draft.error()" (retry)="draft.reload()" />
+  } @else if (ready(); as r) {
+    @if (!possible()) {
+      <div class="flex flex-col gap-2 rounded-small bg-warning-soft p-4 text-warning-ink">
+        @if (missing()) {
+          <p>{{ 'accounting.donations.certificate.missing' | transloco: { fields: missing() } }}</p>
+        }
+        @if (expired()) {
+          <p>{{ 'accounting.donations.certificate.expired' | transloco }}</p>
+        }
+        @if (canChangeSettings()) {
+          <p><a [routerLink]="settingsPath" class="font-medium">{{ 'accounting.settings.title' | transloco }}</a></p>
+        } @else {
+          <p>{{ 'accounting.donations.certificate.askSettings' | transloco }}</p>
+        }
+      </div>
+    } @else {
+      @if (r.replaces; as old) {
+        <p class="rounded-small bg-warning-soft p-4 text-warning-ink">{{ 'accounting.donations.certificate.replaceWarning' | transloco: { date: (old.issuedOn | date: 'dd.MM.yyyy') } }}</p>
+      }
+      <p>{{ 'accounting.donations.certificate.facts' | transloco: { amount: (r.amountCents | euro), date: (r.donatedOn | date: 'dd.MM.yyyy') } }}</p>
+      <fieldset class="flex flex-col gap-3">
+        <legend class="mb-2 font-medium">{{ 'accounting.donations.certificate.donor' | transloco }}</legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          @for (field of fields; track field.name) {
+            <label vm-field>
+              <span vm-field-label>{{ 'accounting.donations.party.' + field.name | transloco }} *</span>
+              <input
+                vm-input
+                type="text"
+                autocomplete="off"
+                aria-required="true"
+                [maxLength]="field.max"
+                [value]="donor()[field.name]"
+                (input)="setText(field.name, $any($event.target).value)"
+                [attr.aria-invalid]="errors()['donor/' + field.name] ? 'true' : null"
+                [attr.aria-describedby]="errors()['donor/' + field.name] ? 'certificate-' + field.name + '-error' : null"
+              />
+              @if (errors()['donor/' + field.name]; as code) {
+                <span vm-field-error [id]="'certificate-' + field.name + '-error'" role="alert">{{ 'validation.' + code | transloco }}</span>
+              }
+            </label>
+          }
+        </div>
+      </fieldset>
+      <p class="rounded-small bg-primary-soft p-4">{{ 'accounting.donations.certificate.requirement' | transloco }}</p>
+      <p class="text-muted-foreground">{{ 'accounting.donations.certificate.sign' | transloco }}</p>
+    }
+  } @else {
+    <p class="text-muted-foreground" aria-live="polite">{{ 'common.loading' | transloco }}</p>
+  }
+</vm-form-dialog>

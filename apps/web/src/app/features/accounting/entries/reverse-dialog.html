@@ -8,6 +8,9 @@
   [busy]="busy()"
   (submitted)="submit()"
 >
+  @if (entry().claim?.certified) {
+    <p class="rounded-small bg-warning-soft p-4 text-warning-ink">{{ 'accounting.donations.certificate.reverseWarning' | transloco }}</p>
+  }
   <label vm-field>
     <span vm-field-label>{{ 'accounting.fields.date' | transloco }} *</span>
     <input

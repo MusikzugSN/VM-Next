@@ -425,7 +425,7 @@ Schema in `apps/api/src/db/schema/members/`. Weitere Tabellen der Mitgliederverw
 | `honor_proposals` | Entscheidung zu einem Vorschlag je Mitglied, Regel und Jahr: `approve`, `later`, `agm`, Begründung, wer und wann | `member_id` `CASCADE`, `decided_by` `SET NULL`; UK `(member_id, rule_key, year)`; Index `(year)`. Offene Vorschläge werden berechnet, nicht gespeichert | V-19 |
 | `member_honors` | Vergebene Ehrung: Regel (oder ohne Regel nur Name), Vergeber, Datum, Anlass | `member_id` `CASCADE`, `created_by` `SET NULL`; UK `(member_id, rule_key)` (jede Regel einmal; Einträge ohne Regel beliebig); Index `(member_id, awarded_on)`, `(awarded_on)` | V-19 |
 
-### Buchhaltung (Migrationen `0027` bis `0029`)
+### Buchhaltung (Migrationen `0027` bis `0030`)
 
 Schema in `apps/api/src/db/schema/accounting.ts`, Regeln in [accounting.md](accounting.md). Beträge sind `bigint` in Cent mit Vorzeichen. Namen von Personen stehen zusätzlich als Text (`*_name`), damit das Journal nach dem Löschen eines Kontos lesbar bleibt.
 

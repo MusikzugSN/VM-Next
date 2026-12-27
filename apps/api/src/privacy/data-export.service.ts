@@ -96,7 +96,7 @@ export class DataExportService {
       ...section(s.consents, c.consent, data.consents.map((x) => [x.type, t.decisions[x.decision], x.decidedOn, x.form])),
       ...section(s.changeRequests, c.change, data.changeRequests.map((x) => [x.createdAt.slice(0, 10), Object.keys(x.changes).join(', '), x.state])),
       ...section(s.account, c.field, data.account ? [[t.account.name, data.account.name], [t.account.email, data.account.email], [t.account.lastLogin, data.account.lastLoginAt]] : []),
-      ...section(s.claims, c.claim, data.claims.map((x) => [x.submittedAt.slice(0, 10), x.title, x.ensemble, formatEuro(x.amountCents), [t.claimStatus[x.status], x.rejectReason].filter(Boolean).join(': '), x.iban])),
+      ...section(s.claims, c.claim, data.claims.map((x) => [x.submittedAt.slice(0, 10), x.title, x.ensemble, formatEuro(x.amountCents), [t.claimStatus[x.status], x.rejectReason].filter(Boolean).join(': '), x.iban, x.certificates.filter((certificate) => certificate.valid).map((certificate) => certificate.issuedOn).join(', ')])),
       ...(data.claims.length ? section(s.claimItems, c.claimItem, data.claims.flatMap((x) => x.items.map((item) => [x.title, item.spentOn, item.text, item.km, item.missingReason, formatEuro(item.amountCents)]))) : []),
     ];
   }

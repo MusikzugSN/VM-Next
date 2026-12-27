@@ -1,8 +1,8 @@
 # Buchhaltung
 
-Stand: 2026-12-23 · Einnahmen-Überschuss-Rechnung für einen gemeinnützigen Verein. Vorlage sind die Mockups „VM-Next Buchhaltung“, Phase 1 (BU-1 bis BU-12) und Phase 2, die Auslagenerstattung (BU-13 bis BU-16).
+Stand: 2026-12-27 · Einnahmen-Überschuss-Rechnung für einen gemeinnützigen Verein. Vorlage sind die Mockups „VM-Next Buchhaltung“, Phase 1 (BU-1 bis BU-12) und Phase 2, die Auslagenerstattung (BU-13 bis BU-16). BU-17 bis BU-21 ergänzen sie um Datenschutz, Zuwendungsbestätigung, E-Mails, IBAN im Profil und Ausgaben ohne Beleg.
 
-Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api.md](api.md#14o-accounting--buchhaltung), Tabellen in [db-schema.md](db-schema.md#buchhaltung-migrationen-0027-bis-0029), Seiten in [frontend-plan.md](frontend-plan.md#buchhaltung).
+Dieses Dokument beschreibt die Regeln (BU-1 bis BU-21). Endpunkte stehen in [api.md](api.md#14o-accounting--buchhaltung), Tabellen in [db-schema.md](db-schema.md#buchhaltung-migrationen-0027-bis-0030), Seiten in [frontend-plan.md](frontend-plan.md#buchhaltung).
 
 ## Anforderungen
 
@@ -24,11 +24,11 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 | BU-14 | **Sichtbarkeit:** Die Person selbst und alle, die das Ensemble in der Buchhaltung sehen, sehen Erstattung und Belege. Die IBAN sehen nur die Person selbst und wer dort buchen darf. Offene und abgelehnte Erstattungen löscht die Person selbst, mit ihren Belegen. |
 | BU-15 | **Entscheiden:** Wer im Ensemble buchen darf, nimmt an oder lehnt mit Grund ab, nie die eigene Erstattung. Annehmen erzeugt den Entwurf einer Buchung mit allen Belegen und einer Auslagenerstattung als PDF; Festschreiben heißt „Ausgezahlt“. |
 | BU-16 | **Verzicht:** Die Person kann auf das Geld verzichten. Dann bucht die Kasse die Ausgaben und eine gleich hohe Spende mit Betrag 0,00 €; Festschreiben heißt „Gespendet“. |
-| BU-21 | **Ausgabe ohne Beleg:** Für Trinkgeld, Parkautomat oder eine verlorene Quittung gibt es eine Ausgabe mit Betrag und Pflicht-Begründung. Die Kasse sieht „Ohne Beleg“ und die Begründung vor dem Annehmen; die Auslagenerstattung als PDF ist der Eigenbeleg dafür. |
-| BU-17 | **Datenschutz:** Die IBAN einer ausgezahlten Erstattung wird nach einer einstellbaren Frist gelöscht (1 bis 365 Tage, Vorgabe 90). Die erzeugte Datenschutzerklärung (S-7) beschreibt die Buchhaltung, sobald es ein Konto gibt. Die Datenauskunft (V-24) enthält die eigenen Erstattungen. |
+| BU-17 | **Datenschutz:** Die IBAN einer ausgezahlten Erstattung wird nach einer einstellbaren Frist gelöscht (1 bis 365 Tage, Vorgabe 90). Die erzeugte Datenschutzerklärung (S-7) beschreibt die Buchhaltung, sobald es ein Konto gibt. Die Datenauskunft (V-24) enthält die eigenen Erstattungen mit den Tagen ihrer Zuwendungsbestätigungen; die IBAN steht nur in der Auskunft, die die Person selbst abruft. |
+| BU-18 | **Zuwendungsbestätigung:** Wer im Ensemble buchen darf, legt für eine Erstattung mit Stand „Gespendet“ eine Bestätigung nach amtlichem Muster als PDF an, nie für die eigene. Ohne vollständige Vereinsangaben oder mit zu altem Bescheid entsteht keine. Je Spende gilt höchstens eine; eine neue macht die alte ungültig, ebenso ein Storno. |
 | BU-19 | **E-Mails zu Erstattungen:** Bei einer neuen Erstattung bekommen alle nicht gesperrten Personen eine E-Mail, die im Ensemble buchen dürfen, außer der einreichenden Person. Diese bekommt eine E-Mail bei Annahme, Ablehnung (mit Grund) und beim Festschreiben als „Ausgezahlt“ oder „Gespendet“. Der ganze Verein kann die E-Mails in den Einstellungen abschalten (Vorgabe an). |
 | BU-20 | **IBAN im Profil:** Wer mit einem Mitglied verknüpft ist, hinterlegt freiwillig eine IBAN unter „Mein Profil“ › „Meine Mitgliedsdaten“. Sie füllt neue Erstattungen vor; ohne sie gilt die IBAN der letzten Erstattung. Nur die Person selbst sieht sie. |
-| BU-18 | **Zuwendungsbestätigung:** Wer im Ensemble buchen darf, legt für eine Erstattung mit Stand „Gespendet“ eine Bestätigung nach amtlichem Muster als PDF an, nie für die eigene. Ohne vollständige Vereinsangaben oder mit zu altem Bescheid entsteht keine. Je Spende gilt höchstens eine; eine neue macht die alte ungültig, ebenso ein Storno. |
+| BU-21 | **Ausgabe ohne Beleg:** Für Trinkgeld, Parkautomat oder eine verlorene Quittung gibt es eine Ausgabe mit Betrag und Pflicht-Begründung. Die Kasse sieht „Ohne Beleg“ und die Begründung vor dem Annehmen; die Auslagenerstattung als PDF ist der Eigenbeleg dafür. |
 
 ## Beträge
 

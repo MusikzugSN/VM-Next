@@ -21,6 +21,7 @@ import { accountingOptions } from '../ui/accounting-options';
 import { EuroPipe } from '../ui/euro.pipe';
 import { ReceiptPreview } from '../ui/receipt-preview';
 import { ApproveDialog } from './approve-dialog';
+import { ClaimCertificates } from './claim-certificates';
 import { ibanText } from './claim-draft';
 import { ClaimStatusBadge } from './claim-status-badge';
 import { RejectClaimDialog } from './reject-dialog';
@@ -29,7 +30,7 @@ type ClaimItem = ClaimDetailsResponse['items'][number];
 
 @Component({
   selector: 'vm-claim-page',
-  imports: [DatePipe, RouterLink, TranslocoPipe, NgIcon, VmBadge, VmButton, VmCard, VmDialogImports, VmIconButton, BackLink, PageProblem, SectionProblem, EuroPipe, ReceiptPreview, ApproveDialog, ClaimStatusBadge, RejectClaimDialog],
+  imports: [DatePipe, RouterLink, TranslocoPipe, NgIcon, VmBadge, VmButton, VmCard, VmDialogImports, VmIconButton, BackLink, PageProblem, SectionProblem, EuroPipe, ReceiptPreview, ApproveDialog, ClaimCertificates, ClaimStatusBadge, RejectClaimDialog],
   viewProviders: [provideIcons({ lucideCar, lucideFileQuestionMark, lucideReceiptText })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './claim-page.html',
@@ -62,7 +63,7 @@ export class ClaimPage {
     if (!claim) return null;
     if (claim.status === 'approved' && claim.canWithdrawDecision) return claim.waived ? 'accounting.claims.next.postDonation' : 'accounting.claims.next.pay';
     if (claim.status === 'submitted' && claim.isOwn && this.session.can('accounting.book', claim.ensemble.id)) return 'accounting.claims.next.otherPerson';
-    if (!claim.isOwn || claim.status === 'rejected') return null;
+    if (!claim.isOwn || claim.status === 'rejected' || (claim.status === 'donated' && claim.certificates.some((certificate) => certificate.valid))) return null;
     return `accounting.claims.next.${claim.status}`;
   });
   protected readonly approving = signal(false);
@@ -75,8 +76,8 @@ export class ClaimPage {
     usePageName(() => this.claim()?.title);
   }
 
-  protected view(item: ClaimItem): void {
-    this.shown.set(item.receipt);
+  protected view(receipt: ClaimItem['receipt']): void {
+    this.shown.set(receipt);
     this.previewing.set(true);
   }
 

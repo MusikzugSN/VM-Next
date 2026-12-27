@@ -1,0 +1,31 @@
+@let c = claim();
+<section vm-card class="flex flex-col gap-3 p-4 md:p-6" aria-labelledby="claim-certificates">
+  <h2 id="claim-certificates" class="text-title-large">{{ 'accounting.donations.certificate.title' | transloco }}</h2>
+  @if (c.certificates.length) {
+    <ul class="flex flex-col divide-y">
+      @for (certificate of c.certificates; track certificate.id) {
+        @let day = (certificate.issuedOn | date: 'dd.MM.yyyy') ?? '';
+        @let name = 'accounting.donations.certificate.of' | transloco: { date: day };
+        <li class="flex items-center gap-2 py-2">
+          <span class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <span>{{ name }}</span>
+            @if (!certificate.valid) {
+              <span vm-badge tone="warning">{{ 'accounting.donations.certificate.void' | transloco }}</span>
+            }
+          </span>
+          <button vm-icon-button type="button" (click)="viewed.emit(certificate)" [attr.aria-label]="'accounting.receipts.view' | transloco: { name }"><ng-icon name="lucideEye" aria-hidden="true" /></button>
+          <a vm-icon-button [href]="downloadUrl(certificate)" download [attr.aria-label]="'common.actions.downloadNamed' | transloco: { name }"><ng-icon name="lucideDownload" aria-hidden="true" /></a>
+        </li>
+      }
+    </ul>
+  }
+  <p class="text-muted-foreground">{{ hintKey() | transloco }}</p>
+  @if (c.canCertify) {
+    <div>
+      <button vm-button variant="outlined" type="button" (click)="creating.set(true)">
+        <ng-icon name="lucidePlus" aria-hidden="true" />{{ (certified() ? 'accounting.donations.certificate.replace' : 'accounting.donations.certificate.create') | transloco }}
+      </button>
+    </div>
+    <vm-certificate-dialog [(open)]="creating" [claim]="c" (created)="changed.emit()" />
+  }
+</section>

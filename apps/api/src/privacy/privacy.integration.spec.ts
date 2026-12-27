@@ -454,7 +454,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
       await testDb.db.insert(accountingClaimItems).values({ id: uuidv7(), claimId: own, position: 0, text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42, rateCents: 30 });
       const { claims } = (await api('anna', 'me/data-export?format=json')).body;
       expect(claims).toEqual([
-        expect.objectContaining({ title: 'Fahrt zur Probe', ensemble: 'Verein', status: 'submitted', iban: claim.iban, items: [{ text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42, missingReason: null }] }),
+        expect.objectContaining({ title: 'Fahrt zur Probe', ensemble: 'Verein', status: 'submitted', iban: claim.iban, certificates: [], items: [{ text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42, missingReason: null }] }),
       ]);
       const forOthers = (await api('yuna', `members/${m.anna}/data-export?format=json`)).body;
       expect(forOthers.claims[0]).toMatchObject({ title: 'Fahrt zur Probe', iban: 'Gespeichert, steht nur in der eigenen Auskunft' });

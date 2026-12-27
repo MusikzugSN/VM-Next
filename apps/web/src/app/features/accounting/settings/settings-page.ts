@@ -5,12 +5,13 @@ import { accountingSettingsResponseSchema, apiUrl } from '@vm-web/shared';
 
 import { ApiClient } from '../../../core/api/api-client';
 import { SectionProblem } from '../../../shared/ui/section-problem';
+import { DonationSettingsCard } from './donation-settings';
 import { MasterDataSection } from './master-data-section';
 import { TaxSettingsCard } from './tax-settings';
 
 @Component({
   selector: 'vm-accounting-settings-page',
-  imports: [TranslocoPipe, SectionProblem, MasterDataSection, TaxSettingsCard],
+  imports: [TranslocoPipe, SectionProblem, DonationSettingsCard, MasterDataSection, TaxSettingsCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
 })

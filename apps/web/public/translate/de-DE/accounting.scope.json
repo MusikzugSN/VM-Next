@@ -416,9 +416,70 @@
     "finishText": "Bestände und Rückfragen lassen sich danach nicht mehr ändern.",
     "finishDone": "Die Kassenprüfung {{ year }} ist abgeschlossen."
   },
+  "donations": {
+    "fields": {
+      "issuer": "Name und Anschrift des Vereins",
+      "notice": "Art des Bescheids",
+      "noticeOn": "Datum des Bescheids",
+      "taxOffice": "Finanzamt",
+      "taxNumber": "Steuernummer",
+      "assessmentPeriod": "Letzter Veranlagungszeitraum",
+      "purposes": "Begünstigte Zwecke",
+      "signer": "Unterzeichnende Person",
+      "signerRole": "Funktion"
+    },
+    "party": {
+      "name": "Name",
+      "street": "Straße und Hausnummer",
+      "postalCode": "Postleitzahl",
+      "city": "Ort"
+    },
+    "notices": {
+      "exemption": "Freistellungsbescheid oder Anlage zum Körperschaftsteuerbescheid",
+      "statutes": "Feststellungsbescheid nach § 60a AO"
+    },
+    "settings": {
+      "title": "Gemeinnützigkeit",
+      "intro": "Diese Angaben stehen auf Zuwendungsbestätigungen. Übernimm sie aus dem neuesten Bescheid des Finanzamts.",
+      "missing": "Für Zuwendungsbestätigungen fehlt noch: {{ fields }}.",
+      "expired": "Dieser Bescheid galt {{ years }} Jahre, bis zum {{ date }}. Trage den neuen Bescheid ein, damit wieder Zuwendungsbestätigungen möglich sind.",
+      "validThrough": "Mit diesem Bescheid sind Zuwendungsbestätigungen {{ years }} Jahre möglich, bis zum {{ date }}.",
+      "issuerFromLegal": "Name und Anschrift kommen aus den Einstellungen unter „Rechtliches“.",
+      "issuerHint": "Unter „Rechtliches“ sind Name und Anschrift nicht vollständig. Trage sie hier so ein, wie sie im Bescheid stehen.",
+      "noticeTitle": "Bescheid des Finanzamts",
+      "taxOfficeHint": "Es genügt der Ort, z. B. „Talheim“.",
+      "assessmentPeriodHint": "Gib ein Jahr oder einen Zeitraum an, z. B. „2024“ oder „2022 bis 2024“.",
+      "purposesHint": "Schreibe die Zwecke wie im Bescheid, z. B. „Kunst und Kultur“.",
+      "feesExcluded": "Mitgliedsbeiträge sind nicht als Spende abziehbar",
+      "feesExcludedHint": "Das steht im Bescheid und gilt oft für Musikvereine. Die Bestätigung bekommt dann den Satz, dass es kein Mitgliedsbeitrag ist.",
+      "signerTitle": "Unterschrift"
+    },
+    "certificate": {
+      "title": "Zuwendungsbestätigung",
+      "create": "Zuwendungsbestätigung anlegen",
+      "replace": "Zuwendungsbestätigung neu anlegen",
+      "created": "Die Zuwendungsbestätigung ist angelegt. Drucke und unterschreibe sie.",
+      "of": "Zuwendungsbestätigung vom {{ date }}",
+      "void": "Ungültig",
+      "none": "Für diese Spende gibt es noch keine Zuwendungsbestätigung.",
+      "facts": "Bestätigt werden {{ amount }} vom {{ date }}, dem Tag des Verzichts.",
+      "donor": "Wer hat gespendet?",
+      "requirement": "Der Anspruch auf Erstattung muss vor der Ausgabe bestanden haben, durch Satzung, Vertrag oder Beschluss des Vorstands. Kläre Zweifel mit der Steuerberatung.",
+      "sign": "Es entsteht ein PDF zum Drucken. Gültig wird die Bestätigung erst mit der Unterschrift auf Papier. Das PDF bleibt als Doppel bei der Buchung.",
+      "signHint": "Drucke das PDF, lass es unterschreiben und gib es der Person. Das PDF hier ist das Doppel für den Verein.",
+      "returnHint": "Diese Bestätigung ist ungültig. Hole das unterschriebene Original zurück.",
+      "ownHint": "Das ist eine Kopie. Für das Finanzamt zählt das unterschriebene Original, das du von der Kasse bekommst.",
+      "ownVoid": "Diese Bestätigung ist ungültig. Gib das unterschriebene Original an die Kasse zurück und nutze es nicht für die Steuererklärung.",
+      "replaceWarning": "Für diese Spende gibt es schon eine Zuwendungsbestätigung vom {{ date }}. Mit der neuen wird sie ungültig. Hole das unterschriebene Original vorher zurück.",
+      "reverseWarning": "Für diese Spende gibt es eine Zuwendungsbestätigung. Mit dem Storno wird sie ungültig. Hole das unterschriebene Original zurück.",
+      "missing": "Für die Zuwendungsbestätigung fehlen Angaben zum Verein: {{ fields }}.",
+      "expired": "Der Bescheid des Finanzamts ist zu alt für Zuwendungsbestätigungen. In den Einstellungen fehlt der neue Bescheid.",
+      "askSettings": "Wende dich an jemanden mit Zugriff auf die Einstellungen der Buchhaltung."
+    }
+  },
   "settings": {
     "title": "Einstellungen der Buchhaltung",
-    "intro": "Steuern, Kategorien, Bereiche und Projekte für den ganzen Verein.",
+    "intro": "Steuern, Gemeinnützigkeit, Kategorien, Bereiche und Projekte für den ganzen Verein.",
     "tax": "Steuern",
     "smallBusiness": "Kleinunternehmerregelung",
     "smallBusinessHint": "Der Verein weist keine Umsatzsteuer aus. Buchungen zeigen dann kein Feld für Umsatzsteuer.",

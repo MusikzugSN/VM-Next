@@ -39,7 +39,7 @@ export const PRIVACY_EXPORT_TEXTS = {
       consent: ['Einwilligung', 'Entscheidung', 'Datum', 'Form'],
       contact: ['Name', 'Telefon', 'Weitere Angabe'],
       change: ['Beantragt am', 'Änderung', 'Stand'],
-      claim: ['Eingereicht am', 'Zweck', 'Kasse', 'Betrag', 'Stand', 'IBAN'],
+      claim: ['Eingereicht am', 'Zweck', 'Kasse', 'Betrag', 'Stand', 'IBAN', 'Zuwendungsbestätigung vom'],
       claimItem: ['Erstattung', 'Datum', 'Ausgabe', 'Kilometer', 'Ohne Beleg', 'Betrag'],
     },
     fields: {
