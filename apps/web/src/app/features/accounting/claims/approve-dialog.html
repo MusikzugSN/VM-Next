@@ -42,12 +42,15 @@
     @for (item of c.items; track item.id) {
       <label vm-field>
         <span vm-field-label>{{ item.text }}, {{ item.amountCents | euro }} *</span>
-        <select vm-select aria-required="true" (change)="choose(item.id, $any($event.target).value)">
+        <select vm-select aria-required="true" (change)="choose(item.id, $any($event.target).value)" [attr.aria-describedby]="item.missingReason ? 'approve-missing-' + item.id : null">
           <option value="" [selected]="!categoryOf()[item.id]">{{ 'accounting.common.choose' | transloco }}</option>
           @for (category of expenses(); track category.id) {
             <option [value]="category.id" [selected]="category.id === categoryOf()[item.id]">{{ category.name }}</option>
           }
         </select>
+        @if (item.missingReason; as reason) {
+          <span [id]="'approve-missing-' + item.id" class="text-body-small wrap-anywhere text-muted-foreground">{{ 'accounting.claims.item.missing' | transloco }}. {{ 'accounting.claims.item.missingReason' | transloco: { reason } }}</span>
+        }
       </label>
     }
     @if (c.waived) {

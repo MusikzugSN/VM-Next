@@ -50,7 +50,7 @@
       <ul class="flex flex-col divide-y">
         @for (item of c.items; track item.id) {
           <li class="flex items-center gap-3 py-2">
-            <ng-icon [name]="item.travel ? 'lucideCar' : 'lucideReceiptText'" size="var(--mat-sys-icon-size-md)" class="shrink-0 text-muted-foreground" aria-hidden="true" />
+            <ng-icon [name]="item.travel ? 'lucideCar' : item.missingReason ? 'lucideFileQuestionMark' : 'lucideReceiptText'" size="var(--mat-sys-icon-size-md)" class="shrink-0 text-muted-foreground" aria-hidden="true" />
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="font-medium wrap-anywhere">{{ item.text }}</span>
               <span class="text-body-small text-muted-foreground">
@@ -59,6 +59,12 @@
                 }
                 {{ item.spentOn | date: 'dd.MM.yyyy' }}
               </span>
+              @if (item.missingReason; as reason) {
+                <span class="mt-1 flex flex-col items-start gap-1">
+                  <span vm-badge tone="warning">{{ 'accounting.claims.item.missing' | transloco }}</span>
+                  <span class="wrap-anywhere">{{ 'accounting.claims.item.missingReason' | transloco: { reason } }}</span>
+                </span>
+              }
             </span>
             @if (item.receipt; as receipt) {
               <button vm-icon-button type="button" (click)="view(item)" [attr.aria-label]="'accounting.receipts.view' | transloco: { name: item.text }"><ng-icon name="lucideEye" aria-hidden="true" /></button>

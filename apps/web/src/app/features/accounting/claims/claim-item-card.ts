@@ -2,16 +2,18 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCar, lucideReceiptText } from '@ng-icons/lucide';
-import { VmCard, VmFieldError, VmIconButton } from '@vm-web/ui';
+import { lucideCar, lucideFileQuestionMark, lucideReceiptText } from '@ng-icons/lucide';
+import { VmBadge, VmCard, VmFieldError, VmIconButton } from '@vm-web/ui';
 
 import { EuroPipe } from '../ui/euro.pipe';
 import { itemCents, type ClaimItemDraft } from './claim-draft';
 
+const ICONS = { receipt: 'lucideReceiptText', travel: 'lucideCar', missing: 'lucideFileQuestionMark' } as const satisfies Record<ClaimItemDraft['kind'], string>;
+
 @Component({
   selector: 'vm-claim-item-card',
-  imports: [DatePipe, TranslocoPipe, NgIcon, VmCard, VmFieldError, VmIconButton, EuroPipe],
-  viewProviders: [provideIcons({ lucideCar, lucideReceiptText })],
+  imports: [DatePipe, TranslocoPipe, NgIcon, VmBadge, VmCard, VmFieldError, VmIconButton, EuroPipe],
+  viewProviders: [provideIcons({ lucideCar, lucideFileQuestionMark, lucideReceiptText })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   templateUrl: './claim-item-card.html',
@@ -24,6 +26,7 @@ export class ClaimItemCard {
   readonly edit = output<void>();
   readonly removed = output<void>();
 
+  protected readonly icons = ICONS;
   protected readonly cents = computed(() => itemCents(this.item(), this.rateCents()));
   protected readonly photo = signal<string | null>(null);
 

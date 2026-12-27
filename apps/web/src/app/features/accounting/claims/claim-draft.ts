@@ -9,6 +9,7 @@ export interface ClaimItemDraft {
   spentOn: string;
   amount: string;
   km: string;
+  reason: string;
   file: File | null;
 }
 
@@ -38,7 +39,7 @@ export function itemCents(item: Pick<ClaimItemDraft, 'kind' | 'amount' | 'km'>, 
 export const totalCents = (items: readonly ClaimItemDraft[], rateCents: number): number => items.reduce((sum, item) => sum + itemCents(item, rateCents), 0);
 
 export function isComplete(item: ClaimItemDraft, rateCents: number, today: string): boolean {
-  return !!item.text.trim() && !!item.spentOn && item.spentOn <= today && itemCents(item, rateCents) > 0;
+  return !!item.text.trim() && !!item.spentOn && item.spentOn <= today && itemCents(item, rateCents) > 0 && (item.kind !== 'missing' || !!item.reason.trim());
 }
 
 export function paidBy(draft: Pick<ClaimDraft, 'projectId' | 'ensembleId'>, options: Pick<ClaimOptionsResponse, 'ensembles' | 'projects'>): string {
@@ -63,9 +64,11 @@ export function metaOf(draft: ClaimDraft, options: Pick<ClaimOptionsResponse, 'e
     projectId: draft.projectId || null,
     iban: draft.waived ? null : compactIban(draft.iban),
     waived: draft.waived,
-    items: draft.items.map(({ kind, text, spentOn, amount, km }): ClaimItemBody => {
+    items: draft.items.map(({ kind, text, spentOn, amount, km, reason }): ClaimItemBody => {
       const shared = { text: text.trim(), spentOn };
-      return kind === 'travel' ? { kind, ...shared, km: kilometres(km) } : { kind, ...shared, amountCents: centsOf(amount) ?? 0 };
+      if (kind === 'travel') return { kind, ...shared, km: kilometres(km) };
+      const amountCents = centsOf(amount) ?? 0;
+      return kind === 'missing' ? { kind, ...shared, amountCents, reason: reason.trim() } : { kind, ...shared, amountCents };
     }),
   };
 }

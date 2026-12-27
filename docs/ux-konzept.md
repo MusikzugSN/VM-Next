@@ -171,7 +171,7 @@ Aktionen, die nur an einer Stelle vorkommen. Sie folgen denselben Regeln; ein Ic
 | Mitgliedschaft | „Modell wechseln“, „Status ändern“, „Grenze überschreiben“ | – |
 | Buchung | „Festschreiben“ macht einen Entwurf unveränderlich, „Stornieren“ legt eine Gegenbuchung an | `stamp`, – |
 | Buchhaltung | „Monat abschließen“, „Jahr abschließen“, „Prüfung abschließen“ | – |
-| Erstattung | „Beleg fotografieren“ öffnet die Kamera, „Einreichen“ übergibt die Erstattung an die Kasse | `camera`, – |
+| Erstattung | „Beleg fotografieren“ öffnet die Kamera, „Ausgabe ohne Beleg hinzufügen“ folgt „Hinzufügen“, „Einreichen“ übergibt die Erstattung an die Kasse | `camera`, `list-plus`, – |
 
 ### Bedienelemente
 
@@ -431,6 +431,7 @@ Objekt-Icons kennzeichnen Navigation, Überschriften und Leerzustände; sie steh
 | Beleg | `receipt-text` | Konten & Kassen | `wallet` |
 | Bericht (Buchhaltung) | `chart-pie` | Abschluss | `calendar-check` |
 | Kassenprüfung | `search-check` | Erstattung | `hand-coins` |
+| Ausgabe ohne Beleg | `file-question-mark` | | |
 
 | Status | Icon | Farbe |
 | --- | --- | --- |

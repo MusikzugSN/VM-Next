@@ -24,6 +24,7 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 | BU-14 | **Sichtbarkeit:** Die Person selbst und alle, die das Ensemble in der Buchhaltung sehen, sehen Erstattung und Belege. Die IBAN sehen nur die Person selbst und wer dort buchen darf. Offene und abgelehnte Erstattungen löscht die Person selbst, mit ihren Belegen. |
 | BU-15 | **Entscheiden:** Wer im Ensemble buchen darf, nimmt an oder lehnt mit Grund ab, nie die eigene Erstattung. Annehmen erzeugt den Entwurf einer Buchung mit allen Belegen und einer Auslagenerstattung als PDF; Festschreiben heißt „Ausgezahlt“. |
 | BU-16 | **Verzicht:** Die Person kann auf das Geld verzichten. Dann bucht die Kasse die Ausgaben und eine gleich hohe Spende mit Betrag 0,00 €; Festschreiben heißt „Gespendet“. |
+| BU-21 | **Ausgabe ohne Beleg:** Für Trinkgeld, Parkautomat oder eine verlorene Quittung gibt es eine Ausgabe mit Betrag und Pflicht-Begründung. Die Kasse sieht „Ohne Beleg“ und die Begründung vor dem Annehmen; die Auslagenerstattung als PDF ist der Eigenbeleg dafür. |
 
 ## Beträge
 
@@ -46,6 +47,7 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 - Gehört ein Projekt zu einem Ensemble, bestimmt es die Kasse. Beendete Projekte stehen nicht zur Auswahl.
 - Die Kilometerpauschale steht in den Einstellungen (Vorgabe 0,30 €); jede Fahrt behält den Satz vom Tag des Einreichens. Bei 0 € gibt es keine Fahrtkosten.
 - Betrag und Belege einer Erstattung lassen sich in der Buchung nicht ändern, und der Entwurf lässt sich nicht einzeln löschen (`entry-of-claim`, `receipt-of-claim`). „Entscheidung zurückziehen“ löscht Entwurf und PDF.
+- Für Ausgaben ohne Beleg entsteht kein eigenes Dokument: Die Auslagenerstattung nennt Datum, Zweck, Betrag, Begründung und beide Personen, hängt an der Buchung und wird mit ihr festgeschrieben.
 - Die IBAN ist mit der aus der letzten Erstattung vorbelegt, weil das Mitgliedsprofil keine IBAN führt.
 
 ## Gleichzeitige Zugriffe
@@ -65,7 +67,7 @@ Hat eine Person das Recht zur Kassenprüfung und zum Buchen, warnt die Kassenpr�
 - Beträge aus Fotos und gewöhnlichen PDF werden nicht erkannt.
 - Der Kontakt ist freier Text mit Vorschlägen aus früheren Buchungen, kein eigener Datensatz.
 - VM-Web erzeugt keine Zuwendungsbestätigung; die Kasse stellt sie außerhalb aus.
-- Über den Stand einer Erstattung geht keine E-Mail hinaus. Für eine Auslage ohne Beleg gibt es keinen eigenen Weg.
+- Über den Stand einer Erstattung geht keine E-Mail hinaus.
 - Die IBAN einer ausgezahlten Erstattung bleibt gespeichert, es gibt keine Löschfrist.
 - Die Datenschutzerklärung (S-7) enthält noch keinen Abschnitt zur Buchhaltung.
 - Die Freigrenze ist ein Einstellwert. VM-Web prüft nicht, ob er dem geltenden Recht entspricht.

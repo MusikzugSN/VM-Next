@@ -362,7 +362,7 @@ Regeln: [accounting.md](accounting.md). Bereich `features/accounting`, Scope `ac
 - Buchungen: Journal mit Suche, Zeitraum, Konto und Sortierung. Entwürfe tragen statt der Nummer das Kennzeichen „Entwurf“.
 - Buchung: Der Entwurf speichert automatisch. „Festschreiben“ nennt zuerst, was fehlt, speichert offene Eingaben und fragt nach (BU-4, BU-9). Das Formular gibt Änderungen als Funktion auf den aktuellen Entwurf weiter, damit schnell aufeinanderfolgende Eingaben sich nicht überschreiben.
 - Belege: Karten mit Vorschau; aus einem Beleg entsteht ein Entwurf oder eine Verknüpfung (BU-8).
-- Erstattungen (`features/accounting/claims`): Mein Bereich und Buchhaltung teilen Liste und Detailseite; die Routen unter `/me` laden dafür den Scope `accounting` mit. „Beleg fotografieren“ erscheint nur auf Geräten mit Touch-Bedienung. Die Eingabe bleibt bis „Einreichen“ im Browser; beim Verlassen fragt die Seite nach (BU-13 bis BU-16).
+- Erstattungen (`features/accounting/claims`): Mein Bereich und Buchhaltung teilen Liste und Detailseite; die Routen unter `/me` laden dafür den Scope `accounting` mit. „Beleg fotografieren“ erscheint nur auf Geräten mit Touch-Bedienung. Die Eingabe bleibt bis „Einreichen“ im Browser; beim Verlassen fragt die Seite nach (BU-13 bis BU-16). Eine Ausgabe ohne Beleg trägt in Eingabe und Detailseite „Ohne Beleg“ mit der Begründung; der Annehmen-Dialog nennt beides an der Kategorie (BU-21).
 - Konten: Verlauf als Stufenlinie mit Tabelle (BU-1).
 - Abschluss: Monatskacheln, Prüfpunkte des nächsten Monats, Jahresabschluss, Prüfkette (BU-5, BU-10).
 - Kassenprüfung: Bestände, Rückfragen, Abschluss, ZIP (BU-12).

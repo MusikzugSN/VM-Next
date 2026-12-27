@@ -31,6 +31,19 @@ describe('claimSplits (BU-15, BU-16)', () => {
     expect(splits.every((split) => split.projectId === 'camp')).toBe(true);
   });
 
+  it('books an item without receipt like any other (BU-21)', () => {
+    const items = [
+      { id: 'a', amountCents: 4890, missingReason: null },
+      { id: 'b', amountCents: 350, missingReason: 'Der Automat druckt keine Quittung.' },
+    ];
+    const categories = choose('craft', 'travel', 'craft').slice(0, 2);
+    expect(brief(claimSplits({ ...claim, items }, { categories, donationCategoryId: null }, known))).toEqual([
+      ['craft', -4890, 'ideal'],
+      ['travel', -350, 'purpose'],
+    ]);
+    expect(brief(claimSplits({ ...claim, items, waived: true }, { categories, donationCategoryId: 'donation' }, known)).at(-1)).toEqual(['donation', 5240, 'ideal']);
+  });
+
   it('balances a waived claim with a donation', () => {
     const splits = claimSplits({ ...claim, waived: true }, { categories: choose('craft', 'craft', 'craft'), donationCategoryId: 'donation' }, known);
     expect(brief(splits)).toEqual([

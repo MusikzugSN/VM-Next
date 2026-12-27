@@ -4,13 +4,14 @@ import { eq } from 'drizzle-orm';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { decodePDFRawStream, PDFDocument, PDFRawStream } from 'pdf-lib';
 import { EnsembleResolvers } from '../access/ensemble-resolvers';
 import { ensureUploadTempDir } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { accountingCategories, accountingProjects, clubSettings } from '../db/schema';
+import { accountingCategories, accountingClaimItems, accountingProjects, clubSettings } from '../db/schema';
 import { DocumentService } from '../members-core/documents/document.service';
+import { germanDate } from '../members-core/documents/text-layout';
 import { SeedService } from '../seed/seed.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE } from '../storage/file-storage';
@@ -25,7 +26,15 @@ import { EntriesRepository } from './entries.repository';
 
 const TIMEZONE = 'Europe/Berlin';
 const IBAN = 'DE89370400440532013000';
+const REASON = 'Der Parkautomat druckt keine Quittung.';
+const missing = (spentOn: string) => ({ kind: 'missing' as const, text: 'Parkgebühr Stadthalle', spentOn, amountCents: 350, reason: REASON });
 type Who = 'kim' | 'jo' | 'vera' | 'mia' | 'ole';
+
+async function pdfText(bytes: Uint8Array): Promise<string> {
+  const doc = await PDFDocument.load(bytes);
+  const streams = doc.context.enumerateIndirectObjects().flatMap(([, object]) => (object instanceof PDFRawStream ? [Buffer.from(decodePDFRawStream(object).decode()).toString('latin1')] : []));
+  return streams.flatMap((stream) => [...stream.matchAll(/<([0-9A-F]+)> Tj/g)].map(([, hex]) => new TextDecoder('windows-1252').decode(Buffer.from(hex, 'hex')))).join(' ');
+}
 
 describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
@@ -35,7 +44,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
   const ens = {} as Record<'root' | 'youth' | 'choir', string>;
   const ids = {} as Record<Who, string>;
   const accounts = {} as Record<'club' | 'youth', string>;
-  const categories = {} as Record<'sheet' | 'donation', string>;
+  const categories = {} as Record<'sheet' | 'rent' | 'donation', string>;
   const projects = { camp: uuidv7(), old: uuidv7() };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -67,8 +76,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     for (const bytes of files ?? [await doc.save()]) form.append('files', new Blob([bytes as Uint8Array<ArrayBuffer>]), 'bon.pdf');
     return send(who, 'claims/create', { method: 'POST', body: form });
   };
-  const submitted = async (who: Who, body = meta()): Promise<string> => {
-    const { status, body: created } = await submit(who, body);
+  const submitted = async (who: Who, body = meta(), files?: Uint8Array[]): Promise<string> => {
+    const { status, body: created } = await submit(who, body, files);
     expect(status).toBe(201);
     return created.id;
   };
@@ -107,6 +116,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     await new SeedService(testDb.db).runAccountingSeed();
     const idOf = async (name: string) => (await testDb.db.select().from(accountingCategories).where(eq(accountingCategories.name, name)))[0].id;
     categories.sheet = await idOf('Noten');
+    categories.rent = await idOf('Raummiete');
     categories.donation = await idOf('Spenden');
     await testDb.db.insert(accountingProjects).values([
       { id: projects.camp, name: 'Zeltlager', ensembleId: ens.youth },
@@ -246,6 +256,64 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     expect((await details('mia', id)).status).toBe('donated');
     expect(await balance()).toBe(before);
     expect((await post('jo', `entries/${entryId}/reverse`, { bookedOn: today, reason: 'Doppelt' })).status).toBe(201);
+  });
+
+  it('takes an item without receipt only with a reason (BU-21)', async () => {
+    const before = await storedFiles();
+    for (const reason of ['  ', undefined]) {
+      const reply = await submit('mia', meta({ items: [{ ...missing(today), reason: reason as string }] }), []);
+      expect(reply.status).toBe(400);
+      expect(reply.body.errors).toEqual([expect.objectContaining({ path: '/body/meta/items/0/reason' })]);
+    }
+    expect((await submit('mia', meta({ items: [missing(today)] }))).body.errors).toEqual([{ path: '/body/meta/items', code: 'count_mismatch' }]);
+    expect(await storedFiles()).toBe(before);
+
+    const id = await submitted('mia', meta({ items: [missing(today), ...meta().items] }));
+    const { items, amountCents } = await details('jo', id);
+    expect(amountCents).toBe(6500);
+    expect(items[0]).toMatchObject({ text: 'Parkgebühr Stadthalle', amountCents: 350, missingReason: REASON, receipt: null, travel: null });
+    expect(items[1]).toMatchObject({ text: 'Bastelbedarf Kunterbunt', missingReason: null, receipt: { fileName: 'bon.pdf' } });
+    expect(items[2]).toMatchObject({ missingReason: null, receipt: null, travel: { km: 42 } });
+
+    const row = { claimId: id, text: 'Direkt', spentOn: today, amountCents: 1 };
+    const store = (position: number, proof: Partial<typeof accountingClaimItems.$inferInsert>) => testDb.db.insert(accountingClaimItems).values({ ...row, id: uuidv7(), position, ...proof });
+    await expect(store(10, {})).rejects.toThrow();
+    await expect(store(11, { km: 1, rateCents: 30, missingReason: REASON })).rejects.toThrow();
+    expect((await post('mia', `claims/${id}/delete`)).status).toBe(204);
+  });
+
+  it('books items without receipt and names them in the statement (BU-21)', async () => {
+    const id = await submitted('mia', meta({ items: [...meta().items, missing(today)] }));
+    const [receipt, travel, lost] = (await details('jo', id)).items;
+    const choices = [
+      { itemId: receipt.id, categoryId: categories.sheet },
+      { itemId: travel.id, categoryId: categories.rent },
+      { itemId: lost.id, categoryId: categories.rent },
+    ];
+    const entryId = (await approve('jo', id, { categories: choices })).body.id;
+    const entry = (await get('jo', `entries/${entryId}/details`)).body;
+    expect(entry.amountCents).toBe(-6500);
+    expect(entry.splits.map((split: { categoryId: string; amountCents: number }) => [split.categoryId, split.amountCents])).toEqual([
+      [categories.sheet, -4890],
+      [categories.rent, -1610],
+    ]);
+    const statement = entry.receipts.find((candidate: { kind: string }) => candidate.kind === 'own');
+    const text = await pdfText((await get('jo', `receipts/${statement.id}/file`)).body);
+    for (const part of [`Ohne Beleg: ${REASON}`, 'Parkgebühr Stadthalle', germanDate(today), '3,50', 'ist diese Auslagenerstattung der Eigenbeleg', '42 km', 'bon.pdf']) expect(text).toContain(part);
+    expect((await post('jo', `entries/${entryId}/post`)).status).toBe(204);
+    expect((await details('mia', id)).status).toBe('paid');
+  });
+
+  it('turns a waived item without receipt into a donation (BU-16, BU-21)', async () => {
+    const id = await submitted('mia', meta({ waived: true, items: [missing(today)] }), []);
+    const entryId = (await approve('jo', id, { donationCategoryId: categories.donation })).body.id;
+    const entry = (await get('jo', `entries/${entryId}/details`)).body;
+    expect(entry.amountCents).toBe(0);
+    expect(entry.splits.map((split: { amountCents: number }) => split.amountCents)).toEqual([-350, 350]);
+    expect(entry.receipts.map((candidate: { kind: string }) => candidate.kind)).toEqual(['own']);
+    expect(await pdfText((await get('jo', `receipts/${entry.receipts[0].id}/file`)).body)).toContain('Der Betrag gilt als Spende.');
+    expect((await post('jo', `entries/${entryId}/post`)).status).toBe(204);
+    expect((await details('mia', id)).status).toBe('donated');
   });
 
   it('rejects with a reason and lets nobody decide the own claim (BU-15)', async () => {

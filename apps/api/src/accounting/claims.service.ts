@@ -7,6 +7,7 @@ import {
   sanitizeFileName,
   type ApproveClaimBody,
   type ClaimDetailsResponse,
+  type ClaimItemBody,
   type ClaimOptionsResponse,
   type ClaimRow,
   type ClaimsQuery,
@@ -121,7 +122,7 @@ export class ClaimsService {
           text: item.text,
           spentOn: item.spentOn,
           amountCents: claimAmountCents(item, rate),
-          ...(item.kind === 'travel' ? { km: item.km, rateCents: rate } : { receiptId: pending.shift() }),
+          ...proofOf(item, rate, pending),
         }));
         const amountCents = items.reduce((sum, item) => sum + item.amountCents, 0);
         const { title, ensembleId, projectId, waived } = meta;
@@ -218,10 +219,11 @@ export class ClaimsService {
           columns: T.itemColumns,
           widths: [2, 4, 4, 2],
           rows: [
-            ...items.map((item) => [germanDate(item.spentOn), item.text, item.fileName ?? T.travel(item.km ?? 0, formatEuro(item.rateCents ?? 0)), formatEuro(item.amountCents)]),
+            ...items.map((item) => [germanDate(item.spentOn), item.text, proofText(item), formatEuro(item.amountCents)]),
             [T.total, '', '', formatEuro(claim.amountCents)],
           ],
         },
+        ...(items.some((item) => item.missingReason) ? [{ kind: 'paragraph' as const, text: T.missingInfo }] : []),
         ...(claim.waived ? [{ kind: 'paragraph' as const, text: T.waived(claim.submittedBy) }] : []),
       ],
     });
@@ -235,6 +237,16 @@ export class ClaimsService {
 function lastIdOf(cursor: string | undefined): string | undefined {
   const key = decodeCursor(cursor, 1);
   return key && String(key[0]);
+}
+
+function proofOf(item: ClaimItemBody, rateCents: number, receiptIds: string[]) {
+  if (item.kind === 'travel') return { km: item.km, rateCents };
+  return item.kind === 'missing' ? { missingReason: item.reason } : { receiptId: receiptIds.shift() };
+}
+
+function proofText(item: ClaimItemRow): string {
+  if (item.missingReason) return T.missing(item.missingReason);
+  return item.fileName ?? T.travel(item.km ?? 0, formatEuro(item.rateCents ?? 0));
 }
 
 function parseMeta(raw: unknown): CreateClaimMeta {
@@ -256,7 +268,7 @@ function toRow(row: ClaimListRow): ClaimRow {
 }
 
 function toItem(item: ClaimItemRow): ClaimDetailsResponse['items'][number] {
-  const { id, text, spentOn, amountCents, km, rateCents, receiptId, fileName, mime } = item;
+  const { id, text, spentOn, amountCents, km, rateCents, receiptId, fileName, mime, missingReason } = item;
   return {
     id,
     text,
@@ -264,5 +276,6 @@ function toItem(item: ClaimItemRow): ClaimDetailsResponse['items'][number] {
     amountCents,
     travel: km !== null && rateCents !== null ? { km, rateCents } : null,
     receipt: receiptId && fileName && mime ? { id: receiptId, fileName, mime } : null,
+    missingReason,
   };
 }

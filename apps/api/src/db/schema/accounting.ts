@@ -274,11 +274,12 @@ export const accountingClaimItems = mysqlTable(
     km: int('km'),
     rateCents: int('rate_cents'),
     receiptId: id('receipt_id'),
+    missingReason: varchar('missing_reason', { length: 500 }),
   },
   (t) => [
     foreignKey({ columns: [t.receiptId], foreignColumns: [accountingReceipts.id], name: 'accounting_claim_items_receipt_fk' }).onDelete('restrict'),
     uniqueIndex('accounting_claim_items_position_idx').on(t.claimId, t.position),
     uniqueIndex('accounting_claim_items_receipt_idx').on(t.receiptId),
-    check('accounting_claim_items_proof_check', sql`(${t.receiptId} is null) = (${t.km} is not null and ${t.rateCents} is not null)`),
+    check('accounting_claim_items_proof_check', sql`(${t.receiptId} is not null) + (${t.km} is not null and ${t.rateCents} is not null) + (${t.missingReason} is not null) = 1`),
   ],
 );

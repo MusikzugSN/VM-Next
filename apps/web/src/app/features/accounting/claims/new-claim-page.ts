@@ -86,7 +86,7 @@ export class NewClaimPage {
 
   protected start(change: Pick<ClaimItemDraft, 'kind' | 'file'>): void {
     const spentOn = this.options.hasValue() ? this.options.value().today : '';
-    this.edit({ key: nextKey(this.draft().items), text: '', spentOn, amount: '', km: '', ...change });
+    this.edit({ key: nextKey(this.draft().items), text: '', spentOn, amount: '', km: '', reason: '', ...change });
   }
 
   protected edit(item: ClaimItemDraft): void {

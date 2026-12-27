@@ -23,10 +23,13 @@ export const claimOptionsResponseSchema = z.object({
 });
 export type ClaimOptionsResponse = z.infer<typeof claimOptionsResponseSchema>;
 
+const claimReasonSchema = z.string().trim().min(1).max(CLAIM_REASON_MAX);
+const claimAmountSchema = z.number().int().min(1).max(AMOUNT_MAX_CENTS);
 const claimItemShape = { text: z.string().trim().min(1).max(CLAIM_ITEM_TEXT_MAX), spentOn: isoDateSchema };
 export const claimItemBodySchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('receipt'), ...claimItemShape, amountCents: z.number().int().min(1).max(AMOUNT_MAX_CENTS) }),
+  z.object({ kind: z.literal('receipt'), ...claimItemShape, amountCents: claimAmountSchema }),
   z.object({ kind: z.literal('travel'), ...claimItemShape, km: z.number().int().min(1).max(CLAIM_KM_MAX) }),
+  z.object({ kind: z.literal('missing'), ...claimItemShape, amountCents: claimAmountSchema, reason: claimReasonSchema }),
 ]);
 export type ClaimItemBody = z.infer<typeof claimItemBodySchema>;
 
@@ -79,6 +82,7 @@ export const claimDetailsResponseSchema = claimRowSchema.extend({
       amountCents: z.number().int(),
       travel: z.object({ km: z.number().int(), rateCents: z.number().int() }).nullable(),
       receipt: z.object({ id: idSchema, fileName: z.string(), mime: z.string() }).nullable(),
+      missingReason: z.string().nullable(),
     }),
   ),
   iban: z.string().nullable(),
@@ -100,5 +104,5 @@ export const approveClaimBodySchema = z.object({
   donationCategoryId: idSchema.nullable(),
 });
 export type ApproveClaimBody = z.infer<typeof approveClaimBodySchema>;
-export const rejectClaimBodySchema = z.object({ reason: z.string().trim().min(1).max(CLAIM_REASON_MAX) });
+export const rejectClaimBodySchema = z.object({ reason: claimReasonSchema });
 export type RejectClaimBody = z.infer<typeof rejectClaimBodySchema>;

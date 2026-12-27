@@ -56,6 +56,7 @@ export interface ClaimItemRow {
   receiptId: string | null;
   fileName: string | null;
   mime: string | null;
+  missingReason: string | null;
 }
 
 const status = sql<ClaimStatus>`case
@@ -130,6 +131,7 @@ export class ClaimsRepository {
         receiptId: items.receiptId,
         fileName: receipts.fileName,
         mime: receipts.mime,
+        missingReason: items.missingReason,
       })
       .from(items)
       .leftJoin(receipts, eq(receipts.id, items.receiptId))

@@ -2747,9 +2747,9 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `POST receipts/{receiptId}/delete` | Mitglied | braucht `accounting.receipts` im Ensemble des Belegs; nur unverknüpft |
 | `POST receipts/{receiptId}/create-entry` | `accounting.book` | Entwurf aus dem Beleg |
 | `GET claims/options` · `GET claims/mine?cursor` | jedes Mitglied | Kassen, Projekte, Kilometerpauschale und letzte IBAN; eigene Erstattungen (BU-13) |
-| `POST claims/create` 📤 | jedes Mitglied | Feld `meta` als JSON, `files` in der Reihenfolge der Belege; 201 mit `id` (BU-13, BU-16) |
+| `POST claims/create` 📤 | jedes Mitglied | Feld `meta` als JSON, `files` in der Reihenfolge der Ausgaben mit `kind` = `receipt`; `travel` und `missing` (mit `reason`) haben keine Datei; 201 mit `id` (BU-13, BU-16, BU-21) |
 | `GET claims?view&cursor` | Mitglied | Erstattungen der sichtbaren Ensembles, `view` = `open`, `approved`, `all` |
-| `GET claims/{claimId}/details` | jedes Mitglied | eigene oder sichtbare Erstattung, sonst 404 (BU-14) |
+| `GET claims/{claimId}/details` | jedes Mitglied | eigene oder sichtbare Erstattung, sonst 404 (BU-14); `missingReason` je Ausgabe ohne Beleg (BU-21) |
 | `POST claims/{claimId}/approve` | `accounting.book` | Entwurf mit Belegen, 201 mit `id` der Buchung (BU-15) |
 | `POST claims/{claimId}/reject` · `/withdraw-decision` | `accounting.book` | ablehnen mit Grund; Annahme zurückziehen (BU-15) |
 | `POST claims/{claimId}/delete` | jedes Mitglied | nur die eigene, solange nicht angenommen (BU-14) |

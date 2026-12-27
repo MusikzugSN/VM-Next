@@ -4,7 +4,7 @@
     @if (photo(); as url) {
       <img [src]="url" alt="" class="size-full object-cover" />
     } @else {
-      <ng-icon [name]="i.kind === 'travel' ? 'lucideCar' : 'lucideReceiptText'" size="var(--mat-sys-icon-size-md)" aria-hidden="true" />
+      <ng-icon [name]="icons[i.kind]" size="var(--mat-sys-icon-size-md)" aria-hidden="true" />
     }
   </span>
   <span class="flex min-w-0 flex-1 flex-col">
@@ -15,6 +15,12 @@
       }
       {{ i.spentOn | date: 'dd.MM.yyyy' }}
     </span>
+    @if (i.kind === 'missing') {
+      <span class="mt-1 flex flex-col items-start gap-1">
+        <span vm-badge tone="warning">{{ 'accounting.claims.item.missing' | transloco }}</span>
+        <span class="text-body-small wrap-anywhere">{{ 'accounting.claims.item.missingReason' | transloco: { reason: i.reason } }}</span>
+      </span>
+    }
     @if (problem(); as code) {
       <span vm-field-error role="alert">{{ 'accounting.receipts.problems.' + code | transloco }}</span>
     }

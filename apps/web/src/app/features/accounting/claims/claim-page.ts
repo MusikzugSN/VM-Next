@@ -4,9 +4,9 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCar, lucideReceiptText } from '@ng-icons/lucide';
+import { lucideCar, lucideFileQuestionMark, lucideReceiptText } from '@ng-icons/lucide';
 import { APP_ROUTES, apiUrl, appPath, claimDetailsResponseSchema, type ClaimDetailsResponse } from '@vm-web/shared';
-import { VmButton, VmCard, VmDialogImports, VmIconButton } from '@vm-web/ui';
+import { VmBadge, VmButton, VmCard, VmDialogImports, VmIconButton } from '@vm-web/ui';
 
 import { AccountingCountStore } from '../../../core/accounting/accounting-count.store';
 import { ActionRunner, ConfirmService } from '../../../core/actions/action-runner';
@@ -29,8 +29,8 @@ type ClaimItem = ClaimDetailsResponse['items'][number];
 
 @Component({
   selector: 'vm-claim-page',
-  imports: [DatePipe, RouterLink, TranslocoPipe, NgIcon, VmButton, VmCard, VmDialogImports, VmIconButton, BackLink, PageProblem, SectionProblem, EuroPipe, ReceiptPreview, ApproveDialog, ClaimStatusBadge, RejectClaimDialog],
-  viewProviders: [provideIcons({ lucideCar, lucideReceiptText })],
+  imports: [DatePipe, RouterLink, TranslocoPipe, NgIcon, VmBadge, VmButton, VmCard, VmDialogImports, VmIconButton, BackLink, PageProblem, SectionProblem, EuroPipe, ReceiptPreview, ApproveDialog, ClaimStatusBadge, RejectClaimDialog],
+  viewProviders: [provideIcons({ lucideCar, lucideFileQuestionMark, lucideReceiptText })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './claim-page.html',
 })

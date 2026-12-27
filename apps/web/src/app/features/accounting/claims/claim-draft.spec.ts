@@ -1,7 +1,8 @@
-import { EMPTY_CLAIM, ibanText, isComplete, itemCents, metaOf, nextKey, paidBy, problemsByItem, totalCents, withItem, type ClaimDraft, type ClaimItemDraft } from './claim-draft';
+import { EMPTY_CLAIM, filesOf, ibanText, isComplete, itemCents, metaOf, nextKey, paidBy, problemsByItem, totalCents, withItem, type ClaimDraft, type ClaimItemDraft } from './claim-draft';
 
-const item = (change: Partial<ClaimItemDraft>): ClaimItemDraft => ({ key: 0, kind: 'receipt', text: 'Bastelbedarf', spentOn: '2026-12-17', amount: '48,90', km: '', file: null, ...change });
+const item = (change: Partial<ClaimItemDraft>): ClaimItemDraft => ({ key: 0, kind: 'receipt', text: 'Bastelbedarf', spentOn: '2026-12-17', amount: '48,90', km: '', reason: '', file: null, ...change });
 const travel = item({ key: 1, kind: 'travel', text: 'Fahrt', amount: '', km: '42' });
+const missing = item({ key: 2, kind: 'missing', text: 'Parkautomat', amount: '3,50', reason: ' Der Automat druckt keine Quittung. ' });
 const options = {
   ensembles: [
     { id: 'club', name: 'Verein' },
@@ -59,6 +60,23 @@ describe('claim draft (BU-13)', () => {
 
   it('finds the item of a rejected file', () => {
     expect(problemsByItem([travel, item({ key: 7 })], { 0: 'damaged' })).toEqual({ 7: 'damaged' });
+  });
+
+  it('needs an amount and a reason for an item without receipt (BU-21)', () => {
+    expect(itemCents(missing, 30)).toBe(350);
+    expect(isComplete(missing, 30, '2026-12-23')).toBe(true);
+    expect(isComplete({ ...missing, reason: '  ' }, 30, '2026-12-23')).toBe(false);
+    expect(isComplete({ ...missing, amount: '' }, 30, '2026-12-23')).toBe(false);
+    expect(metaOf({ ...draft, items: [missing] }, options)?.items).toEqual([{ kind: 'missing', text: 'Parkautomat', spentOn: '2026-12-17', amountCents: 350, reason: 'Der Automat druckt keine Quittung.' }]);
+  });
+
+  it('keeps files and file problems at their receipts when the kinds are mixed (BU-21)', () => {
+    const [first, second] = [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')];
+    const mixed = [missing, item({ key: 5, file: first }), travel, { ...missing, key: 6 }, item({ key: 7, file: second })];
+    expect(totalCents(mixed, 30)).toBe(350 + 4890 + 1260 + 350 + 4890);
+    expect(metaOf({ ...draft, items: mixed }, options)?.items.map((body) => body.kind)).toEqual(['missing', 'receipt', 'travel', 'missing', 'receipt']);
+    expect(filesOf(mixed)).toEqual([first, second]);
+    expect(problemsByItem(mixed, { 0: 'damaged', 1: 'unsupported' })).toEqual({ 5: 'damaged', 7: 'unsupported' });
   });
 
   it('groups an IBAN', () => {

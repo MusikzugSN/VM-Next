@@ -224,16 +224,19 @@
     "sum": "Summe",
     "photo": "Beleg fotografieren",
     "addTravel": "Fahrtkosten hinzufügen",
-    "needsItem": "Es fehlt eine Ausgabe. Lade einen Beleg hoch oder füge Fahrtkosten hinzu.",
+    "needsItem": "Es fehlt eine Ausgabe. Füge einen Beleg, Fahrtkosten oder eine Ausgabe ohne Beleg hinzu.",
     "item": {
-      "add": { "receipt": "Beleg hinzufügen", "travel": "Fahrtkosten hinzufügen" },
-      "edit": { "receipt": "Beleg bearbeiten", "travel": "Fahrtkosten bearbeiten" },
+      "add": { "receipt": "Beleg hinzufügen", "travel": "Fahrtkosten hinzufügen", "missing": "Ausgabe ohne Beleg hinzufügen" },
+      "edit": { "receipt": "Beleg bearbeiten", "travel": "Fahrtkosten bearbeiten", "missing": "Ausgabe ohne Beleg bearbeiten" },
       "apply": "Anwenden",
       "shop": "Was hast du bezahlt?",
       "route": "Von wo nach wo?",
       "km": "Kilometer",
       "kmHint": "{{ rate }} je Kilometer ergeben {{ amount }}.",
-      "distance": "{{ km }} km × {{ rate }}"
+      "distance": "{{ km }} km × {{ rate }}",
+      "missing": "Ohne Beleg",
+      "missingReason": "Begründung: {{ reason }}",
+      "reasonHint": "Die Kasse sieht die Begründung, und sie steht im Eigenbeleg. Beispiel: Der Parkautomat druckt keine Quittung."
     },
     "payTo": "Auszahlen auf (IBAN)",
     "ibanRemembered": "Die IBAN stammt aus deiner letzten Erstattung.",

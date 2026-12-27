@@ -35,6 +35,8 @@ export const ACCOUNTING_TEXTS = {
     items: 'Ausgaben',
     itemColumns: ['Datum', 'Ausgabe', 'Nachweis', 'Betrag'],
     travel: (km: number, rate: string) => `${km} km × ${rate}`,
+    missing: (reason: string) => `Ohne Beleg: ${reason}`,
+    missingInfo: 'Für die Ausgaben ohne Beleg ist diese Auslagenerstattung der Eigenbeleg.',
     total: 'Summe',
     waived: (name: string) => `${name} hat beim Einreichen auf die Erstattung verzichtet. Der Betrag gilt als Spende.`,
   },

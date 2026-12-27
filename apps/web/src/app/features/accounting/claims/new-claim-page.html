@@ -54,6 +54,7 @@
             @if (o.mileageRateCents > 0) {
               <button vm-button variant="outlined" type="button" (click)="start({ kind: 'travel', file: null })"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'accounting.claims.addTravel' | transloco }}</button>
             }
+            <button vm-button variant="outlined" type="button" (click)="start({ kind: 'missing', file: null })"><ng-icon name="lucideListPlus" aria-hidden="true" />{{ 'accounting.claims.item.add.missing' | transloco }}</button>
           </div>
           <input #camera type="file" class="hidden" accept="image/jpeg,image/png" capture="environment" (change)="pick($event)" />
           <input #fileInput type="file" class="hidden" [accept]="accept" (change)="pick($event)" />
