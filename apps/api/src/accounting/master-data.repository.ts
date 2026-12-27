@@ -14,7 +14,7 @@ export class MasterDataRepository {
 
   async tax(): Promise<TaxSettings> {
     const [row] = await this.db.select().from(accountingSettings).where(eq(accountingSettings.id, 1));
-    return { smallBusiness: row.smallBusiness, businessLimitCents: row.businessLimitCents, businessWarnCents: row.businessWarnCents, mileageRateCents: row.mileageRateCents, claimIbanDays: row.claimIbanDays };
+    return { smallBusiness: row.smallBusiness, businessLimitCents: row.businessLimitCents, businessWarnCents: row.businessWarnCents, mileageRateCents: row.mileageRateCents, claimIbanDays: row.claimIbanDays, claimMails: row.claimMails };
   }
 
   updateTax(tax: TaxSettings): Promise<void> {

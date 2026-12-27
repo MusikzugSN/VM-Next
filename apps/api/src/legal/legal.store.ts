@@ -45,6 +45,7 @@ export interface ILegalStore {
   memberFields(): Promise<LegalMemberField[]>;
   applicationConfirmDays(): Promise<number | null>;
   accountingUse(): Promise<LegalAccountingUse | null>;
+  claimMails(): Promise<boolean>;
 }
 
 export interface LegalMemberUse {
@@ -104,6 +105,11 @@ export class DrizzleLegalStore implements ILegalStore {
   async accountingUse(): Promise<LegalAccountingUse | null> {
     const [row] = await this.db.select({ claimIbanDays: accountingSettings.claimIbanDays }).from(accountingSettings).innerJoin(accountingAccounts, eq(accountingSettings.id, 1)).limit(1);
     return row ?? null;
+  }
+
+  async claimMails(): Promise<boolean> {
+    const [row] = await this.db.select({ id: accountingAccounts.id }).from(accountingAccounts).innerJoin(accountingSettings, eq(accountingSettings.claimMails, true)).limit(1);
+    return !!row;
   }
 
   async get(): Promise<LegalState> {
@@ -185,6 +191,12 @@ export class InMemoryLegalStore implements ILegalStore {
 
   async applicationConfirmDays(): Promise<number | null> {
     return this.confirmDays;
+  }
+
+  claimMailsOn = false;
+
+  async claimMails(): Promise<boolean> {
+    return this.claimMailsOn;
   }
 
   async hasMembers(): Promise<boolean> {

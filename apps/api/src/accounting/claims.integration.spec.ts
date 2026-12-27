@@ -10,6 +10,7 @@ import { ensureUploadTempDir } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
 import { accountingCategories, accountingClaimItems, accountingEntries, accountingProjects, clubSettings } from '../db/schema';
+import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { DocumentService } from '../members-core/documents/document.service';
 import { germanDate } from '../members-core/documents/text-layout';
 import { SeedService } from '../seed/seed.service';
@@ -125,7 +126,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     ]);
 
     t = await createTestApp(
-      { imports: [MulterModule.register({ dest: ensureUploadTempDir() })], controllers: ACCOUNTING_CONTROLLERS, providers: [...ACCOUNTING_PROVIDERS, DocumentService, ClubSettingsRepository] },
+      { imports: [MulterModule.register({ dest: ensureUploadTempDir() })], controllers: ACCOUNTING_CONTROLLERS, providers: [...ACCOUNTING_PROVIDERS, DocumentService, ClubSettingsRepository, MailService, { provide: MAIL_TRANSPORT, useValue: null }] },
       { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: storage }], config: { APP_TIMEZONE: TIMEZONE } },
     );
     const resolvers = t.app.get(EnsembleResolvers);

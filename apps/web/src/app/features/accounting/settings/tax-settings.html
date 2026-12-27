@@ -43,5 +43,6 @@
         <span id="tax-iban-days-hint" class="text-body-small text-muted-foreground">{{ 'accounting.settings.claimIbanDaysHint' | transloco }}</span>
       }
     </label>
+    <vm-toggle-field [label]="'accounting.settings.claimMails' | transloco" [hint]="'accounting.settings.claimMailsHint' | transloco" [checked]="d.claimMails" (toggled)="set({ claimMails: $event }, 'now')" />
   </div>
 </form>

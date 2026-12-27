@@ -8,9 +8,9 @@ import type { LegalAccountingUse, LegalMemberUse } from './legal.store';
 
 const privacyTemplate = loadShippedTemplate('privacy');
 
-function renderPrivacy(membersInUse: boolean, use: Partial<LegalMemberUse> = {}, accounting: LegalAccountingUse | null = null): string {
+function renderPrivacy(membersInUse: boolean, use: Partial<LegalMemberUse> = {}, accounting: LegalAccountingUse | null = null, claimMails = false): string {
   const members = { fields: [], applicationConfirmDays: null, mailing: false, ...use };
-  const active = activeModules({ membersInUse, onlineApplication: members.applicationConfirmDays !== null, accountingInUse: accounting !== null });
+  const active = activeModules({ membersInUse, onlineApplication: members.applicationConfirmDays !== null, accountingInUse: accounting !== null, claimMails });
   const context = buildLegalContext({
     imprint: FULL_IMPRINT,
     privacy: FULL_PRIVACY,
@@ -31,12 +31,17 @@ describe('legal modules (S-7)', () => {
   });
 
   it('base, library and the print service are always active, every member may use it (D-3, D-7)', () => {
-    expect(activeModules({ membersInUse: false, onlineApplication: false, accountingInUse: false })).toEqual(['base', 'library', 'print-service']);
+    expect(activeModules({ membersInUse: false, onlineApplication: false, accountingInUse: false, claimMails: false })).toEqual(['base', 'library', 'print-service']);
   });
 
-  it('adds the member section as soon as members are kept and never notifications yet (V-26)', () => {
-    expect(activeModules({ membersInUse: true, onlineApplication: false, accountingInUse: false })).toEqual(['base', 'library', 'print-service', 'members']);
-    expect(activeModules({ membersInUse: true, onlineApplication: false, accountingInUse: false })).not.toContain('notifications');
+  it('adds the member section as soon as members are kept (V-26)', () => {
+    expect(activeModules({ membersInUse: true, onlineApplication: false, claimMails: false, accountingInUse: false })).toEqual(['base', 'library', 'print-service', 'members']);
+  });
+
+  it('describes e-mails about claims only while they are sent (BU-19)', () => {
+    expect(activeModules({ membersInUse: false, onlineApplication: false, accountingInUse: false, claimMails: true })).toEqual(['base', 'library', 'print-service', 'notifications']);
+    expect(renderPrivacy(false)).not.toContain('E-Mail-Benachrichtigungen');
+    expect(renderPrivacy(false, {}, null, true)).toContain('<h2>E-Mail-Benachrichtigungen</h2>');
   });
 
   it('shows the sections of the active modules only', () => {

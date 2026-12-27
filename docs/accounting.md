@@ -26,6 +26,7 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 | BU-16 | **Verzicht:** Die Person kann auf das Geld verzichten. Dann bucht die Kasse die Ausgaben und eine gleich hohe Spende mit Betrag 0,00 €; Festschreiben heißt „Gespendet“. |
 | BU-21 | **Ausgabe ohne Beleg:** Für Trinkgeld, Parkautomat oder eine verlorene Quittung gibt es eine Ausgabe mit Betrag und Pflicht-Begründung. Die Kasse sieht „Ohne Beleg“ und die Begründung vor dem Annehmen; die Auslagenerstattung als PDF ist der Eigenbeleg dafür. |
 | BU-17 | **Datenschutz:** Die IBAN einer ausgezahlten Erstattung wird nach einer einstellbaren Frist gelöscht (1 bis 365 Tage, Vorgabe 90). Die erzeugte Datenschutzerklärung (S-7) beschreibt die Buchhaltung, sobald es ein Konto gibt. Die Datenauskunft (V-24) enthält die eigenen Erstattungen. |
+| BU-19 | **E-Mails zu Erstattungen:** Bei einer neuen Erstattung bekommen alle nicht gesperrten Personen eine E-Mail, die im Ensemble buchen dürfen, außer der einreichenden Person. Diese bekommt eine E-Mail bei Annahme, Ablehnung (mit Grund) und beim Festschreiben als „Ausgezahlt“ oder „Gespendet“. Der ganze Verein kann die E-Mails in den Einstellungen abschalten (Vorgabe an). |
 
 ## Beträge
 
@@ -58,6 +59,14 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 - Das Modul `accounting` der Datenschutzerklärung ist aktiv, sobald es ein Konto gibt, auch ein archiviertes. Bestehende Installationen sehen den Abschnitt erst nach „Neue Vorlage übernehmen“ (Version 5).
 - Buchungen, Belege und Erstattungen bleiben mit dem Namen erhalten, wenn ein Konto gelöscht oder ein Mitglied im Archiv reduziert wird: Die Aufbewahrungspflicht geht dem Löschen vor.
 
+## E-Mails
+
+- Eine E-Mail enthält Zweck, Betrag, Kasse, Namen und einen Link, bei einer Ablehnung den Grund, nie die IBAN. Steht eine IBAN im Zweck oder im Grund, ersetzt die API sie durch „[IBAN entfernt]“. Eingaben von Personen stehen nur im Text, jeweils in einer Zeile, nie im Betreff.
+- Versandt wird nach der Transaktion im Hintergrund, eine E-Mail nach der anderen (`claim-mails.service.ts`). Die Antwort wartet nicht darauf, und ein Fehler steht nur im Log, ohne Namen und mit maskierter Adresse. Einen zweiten Versuch gibt es nicht; ein Neustart verwirft, was noch wartet. Der Stand in VM-Web gilt.
+- Vor dem Versand liest die API den Stand noch einmal. Hat er sich inzwischen geändert, entfällt die E-Mail.
+- „Entscheidung zurückziehen“ und Storno lösen keine E-Mail aus: Beides korrigiert die Kasse selbst, und die nächste Entscheidung meldet sich wieder. Wer die eigene Erstattung festschreibt, bekommt ebenfalls keine.
+- Mit „darf buchen“ sind auch vererbte Rechte und Admins gemeint. Ohne eingerichteten E-Mail-Versand oder ohne Adresse im Konto geht nichts hinaus.
+
 ## Gleichzeitige Zugriffe
 
 Festschreiben, Stornieren und Abschließen sperren die Zeile in `accounting_settings` (`FOR UPDATE`, `accounting-lock.ts`). Dadurch bekommen zwei Buchungen nie dieselbe Nummer, die Prüfkette hat keine Verzweigung, und in einen Monat wird nicht gebucht, während er schließt.
@@ -75,7 +84,7 @@ Hat eine Person das Recht zur Kassenprüfung und zum Buchen, warnt die Kassenpr�
 - Beträge aus Fotos und gewöhnlichen PDF werden nicht erkannt.
 - Der Kontakt ist freier Text mit Vorschlägen aus früheren Buchungen, kein eigener Datensatz.
 - VM-Web erzeugt keine Zuwendungsbestätigung; die Kasse stellt sie außerhalb aus.
-- Über den Stand einer Erstattung geht keine E-Mail hinaus.
+- E-Mails zu Erstattungen lassen sich nur für den ganzen Verein abschalten, nicht je Person.
 - Buchungen, verknüpfte Belege und ihre Erstattungen lassen sich auch nach Ablauf der Aufbewahrungsfrist nicht in VM-Web löschen.
 - Eine abgelehnte Erstattung löscht nur die Person selbst. Ist ihr Konto gelöscht, bleibt die Erstattung mit Name und Belegen stehen.
 - Die Datenauskunft enthält keine Buchungen, in denen eine Person als Kontakt steht, weil der Kontakt freier Text ist.

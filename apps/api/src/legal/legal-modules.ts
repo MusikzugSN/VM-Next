@@ -6,6 +6,7 @@ interface LegalModuleState {
   membersInUse: boolean;
   onlineApplication: boolean;
   accountingInUse: boolean;
+  claimMails: boolean;
 }
 
 export interface LegalModule {
@@ -20,7 +21,7 @@ export const LEGAL_MODULES: readonly LegalModule[] = [
   { key: 'print-service', hasSection: true, isActive: () => true },
   { key: 'members', hasSection: true, isActive: (s) => s.membersInUse || s.onlineApplication },
   { key: 'accounting', hasSection: true, isActive: (s) => s.accountingInUse },
-  { key: 'notifications', hasSection: true, isActive: () => false },
+  { key: 'notifications', hasSection: true, isActive: (s) => s.claimMails },
 ];
 
 export function activeModules(state: LegalModuleState): LegalModuleKey[] {

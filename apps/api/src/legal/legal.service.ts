@@ -195,10 +195,10 @@ export class LegalService {
 
   private async usage(): Promise<{ active: LegalModuleKey[]; members: LegalMemberUse; accounting: LegalAccountingUse | null }> {
     const mailing = mailConfigured(this.config);
-    const [membersInUse, fields, confirmDays, accounting] = await Promise.all([this.store.hasMembers(), this.store.memberFields(), this.store.applicationConfirmDays(), this.store.accountingUse()]);
+    const [membersInUse, fields, confirmDays, accounting, claimMails] = await Promise.all([this.store.hasMembers(), this.store.memberFields(), this.store.applicationConfirmDays(), this.store.accountingUse(), this.store.claimMails()]);
     const applicationConfirmDays = mailing ? confirmDays : null;
     return {
-      active: activeModules({ membersInUse, onlineApplication: applicationConfirmDays !== null, accountingInUse: accounting !== null }),
+      active: activeModules({ membersInUse, onlineApplication: applicationConfirmDays !== null, accountingInUse: accounting !== null, claimMails: mailing && claimMails }),
       members: { fields, applicationConfirmDays, mailing },
       accounting,
     };

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Permission } from '@vm-web/shared';
-import { eq } from 'drizzle-orm';
+import { ALL_PERMISSIONS, withImpliedPermissions, type Permission } from '@vm-web/shared';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/database';
 import { ensembles, memberships, rolePermissions, roles, users } from '../db/schema';
 import type { AccessInput, MembershipRow } from './access-context';
@@ -32,6 +32,16 @@ export class AccessRepository {
       .from(users)
       .where(eq(users.id, userId));
     return user;
+  }
+
+  activeUsersGranted(permission: Permission): Promise<AccessUser[]> {
+    const granting = ALL_PERMISSIONS.filter((candidate) => withImpliedPermissions([candidate]).includes(permission));
+    const holders = this.db.select({ id: memberships.userId }).from(memberships).innerJoin(rolePermissions, eq(rolePermissions.roleId, memberships.roleId)).where(inArray(rolePermissions.permission, granting));
+    return this.db
+      .select({ id: users.id, name: users.name, email: users.email, pictureUrl: users.pictureUrl, isAdmin: users.isAdmin, status: users.status })
+      .from(users)
+      .where(and(eq(users.status, 'active'), or(eq(users.isAdmin, true), inArray(users.id, holders))))
+      .orderBy(asc(users.id));
   }
 
   async loadAccessInput(user: AccessUser): Promise<AccessInput> {

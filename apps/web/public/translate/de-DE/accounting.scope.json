@@ -430,6 +430,8 @@
     "claimIbanDays": "IBAN löschen nach (Tage)",
     "claimIbanDaysHint": "So viele Tage nach „Ausgezahlt“ löscht VM-Web die IBAN aus der Erstattung. Alles andere bleibt erhalten.",
     "claimIbanDaysRange": "Gib eine ganze Zahl von {{ min }} bis {{ max }} ein.",
+    "claimMails": "E-Mails zu Erstattungen",
+    "claimMailsHint": "Die Kasse bekommt eine E-Mail bei neuen Erstattungen. Die einreichende Person bekommt eine E-Mail, wenn ihre Erstattung angenommen, abgelehnt oder ausgezahlt ist. Ohne eingerichteten E-Mail-Versand geht keine E-Mail hinaus.",
     "titles": { "category": "Kategorien", "area": "Bereiche", "project": "Projekte" },
     "intros": {
       "category": "Eine Kategorie sagt, wofür Geld eingeht oder ausgegeben wird, und schlägt den steuerlichen Bereich vor.",

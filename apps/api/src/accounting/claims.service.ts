@@ -35,6 +35,7 @@ import { AccountingAccessService } from './accounting-access.service';
 import { accountScope, hasAccounting, inScope } from './accounting-scope';
 import { ACCOUNTING_TEXTS } from './accounting-texts';
 import { AccountsRepository } from './accounts.repository';
+import { ClaimMailsService } from './claim-mails.service';
 import { ClaimsRepository, type ClaimDetailRow, type ClaimItemRow, type ClaimListRow } from './claims.repository';
 import { MasterDataRepository } from './master-data.repository';
 import { ReceiptsService, type NewReceipt, type UploadedReceipt } from './receipts.service';
@@ -50,6 +51,7 @@ export class ClaimsService {
     @Inject(ReceiptsService) private readonly receipts: ReceiptsService,
     @Inject(DocumentService) private readonly documents: DocumentService,
     @Inject(AccountingAccessService) private readonly accounting: AccountingAccessService,
+    @Inject(ClaimMailsService) private readonly mails: ClaimMailsService,
     @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
@@ -130,6 +132,7 @@ export class ClaimsService {
         const { title, ensembleId, projectId, waived } = meta;
         return this.repo.insert({ id, title, ensembleId, projectId, waived, iban: waived ? null : meta.iban, amountCents, submittedBy: user.id, submittedByName: user.name }, items, rows);
       });
+      this.mails.submitted(id);
       return { id };
     } finally {
       await Promise.all(files.map((file) => rm(uploadTempPath(file.path), { force: true })));
@@ -153,12 +156,15 @@ export class ClaimsService {
       issuedOn: this.dayOf(claim.submittedAt),
       amountCents: claim.amountCents,
     };
-    return { id: await this.receipts.storeWith(user, claim.ensembleId, [statement], ([row]) => this.repo.approve(claimId, body, row, this.accounting.booking(access, user))) };
+    const id = await this.receipts.storeWith(user, claim.ensembleId, [statement], ([row]) => this.repo.approve(claimId, body, row, this.accounting.booking(access, user)));
+    this.mails.decided(claimId, 'approved');
+    return { id };
   }
 
   async reject(access: AccessContext, user: AccessUser, claimId: string, reason: string): Promise<void> {
     await this.foreign(access, claimId);
     await this.repo.reject(claimId, reason, this.accounting.booking(access, user));
+    this.mails.decided(claimId, 'rejected');
   }
 
   async withdrawDecision(access: AccessContext, user: AccessUser, claimId: string): Promise<void> {

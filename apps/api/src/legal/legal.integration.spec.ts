@@ -86,6 +86,17 @@ describe.skipIf(!TEST_DATABASE_URL)('Legal store and migration (TEST_DATABASE_UR
     expect(await store.accountingUse()).toEqual({ claimIbanDays: 45 });
   });
 
+  it('knows whether e-mails about claims go out (BU-19)', async () => {
+    await testDb.db.insert(schema.accountingSettings).values({ id: 1 }).onDuplicateKeyUpdate({ set: { claimMails: true } });
+    expect(await store.claimMails()).toBe(false);
+    const ensembleId = uuidv7();
+    await testDb.db.insert(schema.ensembles).values({ id: ensembleId, name: 'Verein', isRoot: true });
+    await testDb.db.insert(schema.accountingAccounts).values({ id: uuidv7(), name: 'Kasse', type: 'cash', numberPrefix: '', ensembleId, openingCents: 0, openingOn: '2026-01-01', warnNegative: true });
+    expect(await store.claimMails()).toBe(true);
+    await testDb.db.update(schema.accountingSettings).set({ claimMails: false });
+    expect(await store.claimMails()).toBe(false);
+  });
+
   it('rejects unknown modes in the database', async () => {
     await expect(testDb.db.execute(sql`update legal_documents set mode = 'other' where document = 'imprint'`)).rejects.toThrow();
   });

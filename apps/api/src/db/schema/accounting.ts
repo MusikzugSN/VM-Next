@@ -20,6 +20,7 @@ export const accountingSettings = mysqlTable(
     businessWarnCents: cents('business_warn_cents').notNull().default(4_500_000),
     mileageRateCents: int('mileage_rate_cents').notNull().default(30),
     claimIbanDays: int('claim_iban_days').notNull().default(90),
+    claimMails: boolean('claim_mails').notNull().default(true),
     chainLength: int('chain_length').notNull().default(0),
     chainHash: varchar('chain_hash', { length: 64 }).notNull().default(''),
   },

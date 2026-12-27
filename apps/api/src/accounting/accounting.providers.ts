@@ -9,6 +9,7 @@ import { AccountsService } from './accounts.service';
 import { CashAuditController } from './cash-audit.controller';
 import { CashAuditRepository } from './cash-audit.repository';
 import { CashAuditService } from './cash-audit.service';
+import { ClaimMailsService } from './claim-mails.service';
 import { ClaimsController } from './claims.controller';
 import { ClaimsRepository } from './claims.repository';
 import { ClaimsService } from './claims.service';
@@ -37,6 +38,7 @@ export const ACCOUNTING_PROVIDERS = [
   ReceiptsService,
   MasterDataRepository,
   ClaimsRepository,
+  ClaimMailsService,
   ClaimsService,
   AccountingSettingsService,
   ClosingRepository,

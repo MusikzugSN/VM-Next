@@ -17,6 +17,7 @@ interface TaxDraft {
   warn: string;
   mileageRate: string;
   claimIbanDays: string;
+  claimMails: boolean;
 }
 
 @Component({
@@ -34,16 +35,16 @@ export class TaxSettingsCard {
   readonly tax = input.required<TaxSettings>();
 
   protected readonly form = autoSave({
-    initial: { smallBusiness: true, limit: '', warn: '', mileageRate: '', claimIbanDays: '' } as TaxDraft,
-    body: (draft): TaxSettings | null => (Object.keys(problemsOf(draft)).length ? null : { smallBusiness: draft.smallBusiness, businessLimitCents: centsOf(draft.limit) ?? 0, businessWarnCents: centsOf(draft.warn) ?? 0, mileageRateCents: centsOf(draft.mileageRate) ?? 0, claimIbanDays: Number(draft.claimIbanDays) }),
+    initial: { smallBusiness: true, limit: '', warn: '', mileageRate: '', claimIbanDays: '', claimMails: true } as TaxDraft,
+    body: (draft): TaxSettings | null => (Object.keys(problemsOf(draft)).length ? null : { smallBusiness: draft.smallBusiness, businessLimitCents: centsOf(draft.limit) ?? 0, businessWarnCents: centsOf(draft.warn) ?? 0, mileageRateCents: centsOf(draft.mileageRate) ?? 0, claimIbanDays: Number(draft.claimIbanDays), claimMails: draft.claimMails }),
     save: (body) => this.api.postVoid(apiUrl('accounting', 'updateTaxSettings'), body),
   });
   protected readonly errors = computed<Record<string, string>>(() => (this.form.status() === 'invalid' ? { ...this.form.fieldErrors(), ...problemsOf(this.form.draft()) } : {}));
 
   constructor() {
     effect(() => {
-      const { smallBusiness, businessLimitCents, businessWarnCents, mileageRateCents, claimIbanDays } = this.tax();
-      untracked(() => this.form.load({ smallBusiness, limit: euroInput(businessLimitCents), warn: euroInput(businessWarnCents), mileageRate: euroInput(mileageRateCents), claimIbanDays: String(claimIbanDays) }));
+      const { smallBusiness, businessLimitCents, businessWarnCents, mileageRateCents, claimIbanDays, claimMails } = this.tax();
+      untracked(() => this.form.load({ smallBusiness, limit: euroInput(businessLimitCents), warn: euroInput(businessWarnCents), mileageRate: euroInput(mileageRateCents), claimIbanDays: String(claimIbanDays), claimMails }));
     });
   }
 

@@ -1839,7 +1839,7 @@ Schemas `libs/shared/src/lib/legal/`, Routen `API_ROUTES.system.legal*` und `API
 - `base` und `library` (Kern von VM-Web) sind immer aktiv.
 - `print-service` ist immer aktiv: Ob jemand den Druckservice nutzt, entscheidet sich auf dem eigenen Rechner (D-4).
 - `members` ist aktiv, sobald es mindestens ein Mitglied gibt; der Abschnitt „Mitgliederverwaltung“ beschreibt Daten, Rechtsgrundlagen, Einwilligungen, Protokoll, Auskunft und Aufbewahrung (V-26). Vorlage Version 2.
-- `notifications` ist registriert, aber leer und nie aktiv.
+- `notifications` ist aktiv, sobald E-Mails zu Erstattungen hinausgehen können: E-Mail-Versand eingerichtet, Schalter `claimMails` an und mindestens ein Konto in der Buchhaltung (BU-19). Vorlage Version 5.
 
 #### `GET /internal/v1/public/legal/imprint` 🌐 · `GET /internal/v1/public/legal/privacy` 🌐
 
@@ -2751,7 +2751,7 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `GET claims?view&cursor` | Mitglied | Erstattungen der sichtbaren Ensembles, `view` = `open`, `approved`, `all` |
 | `GET claims/{claimId}/details` | jedes Mitglied | eigene oder sichtbare Erstattung, sonst 404 (BU-14); `missingReason` je Ausgabe ohne Beleg (BU-21); `ibanMissing`, wenn vor der Auszahlung die IBAN fehlt (BU-17) |
 | `POST claims/{claimId}/approve` | `accounting.book` | Entwurf mit Belegen, 201 mit `id` der Buchung (BU-15) |
-| `POST claims/{claimId}/reject` · `/withdraw-decision` | `accounting.book` | ablehnen mit Grund; Annahme zurückziehen (BU-15) |
+| `POST claims/{claimId}/reject` · `/withdraw-decision` | `accounting.book` | ablehnen mit Grund; Annahme zurückziehen (BU-15); `create`, `approve`, `reject` und `entries/{entryId}/post` verschicken danach E-Mails (BU-19) |
 | `POST claims/{claimId}/delete` | jedes Mitglied | nur die eigene, solange nicht angenommen (BU-14) |
 | `GET accounts` · `GET accounts/{accountId}/history` | Mitglied | Konten mit Stand, Verlauf des Stands |
 | `POST accounts/create` · `accounts/{accountId}/update-details` · `/archive` · `/restore` | `accounting.book` | Konten (BU-1) |
@@ -2762,7 +2762,7 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `POST audit/set-balance` · `audit/questions/create` · `audit/questions/{questionId}/resolve` · `audit/finish` | `accounting.audit` | Bestände, Rückfragen, Abschluss (BU-12) |
 | `POST audit/questions/{questionId}/answer` | Mitglied | wer prüft oder auf dem Konto buchen darf |
 | `GET audit/export?year` 📄 | `accounting.audit` | ZIP mit Bericht, Journal und Belegen |
-| `GET settings` · `POST settings/update-tax` · `POST {categories,areas,projects}/create` · `…/{id}/update-details` | `accounting.settings` | Stammdaten (BU-3); `update-tax` setzt auch `claimIbanDays` (BU-17) |
+| `GET settings` · `POST settings/update-tax` · `POST {categories,areas,projects}/create` · `…/{id}/update-details` | `accounting.settings` | Stammdaten (BU-3); `update-tax` setzt auch `claimIbanDays` (BU-17); `claimMails` in `update-tax` schaltet die E-Mails zu Erstattungen (BU-19) |
 
 ---
 

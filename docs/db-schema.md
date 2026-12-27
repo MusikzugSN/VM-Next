@@ -431,7 +431,7 @@ Schema in `apps/api/src/db/schema/accounting.ts`, Regeln in [accounting.md](acco
 
 | Tabelle | Zweck | Schlüssel, Indizes, Regeln | Anforderungen |
 | --- | --- | --- | --- |
-| `accounting_settings` | Steuereinstellungen, Kilometerpauschale, Löschfrist der IBAN (`claim_iban_days`) und Stand der Prüfkette; eine Zeile (Migration `0028`), dient als Sperre | Check `id = 1` | BU-3, BU-5, BU-17 |
+| `accounting_settings` | Steuereinstellungen, Kilometerpauschale, Löschfrist der IBAN (`claim_iban_days`), Schalter für E-Mails zu Erstattungen (`claim_mails`, BU-19) und Stand der Prüfkette; eine Zeile (Migration `0028`), dient als Sperre | Check `id = 1` | BU-3, BU-5, BU-17 |
 | `accounting_accounts` | Bankkonten und Barkassen | `ensemble_id` `RESTRICT`; UK `(ensemble_id, lower(name))`, UK `number_prefix` | BU-1 |
 | `accounting_categories`, `accounting_areas`, `accounting_projects` | Stammdaten | UK auf `lower(name)`, bei Kategorien je `direction` | BU-3 |
 | `accounting_entries` | Buchungen, Umbuchungen, Stornos | UK `number`, `chain_index`, `reverses_id`; Checks: festgeschrieben genau dann, wenn Nummer und Kette gesetzt sind; Storno genau dann, wenn `reverses_id` gesetzt ist | BU-4 bis BU-7, BU-9 |

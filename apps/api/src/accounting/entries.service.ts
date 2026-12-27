@@ -19,6 +19,7 @@ import { AccountingAccessService } from './accounting-access.service';
 import { hasAccounting } from './accounting-scope';
 import { AccountsRepository } from './accounts.repository';
 import { namedEnsembles } from './accounts.service';
+import { ClaimMailsService } from './claim-mails.service';
 import { ClaimsService } from './claims.service';
 import { EntriesRepository, type EntryListRow, type SplitRow } from './entries.repository';
 import { journalCsv } from './journal-csv';
@@ -38,6 +39,7 @@ export class EntriesService {
     @Inject(ReceiptsService) private readonly receipts: ReceiptsService,
     @Inject(ClaimsService) private readonly claims: ClaimsService,
     @Inject(AccountingAccessService) private readonly accounting: AccountingAccessService,
+    @Inject(ClaimMailsService) private readonly claimMails: ClaimMailsService,
   ) {}
 
   async navCounts(access: AccessContext): Promise<AccountingNavCountsResponse> {
@@ -143,8 +145,9 @@ export class EntriesService {
     return this.posting.remove(entryId, this.accounting.booking(access, user));
   }
 
-  post(access: AccessContext, user: AccessUser, entryId: string): Promise<void> {
-    return this.posting.post(entryId, this.accounting.booking(access, user));
+  async post(access: AccessContext, user: AccessUser, entryId: string): Promise<void> {
+    await this.posting.post(entryId, this.accounting.booking(access, user));
+    this.claimMails.posted(entryId, user.id);
   }
 
   async reverse(access: AccessContext, user: AccessUser, entryId: string, body: ReverseEntryBody): Promise<{ id: string }> {

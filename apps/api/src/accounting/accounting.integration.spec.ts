@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { PDFDocument } from 'pdf-lib';
 import { todayIn } from '../common/time/today';
 import { accountingCategories, accountingEntries, accountingReceipts, clubSettings } from '../db/schema';
+import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { DocumentService } from '../members-core/documents/document.service';
 import { SeedService } from '../seed/seed.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
@@ -115,7 +116,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Buchhaltung (TEST_DATABASE_URL)', () => {
     categories.catering = await idOf('Bewirtung');
 
     t = await createTestApp(
-      { imports: [MulterModule.register({ dest: ensureUploadTempDir() })], controllers: ACCOUNTING_CONTROLLERS, providers: [...ACCOUNTING_PROVIDERS, DocumentService, ClubSettingsRepository] },
+      { imports: [MulterModule.register({ dest: ensureUploadTempDir() })], controllers: ACCOUNTING_CONTROLLERS, providers: [...ACCOUNTING_PROVIDERS, DocumentService, ClubSettingsRepository, MailService, { provide: MAIL_TRANSPORT, useValue: null }] },
       { database: testDb.db, providers: [{ provide: FILE_STORAGE, useValue: storage }], config: { APP_TIMEZONE: TIMEZONE } },
     );
     const resolvers = t.app.get(EnsembleResolvers);
@@ -339,7 +340,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Buchhaltung (TEST_DATABASE_URL)', () => {
     expect((await post('kim', 'categories/create', { name: 'beiträge', direction: 'income', sphere: 'ideal' })).body.code).toBe('name-taken');
     expect((await post('kim', 'projects/create', { name: 'Konzertreise', ensembleId: ens.youth })).status).toBe(204);
     expect((await post('kim', 'areas/create', { name: 'Jugendarbeit' })).status).toBe(204);
-    const tax = { smallBusiness: true, businessLimitCents: 5_000_000, businessWarnCents: 4_500_000, mileageRateCents: 30, claimIbanDays: 90 };
+    const tax = { smallBusiness: true, businessLimitCents: 5_000_000, businessWarnCents: 4_500_000, mileageRateCents: 30, claimIbanDays: 90, claimMails: true };
     expect((await get('kim', 'settings')).body.tax).toEqual(tax);
     expect((await post('kim', 'settings/update-tax', { ...tax, businessLimitCents: 1, businessWarnCents: 2 })).body.errors).toEqual([{ path: '/body/businessWarnCents', code: 'above_limit' }]);
     expect((await post('kim', 'settings/update-tax', { ...tax, claimIbanDays: 0 })).status).toBe(400);

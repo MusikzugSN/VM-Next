@@ -104,6 +104,7 @@ export const taxSettingsSchema = z.object({
   businessWarnCents: z.number().int().min(0).max(AMOUNT_MAX_CENTS),
   mileageRateCents: z.number().int().min(0).max(MILEAGE_RATE_MAX_CENTS),
   claimIbanDays: z.number().int().min(CLAIM_IBAN_DAYS.min).max(CLAIM_IBAN_DAYS.max),
+  claimMails: z.boolean(),
 });
 export type TaxSettings = z.infer<typeof taxSettingsSchema>;
 
