@@ -29,7 +29,7 @@ const OPTIONS: AccountingOptionsResponse = {
 };
 
 const shared = { spentOn: '2026-12-17', travel: null, receipt: null, missingReason: null };
-const CLAIM: ClaimDetailsResponse = {
+const CLAIM: ClaimDetailsResponse = { ibanMissing: false,
   id: id(5),
   title: 'Zeltlager',
   status: 'submitted',

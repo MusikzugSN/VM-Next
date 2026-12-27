@@ -81,17 +81,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Legal store and migration (TEST_DATABASE_UR
   it('knows the accounting as soon as there is an account (BU-17)', async () => {
     await testDb.db.insert(schema.accountingSettings).values({ id: 1, claimIbanDays: 45 }).onDuplicateKeyUpdate({ set: { claimIbanDays: 45 } });
     expect(await store.accountingUse()).toBeNull();
+    expect(await store.claimMails()).toBe(false);
     const ensembleId = await new LibraryBuilder(testDb.db).ensemble('Verein', null);
     await testDb.db.insert(schema.accountingAccounts).values({ id: uuidv7(), name: 'Barkasse', type: 'cash', numberPrefix: '', ensembleId, openingCents: 0, openingOn: '2026-01-01', warnNegative: true });
     expect(await store.accountingUse()).toEqual({ claimIbanDays: 45 });
   });
 
   it('knows whether e-mails about claims go out (BU-19)', async () => {
-    await testDb.db.insert(schema.accountingSettings).values({ id: 1 }).onDuplicateKeyUpdate({ set: { claimMails: true } });
-    expect(await store.claimMails()).toBe(false);
-    const ensembleId = uuidv7();
-    await testDb.db.insert(schema.ensembles).values({ id: ensembleId, name: 'Verein', isRoot: true });
-    await testDb.db.insert(schema.accountingAccounts).values({ id: uuidv7(), name: 'Kasse', type: 'cash', numberPrefix: '', ensembleId, openingCents: 0, openingOn: '2026-01-01', warnNegative: true });
+    await testDb.db.update(schema.accountingSettings).set({ claimMails: true });
     expect(await store.claimMails()).toBe(true);
     await testDb.db.update(schema.accountingSettings).set({ claimMails: false });
     expect(await store.claimMails()).toBe(false);

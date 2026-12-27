@@ -219,7 +219,7 @@ describe.skipIf(!TEST_DATABASE_URL)('E-Mails zu Erstattungen (TEST_DATABASE_URL)
   });
 
   it('sends nothing when the club switched the mails off or mail is not configured (BU-19)', async () => {
-    const tax = { smallBusiness: true, businessLimitCents: 5_000_000, businessWarnCents: 4_500_000, mileageRateCents: 30 };
+    const tax = { smallBusiness: true, businessLimitCents: 5_000_000, businessWarnCents: 4_500_000, mileageRateCents: 30, claimIbanDays: 90 };
     expect((await post('jo', 'settings/update-tax', { ...tax, claimMails: false })).status).toBe(403);
     expect((await post('ada', 'settings/update-tax', { ...tax, claimMails: false })).status).toBe(204);
     expect((await send('ada', 'settings')).body.tax.claimMails).toBe(false);

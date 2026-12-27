@@ -80,7 +80,7 @@ describe('legal modules (S-7)', () => {
     expect(plain).not.toContain('<h2>Buchhaltung</h2>');
     expect(plain).toContain('Eine darüber hinausgehende Weitergabe an Dritte findet nicht statt.');
     expect(plain).not.toContain('Ausgenommen sind Buchungen');
-    expect(activeModules({ membersInUse: false, onlineApplication: false, accountingInUse: true })).toContain('accounting');
+    expect(activeModules({ membersInUse: false, onlineApplication: false, accountingInUse: true, claimMails: false })).toContain('accounting');
     const html = renderPrivacy(false, {}, { claimIbanDays: 45 });
     for (const text of ['<h2>Buchhaltung</h2>', 'Die IBAN löschen wir 45 Tage', 'in der Regel 8 Jahre', 'Ausgenommen sind Buchungen']) expect(html).toContain(text);
     expect(html).not.toContain('Eine darüber hinausgehende Weitergabe');
