@@ -89,6 +89,7 @@ VM-Web prüft die steuerlichen Voraussetzungen des Verzichts nicht (BMF-Schreibe
 - Der Verein hätte das Geld auszahlen können.
 - Der Verzicht folgt innerhalb von drei Monaten, nachdem der Anspruch fällig war.
 - Die Ausgabe diente den satzungsmäßigen Zwecken.
+- Bei einem Feststellungsbescheid nach § 60a AO galt die Steuerbefreiung schon am Tag der Zuwendung.
 
 ## Gleichzeitige Zugriffe
 
