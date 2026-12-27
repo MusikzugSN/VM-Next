@@ -2779,7 +2779,7 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | Feature | GET | POST | gesamt | davon 📄 / 📤 |
 | --- | --- | --- | --- | --- |
 | `auth` | 5 | 1 | 6 | 1 / 0 |
-| `me` | 23 | 10 | 33 | 5 / 0 |
+| `me` | 23 | 11 | 34 | 5 / 0 |
 | `uploads` | 2 | 1 | 3 | 0 / 1 |
 | `review` | 3 | 2 | 5 | 1 / 0 |
 | `scores` | 10 | 9 | 19 | 2 / 0 |
@@ -2802,8 +2802,8 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `consent-code` | 1 | 2 | 3 | 0 / 0 |
 | `join` | 1 | 2 | 3 | 0 / 0 |
 | `member-import` | 4 | 7 | 11 | 1 / 1 |
-| `accounting` | 20 | 34 | 54 | 4 / 2 |
-| **Summe** | **152** | **177** | **329** | **21 / 5** |
+| `accounting` | 21 | 36 | 57 | 4 / 2 |
+| **Summe** | **153** | **180** | **333** | **21 / 5** |
 
 Plus `GET /health`. `POST me/downloads/selection-zip` zählt als POST und als 📄.
 

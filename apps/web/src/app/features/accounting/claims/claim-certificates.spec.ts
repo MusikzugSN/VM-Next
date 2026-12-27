@@ -13,6 +13,7 @@ import { provideActionIcons } from '../../../shared/ui/action-icons';
 import { ClaimCertificates } from './claim-certificates';
 
 const CLAIM: ClaimDetailsResponse = {
+  ibanMissing: false,
   id: 'c1',
   title: 'Bastelmaterial',
   status: 'donated',

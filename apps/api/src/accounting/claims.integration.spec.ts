@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { decodePDFRawStream, PDFDocument, PDFRawStream } from 'pdf-lib';
+import { PDFDocument } from 'pdf-lib';
 import { EnsembleResolvers } from '../access/ensemble-resolvers';
 import { ensureUploadTempDir } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
@@ -17,8 +17,8 @@ import { SeedService } from '../seed/seed.service';
 import { ClubSettingsRepository } from '../settings/club-settings.repository';
 import { FILE_STORAGE } from '../storage/file-storage';
 import { FsFileStorage } from '../storage/fs-file-storage';
-import { pdfText } from '../testing/pdf-text';
 import { LibraryBuilder } from '../testing/library-builder';
+import { pdfText } from '../testing/pdf-text';
 import { createTestApp, type TestApp } from '../testing/test-app';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../testing/test-database';
 import { ACCOUNTING_CONTROLLERS, ACCOUNTING_PROVIDERS } from './accounting.providers';
@@ -32,12 +32,6 @@ const IBAN = 'DE89370400440532013000';
 const REASON = 'Der Parkautomat druckt keine Quittung.';
 const missing = (spentOn: string) => ({ kind: 'missing' as const, text: 'Parkgebühr Stadthalle', spentOn, amountCents: 350, reason: REASON });
 type Who = 'kim' | 'jo' | 'vera' | 'mia' | 'ole' | 'sam';
-
-async function pdfText(bytes: Uint8Array): Promise<string> {
-  const doc = await PDFDocument.load(bytes);
-  const streams = doc.context.enumerateIndirectObjects().flatMap(([, object]) => (object instanceof PDFRawStream ? [Buffer.from(decodePDFRawStream(object).decode()).toString('latin1')] : []));
-  return streams.flatMap((stream) => [...stream.matchAll(/<([0-9A-F]+)> Tj/g)].map(([, hex]) => new TextDecoder('windows-1252').decode(Buffer.from(hex, 'hex')))).join(' ');
-}
 
 describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', () => {
   let testDb: TestDatabase;
