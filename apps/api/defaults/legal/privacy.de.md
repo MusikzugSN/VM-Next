@@ -1,7 +1,7 @@
 ---
 document: privacy
-version: 4
-date: 2026-12-22
+version: 5
+date: 2026-12-27
 ---
 # Datenschutzerklärung
 
@@ -110,11 +110,15 @@ Folgende Dienstleister verarbeiten Daten für uns, soweit es für den Betrieb n�
 {{/if}}
 
 {{/if}}
+{{#if module.accounting}}
+Darüber hinaus geben wir Daten nur in den Fällen weiter, die im Abschnitt „Buchhaltung“ genannt sind.
+{{else}}
 Eine darüber hinausgehende Weitergabe an Dritte findet nicht statt.
+{{/if}}
 
 ## Speicherdauer
 
-Wir speichern Ihre Daten, solange Ihr Konto in VM-Web besteht. Wird Ihr Konto gelöscht, entfernen wir Ihre persönlichen Daten. Inhalte, die Sie für den Verein beigetragen haben, bleiben ohne Ihren Namen erhalten. Server-Logs löschen wir nach {{privacy.serverLogRetentionDays}} Tagen.
+Wir speichern Ihre Daten, solange Ihr Konto in VM-Web besteht. Wird Ihr Konto gelöscht, entfernen wir Ihre persönlichen Daten. Inhalte, die Sie für den Verein beigetragen haben, bleiben ohne Ihren Namen erhalten.{{#if module.accounting}} Ausgenommen sind Buchungen, Belege und Erstattungen; für sie gelten die Fristen im Abschnitt „Buchhaltung“.{{/if}} Server-Logs löschen wir nach {{privacy.serverLogRetentionDays}} Tagen.
 
 Zur Sicherung erstellen wir Backups. Gelöschte Daten können darin noch bis zu {{privacy.backupRetentionDays}} Tage enthalten sein, bis das Backup überschrieben wird.
 

@@ -14,7 +14,7 @@ import {
 import { httpUrlOrNull } from '../common/url';
 import { DATABASE, type Database } from '../db/database';
 import { asc, eq } from 'drizzle-orm';
-import { FIELD_ENTITY, fieldDefinitions, legalData, legalDocuments, members, memberSettings, type AcceptedLegalTemplate } from '../db/schema';
+import { accountingAccounts, accountingSettings, FIELD_ENTITY, fieldDefinitions, legalData, legalDocuments, members, memberSettings, type AcceptedLegalTemplate } from '../db/schema';
 
 interface LegalDocumentRow extends LegalDocumentSettings {
   acceptedTemplate: AcceptedLegalTemplate | null;
@@ -44,12 +44,17 @@ export interface ILegalStore {
   hasMembers(): Promise<boolean>;
   memberFields(): Promise<LegalMemberField[]>;
   applicationConfirmDays(): Promise<number | null>;
+  accountingUse(): Promise<LegalAccountingUse | null>;
 }
 
 export interface LegalMemberUse {
   fields: readonly LegalMemberField[];
   applicationConfirmDays: number | null;
   mailing: boolean;
+}
+
+export interface LegalAccountingUse {
+  claimIbanDays: number;
 }
 
 export interface LegalMemberField {
@@ -94,6 +99,11 @@ export class DrizzleLegalStore implements ILegalStore {
     const [row] = await this.db.select({ joinSettings: memberSettings.joinSettings }).from(memberSettings).limit(1);
     const settings = joinSettingsSchema.safeParse(row?.joinSettings);
     return settings.success && settings.data.enabled ? settings.data.confirmDays : null;
+  }
+
+  async accountingUse(): Promise<LegalAccountingUse | null> {
+    const [row] = await this.db.select({ claimIbanDays: accountingSettings.claimIbanDays }).from(accountingSettings).innerJoin(accountingAccounts, eq(accountingSettings.id, 1)).limit(1);
+    return row ?? null;
   }
 
   async get(): Promise<LegalState> {
@@ -167,6 +177,11 @@ export class InMemoryLegalStore implements ILegalStore {
 
   memberFieldList: LegalMemberField[] = [];
   confirmDays: number | null = null;
+  accounting: LegalAccountingUse | null = null;
+
+  async accountingUse(): Promise<LegalAccountingUse | null> {
+    return this.accounting;
+  }
 
   async applicationConfirmDays(): Promise<number | null> {
     return this.confirmDays;

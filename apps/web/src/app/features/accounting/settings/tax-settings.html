@@ -34,5 +34,14 @@
         <span id="tax-mileage-hint" class="text-body-small text-muted-foreground">{{ 'accounting.settings.mileageRateHint' | transloco }}</span>
       }
     </label>
+    <label vm-field class="sm:max-w-sm">
+      <span vm-field-label>{{ 'accounting.settings.claimIbanDays' | transloco }}</span>
+      <input vm-input type="text" inputmode="numeric" autocomplete="off" [value]="d.claimIbanDays" (input)="set({ claimIbanDays: $any($event.target).value })" [attr.aria-invalid]="errors()['claimIbanDays'] ? 'true' : null" [attr.aria-describedby]="errors()['claimIbanDays'] ? 'tax-iban-days-error' : 'tax-iban-days-hint'" />
+      @if (errors()['claimIbanDays']) {
+        <span vm-field-error id="tax-iban-days-error">{{ 'accounting.settings.claimIbanDaysRange' | transloco: { min: ibanDays.min, max: ibanDays.max } }}</span>
+      } @else {
+        <span id="tax-iban-days-hint" class="text-body-small text-muted-foreground">{{ 'accounting.settings.claimIbanDaysHint' | transloco }}</span>
+      }
+    </label>
   </div>
 </form>

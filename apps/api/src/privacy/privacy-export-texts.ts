@@ -25,6 +25,8 @@ export const PRIVACY_EXPORT_TEXTS = {
       consents: 'Einwilligungen',
       changeRequests: 'Änderungsanträge',
       account: 'Konto in VM-Web',
+      claims: 'Erstattungen',
+      claimItems: 'Ausgaben in Erstattungen',
     },
     columns: {
       field: ['Angabe', 'Wert'],
@@ -36,6 +38,8 @@ export const PRIVACY_EXPORT_TEXTS = {
       consent: ['Einwilligung', 'Entscheidung', 'Datum', 'Form'],
       contact: ['Name', 'Telefon', 'Weitere Angabe'],
       change: ['Beantragt am', 'Änderung', 'Stand'],
+      claim: ['Eingereicht am', 'Zweck', 'Kasse', 'Betrag', 'Stand', 'IBAN'],
+      claimItem: ['Erstattung', 'Datum', 'Ausgabe', 'Kilometer', 'Betrag'],
     },
     fields: {
       memberNumber: 'Mitgliedsnummer',
@@ -53,6 +57,7 @@ export const PRIVACY_EXPORT_TEXTS = {
       trainingProof: 'Nachweis in Ausbildung bis',
     },
     decisions: { granted: 'erteilt', revoked: 'widerrufen' },
+    claimStatus: { submitted: 'Eingereicht', approved: 'Angenommen', paid: 'Ausgezahlt', donated: 'Gespendet', rejected: 'Abgelehnt' },
     account: { name: 'Name', email: 'E-Mail', lastLogin: 'Letzte Anmeldung' },
     empty: 'Keine Einträge.',
   },

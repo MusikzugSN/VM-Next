@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { apiUrl, euroInput, MILEAGE_RATE_MAX_CENTS, type TaxSettings } from '@vm-web/shared';
+import { apiUrl, CLAIM_IBAN_DAYS, euroInput, MILEAGE_RATE_MAX_CENTS, type TaxSettings } from '@vm-web/shared';
 import { VmCard, VmField, VmFieldError, VmFieldLabel, VmInput } from '@vm-web/ui';
 
 import { ApiClient } from '../../../core/api/api-client';
@@ -16,6 +16,7 @@ interface TaxDraft {
   limit: string;
   warn: string;
   mileageRate: string;
+  claimIbanDays: string;
 }
 
 @Component({
@@ -29,19 +30,20 @@ export class TaxSettingsCard {
   private readonly api = inject(ApiClient);
 
   protected readonly rateMaxCents = MILEAGE_RATE_MAX_CENTS;
+  protected readonly ibanDays = CLAIM_IBAN_DAYS;
   readonly tax = input.required<TaxSettings>();
 
   protected readonly form = autoSave({
-    initial: { smallBusiness: true, limit: '', warn: '', mileageRate: '' } as TaxDraft,
-    body: (draft): TaxSettings | null => (Object.keys(problemsOf(draft)).length ? null : { smallBusiness: draft.smallBusiness, businessLimitCents: centsOf(draft.limit) ?? 0, businessWarnCents: centsOf(draft.warn) ?? 0, mileageRateCents: centsOf(draft.mileageRate) ?? 0 }),
+    initial: { smallBusiness: true, limit: '', warn: '', mileageRate: '', claimIbanDays: '' } as TaxDraft,
+    body: (draft): TaxSettings | null => (Object.keys(problemsOf(draft)).length ? null : { smallBusiness: draft.smallBusiness, businessLimitCents: centsOf(draft.limit) ?? 0, businessWarnCents: centsOf(draft.warn) ?? 0, mileageRateCents: centsOf(draft.mileageRate) ?? 0, claimIbanDays: Number(draft.claimIbanDays) }),
     save: (body) => this.api.postVoid(apiUrl('accounting', 'updateTaxSettings'), body),
   });
   protected readonly errors = computed<Record<string, string>>(() => (this.form.status() === 'invalid' ? { ...this.form.fieldErrors(), ...problemsOf(this.form.draft()) } : {}));
 
   constructor() {
     effect(() => {
-      const { smallBusiness, businessLimitCents, businessWarnCents, mileageRateCents } = this.tax();
-      untracked(() => this.form.load({ smallBusiness, limit: euroInput(businessLimitCents), warn: euroInput(businessWarnCents), mileageRate: euroInput(mileageRateCents) }));
+      const { smallBusiness, businessLimitCents, businessWarnCents, mileageRateCents, claimIbanDays } = this.tax();
+      untracked(() => this.form.load({ smallBusiness, limit: euroInput(businessLimitCents), warn: euroInput(businessWarnCents), mileageRate: euroInput(mileageRateCents), claimIbanDays: String(claimIbanDays) }));
     });
   }
 
@@ -50,10 +52,12 @@ export class TaxSettingsCard {
   }
 }
 
-function problemsOf({ limit, warn, mileageRate }: TaxDraft): Record<string, string> {
+function problemsOf({ limit, warn, mileageRate, claimIbanDays }: TaxDraft): Record<string, string> {
   const problems: Record<string, string> = {};
   const [limitCents, warnCents] = [centsOf(limit), centsOf(warn)];
   const rateCents = centsOf(mileageRate);
+  const days = Number(claimIbanDays);
+  if (!Number.isInteger(days) || days < CLAIM_IBAN_DAYS.min || days > CLAIM_IBAN_DAYS.max) problems['claimIbanDays'] = 'format';
   if (rateCents === null || rateCents < 0) problems['mileageRateCents'] = 'format';
   else if (rateCents > MILEAGE_RATE_MAX_CENTS) problems['mileageRateCents'] = 'too_big';
   if (limitCents === null || limitCents < 0) problems['businessLimitCents'] = 'format';

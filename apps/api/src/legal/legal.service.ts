@@ -29,7 +29,7 @@ import { markdownToHtml } from './legal-markdown';
 import { activeModules, composePrivacyTemplate } from './legal-modules';
 import { escapeMarkdownInline, parseTemplate, renderTemplate, TemplateError } from './legal-renderer';
 import { LEGAL_TEMPLATES, type ILegalTemplateSource } from './legal-template-source';
-import { LEGAL_DOCUMENTS, LEGAL_STORE, type ILegalStore, type LegalMemberUse, type LegalState } from './legal.store';
+import { LEGAL_DOCUMENTS, LEGAL_STORE, type ILegalStore, type LegalAccountingUse, type LegalMemberUse, type LegalState } from './legal.store';
 
 interface RenderInput {
   document: LegalDocument;
@@ -38,6 +38,7 @@ interface RenderInput {
   privacy: PrivacyData;
   active: readonly LegalModuleKey[];
   members: LegalMemberUse;
+  accounting: LegalAccountingUse | null;
   asOf: string;
   preview: boolean;
 }
@@ -58,8 +59,8 @@ export class LegalService {
     if (row.mode === 'link') return row.url ? { mode: 'link', url: row.url } : { mode: 'unavailable' };
     if (row.mode !== 'generated' || !row.acceptedTemplate) return { mode: 'unavailable' };
     if (this.missing(document, state).length) return { mode: 'unavailable' };
-    const { active, members } = await this.usage();
-    const asOf = await this.ensureAsOf(document, state, active, members);
+    const { active, members, accounting } = await this.usage();
+    const asOf = await this.ensureAsOf(document, state, active, members, accounting);
     let rendered: { html: string; missing: string[] };
     try {
       rendered = this.render({
@@ -69,6 +70,7 @@ export class LegalService {
         privacy: state.privacyData,
         active,
         members,
+        accounting,
         asOf,
         preview: false,
       });
@@ -89,10 +91,10 @@ export class LegalService {
     const state = await this.store.get();
     const row = state.documents.privacy;
     if (row.mode !== 'generated' || !row.acceptedTemplate || this.missing('privacy', state).length) return null;
-    const { active, members } = await this.usage();
-    const asOf = await this.ensureAsOf('privacy', state, active, members);
+    const { active, members, accounting } = await this.usage();
+    const asOf = await this.ensureAsOf('privacy', state, active, members, accounting);
     try {
-      const { markdown, missing } = this.renderMarkdown({ document: 'privacy', template: row.acceptedTemplate, imprint: state.imprintData, privacy: state.privacyData, active, members, asOf, preview: false });
+      const { markdown, missing } = this.renderMarkdown({ document: 'privacy', template: row.acceptedTemplate, imprint: state.imprintData, privacy: state.privacyData, active, members, accounting, asOf, preview: false });
       return missing.length ? null : markdown;
     } catch (error) {
       if (error instanceof TemplateError) return null;
@@ -164,7 +166,7 @@ export class LegalService {
     const state = await this.store.get();
     const accepted = state.documents[body.document].acceptedTemplate;
     const template = body.templateVersion === 'available' || !accepted ? this.templates.shipped(body.document) : accepted;
-    const { active, members } = await this.usage();
+    const { active, members, accounting } = await this.usage();
     const { html } = this.render({
       document: body.document,
       template,
@@ -172,6 +174,7 @@ export class LegalService {
       privacy: body.privacyData,
       active,
       members,
+      accounting,
       asOf: this.today(),
       preview: true,
     });
@@ -190,11 +193,15 @@ export class LegalService {
     await this.refreshAsOf();
   }
 
-  private async usage(): Promise<{ active: LegalModuleKey[]; members: LegalMemberUse }> {
+  private async usage(): Promise<{ active: LegalModuleKey[]; members: LegalMemberUse; accounting: LegalAccountingUse | null }> {
     const mailing = mailConfigured(this.config);
-    const [membersInUse, fields, confirmDays] = await Promise.all([this.store.hasMembers(), this.store.memberFields(), this.store.applicationConfirmDays()]);
+    const [membersInUse, fields, confirmDays, accounting] = await Promise.all([this.store.hasMembers(), this.store.memberFields(), this.store.applicationConfirmDays(), this.store.accountingUse()]);
     const applicationConfirmDays = mailing ? confirmDays : null;
-    return { active: activeModules({ membersInUse, onlineApplication: applicationConfirmDays !== null }), members: { fields, applicationConfirmDays, mailing } };
+    return {
+      active: activeModules({ membersInUse, onlineApplication: applicationConfirmDays !== null, accountingInUse: accounting !== null }),
+      members: { fields, applicationConfirmDays, mailing },
+      accounting,
+    };
   }
 
   private generatedMissing(document: LegalDocument, imprint: ImprintData, privacy: PrivacyData): LegalMissingField[] {
@@ -239,6 +246,7 @@ export class LegalService {
       authority: input.privacy.state ? this.templates.authorities()[input.privacy.state] : undefined,
       activeModules: input.active,
       members: input.members,
+      accounting: input.accounting,
       session: { idleDays: this.config.get('SESSION_IDLE_TTL_DAYS'), maxDays: this.config.get('SESSION_ABSOLUTE_TTL_DAYS') },
       asOf: input.asOf,
       templateVersion: input.template.version,
@@ -248,7 +256,7 @@ export class LegalService {
     });
   }
 
-  private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[], members: LegalMemberUse): Promise<string> {
+  private async ensureAsOf(document: LegalDocument, state: LegalState, active: readonly LegalModuleKey[], members: LegalMemberUse, accounting: LegalAccountingUse | null): Promise<string> {
     const row = state.documents[document];
     const usesMembers = document === 'privacy' && active.includes('members');
     const hash = createHash('sha256')
@@ -262,6 +270,7 @@ export class LegalService {
           memberFields: usesMembers && members.fields.length ? members.fields : undefined,
           applicationConfirmDays: usesMembers ? (members.applicationConfirmDays ?? undefined) : undefined,
           mailing: usesMembers && members.mailing ? true : undefined,
+          claimIbanDays: document === 'privacy' ? accounting?.claimIbanDays : undefined,
           session: document === 'privacy' ? [this.config.get('SESSION_IDLE_TTL_DAYS'), this.config.get('SESSION_ABSOLUTE_TTL_DAYS')] : null,
         }),
       )
@@ -274,11 +283,11 @@ export class LegalService {
 
   private async refreshAsOf(): Promise<void> {
     const state = await this.store.get();
-    const { active, members } = await this.usage();
+    const { active, members, accounting } = await this.usage();
     for (const document of LEGAL_DOCUMENTS) {
       const row = state.documents[document];
       if (row.mode === 'generated' && row.acceptedTemplate && !this.missing(document, state).length) {
-        await this.ensureAsOf(document, state, active, members);
+        await this.ensureAsOf(document, state, active, members, accounting);
       }
     }
   }

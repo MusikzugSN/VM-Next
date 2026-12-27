@@ -13,7 +13,7 @@ import {
   accountingReceipts as receipts,
   ensembles,
 } from '../db/schema';
-import { lockAccounting } from './accounting-lock';
+import { lockAccounting, type AccountingSettingsRow } from './accounting-lock';
 import type { AccountScope } from './accounting-scope';
 import { UNDECIDED } from './claim-links';
 import { claimSplits, type KnownCategories } from './claim-splits';
@@ -64,6 +64,8 @@ const status = sql<ClaimStatus>`case
   when ${claims.waived} then 'donated'
   else 'paid'
 end`;
+
+export { status as claimStatus };
 
 const listColumns = {
   id: claims.id,
@@ -228,6 +230,14 @@ export class ClaimsRepository {
     });
   }
 
+  clearIbans(before: (days: number) => Date): Promise<number> {
+    return this.write(async (tx, { claimIbanDays }) => {
+      const paid = tx.select({ id: entries.id }).from(entries).where(and(eq(entries.status, 'posted'), lt(entries.postedAt, before(claimIbanDays))));
+      const [result] = await tx.update(claims).set({ iban: null }).where(and(eq(claims.status, 'approved'), isNotNull(claims.iban), inArray(claims.entryId, paid)));
+      return result.affectedRows;
+    });
+  }
+
   private select(where: SQL | undefined, limit: number): Promise<ClaimListRow[]> {
     return this.db
       .select(listColumns)
@@ -258,11 +268,10 @@ export class ClaimsRepository {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
-  private write<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  private write<T>(work: (tx: Tx, settings: AccountingSettingsRow) => Promise<T>): Promise<T> {
     return retryDeadlock(() =>
       this.db.transaction(async (tx) => {
-        await lockAccounting(tx);
-        return work(tx);
+        return work(tx, await lockAccounting(tx));
       }),
     );
   }

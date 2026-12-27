@@ -101,6 +101,12 @@
             </dd>
           </div>
         }
+        @if (c.ibanMissing) {
+          <div>
+            <dt class="text-body-medium text-muted-foreground">{{ 'accounting.accounts.iban' | transloco }}</dt>
+            <dd class="mt-1 rounded-small bg-warning-soft p-3 text-warning-ink">{{ (c.isOwn ? 'accounting.claims.iban.missingOwn' : 'accounting.claims.iban.missing') | transloco: { name: c.submittedBy, desk: c.ensemble.name } }}</dd>
+          </div>
+        }
         @if (c.decidedBy && c.status !== 'rejected') {
           <div>
             <dt class="text-body-medium text-muted-foreground">{{ 'accounting.claims.approvedBy' | transloco }}</dt>

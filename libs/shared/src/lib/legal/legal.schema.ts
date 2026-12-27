@@ -12,7 +12,7 @@ export const germanStateSchema = z.enum([
 ]);
 export type GermanState = z.infer<typeof germanStateSchema>;
 
-export const legalModuleKeySchema = z.enum(['base', 'library', 'print-service', 'members', 'notifications']);
+export const legalModuleKeySchema = z.enum(['base', 'library', 'print-service', 'members', 'accounting', 'notifications']);
 export type LegalModuleKey = z.infer<typeof legalModuleKeySchema>;
 
 export const legalTemplateVersionSchema = z.number().int().min(1);

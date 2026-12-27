@@ -1,7 +1,7 @@
-import { hasAnyAddressPart, type ImprintData, type LegalModuleKey, type LegalPerson, type PrivacyData } from '@vm-web/shared';
+import { hasAnyAddressPart, type ImprintData, type LegalModuleKey, type LegalPerson, type PrivacyData, RECEIPT_RETENTION_YEARS } from '@vm-web/shared';
 import { escapeMarkdownBlock, escapeMarkdownInline, TrustedMarkdown, type TemplateContext } from './legal-renderer';
 import type { SupervisoryAuthority } from './supervisory-authorities';
-import type { LegalMemberField, LegalMemberUse } from './legal.store';
+import type { LegalAccountingUse, LegalMemberField, LegalMemberUse } from './legal.store';
 import { LEGAL_MODULES } from './legal-modules';
 
 interface LegalContextInput {
@@ -10,6 +10,7 @@ interface LegalContextInput {
   authority: SupervisoryAuthority | undefined;
   activeModules: readonly LegalModuleKey[];
   members: LegalMemberUse;
+  accounting: LegalAccountingUse | null;
   session: { idleDays: number; maxDays: number };
   asOf: string;
   templateVersion: number;
@@ -111,6 +112,7 @@ export function buildLegalContext(input: LegalContextInput): TemplateContext {
       applicationConfirmDays: input.members.applicationConfirmDays,
       mailing: input.members.mailing,
     },
+    accounting: { claimIbanDays: input.accounting?.claimIbanDays ?? null, receiptYears: RECEIPT_RETENTION_YEARS },
     session: { idleDays: input.session.idleDays, maxDays: input.session.maxDays },
     module: Object.fromEntries(LEGAL_MODULES.map((m) => [m.key, input.activeModules.includes(m.key)])),
     meta: { asOf: germanDate(input.asOf), templateVersion: input.templateVersion },

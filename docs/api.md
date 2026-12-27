@@ -2355,7 +2355,7 @@ Lesen braucht `member.read`, Ändern `member.write` für das Mitglied; das Proto
 
 #### `GET /internal/v1/members/{memberId}/data-export?format=pdf|json` 📄
 
-- **Zweck:** Datenauskunft (V-24): Stammdaten, Ensembles, Status, Mitgliedschaft, Angehörige, Notfallkontakte, Qualifikationen, Ehrungen, Ämter, Einwilligungen mit Verlauf, Anträge, Konto; Führungszeugnis-Vermerke nur mit `member.criminal-record-read`. Protokoll Art `export`, Baustein `data-export`.
+- **Zweck:** Datenauskunft (V-24): Stammdaten, Ensembles, Status, Mitgliedschaft, Angehörige, Notfallkontakte, Qualifikationen, Ehrungen, Ämter, Einwilligungen mit Verlauf, Anträge, Konto, eigene Erstattungen mit Ausgaben und IBAN; Führungszeugnis-Vermerke nur mit `member.criminal-record-read`. Protokoll Art `export`, Baustein `data-export`.
 
 ---
 
@@ -2749,7 +2749,7 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `GET claims/options` · `GET claims/mine?cursor` | jedes Mitglied | Kassen, Projekte, Kilometerpauschale und letzte IBAN; eigene Erstattungen (BU-13) |
 | `POST claims/create` 📤 | jedes Mitglied | Feld `meta` als JSON, `files` in der Reihenfolge der Ausgaben mit `kind` = `receipt`; `travel` und `missing` (mit `reason`) haben keine Datei; 201 mit `id` (BU-13, BU-16, BU-21) |
 | `GET claims?view&cursor` | Mitglied | Erstattungen der sichtbaren Ensembles, `view` = `open`, `approved`, `all` |
-| `GET claims/{claimId}/details` | jedes Mitglied | eigene oder sichtbare Erstattung, sonst 404 (BU-14); `missingReason` je Ausgabe ohne Beleg (BU-21) |
+| `GET claims/{claimId}/details` | jedes Mitglied | eigene oder sichtbare Erstattung, sonst 404 (BU-14); `missingReason` je Ausgabe ohne Beleg (BU-21); `ibanMissing`, wenn vor der Auszahlung die IBAN fehlt (BU-17) |
 | `POST claims/{claimId}/approve` | `accounting.book` | Entwurf mit Belegen, 201 mit `id` der Buchung (BU-15) |
 | `POST claims/{claimId}/reject` · `/withdraw-decision` | `accounting.book` | ablehnen mit Grund; Annahme zurückziehen (BU-15) |
 | `POST claims/{claimId}/delete` | jedes Mitglied | nur die eigene, solange nicht angenommen (BU-14) |
@@ -2762,7 +2762,7 @@ Regeln: [accounting.md](accounting.md). Schemas: `libs/shared/src/lib/accounting
 | `POST audit/set-balance` · `audit/questions/create` · `audit/questions/{questionId}/resolve` · `audit/finish` | `accounting.audit` | Bestände, Rückfragen, Abschluss (BU-12) |
 | `POST audit/questions/{questionId}/answer` | Mitglied | wer prüft oder auf dem Konto buchen darf |
 | `GET audit/export?year` 📄 | `accounting.audit` | ZIP mit Bericht, Journal und Belegen |
-| `GET settings` · `POST settings/update-tax` · `POST {categories,areas,projects}/create` · `…/{id}/update-details` | `accounting.settings` | Stammdaten (BU-3) |
+| `GET settings` · `POST settings/update-tax` · `POST {categories,areas,projects}/create` · `…/{id}/update-details` | `accounting.settings` | Stammdaten (BU-3); `update-tax` setzt auch `claimIbanDays` (BU-17) |
 
 ---
 

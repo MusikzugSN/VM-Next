@@ -4,19 +4,20 @@ import { markdownToHtml } from './legal-markdown';
 import { activeModules, composePrivacyTemplate, LEGAL_MODULES } from './legal-modules';
 import { parseTemplate, renderTemplate } from './legal-renderer';
 import { loadShippedTemplate } from './legal-templates';
-import type { LegalMemberUse } from './legal.store';
+import type { LegalAccountingUse, LegalMemberUse } from './legal.store';
 
 const privacyTemplate = loadShippedTemplate('privacy');
 
-function renderPrivacy(membersInUse: boolean, use: Partial<LegalMemberUse> = {}): string {
+function renderPrivacy(membersInUse: boolean, use: Partial<LegalMemberUse> = {}, accounting: LegalAccountingUse | null = null): string {
   const members = { fields: [], applicationConfirmDays: null, mailing: false, ...use };
-  const active = activeModules({ membersInUse, onlineApplication: members.applicationConfirmDays !== null });
+  const active = activeModules({ membersInUse, onlineApplication: members.applicationConfirmDays !== null, accountingInUse: accounting !== null });
   const context = buildLegalContext({
     imprint: FULL_IMPRINT,
     privacy: FULL_PRIVACY,
     authority: TEST_AUTHORITIES.BW,
     activeModules: active,
     members,
+    accounting,
     session: { idleDays: 14, maxDays: 90 },
     asOf: '2026-11-24',
     templateVersion: privacyTemplate.version,
@@ -26,16 +27,16 @@ function renderPrivacy(membersInUse: boolean, use: Partial<LegalMemberUse> = {})
 
 describe('legal modules (S-7)', () => {
   it('registers base first and the prepared modules', () => {
-    expect(LEGAL_MODULES.map((m) => m.key)).toEqual(['base', 'library', 'print-service', 'members', 'notifications']);
+    expect(LEGAL_MODULES.map((m) => m.key)).toEqual(['base', 'library', 'print-service', 'members', 'accounting', 'notifications']);
   });
 
   it('base, library and the print service are always active, every member may use it (D-3, D-7)', () => {
-    expect(activeModules({ membersInUse: false, onlineApplication: false })).toEqual(['base', 'library', 'print-service']);
+    expect(activeModules({ membersInUse: false, onlineApplication: false, accountingInUse: false })).toEqual(['base', 'library', 'print-service']);
   });
 
   it('adds the member section as soon as members are kept and never notifications yet (V-26)', () => {
-    expect(activeModules({ membersInUse: true, onlineApplication: false })).toEqual(['base', 'library', 'print-service', 'members']);
-    expect(activeModules({ membersInUse: true, onlineApplication: false })).not.toContain('notifications');
+    expect(activeModules({ membersInUse: true, onlineApplication: false, accountingInUse: false })).toEqual(['base', 'library', 'print-service', 'members']);
+    expect(activeModules({ membersInUse: true, onlineApplication: false, accountingInUse: false })).not.toContain('notifications');
   });
 
   it('shows the sections of the active modules only', () => {
@@ -67,6 +68,17 @@ describe('legal modules (S-7)', () => {
 
   it('describes the online application before the first member exists (V-31)', () => {
     expect(renderPrivacy(false, { mailing: true, applicationConfirmDays: 7 })).toContain('<h3>Online-Aufnahmeantrag</h3>');
+  });
+
+  it('describes the accounting and its periods only while there is an account (BU-17)', () => {
+    const plain = renderPrivacy(true);
+    expect(plain).not.toContain('<h2>Buchhaltung</h2>');
+    expect(plain).toContain('Eine darüber hinausgehende Weitergabe an Dritte findet nicht statt.');
+    expect(plain).not.toContain('Ausgenommen sind Buchungen');
+    expect(activeModules({ membersInUse: false, onlineApplication: false, accountingInUse: true })).toContain('accounting');
+    const html = renderPrivacy(false, {}, { claimIbanDays: 45 });
+    for (const text of ['<h2>Buchhaltung</h2>', 'Die IBAN löschen wir 45 Tage', 'in der Regel 8 Jahre', 'Ausgenommen sind Buchungen']) expect(html).toContain(text);
+    expect(html).not.toContain('Eine darüber hinausgehende Weitergabe');
   });
 
   it('always contains the base sections', () => {

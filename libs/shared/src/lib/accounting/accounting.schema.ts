@@ -13,6 +13,7 @@ export const RECEIPT_MAX_FILES = 20;
 export const RECEIPT_FILE_FIELD = 'files';
 export const RECEIPT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.xml';
 export const RECEIPT_RETENTION_YEARS = 8;
+export const CLAIM_IBAN_DAYS = { min: 1, max: 365 } as const;
 
 const amountSchema = z.number().int().min(-AMOUNT_MAX_CENTS).max(AMOUNT_MAX_CENTS);
 const yearSchema = z.coerce.number().int().min(2000).max(2100);
@@ -102,6 +103,7 @@ export const taxSettingsSchema = z.object({
   businessLimitCents: z.number().int().min(0).max(AMOUNT_MAX_CENTS),
   businessWarnCents: z.number().int().min(0).max(AMOUNT_MAX_CENTS),
   mileageRateCents: z.number().int().min(0).max(MILEAGE_RATE_MAX_CENTS),
+  claimIbanDays: z.number().int().min(CLAIM_IBAN_DAYS.min).max(CLAIM_IBAN_DAYS.max),
 });
 export type TaxSettings = z.infer<typeof taxSettingsSchema>;
 

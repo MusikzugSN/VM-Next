@@ -11,7 +11,7 @@ import { LegalService } from '../legal/legal.service';
 import { MemberLinkRepository } from '../auth/member-link.repository';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { auditEntries, changeRequests, clubSettings, memberEnsembles, members, memberStatusHistory, users } from '../db/schema';
+import { accountingClaimItems, accountingClaims, auditEntries, changeRequests, clubSettings, memberEnsembles, members, memberStatusHistory, users } from '../db/schema';
 import { MemberSettingsController } from '../member-settings/member-settings.controller';
 import { LibraryBuilder } from '../testing/library-builder';
 import { FakeOidcClient, privacyTestProviders, registerMemberResolver } from '../testing/member-providers';
@@ -398,6 +398,21 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
   });
 
   describe('data export (V-24)', () => {
+    it('contains the own claims with their IBAN (V-24, BU-17)', async () => {
+      const claim = { ensembleId: ens.root, amountCents: 1260, iban: 'DE89370400440532013000', waived: false, submittedByName: 'Name' };
+      const own = uuidv7();
+      await testDb.db.insert(accountingClaims).values([
+        { ...claim, id: own, title: 'Fahrt zur Probe', submittedBy: ids.anna },
+        { ...claim, id: uuidv7(), title: 'Fremde Auslage', submittedBy: ids.stranger },
+      ]);
+      await testDb.db.insert(accountingClaimItems).values({ id: uuidv7(), claimId: own, position: 0, text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42, rateCents: 30 });
+      const { claims } = (await api('yuna', `members/${m.anna}/data-export?format=json`)).body;
+      expect(claims).toEqual([
+        expect.objectContaining({ title: 'Fahrt zur Probe', ensemble: 'Verein', status: 'submitted', iban: claim.iban, items: [{ text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42 }] }),
+      ]);
+      expect((await api('yuna', `members/${m.anna}/data-export`)).type).toContain('application/pdf');
+    });
+
     it('exports as JSON and PDF with member.read', async () => {
       expect((await api('stranger', `members/${m.anna}/data-export`)).status).toBe(404);
       const json = await api('yuna', `members/${m.anna}/data-export?format=json`);

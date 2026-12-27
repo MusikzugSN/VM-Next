@@ -40,7 +40,7 @@ export function parseTemplateFile(source: string, fileName: string): TemplateFil
 export const legalDir = () => join(defaultsDir(), 'legal');
 
 const FILE_NAMES: Record<LegalDocument, string> = { imprint: 'imprint.de.md', privacy: 'privacy.de.md' };
-const MODULE_FILES: readonly LegalModuleKey[] = ['library', 'print-service', 'members', 'notifications'];
+const MODULE_FILES: readonly LegalModuleKey[] = ['library', 'print-service', 'members', 'accounting', 'notifications'];
 
 /** The template shipped with this release, in the shape that is stored when accepted. */
 export function loadShippedTemplate(document: LegalDocument, dir = legalDir()): AcceptedLegalTemplate {

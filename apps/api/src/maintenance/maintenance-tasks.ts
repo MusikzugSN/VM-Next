@@ -6,6 +6,7 @@ export const MAINTENANCE_ORDER = [
   'unconfirmedApplicationsRemoved',
   'mailRecipientsAnonymized',
   'stalledImportsReleased',
+  'claimIbansCleared',
 ] as const;
 
 export type MaintenanceTaskName = (typeof MAINTENANCE_ORDER)[number];

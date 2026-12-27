@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  addDays,
   claimAmountCents,
   createClaimMetaSchema,
   downloadFileName,
@@ -26,7 +27,7 @@ import { uuidv7 } from '../common/ids/uuid-v7';
 import { decodeCursor, toPage } from '../common/pagination/cursor';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { toJsonPointer } from '../common/validation/zod-validation.pipe';
-import { todayIn } from '../common/time/today';
+import { startOfDayIn, todayIn } from '../common/time/today';
 import { AppConfig } from '../config/app-config.service';
 import { DocumentService } from '../members-core/documents/document.service';
 import { germanDate } from '../members-core/documents/text-layout';
@@ -96,6 +97,7 @@ export class ClaimsService {
       ...toRow(claim),
       items: items.map(toItem),
       iban: isOwn || books ? claim.iban : null,
+      ibanMissing: (isOwn || books) && !claim.waived && !claim.iban && (claim.status === 'submitted' || claim.status === 'approved'),
       rejectReason: claim.rejectReason,
       decidedBy: claim.decidedBy,
       decidedAt: claim.decidedAt?.toISOString() ?? null,
@@ -161,6 +163,10 @@ export class ClaimsService {
 
   async withdrawDecision(access: AccessContext, user: AccessUser, claimId: string): Promise<void> {
     await this.receipts.discard(await this.repo.withdrawDecision(claimId, this.accounting.booking(access, user)));
+  }
+
+  clearIbans(today: string): Promise<number> {
+    return this.repo.clearIbans((days) => startOfDayIn(addDays(today, -days), this.config.get('APP_TIMEZONE')));
   }
 
   private async visible(access: AccessContext, claimId: string) {

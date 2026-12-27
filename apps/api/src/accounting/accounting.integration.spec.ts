@@ -339,7 +339,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Buchhaltung (TEST_DATABASE_URL)', () => {
     expect((await post('kim', 'categories/create', { name: 'beiträge', direction: 'income', sphere: 'ideal' })).body.code).toBe('name-taken');
     expect((await post('kim', 'projects/create', { name: 'Konzertreise', ensembleId: ens.youth })).status).toBe(204);
     expect((await post('kim', 'areas/create', { name: 'Jugendarbeit' })).status).toBe(204);
-    expect((await post('kim', 'settings/update-tax', { smallBusiness: false, businessLimitCents: 1, businessWarnCents: 2, mileageRateCents: 30 })).status).toBe(400);
+    const tax = { smallBusiness: true, businessLimitCents: 5_000_000, businessWarnCents: 4_500_000, mileageRateCents: 30, claimIbanDays: 90 };
+    expect((await get('kim', 'settings')).body.tax).toEqual(tax);
+    expect((await post('kim', 'settings/update-tax', { ...tax, businessLimitCents: 1, businessWarnCents: 2 })).body.errors).toEqual([{ path: '/body/businessWarnCents', code: 'above_limit' }]);
+    expect((await post('kim', 'settings/update-tax', { ...tax, claimIbanDays: 0 })).status).toBe(400);
+    expect((await post('kim', 'settings/update-tax', { ...tax, claimIbanDays: 30 })).status).toBe(204);
+    expect((await get('kim', 'settings')).body.tax.claimIbanDays).toBe(30);
     expect((await get('kim', 'settings')).body).toMatchObject({ projects: [{ name: 'Konzertreise', ensemble: { name: 'Jugendorchester' } }], areas: [{ name: 'Jugendarbeit' }] });
   });
 

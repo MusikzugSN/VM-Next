@@ -1,5 +1,5 @@
 import { MulterModule } from '@nestjs/platform-express';
-import type { CreateClaimMeta } from '@vm-web/shared';
+import { addDays, type CreateClaimMeta } from '@vm-web/shared';
 import { eq } from 'drizzle-orm';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import { EnsembleResolvers } from '../access/ensemble-resolvers';
 import { ensureUploadTempDir } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { accountingCategories, accountingClaimItems, accountingProjects, clubSettings } from '../db/schema';
+import { accountingCategories, accountingClaimItems, accountingEntries, accountingProjects, clubSettings } from '../db/schema';
 import { DocumentService } from '../members-core/documents/document.service';
 import { germanDate } from '../members-core/documents/text-layout';
 import { SeedService } from '../seed/seed.service';
@@ -22,6 +22,7 @@ import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from '../tes
 import { ACCOUNTING_CONTROLLERS, ACCOUNTING_PROVIDERS } from './accounting.providers';
 import { AccountsRepository } from './accounts.repository';
 import { ClaimsRepository } from './claims.repository';
+import { ClaimsService } from './claims.service';
 import { EntriesRepository } from './entries.repository';
 
 const TIMEZONE = 'Europe/Berlin';
@@ -314,6 +315,36 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     expect(await pdfText((await get('jo', `receipts/${entry.receipts[0].id}/file`)).body)).toContain('Der Betrag gilt als Spende.');
     expect((await post('jo', `entries/${entryId}/post`)).status).toBe(204);
     expect((await details('mia', id)).status).toBe('donated');
+  });
+
+  it('clears the IBAN some time after the payout and keeps a reversed claim payable (BU-17)', async () => {
+    const clear = () => t.app.get(ClaimsService).clearIbans(today);
+    const postedDaysAgo = (entryId: string, days: number) =>
+      testDb.db.update(accountingEntries).set({ postedAt: new Date(`${addDays(today, -days)}T12:00:00Z`) }).where(eq(accountingEntries.id, entryId));
+    const open = await submitted('mia');
+    const id = await submitted('mia');
+    const entryId = (await approve('jo', id)).body.id;
+    await clear();
+    expect(await details('jo', id)).toMatchObject({ status: 'approved', iban: IBAN, ibanMissing: false });
+
+    expect((await post('jo', `entries/${entryId}/post`)).status).toBe(204);
+    await postedDaysAgo(entryId, 90);
+    await clear();
+    expect((await details('mia', id)).iban).toBe(IBAN);
+    await postedDaysAgo(entryId, 91);
+    expect(await clear()).toBe(1);
+    expect(await clear()).toBe(0);
+    expect(await details('jo', id)).toMatchObject({ status: 'paid', iban: null, ibanMissing: false, amountCents: 6150 });
+    expect((await details('mia', open)).iban).toBe(IBAN);
+
+    expect((await post('jo', `entries/${entryId}/reverse`, { bookedOn: today, reason: 'Zurückgebucht' })).status).toBe(201);
+    expect(await details('jo', id)).toMatchObject({ status: 'submitted', iban: null, ibanMissing: true, canDecide: true });
+    expect((await details('mia', id)).ibanMissing).toBe(true);
+    expect((await details('vera', id)).ibanMissing).toBe(false);
+    const again = (await approve('jo', id)).body.id;
+    expect((await details('jo', id)).ibanMissing).toBe(true);
+    expect((await post('jo', `entries/${again}/post`)).status).toBe(204);
+    expect(await details('jo', id)).toMatchObject({ status: 'paid', ibanMissing: false });
   });
 
   it('rejects with a reason and lets nobody decide the own claim (BU-15)', async () => {

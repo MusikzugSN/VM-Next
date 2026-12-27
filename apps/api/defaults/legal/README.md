@@ -62,5 +62,7 @@ Einzelne Zeilenumbrüche werden als Zeilenumbruch übernommen (Anschriften).
 | `members.onlineApplication` | `true`, wenn der Online-Aufnahmeantrag eingeschaltet und der E-Mail-Versand eingerichtet ist (V-31) |
 | `members.applicationConfirmDays` | Frist für unbestätigte Anträge in Tagen (V-33) |
 | `members.mailing` | `true`, wenn der E-Mail-Versand eingerichtet ist (`SMTP_HOST`, `MAIL_FROM`; V-45) |
+| `accounting.claimIbanDays` | Frist, nach der die IBAN einer ausgezahlten Erstattung gelöscht wird (BU-17); leer ohne Buchhaltung |
+| `accounting.receiptYears` | Aufbewahrungsfrist für Belege in Jahren (`RECEIPT_RETENTION_YEARS`, BU-8) |
 | `module.<key>` | `true`, wenn das Modul aktiv ist |
 | `meta.asOf`, `meta.templateVersion` | Stand (TT.MM.JJJJ) und übernommene Vorlagenversion |

@@ -1,8 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import { DATABASE, type Database } from '../db/database';
+import { claimStatus } from '../accounting/claims.repository';
 import {
+  accountingClaimItems,
+  accountingClaims,
+  accountingEntries,
   changeRequests,
   clubMembershipMembers,
   clubMembershipModels,
@@ -29,7 +33,7 @@ export class DataExportRepository {
   async collect(memberId: string) {
     const [member] = await this.db.select().from(members).where(eq(members.id, memberId));
     if (!member) return null;
-    const [statuses, assignments, memberships, relations, emergency, qualifications, criminal, offices, honors, requests, account] = await Promise.all([
+    const [statuses, assignments, memberships, relations, emergency, qualifications, criminal, offices, honors, requests, account, claims] = await Promise.all([
       this.db.select().from(memberStatusHistory).where(eq(memberStatusHistory.memberId, memberId)).orderBy(asc(memberStatusHistory.validFrom)),
       this.db
         .select({ name: ensembles.name, validFrom: memberEnsembles.validFrom, validTo: memberEnsembles.validTo })
@@ -60,7 +64,35 @@ export class DataExportRepository {
       this.db.select().from(memberHonors).where(eq(memberHonors.memberId, memberId)).orderBy(asc(memberHonors.awardedOn)),
       this.db.select().from(changeRequests).where(eq(changeRequests.memberId, memberId)).orderBy(asc(changeRequests.createdAt)),
       member.accountUserId ? this.db.select({ name: users.name, email: users.email, lastLoginAt: users.lastLoginAt }).from(users).where(eq(users.id, member.accountUserId)) : Promise.resolve([]),
+      member.accountUserId ? this.claims(member.accountUserId) : Promise.resolve([]),
     ]);
-    return { member, statuses, assignments, memberships, relations, emergency, qualifications, criminal, offices, honors, requests, account: account[0] ?? null };
+    return { member, statuses, assignments, memberships, relations, emergency, qualifications, criminal, offices, honors, requests, account: account[0] ?? null, claims };
+  }
+
+  private async claims(userId: string) {
+    const rows = await this.db
+      .select({
+        id: accountingClaims.id,
+        title: accountingClaims.title,
+        ensemble: ensembles.name,
+        submittedAt: accountingClaims.submittedAt,
+        amountCents: accountingClaims.amountCents,
+        waived: accountingClaims.waived,
+        status: claimStatus,
+        iban: accountingClaims.iban,
+        rejectReason: accountingClaims.rejectReason,
+      })
+      .from(accountingClaims)
+      .innerJoin(ensembles, eq(ensembles.id, accountingClaims.ensembleId))
+      .leftJoin(accountingEntries, eq(accountingEntries.id, accountingClaims.entryId))
+      .where(eq(accountingClaims.submittedBy, userId))
+      .orderBy(asc(accountingClaims.id));
+    if (!rows.length) return [];
+    const items = await this.db
+      .select({ claimId: accountingClaimItems.claimId, text: accountingClaimItems.text, spentOn: accountingClaimItems.spentOn, amountCents: accountingClaimItems.amountCents, km: accountingClaimItems.km })
+      .from(accountingClaimItems)
+      .where(inArray(accountingClaimItems.claimId, rows.map((row) => row.id)))
+      .orderBy(asc(accountingClaimItems.position));
+    return rows.map(({ id, ...claim }) => ({ ...claim, items: items.filter((item) => item.claimId === id).map(({ text, spentOn, amountCents, km }) => ({ text, spentOn, amountCents, km })) }));
   }
 }

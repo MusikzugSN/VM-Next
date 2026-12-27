@@ -86,6 +86,7 @@ export const claimDetailsResponseSchema = claimRowSchema.extend({
     }),
   ),
   iban: z.string().nullable(),
+  ibanMissing: z.boolean(),
   rejectReason: z.string().nullable(),
   decidedBy: z.string().nullable(),
   decidedAt: isoDateTimeSchema.nullable(),

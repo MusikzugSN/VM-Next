@@ -1,5 +1,5 @@
 import { Inject, Injectable, StreamableFile } from '@nestjs/common';
-import type { DataExportQuery } from '@vm-web/shared';
+import { formatEuro, type DataExportQuery } from '@vm-web/shared';
 import { displayValue } from '../common/custom-fields';
 import { ProblemException } from '../common/problem-details/problem.exception';
 import { MemberFieldsRepository } from '../member-settings/member-fields.repository';
@@ -53,6 +53,7 @@ export class DataExportService {
       consents: consents.flatMap((c) => c.history.map((h) => ({ type: c.type.name, decision: h.decision, decidedOn: h.decidedOn, form: h.form, grantedBy: h.grantedBy }))),
       changeRequests: raw.requests.map((r) => ({ createdAt: r.createdAt.toISOString(), changes: r.changes, state: r.state })),
       account: raw.account ? { name: raw.account.name, email: raw.account.email, lastLoginAt: raw.account.lastLoginAt?.toISOString() ?? null } : null,
+      claims: raw.claims.map((claim) => ({ ...claim, submittedAt: claim.submittedAt.toISOString() })),
     };
   }
 
@@ -90,6 +91,8 @@ export class DataExportService {
       ...section(s.consents, c.consent, data.consents.map((x) => [x.type, t.decisions[x.decision], x.decidedOn, x.form])),
       ...section(s.changeRequests, c.change, data.changeRequests.map((x) => [x.createdAt.slice(0, 10), Object.keys(x.changes).join(', '), x.state])),
       ...section(s.account, c.field, data.account ? [[t.account.name, data.account.name], [t.account.email, data.account.email], [t.account.lastLogin, data.account.lastLoginAt]] : []),
+      ...section(s.claims, c.claim, data.claims.map((x) => [x.submittedAt.slice(0, 10), x.title, x.ensemble, formatEuro(x.amountCents), [t.claimStatus[x.status], x.rejectReason].filter(Boolean).join(': '), x.iban])),
+      ...(data.claims.length ? section(s.claimItems, c.claimItem, data.claims.flatMap((x) => x.items.map((item) => [x.title, item.spentOn, item.text, item.km, formatEuro(item.amountCents)]))) : []),
     ];
   }
 }
