@@ -351,6 +351,7 @@ Bestehendes bearbeiten speichert ohne Knopf; einen Knopf hat, was erst durch ein
 | Mappe und Event mit Nummern und Setlist | Dialoge | „Abbrechen“ muss möglich sein. |
 | Benutzer: Stimmen | Rollen und Rechte | Eine halbe Änderung wirkt sofort auf Zugriffe. |
 | Besetzung, Druckregeln | Satzung & Regeln, Aufbewahrungsfristen | Eine Änderung erzeugt eine neue Fassung oder löscht Daten endgültig. |
+| Eigene IBAN in Meine Mitgliedsdaten | Übrige eigene Mitgliedsdaten („Änderung beantragen“) | Der Verein prüft die Angaben. |
 | Buchung im Entwurf, Steuern der Buchhaltung | Buchung festschreiben | Danach ist sie unveränderlich. |
 | Konfiguration: Verein & Anmeldung, Standardwerte, Uploads | Rechtliches, Online-Aufnahme, Mitgliedsnummern | Die Änderung ist öffentlich oder gilt sofort für neue Nummern. |
 

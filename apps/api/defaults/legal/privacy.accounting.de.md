@@ -10,7 +10,7 @@ Der Verein führt seine Buchhaltung in VM-Web. Dabei verarbeiten wir auch Daten 
 
 - **Buchungen**: Datum, Betrag, Verwendungszweck, Kategorie und der Name der Person oder Firma, mit der die Zahlung zu tun hat
 - **Belege**: Rechnungen, Quittungen und andere Nachweise mit den Angaben, die darauf stehen, zum Beispiel Name und Anschrift
-- **Auslagenerstattung**: Name, Zweck, Ausgaben mit Datum und Betrag, Fahrten mit Strecke und Kilometern, Belege, IBAN, die Entscheidung der Kasse und bei einer Ablehnung der Grund
+- **Auslagenerstattung**: Name, Zweck, Ausgaben mit Datum und Betrag, Fahrten mit Strecke und Kilometern, Belege, die Begründung bei fehlendem Beleg, IBAN, die Entscheidung der Kasse und bei einer Ablehnung der Grund
 - **Bearbeitung**: wer eine Buchung oder einen Beleg angelegt, geändert, festgeschrieben oder geprüft hat und wann
 
 Die Daten erhalten wir von Ihnen selbst, aus Rechnungen und Kontoauszügen oder von dem Mitglied, das einen Beleg einreicht (Art. 14 DSGVO).
@@ -27,7 +27,7 @@ Innerhalb des Vereins sehen die Daten nur Personen, die für die Buchhaltung ode
 - eine Steuerberatung, wenn der Verein sie beauftragt hat,
 - das Finanzamt und andere Behörden, soweit wir gesetzlich dazu verpflichtet sind.
 
-VM-Web übermittelt diese Daten nicht selbst.
+VM-Web übermittelt diesen Stellen nichts selbst.
 
 Buchungen und Belege bewahren wir auf, solange das Gesetz es verlangt: Buchungsbelege in der Regel {{accounting.receiptYears}} Jahre, Bücher, Aufzeichnungen und Abschlüsse in der Regel 10 Jahre. Die Frist beginnt mit dem Ende des Kalenderjahres, in dem der Beleg entstanden oder die letzte Eintragung gemacht ist, und verlängert sich, solange die Unterlagen für die Besteuerung von Bedeutung sind (§ 147 Abs. 3 und 4 der Abgabenordnung). In dieser Zeit können wir die Daten auch auf Wunsch nicht löschen (Art. 17 Abs. 3 lit. b DSGVO). Das gilt auch, wenn Ihr Konto in VM-Web gelöscht wird oder Ihre Mitgliedschaft endet.
 
@@ -36,4 +36,4 @@ Für Erstattungen gilt außerdem:
 - Die IBAN löschen wir {{accounting.claimIbanDays}} Tage nach dem Abschluss der Auszahlung in VM-Web, bei einer Ablehnung sofort.
 - Solange die Kasse nicht zugestimmt hat, können Sie eine Erstattung zurückziehen. Sie wird dann mit ihren Belegen gelöscht. Eine abgelehnte Erstattung können Sie ebenso löschen.
 
-Die Angabe Ihrer Daten für eine Erstattung ist freiwillig. Ohne Belege und ohne IBAN können wir Auslagen aber nicht über VM-Web erstatten.
+Die Angabe Ihrer Daten für eine Erstattung ist freiwillig. Ohne IBAN und ohne Beleg oder Begründung können wir Auslagen aber nicht über VM-Web erstatten.

@@ -19,6 +19,7 @@ export const claimOptionsResponseSchema = z.object({
   mileageRateCents: z.number().int(),
   ensembles: z.array(refSchema),
   projects: z.array(z.object({ id: idSchema, name: z.string(), ensemble: refSchema.nullable() })),
+  profileIban: z.string().nullable(),
   lastIban: z.string().nullable(),
 });
 export type ClaimOptionsResponse = z.infer<typeof claimOptionsResponseSchema>;

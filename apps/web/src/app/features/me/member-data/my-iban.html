@@ -1,0 +1,24 @@
+<form vm-card class="flex flex-col gap-4 p-4 md:p-6" novalidate [vmAutoSave]="form" aria-labelledby="h-my-iban">
+  <div class="flex flex-col gap-1">
+    <h2 id="h-my-iban" class="text-title-large">{{ 'me.memberData.iban.title' | transloco }}</h2>
+    <vm-save-state [form]="form" />
+  </div>
+  <label vm-field class="sm:max-w-sm">
+    <span vm-field-label>{{ 'me.memberData.iban.label' | transloco }}</span>
+    <input
+      vm-input
+      type="text"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      [value]="form.draft()"
+      (input)="form.set($any($event.target).value)"
+      [attr.aria-invalid]="invalid() ? 'true' : null"
+      [attr.aria-describedby]="invalid() ? 'my-iban-error my-iban-hint' : 'my-iban-hint'"
+    />
+    @if (invalid()) {
+      <span vm-field-error id="my-iban-error">{{ 'accounting.accounts.ibanInvalid' | transloco }}</span>
+    }
+    <span id="my-iban-hint" class="text-body-small text-muted-foreground">{{ 'me.memberData.iban.hint' | transloco }}</span>
+  </label>
+</form>

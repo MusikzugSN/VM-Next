@@ -79,12 +79,12 @@
             (input)="set({ iban: $any($event.target).value })"
             (blur)="ibanChecked.set(true)"
             [attr.aria-invalid]="ibanInvalid() ? 'true' : null"
-            [attr.aria-describedby]="ibanInvalid() ? 'claim-iban-error' : ibanRemembered() ? 'claim-iban-hint' : null"
+            [attr.aria-describedby]="ibanInvalid() ? 'claim-iban-error' : ibanHintKey() ? 'claim-iban-hint' : null"
           />
           @if (ibanInvalid()) {
             <span vm-field-error id="claim-iban-error">{{ 'accounting.accounts.ibanInvalid' | transloco }}</span>
-          } @else if (ibanRemembered()) {
-            <span id="claim-iban-hint" class="text-body-small text-muted-foreground">{{ 'accounting.claims.ibanRemembered' | transloco }}</span>
+          } @else if (ibanHintKey(); as hintKey) {
+            <span id="claim-iban-hint" class="text-body-small text-muted-foreground">{{ hintKey | transloco }}</span>
           }
         </label>
       }

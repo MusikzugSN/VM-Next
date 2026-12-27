@@ -20,6 +20,7 @@ const FIELDS: Readonly<Record<string, ValueKind>> = {
   street: 'text',
   postalCode: 'text',
   city: 'text',
+  iban: 'text',
   entryDate: 'text',
   memberNumber: 'text',
   status: 'status',

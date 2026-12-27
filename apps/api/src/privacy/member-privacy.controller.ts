@@ -179,6 +179,6 @@ export class MemberPrivacyController {
   @Read()
   @AuditMember('export', DATA_EXPORT_AUDIT_BLOCK)
   dataExport(@CurrentAccess() access: AccessContext, @Param(new Zod(memberParamsSchema)) p: MemberParams, @Query(new Zod(dataExportQuerySchema)) query: DataExportQuery): Promise<StreamableFile> {
-    return this.exports.file(p.memberId, query, { criminalRecord: access.has('member.criminal-record-read') });
+    return this.exports.file(p.memberId, query, { criminalRecord: access.has('member.criminal-record-read'), iban: false });
   }
 }

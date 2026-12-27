@@ -12,6 +12,7 @@ import {
   accountingProjects as projects,
   accountingReceipts as receipts,
   ensembles,
+  members,
 } from '../db/schema';
 import { lockAccounting, type AccountingSettingsRow } from './accounting-lock';
 import type { AccountScope } from './accounting-scope';
@@ -150,6 +151,11 @@ export class ClaimsRepository {
   async ensembleOf(claimId: string): Promise<string | null> {
     const [row] = await this.db.select({ ensembleId: claims.ensembleId }).from(claims).where(eq(claims.id, claimId));
     return row?.ensembleId ?? null;
+  }
+
+  async profileIban(userId: string): Promise<string | null> {
+    const [row] = await this.db.select({ iban: members.iban }).from(members).where(eq(members.accountUserId, userId));
+    return row?.iban ?? null;
   }
 
   async lastIban(userId: string): Promise<string | null> {

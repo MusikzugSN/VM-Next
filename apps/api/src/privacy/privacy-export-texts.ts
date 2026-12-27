@@ -10,6 +10,7 @@ export const PRIVACY_EXPORT_TEXTS = {
     subtitle: 'Auskunft nach Art. 15 DSGVO über alle Daten, die der Verein in VM-Web zu dir speichert.',
     file: (number: string, extension: string) => `datenauskunft-${number}.${extension}`,
     booleans: { true: 'Ja', false: 'Nein' },
+    ibanHidden: 'Gespeichert, steht nur in der eigenen Auskunft',
     sections: {
       master: 'Stammdaten',
       customFields: 'Weitere Angaben',
@@ -39,7 +40,7 @@ export const PRIVACY_EXPORT_TEXTS = {
       contact: ['Name', 'Telefon', 'Weitere Angabe'],
       change: ['Beantragt am', 'Änderung', 'Stand'],
       claim: ['Eingereicht am', 'Zweck', 'Kasse', 'Betrag', 'Stand', 'IBAN'],
-      claimItem: ['Erstattung', 'Datum', 'Ausgabe', 'Kilometer', 'Betrag'],
+      claimItem: ['Erstattung', 'Datum', 'Ausgabe', 'Kilometer', 'Ohne Beleg', 'Betrag'],
     },
     fields: {
       memberNumber: 'Mitgliedsnummer',
@@ -54,6 +55,7 @@ export const PRIVACY_EXPORT_TEXTS = {
       postalCode: 'PLZ',
       city: 'Ort',
       entryDate: 'Eintritt',
+      iban: 'IBAN',
       trainingProof: 'Nachweis in Ausbildung bis',
     },
     decisions: { granted: 'erteilt', revoked: 'widerrufen' },

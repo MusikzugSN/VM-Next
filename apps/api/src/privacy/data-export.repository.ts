@@ -89,10 +89,10 @@ export class DataExportRepository {
       .orderBy(asc(accountingClaims.id));
     if (!rows.length) return [];
     const items = await this.db
-      .select({ claimId: accountingClaimItems.claimId, text: accountingClaimItems.text, spentOn: accountingClaimItems.spentOn, amountCents: accountingClaimItems.amountCents, km: accountingClaimItems.km })
+      .select({ claimId: accountingClaimItems.claimId, text: accountingClaimItems.text, spentOn: accountingClaimItems.spentOn, amountCents: accountingClaimItems.amountCents, km: accountingClaimItems.km, missingReason: accountingClaimItems.missingReason })
       .from(accountingClaimItems)
       .where(inArray(accountingClaimItems.claimId, rows.map((row) => row.id)))
       .orderBy(asc(accountingClaimItems.position));
-    return rows.map(({ id, ...claim }) => ({ ...claim, items: items.filter((item) => item.claimId === id).map(({ text, spentOn, amountCents, km }) => ({ text, spentOn, amountCents, km })) }));
+    return rows.map(({ id, ...claim }) => ({ ...claim, items: items.filter((item) => item.claimId === id).map(({ text, spentOn, amountCents, km, missingReason }) => ({ text, spentOn, amountCents, km, missingReason })) }));
   }
 }

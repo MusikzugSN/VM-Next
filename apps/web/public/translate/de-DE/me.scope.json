@@ -158,6 +158,11 @@
       "postalCode": "PLZ",
       "city": "Ort"
     },
+    "iban": {
+      "title": "IBAN für Erstattungen",
+      "label": "IBAN",
+      "hint": "Neue Erstattungen sind damit vorausgefüllt. Die Angabe ist freiwillig, im Profil siehst sie nur du. Leere das Feld, um die IBAN zu löschen."
+    },
     "achievements": "Qualifikationen, Ehrungen & Ämter",
     "validUntil": "gültig bis {{ date }}",
     "today": "heute",

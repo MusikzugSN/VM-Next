@@ -163,7 +163,8 @@ export class AccountService {
 
   async unlink(access: AccessContext, memberId: string): Promise<MemberAccountResponse> {
     const before = await this.repo.unlink(memberId);
-    if (before) this.audit.change({ field: 'account.user', oldValue: before, newValue: null });
+    if (before?.userId) this.audit.change({ field: 'account.user', oldValue: before.userId, newValue: null });
+    if (before?.ibanRemoved) this.audit.change({ field: 'iban', oldValue: null, newValue: null });
     return this.account(access, memberId);
   }
 

@@ -2,7 +2,7 @@ import type { Route, Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { APP_ROUTES, childSegment, type AppPath } from '@vm-web/shared';
 
-import { settleBeforeLeaving } from '../../core/forms/pending-changes';
+import { pathOrTabChanged, settleBeforeLeaving } from '../../core/forms/pending-changes';
 import { page, type Crumb } from '../../core/layout/page';
 
 const r = APP_ROUTES.me;
@@ -41,7 +41,7 @@ export const ME_ROUTES: Routes = [
       mePage(r.claims, 'nav.me.claims', () => import('../accounting/claims/my-claims-page').then((m) => m.MyClaimsPage)),
       { ...mePage(r.newClaim, 'pages.newClaim', () => import('../accounting/claims/new-claim-page').then((m) => m.NewClaimPage)), canDeactivate: [settleBeforeLeaving] },
       mePage(r.claim, 'pages.claim', () => import('../accounting/claims/claim-page').then((m) => m.ClaimPage), { listPath: r.claims }),
-      mePage(r.profile, 'nav.me.profile', () => import('./profile-page').then((m) => m.ProfilePage)),
+      { ...mePage(r.profile, 'nav.me.profile', () => import('./profile-page').then((m) => m.ProfilePage)), canDeactivate: [settleBeforeLeaving], runGuardsAndResolvers: pathOrTabChanged },
     ],
   },
 ];

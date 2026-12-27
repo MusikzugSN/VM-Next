@@ -312,7 +312,7 @@ Regeln: [members.md](members.md#datenschutz--zugang-scheibe-5-v-21-bis-v-30-v-50
 - `/members/requests?tab=done`: offene und erledigte Anträge, Art-Filter, Antrag im Dialog.
 - `/members/archive`: ausgetretene Mitglieder mit Datum der Reduzierung, Filter „in den nächsten 90 Tagen“, „Jetzt reduzieren“ mit Rückfrage (`member.delete`).
 - `/members/audit`: `vm-audit-log` mit Filtern, „Mehr laden“ und Export.
-- `/me/profile?tab=member-data`: „Meine Mitgliedsdaten“ mit Daten, Einwilligungen als Schalter (ab 16, ohne `account-access`), Änderung beantragen (nur geänderte Felder werden gesendet), Anträge zurückziehen, Datenauskunft.
+- `/me/profile?tab=member-data`: „Meine Mitgliedsdaten“ mit Daten, Einwilligungen als Schalter (ab 16, ohne `account-access`), Änderung beantragen (nur geänderte Felder werden gesendet), Anträge zurückziehen, Datenauskunft. Die IBAN für Erstattungen speichert automatisch (`vm-my-iban`, BU-20).
 - Einstellungen Mitglieder: Reiter „Datenschutz“ mit Einwilligungsarten (Dialog, neuer Text ab Datum) und Aufbewahrung.
 - System › Einstellungen › Rechtliches: Hosting mit drei Optionen; Angaben zum Hoster freiwillig.
 - Texte im Scope `members` (`consents`, `account`, `changes`, `dataExport`, `requests`, `archive`, `audit`, `consentTypes`, `retention`) und `me` (`memberData`, `profile.tabs`).

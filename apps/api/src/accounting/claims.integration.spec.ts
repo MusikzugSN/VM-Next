@@ -9,7 +9,7 @@ import { EnsembleResolvers } from '../access/ensemble-resolvers';
 import { ensureUploadTempDir } from '../common/files/upload-temp';
 import { uuidv7 } from '../common/ids/uuid-v7';
 import { todayIn } from '../common/time/today';
-import { accountingCategories, accountingClaimItems, accountingEntries, accountingProjects, clubSettings } from '../db/schema';
+import { accountingCategories, accountingClaimItems, accountingEntries, accountingProjects, clubSettings, members } from '../db/schema';
 import { MAIL_TRANSPORT, MailService } from '../mail/mail.service';
 import { DocumentService } from '../members-core/documents/document.service';
 import { germanDate } from '../members-core/documents/text-layout';
@@ -202,6 +202,19 @@ describe.skipIf(!TEST_DATABASE_URL)('Auslagenerstattung (TEST_DATABASE_URL)', ()
     expect((await post('mia', `claims/${id}/delete`)).status).toBe(204);
     expect(await storedFiles()).toBe(before - 1);
     expect((await get('mia', `claims/${id}/details`)).status).toBe(404);
+  });
+
+  it('offers the IBAN of the own member profile and never changes it (BU-20)', async () => {
+    const other = 'GB82WEST12345698765432';
+    expect((await get('mia', 'claims/options')).body.profileIban).toBeNull();
+    const memberId = uuidv7();
+    await testDb.db.insert(members).values({ id: memberId, memberNumber: 'C-1', firstName: 'Mia', lastName: 'Muster', accountUserId: ids.mia, iban: other });
+    const id = await submitted('mia');
+    expect((await get('mia', 'claims/options')).body).toMatchObject({ profileIban: other, lastIban: IBAN });
+    for (const who of ['kim', 'jo', 'ole'] as const) expect(JSON.stringify((await get(who, 'claims/options')).body), who).not.toContain(other);
+    expect(JSON.stringify(await details('jo', id))).not.toContain(other);
+    expect((await testDb.db.select({ iban: members.iban }).from(members).where(eq(members.id, memberId)))[0].iban).toBe(other);
+    expect((await post('mia', `claims/${id}/delete`)).status).toBe(204);
   });
 
   it('turns an approved claim into a draft with receipts and calls it paid once posted (BU-15)', async () => {

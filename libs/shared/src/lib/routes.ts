@@ -49,6 +49,7 @@ export const API_ROUTES = {
     scoreOverview: get('scores/:scoreId/overview'),
     profile: get('profile'),
     memberData: get('member-data'),
+    setIban: post('member-data/set-iban'),
     memberConsents: get('member-consents'),
     decideConsent: post('member-consents/decide'),
     changeRequests: get('change-requests'),

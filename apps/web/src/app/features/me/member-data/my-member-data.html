@@ -42,6 +42,10 @@
     </dl>
   </section>
 
+  @if (canClaim() || d.iban) {
+    <vm-my-iban [iban]="d.iban" />
+  }
+
   @if (d.qualifications.length || d.honors.length || d.offices.length) {
     <section vm-card aria-labelledby="h-my-achievements" class="flex flex-col gap-3 p-4 md:p-6">
       <h2 id="h-my-achievements" class="text-title-large">{{ 'me.memberData.achievements' | transloco }}</h2>

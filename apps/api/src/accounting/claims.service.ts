@@ -69,13 +69,14 @@ export class ClaimsService {
   }
 
   async options(access: AccessContext): Promise<ClaimOptionsResponse> {
-    const [ensembles, tax, projects, lastIban] = await Promise.all([this.ensembles(access), this.master.tax(), this.master.projects(), this.repo.lastIban(access.userId)]);
+    const [ensembles, tax, projects, profileIban, lastIban] = await Promise.all([this.ensembles(access), this.master.tax(), this.master.projects(), this.repo.profileIban(access.userId), this.repo.lastIban(access.userId)]);
     const allowed = new Set(ensembles.map((ensemble) => ensemble.id));
     return {
       today: this.accounting.today(),
       mileageRateCents: tax.mileageRateCents,
       ensembles,
       projects: projects.filter((project) => !project.finished && (!project.ensemble || allowed.has(project.ensemble.id))).map(({ id, name, ensemble }) => ({ id, name, ensemble })),
+      profileIban,
       lastIban,
     };
   }

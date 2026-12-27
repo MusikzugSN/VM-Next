@@ -397,8 +397,54 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
     });
   });
 
+  describe('own IBAN (BU-20)', () => {
+    const IBAN = 'DE89370400440532013000';
+    const ibanOf = async (id: string) => (await testDb.db.select({ iban: members.iban }).from(members).where(eq(members.id, id)))[0].iban;
+
+    it('is set and deleted only by the person and only when valid', async () => {
+      expect((await api(null, 'me/member-data/set-iban', { iban: IBAN })).status).toBe(401);
+      expect((await api('stranger', 'me/member-data/set-iban', { iban: IBAN })).body.code).toBe('no-member-linked');
+      for (const iban of ['DE89370400440532013001', 'Sparkasse', 'DE89']) {
+        const wrong = await api('anna', 'me/member-data/set-iban', { iban });
+        expect(wrong.body.errors).toEqual([{ path: '/body/iban', code: 'invalid_format' }]);
+        expect(JSON.stringify(wrong.body)).not.toContain(iban);
+      }
+      expect((await api('anna', 'me/member-data/set-iban', { iban: 'de89 3704 0044 0532 0130 00' })).status).toBe(204);
+      expect((await api('anna', 'me/member-data')).body.iban).toBe(IBAN);
+      expect((await api('anna', 'me/member-data/set-iban', { iban: null })).status).toBe(204);
+      expect(await ibanOf(m.anna)).toBeNull();
+      expect((await api('anna', 'me/member-data/set-iban', { iban: IBAN })).status).toBe(204);
+    });
+
+    it('stays out of the audit log and every answer to other people', async () => {
+      const entries = (await testDb.db.select().from(auditEntries).where(eq(auditEntries.memberId, m.anna))).filter((entry) => entry.field === 'iban');
+      expect(entries).toHaveLength(3);
+      for (const entry of entries) expect(entry).toMatchObject({ block: 'master-data', userName: 'Anna', oldValue: null, newValue: null });
+      expect(JSON.stringify(await testDb.db.select().from(auditEntries))).not.toContain('370400440532');
+
+      for (const who of ['oskar', 'yuna', 'dora', 'ada'] as const) {
+        const answers = await Promise.all(['data-export?format=json', 'change-requests', 'account', 'consents'].map((path) => api(who, `members/${m.anna}/${path}`)));
+        expect(answers.map((answer) => answer.status), who).toEqual([200, 200, 200, 200]);
+        expect(JSON.stringify(answers), who).not.toContain('370400440532');
+        expect(answers[0].body.member.iban, who).toBe('Gespeichert, steht nur in der eigenen Auskunft');
+      }
+      expect((await api('anna', 'me/data-export?format=json')).body.member.iban).toBe(IBAN);
+      expect((await api('yuna', `members/${m.bert}/data-export?format=json`)).body.member.iban).toBeNull();
+    });
+
+    it('goes when the account is unlinked, so the next account never sees it', async () => {
+      const user = uuidv7();
+      await testDb.db.insert(users).values({ id: user, oidcSub: 'sub-iban', name: 'Ina' });
+      const ina = await insertMember('Ina', ens.orchestra, { accountUserId: user, iban: IBAN });
+      expect((await api('oskar', `members/${ina}/unlink-account`, {})).status).toBe(200);
+      expect(await ibanOf(ina)).toBeNull();
+      const fields = (await testDb.db.select().from(auditEntries).where(eq(auditEntries.memberId, ina))).filter((entry) => entry.kind === 'change').map((entry) => entry.field);
+      expect(fields.sort()).toEqual(['account.user', 'iban']);
+    });
+  });
+
   describe('data export (V-24)', () => {
-    it('contains the own claims with their IBAN (V-24, BU-17)', async () => {
+    it('contains the own claims and shows their IBAN only to the person (V-24, BU-17, BU-20)', async () => {
       const claim = { ensembleId: ens.root, amountCents: 1260, iban: 'DE89370400440532013000', waived: false, submittedByName: 'Name' };
       const own = uuidv7();
       await testDb.db.insert(accountingClaims).values([
@@ -406,10 +452,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
         { ...claim, id: uuidv7(), title: 'Fremde Auslage', submittedBy: ids.stranger },
       ]);
       await testDb.db.insert(accountingClaimItems).values({ id: uuidv7(), claimId: own, position: 0, text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42, rateCents: 30 });
-      const { claims } = (await api('yuna', `members/${m.anna}/data-export?format=json`)).body;
+      const { claims } = (await api('anna', 'me/data-export?format=json')).body;
       expect(claims).toEqual([
-        expect.objectContaining({ title: 'Fahrt zur Probe', ensemble: 'Verein', status: 'submitted', iban: claim.iban, items: [{ text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42 }] }),
+        expect.objectContaining({ title: 'Fahrt zur Probe', ensemble: 'Verein', status: 'submitted', iban: claim.iban, items: [{ text: 'Talheim und zurück', spentOn: '2026-12-01', amountCents: 1260, km: 42, missingReason: null }] }),
       ]);
+      const forOthers = (await api('yuna', `members/${m.anna}/data-export?format=json`)).body;
+      expect(forOthers.claims[0]).toMatchObject({ title: 'Fahrt zur Probe', iban: 'Gespeichert, steht nur in der eigenen Auskunft' });
+      expect(JSON.stringify(forOthers)).not.toContain('370400440532');
       expect((await api('yuna', `members/${m.anna}/data-export`)).type).toContain('application/pdf');
     });
 
@@ -542,8 +591,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
     it('reduces on demand with member.delete and by the daily job', async () => {
       expect((await api('oskar', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(403);
       expect((await api('dora', `member-archive/${m.anna}/reduce-now`, {})).status).toBe(409);
+      await testDb.db.update(members).set({ iban: 'DE89370400440532013000' }).where(inArray(members.id, [m.exited, m.soon]));
       expect((await api('dora', `member-archive/${m.exited}/reduce-now`, {})).status).toBe(204);
-      const [ex] = await testDb.db.select({ email: members.email, city: members.city, reducedAt: members.reducedAt }).from(members).where(eq(members.id, m.exited));
+      const [ex] = await testDb.db.select({ iban: members.iban, email: members.email, city: members.city, reducedAt: members.reducedAt }).from(members).where(eq(members.id, m.exited));
+      expect(ex.iban).toBeNull();
       expect(ex.email).toBeNull();
       expect(ex.city).toBeNull();
       expect(ex.reducedAt).not.toBeNull();
@@ -551,8 +602,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Datenschutz und Zugang (TEST_DATABASE_URL)'
 
       expect((await t.app.get(MaintenanceService).run(today)).results.membersReduced).toBe(0);
       expect((await t.app.get(MaintenanceService).run(addDays(today, 20))).results.membersReduced).toBe(1);
-      const [soon] = await testDb.db.select({ reducedAt: members.reducedAt, email: members.email }).from(members).where(eq(members.id, m.soon));
-      expect(soon).toMatchObject({ email: null });
+      const [soon] = await testDb.db.select({ reducedAt: members.reducedAt, email: members.email, iban: members.iban }).from(members).where(eq(members.id, m.soon));
+      expect(soon).toMatchObject({ email: null, iban: null });
       expect(soon.reducedAt).not.toBeNull();
     });
 

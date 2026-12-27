@@ -14,6 +14,11 @@ import { PRIVACY_EXPORT_TEXTS } from './privacy-export-texts';
 const t = PRIVACY_EXPORT_TEXTS.dataExport;
 const MASTER_FIELDS = ['memberNumber', 'firstName', 'lastName', 'birthDate', 'gender', 'email', 'phone', 'mobile', 'street', 'postalCode', 'city', 'entryDate'] as const;
 
+interface ExportOptions {
+  criminalRecord: boolean;
+  iban: boolean;
+}
+
 @Injectable()
 export class DataExportService {
   constructor(
@@ -29,7 +34,7 @@ export class DataExportService {
     return this.repo.collect(memberId);
   }
 
-  async data(memberId: string, options: { criminalRecord: boolean }) {
+  async data(memberId: string, options: ExportOptions) {
     const raw = await this.repo.collect(memberId);
     if (!raw) throw ProblemException.notFound();
     const content = await this.statute.at(this.scope.today());
@@ -39,7 +44,7 @@ export class DataExportService {
     const own = values.get(memberId) ?? {};
     return {
       createdOn: this.scope.today(),
-      member: Object.fromEntries([...MASTER_FIELDS.map((f) => [f, m[f]]), ['trainingProofUntil', m.trainingProofUntil]]),
+      member: Object.fromEntries([...MASTER_FIELDS.map((f) => [f, m[f]]), ['iban', options.iban ? m.iban : m.iban && t.ibanHidden], ['trainingProofUntil', m.trainingProofUntil]]),
       customFields: definitions.filter((d) => own[d.id] !== undefined).map((d) => ({ name: d.name, value: d.type === 'boolean' ? t.booleans[String(own[d.id]) as 'true' | 'false'] : displayValue(d, own[d.id]), purpose: d.purpose })),
       statuses: raw.statuses.map((s) => ({ status: content.statuses.find((x) => x.key === s.statusKey)?.name ?? s.statusKey, validFrom: s.validFrom, validTo: s.validTo })),
       ensembles: raw.assignments,
@@ -53,11 +58,11 @@ export class DataExportService {
       consents: consents.flatMap((c) => c.history.map((h) => ({ type: c.type.name, decision: h.decision, decidedOn: h.decidedOn, form: h.form, grantedBy: h.grantedBy }))),
       changeRequests: raw.requests.map((r) => ({ createdAt: r.createdAt.toISOString(), changes: r.changes, state: r.state })),
       account: raw.account ? { name: raw.account.name, email: raw.account.email, lastLoginAt: raw.account.lastLoginAt?.toISOString() ?? null } : null,
-      claims: raw.claims.map((claim) => ({ ...claim, submittedAt: claim.submittedAt.toISOString() })),
+      claims: raw.claims.map((claim) => ({ ...claim, iban: options.iban ? claim.iban : claim.iban && t.ibanHidden, submittedAt: claim.submittedAt.toISOString() })),
     };
   }
 
-  async file(memberId: string, query: DataExportQuery, options: { criminalRecord: boolean }): Promise<StreamableFile> {
+  async file(memberId: string, query: DataExportQuery, options: ExportOptions): Promise<StreamableFile> {
     const data = await this.data(memberId, options);
     const number = String(data.member['memberNumber'] ?? memberId);
     if (query.format === 'json') {
@@ -77,7 +82,7 @@ export class DataExportService {
       rows.length ? { kind: 'table', columns, rows: rows.map((r) => r.map(cell)) } : { kind: 'paragraph', text: t.empty },
     ];
     return [
-      ...section(s.master, c.field, [...MASTER_FIELDS.map((f) => [t.fields[f], data.member[f]]), [t.fields.trainingProof, data.member['trainingProofUntil']]]),
+      ...section(s.master, c.field, [...MASTER_FIELDS.map((f) => [t.fields[f], data.member[f]]), [t.fields.iban, data.member['iban']], [t.fields.trainingProof, data.member['trainingProofUntil']]]),
       ...section(s.customFields, c.customField, data.customFields.map((x) => [x.name, x.value, x.purpose])),
       ...section(s.status, c.period, data.statuses.map((x) => [x.status, x.validFrom, x.validTo])),
       ...section(s.ensembles, c.period, data.ensembles.map((x) => [x.name, x.validFrom, x.validTo])),
@@ -92,7 +97,7 @@ export class DataExportService {
       ...section(s.changeRequests, c.change, data.changeRequests.map((x) => [x.createdAt.slice(0, 10), Object.keys(x.changes).join(', '), x.state])),
       ...section(s.account, c.field, data.account ? [[t.account.name, data.account.name], [t.account.email, data.account.email], [t.account.lastLogin, data.account.lastLoginAt]] : []),
       ...section(s.claims, c.claim, data.claims.map((x) => [x.submittedAt.slice(0, 10), x.title, x.ensemble, formatEuro(x.amountCents), [t.claimStatus[x.status], x.rejectReason].filter(Boolean).join(': '), x.iban])),
-      ...(data.claims.length ? section(s.claimItems, c.claimItem, data.claims.flatMap((x) => x.items.map((item) => [x.title, item.spentOn, item.text, item.km, formatEuro(item.amountCents)]))) : []),
+      ...(data.claims.length ? section(s.claimItems, c.claimItem, data.claims.flatMap((x) => x.items.map((item) => [x.title, item.spentOn, item.text, item.km, item.missingReason, formatEuro(item.amountCents)]))) : []),
     ];
   }
 }

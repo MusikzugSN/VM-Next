@@ -8,10 +8,12 @@ import {
   decideMyConsentBodySchema,
   myConsentsResponseSchema,
   myMemberDataResponseSchema,
+  setMyIbanBodySchema,
   type ChangeRequestParams,
   type CreateChangeRequestBody,
   type DataExportQuery,
   type DecideMyConsentBody,
+  type SetMyIbanBody,
 } from '@vm-web/shared';
 import type { AccessUser } from '../access/access.repository';
 import { CurrentUser, RequireMember } from '../access/decorators';
@@ -19,7 +21,7 @@ import { ResponseSchema } from '../common/validation/zod-response.interceptor';
 import { ZodValidationPipe as Zod } from '../common/validation/zod-validation.pipe';
 import { Audit } from '../members-core/audit/audit.decorator';
 import { MeMemberService } from './me-member.service';
-import { CHANGE_REQUESTS_AUDIT_BLOCK, CONSENTS_AUDIT_BLOCK, DATA_EXPORT_AUDIT_BLOCK } from './privacy-audit-blocks';
+import { CHANGE_REQUESTS_AUDIT_BLOCK, CONSENTS_AUDIT_BLOCK, DATA_EXPORT_AUDIT_BLOCK, MASTER_DATA_AUDIT_BLOCK } from './privacy-audit-blocks';
 
 const R = API_ROUTES.me;
 
@@ -32,6 +34,13 @@ export class MePrivacyController {
   @ResponseSchema(myMemberDataResponseSchema)
   memberData(@CurrentUser() user: AccessUser) {
     return this.me.memberData(user.id);
+  }
+
+  @Post(R.setIban.path)
+  @HttpCode(204)
+  @Audit('change', MASTER_DATA_AUDIT_BLOCK)
+  setIban(@CurrentUser() user: AccessUser, @Body(new Zod(setMyIbanBodySchema)) body: SetMyIbanBody): Promise<void> {
+    return this.me.setIban(user.id, body.iban);
   }
 
   @Get(R.memberConsents.path)

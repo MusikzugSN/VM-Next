@@ -20,6 +20,7 @@ export const members = mysqlTable(
     street: varchar('street', { length: 255 }),
     postalCode: varchar('postal_code', { length: 16 }),
     city: varchar('city', { length: 100 }),
+    iban: varchar('iban', { length: 34 }),
     entryDate: date('entry_date', { mode: 'string' }),
     trainingProofOn: date('training_proof_on', { mode: 'string' }),
     trainingProofUntil: date('training_proof_until', { mode: 'string' }),

@@ -33,6 +33,11 @@ function fullYears(periods: readonly Period[], today: string): number {
   return Math.floor(days / DAYS_PER_YEAR);
 }
 
+function linked(memberId: string | null): string {
+  if (!memberId) throw new ProblemException(404, 'no-member-linked', 'No member linked to this account');
+  return memberId;
+}
+
 @Injectable()
 export class MeMemberService {
   constructor(
@@ -47,9 +52,12 @@ export class MeMemberService {
   ) {}
 
   async memberId(userId: string): Promise<string> {
-    const id = await this.accounts.memberOfUser(userId);
-    if (!id) throw new ProblemException(404, 'no-member-linked', 'No member linked to this account');
-    return id;
+    return linked(await this.accounts.memberOfUser(userId));
+  }
+
+  async setIban(userId: string, iban: string | null): Promise<void> {
+    const memberId = linked(await this.accounts.setIban(userId, iban));
+    this.audit.change({ field: 'iban', oldValue: null, newValue: null, memberId });
   }
 
   async memberData(userId: string): Promise<MyMemberDataResponse> {
@@ -81,6 +89,7 @@ export class MeMemberService {
         city: m.city,
         entryDate: m.entryDate,
       },
+      iban: m.iban,
       status: currentStatus ? (content.statuses.find((s) => s.key === currentStatus.statusKey)?.name ?? currentStatus.statusKey) : null,
       membership: membership ? { model: model?.name ?? membership.modelKey, since: membership.modelFrom > membership.from ? membership.modelFrom : membership.from, group: !!model?.group, annualFeeCents: model?.annualFeeCents ?? null } : null,
       activeYears: fullYears(facts.activePeriods, today),
@@ -136,6 +145,6 @@ export class MeMemberService {
   async dataExport(userId: string, query: DataExportQuery): Promise<StreamableFile> {
     const memberId = await this.memberId(userId);
     this.audit.subjects([memberId]);
-    return this.exports.file(memberId, query, { criminalRecord: true });
+    return this.exports.file(memberId, query, { criminalRecord: true, iban: true });
   }
 }

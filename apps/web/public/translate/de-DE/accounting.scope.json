@@ -239,6 +239,7 @@
       "reasonHint": "Die Kasse sieht die Begründung, und sie steht im Eigenbeleg. Beispiel: Der Parkautomat druckt keine Quittung."
     },
     "payTo": "Auszahlen auf (IBAN)",
+    "ibanFromProfile": "Die IBAN stammt aus deinem Mitgliedsprofil. Eine Änderung gilt nur für diese Erstattung.",
     "ibanRemembered": "Die IBAN stammt aus deiner letzten Erstattung.",
     "waive": "Ich verzichte auf die Erstattung",
     "waiveHint": "Der Betrag wird als Spende gebucht. Die Kasse stellt dir dafür eine Zuwendungsbestätigung aus.",

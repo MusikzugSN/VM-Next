@@ -27,6 +27,7 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 | BU-21 | **Ausgabe ohne Beleg:** Für Trinkgeld, Parkautomat oder eine verlorene Quittung gibt es eine Ausgabe mit Betrag und Pflicht-Begründung. Die Kasse sieht „Ohne Beleg“ und die Begründung vor dem Annehmen; die Auslagenerstattung als PDF ist der Eigenbeleg dafür. |
 | BU-17 | **Datenschutz:** Die IBAN einer ausgezahlten Erstattung wird nach einer einstellbaren Frist gelöscht (1 bis 365 Tage, Vorgabe 90). Die erzeugte Datenschutzerklärung (S-7) beschreibt die Buchhaltung, sobald es ein Konto gibt. Die Datenauskunft (V-24) enthält die eigenen Erstattungen. |
 | BU-19 | **E-Mails zu Erstattungen:** Bei einer neuen Erstattung bekommen alle nicht gesperrten Personen eine E-Mail, die im Ensemble buchen dürfen, außer der einreichenden Person. Diese bekommt eine E-Mail bei Annahme, Ablehnung (mit Grund) und beim Festschreiben als „Ausgezahlt“ oder „Gespendet“. Der ganze Verein kann die E-Mails in den Einstellungen abschalten (Vorgabe an). |
+| BU-20 | **IBAN im Profil:** Wer mit einem Mitglied verknüpft ist, hinterlegt freiwillig eine IBAN unter „Mein Profil“ › „Meine Mitgliedsdaten“. Sie füllt neue Erstattungen vor; ohne sie gilt die IBAN der letzten Erstattung. Nur die Person selbst sieht sie. |
 
 ## Beträge
 
@@ -50,7 +51,7 @@ Dieses Dokument beschreibt die Regeln (BU-1 bis BU-16). Endpunkte stehen in [api
 - Die Kilometerpauschale steht in den Einstellungen (Vorgabe 0,30 €); jede Fahrt behält den Satz vom Tag des Einreichens. Bei 0 € gibt es keine Fahrtkosten.
 - Betrag und Belege einer Erstattung lassen sich in der Buchung nicht ändern, und der Entwurf lässt sich nicht einzeln löschen (`entry-of-claim`, `receipt-of-claim`). „Entscheidung zurückziehen“ löscht Entwurf und PDF.
 - Für Ausgaben ohne Beleg entsteht kein eigenes Dokument: Die Auslagenerstattung nennt Datum, Zweck, Betrag, Begründung und beide Personen, hängt an der Buchung und wird mit ihr festgeschrieben.
-- Die IBAN ist mit der aus der letzten Erstattung vorbelegt, weil das Mitgliedsprofil keine IBAN führt.
+- Die IBAN ist mit der aus dem eigenen Mitgliedsprofil vorbelegt, sonst mit der aus der letzten Erstattung. Ändert die Person sie im Formular, bleibt das Profil unverändert ([members.md](members.md#iban-im-profil-bu-20)).
 
 ## Datenschutz
 

@@ -236,6 +236,17 @@ describe.skipIf(!TEST_DATABASE_URL)('Mitglieder-Kern (TEST_DATABASE_URL)', () =>
       expect(log.find((e) => e.field === 'memberNumber')?.newValue).toBe('0001');
     });
 
+    it('never shows the IBAN of a member (BU-20)', async () => {
+      await testDb.db.update(members).set({ iban: 'DE89370400440532013000' }).where(eq(members.id, first));
+      for (const who of ['oskar', 'ada'] as const) {
+        const answers = await Promise.all([`${first}/header`, `${first}/master-data`, 'list?q=Brandt'].map((path) => api(who, path)));
+        expect(answers.map((answer) => answer.status), who).toEqual([200, 200, 200]);
+        expect(JSON.stringify(answers), who).not.toMatch(/iban|370400440532/i);
+        expect((await api(who, 'list?q=DE89370400440532013000')).body.items, who).toEqual([]);
+      }
+      await testDb.db.update(members).set({ iban: null }).where(eq(members.id, first));
+    });
+
     it('allocates distinct numbers for parallel requests', async () => {
       const results = await Promise.all(
         ['A', 'B', 'C', 'D'].map((n) =>

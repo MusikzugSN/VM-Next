@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { memberships, roles, userVoices, users } from '../db/schema';
+import { members, memberships, roles, userVoices, users } from '../db/schema';
 import { lineupTemplateFile } from '../seed/defaults';
 import { loadLineupTemplate } from '../seed/lineup-template';
 import { SeedService } from '../seed/seed.service';
@@ -251,10 +251,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Systemverwaltung (TEST_DATABASE_URL)', () =
       const gone = await b.user('Gone');
       await b.member(gone, ids.orchestra, ids.role_musician);
       await b.profileVoices(gone, [ids.tp1]);
+      await testDb.db.insert(members).values({ id: gone, memberNumber: 'IBAN-1', firstName: 'Gone', lastName: 'Muster', accountUserId: gone, iban: 'DE89370400440532013000' });
       expect((await api('sara', `users/${gone}/delete`, {})).status).toBe(204);
       expect(await testDb.db.select().from(users).where(eq(users.id, gone))).toEqual([]);
       expect(await testDb.db.select().from(memberships).where(eq(memberships.userId, gone))).toEqual([]);
       expect(await testDb.db.select().from(userVoices).where(eq(userVoices.userId, gone))).toEqual([]);
+      expect(await testDb.db.select({ account: members.accountUserId, iban: members.iban }).from(members).where(eq(members.id, gone))).toEqual([{ account: null, iban: null }]);
       expect((await api('sara', `users/${ids.sara}/delete`, {})).body.code).toBe('last-admin');
     });
 

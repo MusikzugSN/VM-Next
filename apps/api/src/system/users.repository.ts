@@ -6,7 +6,7 @@ import type { CursorKey } from '../common/pagination/cursor';
 import { afterNameAndId } from '../common/pagination/keyset';
 import { likePattern } from '../common/sql';
 import { DATABASE, type Database, type Tx } from '../db/database';
-import { ensembles, memberships, roles, users, userVoices, voices } from '../db/schema';
+import { ensembles, members, memberships, roles, users, userVoices, voices } from '../db/schema';
 import { replaceRows } from '../db/table-helpers';
 import { ensembleOptions, roleOptions } from '../library/library-helpers';
 import { lockClubSettings } from './club-settings-lock';
@@ -132,7 +132,10 @@ export class SystemUsersRepository {
   }
 
   delete(userId: string, check: (state: AdminGuardState) => void): Promise<void> {
-    return this.guardedByAdmins(userId, check, (tx) => tx.delete(users).where(eq(users.id, userId)));
+    return this.guardedByAdmins(userId, check, async (tx) => {
+      await tx.update(members).set({ iban: null, updatedAt: new Date() }).where(eq(members.accountUserId, userId));
+      await tx.delete(users).where(eq(users.id, userId));
+    });
   }
 
   private guardedByAdmins(userId: string, check: (state: AdminGuardState) => void, write: (tx: Tx) => Promise<unknown>): Promise<void> {

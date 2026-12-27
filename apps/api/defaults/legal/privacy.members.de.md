@@ -1,8 +1,8 @@
 ---
 document: privacy
 module: members
-version: 4
-date: 2026-12-22
+version: 5
+date: 2026-12-27
 ---
 ## Mitgliederverwaltung
 
@@ -10,6 +10,7 @@ Der Verein führt seine Mitgliederverwaltung in VM-Web. Dafür verarbeiten wir z
 
 - **Stammdaten**: Name, Geburtsdatum, Geschlecht, Mitgliedsnummer, Eintrittsdatum
 - **Kontaktdaten**: Anschrift, E-Mail-Adresse und Telefonnummer, soweit angegeben
+- **IBAN**, wenn Sie sie freiwillig in Ihrem Profil angeben: nur, um Ihre Erstattungen vorauszufüllen. Im Profil sehen nur Sie sie; Sie können sie dort jederzeit löschen
 - **Vereinsleben**: Ensembles, Status (zum Beispiel aktiv oder passiv), Mitgliedschaft und Beitragsmodell, Ämter, Qualifikationen und Ehrungen
 - **Ausbildungsnachweis**, wenn ein Beitragsmodell ihn voraussetzt: nur das Datum des Nachweises und wie lange er gilt, nicht das Dokument selbst
 - **Erziehungsberechtigte** von Minderjährigen: Name, Telefonnummer, E-Mail-Adresse und Anschrift, soweit angegeben

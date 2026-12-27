@@ -89,15 +89,15 @@ export class AccountRepository {
     }
   }
 
-  async unlink(memberId: string): Promise<string | null> {
+  async unlink(memberId: string): Promise<{ userId: string | null; ibanRemoved: boolean } | null> {
     return this.db.transaction(async (tx) => {
-      const [member] = await tx.select({ accountUserId: members.accountUserId }).from(members).where(eq(members.id, memberId)).for('update');
+      const [member] = await tx.select({ accountUserId: members.accountUserId, iban: members.iban }).from(members).where(eq(members.id, memberId)).for('update');
       if (!member) return null;
       await tx
         .update(members)
-        .set({ accountUserId: null, idpSubject: null, idpUsername: null, idpInvitedAt: null, accountLinkedAt: null, updatedAt: new Date() })
+        .set({ accountUserId: null, idpSubject: null, idpUsername: null, idpInvitedAt: null, accountLinkedAt: null, iban: null, updatedAt: new Date() })
         .where(eq(members.id, memberId));
-      return member.accountUserId;
+      return { userId: member.accountUserId, ibanRemoved: member.iban !== null };
     });
   }
 
@@ -107,6 +107,15 @@ export class AccountRepository {
       if (!member?.accountUserId) return 'no-account';
       const result = await blockUserAccount(tx, member.accountUserId);
       return result === null ? 'last-admin' : result ? 'locked' : 'unchanged';
+    });
+  }
+
+  setIban(userId: string, iban: string | null): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      const [member] = await tx.select({ id: members.id }).from(members).where(eq(members.accountUserId, userId)).for('update');
+      if (!member) return null;
+      await tx.update(members).set({ iban, updatedAt: new Date() }).where(eq(members.id, member.id));
+      return member.id;
     });
   }
 

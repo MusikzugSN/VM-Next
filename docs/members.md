@@ -235,9 +235,17 @@ Endpunkte: [api.md › 14a](api.md#einwilligungsarten-v-21), [14b](api.md#einwil
 - Das Profil zeigt die eigenen Daten, Mitgliedschaft, Jahre (Mitglied und aktiv, aus den Zeiträumen wie bei den Ehrungen), Qualifikationen, Ehrungen und Ämter.
 - Ein Antrag betrifft nur Nachname und Kontaktfelder; gespeichert werden die gewünschten und die bisherigen Werte. „Übernehmen“ schreibt sofort oder, mit Stichtag in der Zukunft, setzt den Antrag auf „geplant“; der Wartungsjob übernimmt ihn am Stichtag. Ablehnen braucht einen Grund, den das Mitglied sieht. Offene Anträge kann das Mitglied zurückziehen.
 
+### IBAN im Profil (BU-20)
+
+- Die IBAN (`members.iban`) ist freiwillig und dient nur dazu, eine [Erstattung](accounting.md#auslagenerstattung) vorauszufüllen. Die Person ändert und löscht sie selbst, ohne Änderungsantrag, weil sonst die Mitgliederverwaltung den Wert sähe. Das Feld erscheint, wenn eine Kasse erreichbar ist (`canClaim`) oder schon eine IBAN gespeichert ist.
+- Nur die Person selbst sieht sie. Kein Recht `member.*` und auch nicht das Admin-Kennzeichen öffnen sie; sie fehlt in Stammdaten, Listen, Suche, Import, Berichten und Rundmails. In der eigenen Datenauskunft steht der Wert; in der Auskunft, die die Mitgliederverwaltung erzeugt, steht nur, dass eine IBAN gespeichert ist.
+- Das Protokoll nennt das Feld „IBAN“ im Baustein `master-data`, ohne alten und neuen Wert.
+- Sie besteht nur, solange das Konto verknüpft ist: „Verknüpfung lösen“, das Löschen des Kontos und die Reduktion im Archiv leeren sie. Ein später verknüpftes Konto sieht die alte IBAN deshalb nie.
+- Ein Konto gehört zu höchstens einem Mitglied (`account_user_id` ist eindeutig). Erziehungsberechtigte reichen Auslagen mit der IBAN ihres eigenen Mitglieds ein, nie mit der eines Kindes.
+
 ### Archiv und Wartungsjob (V-23, V-25)
 
-- Ausgetreten ist, wessen jüngster Status `exited` ist und bereits gilt. Ein geplanter Austritt steht erst ab dem Folgetag des Austrittsdatums im Archiv und lässt sich vorher nicht reduzieren, auch nicht, wer ausgetreten ist und schon einen geplanten Wiedereintritt hat. Reduziert wird `archive_years` Jahre nach dem letzten Mitgliedstag (Austritt − 1 Tag): Beziehungen, Notfallkontakte, Qualifikationen, Führungszeugnis-Vermerke, Einwilligungen, Anträge, Vorschläge und Mitgliedschaften werden gelöscht, Kontaktdaten und Konto-Verknüpfung geleert; Name, Ein- und Austritt, Status, Ehrungen und (mit `keep_offices`) Ämter bleiben.
+- Ausgetreten ist, wessen jüngster Status `exited` ist und bereits gilt. Ein geplanter Austritt steht erst ab dem Folgetag des Austrittsdatums im Archiv und lässt sich vorher nicht reduzieren, auch nicht, wer ausgetreten ist und schon einen geplanten Wiedereintritt hat. Reduziert wird `archive_years` Jahre nach dem letzten Mitgliedstag (Austritt − 1 Tag): Beziehungen, Notfallkontakte, Qualifikationen, Führungszeugnis-Vermerke, Einwilligungen, Anträge, Vorschläge und Mitgliedschaften werden gelöscht, Kontaktdaten, IBAN und Konto-Verknüpfung geleert; Name, Ein- und Austritt, Status, Ehrungen und (mit `keep_offices`) Ämter bleiben.
 - `MaintenanceService` (`apps/api/src/maintenance`) läuft stündlich und erledigt jede Aufgabe einmal je Tag. Die Bereiche melden ihre Aufgaben an; die Reihenfolge steht in `MAINTENANCE_ORDER`: fällige Reduzierungen, geplante Anträge, Protokolleinträge älter als `audit_months` löschen, dann Formular-PDFs, unbestätigte Anträge, Mailempfänger, hängende Importe und die IBAN ausgezahlter Erstattungen (BU-17). Scheitert eine Aufgabe, laufen die übrigen weiter; nur sie wird stündlich wiederholt. Einträge des Jobs stehen mit Person „VM-Web“ im Protokoll. In Tests (`NODE_ENV=test`) startet er nicht.
 
 ### Protokoll-Ansicht (V-25)

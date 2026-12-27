@@ -22,13 +22,15 @@ import { FormDialog, runDialogSave } from '../../../shared/ui/form-dialog';
 import { SectionProblem } from '../../../shared/ui/section-problem';
 import { DownloadMenu } from '../../../shared/ui/download-menu';
 import { NgIcon } from '@ng-icons/core';
+import { AccountingCountStore } from '../../../core/accounting/accounting-count.store';
+import { MyIban } from './my-iban';
 
 type Consent = MyConsentsResponse['items'][number];
 type Draft = Record<ChangeField, string>;
 
 @Component({
   selector: 'vm-my-member-data',
-  imports: [NgIcon, DownloadMenu, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTextarea, FormDialog, SectionProblem],
+  imports: [NgIcon, DownloadMenu, TranslocoPipe, DatePipe, DecimalPipe, VmBadge, VmButton, VmCard, VmField, VmFieldLabel, VmInput, VmSwitch, VmTextarea, FormDialog, SectionProblem, MyIban],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   templateUrl: './my-member-data.html',
@@ -38,6 +40,7 @@ export class MyMemberData {
   private readonly actions = inject(ActionRunner);
   private readonly confirm = inject(ConfirmService);
 
+  protected readonly canClaim = inject(AccountingCountStore).canClaim;
   protected readonly fields = CHANGE_FIELDS;
   protected readonly maxMessage = CHANGE_LIMITS.message;
   protected readonly data = rxResource({ stream: () => this.api.get(apiUrl('me', 'memberData'), myMemberDataResponseSchema) });

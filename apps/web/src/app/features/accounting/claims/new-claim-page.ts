@@ -60,13 +60,19 @@ export class NewClaimPage {
   protected readonly meta = computed(() => (this.options.hasValue() ? metaOf(this.draft(), this.options.value()) : null));
   protected readonly sum = computed(() => (this.options.hasValue() ? totalCents(this.draft().items, this.options.value().mileageRateCents) : 0));
   protected readonly ibanInvalid = computed(() => this.ibanChecked() && !!this.draft().iban.trim() && !ibanFits(this.draft().iban));
-  protected readonly ibanRemembered = computed(() => this.options.hasValue() && !!this.options.value().lastIban && this.draft().iban === ibanText(this.options.value().lastIban ?? ''));
+  private readonly knownIban = computed(() => {
+    if (!this.options.hasValue()) return null;
+    const { profileIban, lastIban } = this.options.value();
+    if (profileIban) return { text: ibanText(profileIban), hintKey: 'accounting.claims.ibanFromProfile' };
+    return lastIban ? { text: ibanText(lastIban), hintKey: 'accounting.claims.ibanRemembered' } : null;
+  });
+  protected readonly ibanHintKey = computed(() => (this.draft().iban === this.knownIban()?.text ? this.knownIban()?.hintKey : null));
   protected readonly isNew = computed(() => !this.draft().items.some((item) => item.key === this.openItem()?.key));
 
   constructor() {
     effect(() => {
-      const iban = this.options.hasValue() ? this.options.value().lastIban : null;
-      if (iban) untracked(() => this.draft.update((draft) => (draft.iban ? draft : { ...draft, iban: ibanText(iban) })));
+      const iban = this.knownIban()?.text;
+      if (iban) untracked(() => this.draft.update((draft) => (draft.iban ? draft : { ...draft, iban })));
     });
     const release = inject(PendingChanges).register({ pending: () => this.touched(), settle: () => Promise.resolve(false), discard: () => this.touched.set(false) });
     inject(DestroyRef).onDestroy(release);

@@ -83,6 +83,7 @@ export class ArchiveRepository {
           street: null,
           postalCode: null,
           city: null,
+          iban: null,
           trainingProofOn: null,
           trainingProofUntil: null,
           accountUserId: null,

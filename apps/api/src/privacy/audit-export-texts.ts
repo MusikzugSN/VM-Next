@@ -64,6 +64,7 @@ export const AUDIT_EXPORT_TEXTS: AuditTexts = {
     street: 'Straße und Hausnummer',
     postalCode: 'PLZ',
     city: 'Ort',
+    iban: 'IBAN',
     entryDate: 'Eintritt',
     memberNumber: 'Mitgliedsnummer',
     status: 'Status',

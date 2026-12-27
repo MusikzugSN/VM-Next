@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { ibanSchema } from '../accounting/accounting.schema';
 import { idSchema, isoDateSchema } from '../common/ids.schema';
 import { memberMasterFieldsSchema } from '../members/member-data.schema';
 import { consentDecisionSchema } from '../member-settings/consent-effects.schema';
@@ -11,6 +12,7 @@ export type DataExportQuery = z.infer<typeof dataExportQuerySchema>;
 
 export const myMemberDataResponseSchema = z.object({
   member: memberMasterFieldsSchema.extend({ id: idSchema, memberNumber: z.string() }),
+  iban: z.string().nullable(),
   status: z.string().nullable(),
   membership: z.object({ model: z.string(), since: isoDateSchema, group: z.boolean(), annualFeeCents: z.number().int().nullable() }).nullable(),
   activeYears: z.number().int(),
@@ -23,6 +25,9 @@ export const myMemberDataResponseSchema = z.object({
   today: isoDateSchema,
 });
 export type MyMemberDataResponse = z.infer<typeof myMemberDataResponseSchema>;
+
+export const setMyIbanBodySchema = z.object({ iban: ibanSchema.nullable() });
+export type SetMyIbanBody = z.infer<typeof setMyIbanBodySchema>;
 
 export const myConsentsResponseSchema = z.object({
   items: z.array(memberConsentSchema.extend({ text: z.string().nullable(), selfDecidable: z.boolean() })),
